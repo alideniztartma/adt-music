@@ -113,10 +113,12 @@ import kotlin.math.sin
 private val Ink = Color(0xFF111111)
 private val Cream = Color(0xFFF4F2EE)
 
-private enum class Slide(val seconds: Float) {
-    INTRO(5f), MINUTES(7.5f), CALENDAR(7.5f), QUIZ(Float.MAX_VALUE), TOP_ARTIST(7f), TOP_ARTISTS(7f),
-    TOP_SONG(8f), TOP_SONGS(7f), OBSESSION(6.5f), DISCOVERY(7f), FIRST_EVER(6.5f), CLOCK(8f),
-    JOURNEY(7.5f), HABITS(7.5f), PERSONALITY(10f), SUMMARY(Float.MAX_VALUE),
+/** [seconds]: sayfanın ekranda kalma süresi · [anim]: giriş animasyonlarının bittiği an. */
+private enum class Slide(val seconds: Float, val anim: Float) {
+    INTRO(5f, 3.0f), MINUTES(7.5f, 5.2f), CALENDAR(7.5f, 4.2f), QUIZ(Float.MAX_VALUE, 2.6f),
+    TOP_ARTIST(7f, 3.5f), TOP_ARTISTS(7f, 2.6f), TOP_SONG(8f, 3.8f), TOP_SONGS(7f, 2.4f),
+    OBSESSION(6.5f, 3.7f), DISCOVERY(7f, 3.2f), FIRST_EVER(6.5f, 3.3f), CLOCK(8f, 4.0f),
+    JOURNEY(7.5f, 3.6f), HABITS(7.5f, 2.8f), PERSONALITY(10f, 4.2f), SUMMARY(Float.MAX_VALUE, 2.0f),
 }
 
 private fun slidesFor(w: WrappedData): List<Slide> = buildList {
@@ -282,6 +284,15 @@ private fun StoryPlayer(w: WrappedData) {
 
     fun go(delta: Int) {
         val now = pager.currentPage
+        // İleri dokunuş: animasyon sürüyorsa önce onu bitir, ikinci dokunuşta sayfayı geç
+        if (delta > 0) {
+            val s = slides[now]
+            val animEnd = if (s == Slide.QUIZ && quizAnswer != null) quizAt + 1f else s.anim
+            if (elapsed < animEnd) {
+                elapsed = animEnd
+                return
+            }
+        }
         val target = (now + delta).coerceIn(0, slides.lastIndex)
         if (target == now) {
             if (delta < 0) elapsed = 0f
