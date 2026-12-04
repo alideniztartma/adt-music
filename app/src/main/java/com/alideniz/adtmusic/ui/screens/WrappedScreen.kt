@@ -3,62 +3,86 @@ package com.alideniz.adtmusic.ui.screens
 import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
-import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.Easing
 import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.layer.GraphicsLayer
 import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.graphics.rememberGraphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.FileProvider
 import com.alideniz.adtmusic.container
-import com.alideniz.adtmusic.data.Song
-import com.alideniz.adtmusic.data.db.HistoryRow
+import com.alideniz.adtmusic.data.WrappedData
+import com.alideniz.adtmusic.data.WrappedPeriod
+import com.alideniz.adtmusic.data.computeWrapped
+import com.alideniz.adtmusic.data.formatDay
+import com.alideniz.adtmusic.data.formatDayLong
+import com.alideniz.adtmusic.data.wrappedSince
 import com.alideniz.adtmusic.ui.LocalAppUi
-import com.alideniz.adtmusic.ui.components.Btn
-import com.alideniz.adtmusic.ui.components.BtnStyle
-import com.alideniz.adtmusic.ui.components.Chip
 import com.alideniz.adtmusic.ui.components.Cover
 import com.alideniz.adtmusic.ui.components.IconBtn
 import com.alideniz.adtmusic.ui.components.LoadingBlock
@@ -69,197 +93,149 @@ import com.alideniz.adtmusic.ui.icons.AdtIcon
 import com.alideniz.adtmusic.ui.icons.AdtIcons
 import com.alideniz.adtmusic.ui.theme.AdtTheme
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.FileOutputStream
-import java.util.Calendar
+import kotlin.math.PI
+import kotlin.math.ceil
+import kotlin.math.cos
+import kotlin.math.min
+import kotlin.math.pow
+import kotlin.math.sin
 
-enum class WrappedPeriod(val label: String) { MONTH("Bu ay"), YEAR("Bu yıl"), ALL("Tüm zamanlar") }
+// ============================================================================
+//  ADT Wrapped — Spotify tarzı, otomatik ilerleyen animasyonlu hikâye.
+//  Dokun: ileri/geri · Basılı tut: duraklat · Kaydır: sayfa değiştir
+// ============================================================================
 
-data class WrappedData(
-    val period: WrappedPeriod,
-    val minutes: Long,
-    val plays: Int,
-    val distinctSongs: Int,
-    val distinctArtists: Int,
-    val topSongs: List<Pair<Song, Int>>,
-    val topArtists: List<Pair<String, Int>>,
-    val topArtistThumb: String?,
-    val peakHour: Int,
-    val personality: String,
-    val personalityText: String,
-    val favoriteDay: String,
-)
+private val Ink = Color(0xFF111111)
+private val Cream = Color(0xFFF4F2EE)
 
-private val DAYS = listOf("Pazar", "Pazartesi", "Salı", "Çarşamba", "Perşembe", "Cuma", "Cumartesi")
+private enum class Slide(val seconds: Float) {
+    INTRO(5f), MINUTES(7.5f), CALENDAR(7.5f), QUIZ(Float.MAX_VALUE), TOP_ARTIST(7f), TOP_ARTISTS(7f),
+    TOP_SONG(8f), TOP_SONGS(7f), OBSESSION(6.5f), DISCOVERY(7f), FIRST_EVER(6.5f), CLOCK(8f),
+    JOURNEY(7.5f), HABITS(7.5f), PERSONALITY(10f), SUMMARY(Float.MAX_VALUE),
+}
 
-fun computeWrapped(rows: List<HistoryRow>, period: WrappedPeriod): WrappedData? {
-    // Yalnızca gerçekten dinlenen süre sayılır. Bir çalma, en az 30 sn dinlendiyse
-    // (ya da süresi bilinmeyen eski bir kayıtsa) "dinlendi" kabul edilir.
-    val minutes = rows.sumOf { it.listenedMs.coerceAtLeast(0L) } / 60_000L
-    @Suppress("NAME_SHADOWING")
-    val rows = rows.filter { it.listenedMs < 0 || it.listenedMs >= 30_000L }
-    if (rows.isEmpty()) return null
-    val songs = rows.map { it.song.toSong() }
-    val topSongs = rows.groupBy { it.song.id }
-        .map { (_, list) -> list.first().song.toSong() to list.size }
-        .sortedByDescending { it.second }
-        .take(5)
-    val topArtists = rows.groupBy { it.song.artist }
-        .filterKeys { it.isNotBlank() }
-        .map { (artist, list) -> artist to list.size }
-        .sortedByDescending { it.second }
-        .take(5)
-    val cal = Calendar.getInstance()
-    val hours = IntArray(24)
-    val days = IntArray(7)
-    rows.forEach {
-        cal.timeInMillis = it.playedAt
-        hours[cal.get(Calendar.HOUR_OF_DAY)]++
-        days[cal.get(Calendar.DAY_OF_WEEK) - 1]++
-    }
-    val peak = hours.indices.maxByOrNull { hours[it] } ?: 20
-    val distinct = songs.distinctBy { it.id }.size
-    val ratio = distinct.toFloat() / rows.size
-    val (title, text) = when {
-        peak in 0..4 || peak >= 23 -> "Gece Kuşu" to "Şehir uyurken sen kulaklığını takıyorsun. En çok gece ${"%02d".format(peak)}:00 civarı dinliyorsun."
-        peak in 5..10 -> "Erken Kalkan" to "Günü müzikle başlatıyorsun. Zirve saatin ${"%02d".format(peak)}:00."
-        ratio > 0.7f -> "Kâşif" to "Dinlediklerinin çoğu yeni şarkılar. Keşfetmeyi seviyorsun."
-        ratio < 0.35f -> "Sadık Dinleyici" to "Sevdiğin şarkıları tekrar tekrar dinliyorsun. Favorilerin belli."
-        peak in 18..22 -> "Akşam Ruhu" to "Günün yorgunluğunu müzikle atıyorsun. Zirve saatin ${"%02d".format(peak)}:00."
-        else -> "Gündüz Enerjisi" to "Gün boyu yanında müzik var. Zirve saatin ${"%02d".format(peak)}:00."
-    }
-    val topArtist = topArtists.firstOrNull()?.first
-    return WrappedData(
-        period = period,
-        minutes = minutes,
-        plays = rows.size,
-        distinctSongs = distinct,
-        distinctArtists = songs.map { it.artist }.distinct().size,
-        topSongs = topSongs,
-        topArtists = topArtists,
-        topArtistThumb = songs.firstOrNull { it.artist == topArtist }?.thumbnail,
-        peakHour = peak,
-        personality = title,
-        personalityText = text,
-        favoriteDay = DAYS[days.indices.maxByOrNull { days[it] } ?: 5],
+private fun slidesFor(w: WrappedData): List<Slide> = buildList {
+    add(Slide.INTRO); add(Slide.MINUTES); add(Slide.CALENDAR)
+    if (w.quizOptions.size == 3) add(Slide.QUIZ)
+    if (w.topArtists.isNotEmpty()) add(Slide.TOP_ARTIST)
+    if (w.topArtists.size >= 2) add(Slide.TOP_ARTISTS)
+    add(Slide.TOP_SONG)
+    if (w.topSongs.size >= 2) add(Slide.TOP_SONGS)
+    if (w.obsession != null) add(Slide.OBSESSION)
+    if (w.period == WrappedPeriod.ALL) {
+        if (w.firstEver != null) add(Slide.FIRST_EVER)
+    } else if (w.newArtists > 0 || w.newSongs > 0) add(Slide.DISCOVERY)
+    add(Slide.CLOCK)
+    if (w.timeline.count { it.plays > 0 } >= 2) add(Slide.JOURNEY)
+    add(Slide.HABITS); add(Slide.PERSONALITY); add(Slide.SUMMARY)
+}
+
+private data class Pal(val bg: Color, val a: Color, val b: Color, val fg: Color)
+
+@Composable
+private fun palettes(): List<Pal> {
+    val c = AdtTheme.colors
+    return listOf(
+        Pal(Ink, c.accent, Color(0xFF7C3AED), Cream),
+        Pal(c.accent, Color(0xFFFFC21A), Color(0xFFFF3D7F), c.onAccent),
+        Pal(Color(0xFF1B1F5E), Color(0xFF00D1A0), c.accent, Cream),
+        Pal(Cream, c.accent, Color(0xFF2D5BFF), Ink),
+        Pal(Color(0xFFC6F432), Color(0xFF2D5BFF), Color(0xFFFF3D7F), Ink),
+        Pal(Color(0xFFFF3D7F), Color(0xFFFFC21A), Color(0xFF7C3AED), Ink),
+        Pal(Color(0xFF0E3B2E), Color(0xFFC6F432), Color(0xFF00D1A0), Cream),
     )
 }
 
-private fun sinceOf(period: WrappedPeriod): Long {
-    val cal = Calendar.getInstance()
-    return when (period) {
-        WrappedPeriod.MONTH -> cal.apply {
-            set(Calendar.DAY_OF_MONTH, 1); set(Calendar.HOUR_OF_DAY, 0); set(Calendar.MINUTE, 0); set(Calendar.SECOND, 0)
-        }.timeInMillis
-        WrappedPeriod.YEAR -> cal.apply {
-            set(Calendar.DAY_OF_YEAR, 1); set(Calendar.HOUR_OF_DAY, 0); set(Calendar.MINUTE, 0); set(Calendar.SECOND, 0)
-        }.timeInMillis
-        WrappedPeriod.ALL -> 0L
-    }
+// ---------------------------------------------------------------- animasyon yardımcıları
+
+private val Back = Easing { x ->
+    val c1 = 1.70158f
+    val c3 = c1 + 1f
+    1f + c3 * (x - 1f).pow(3) + c1 * (x - 1f).pow(2)
 }
 
-@OptIn(ExperimentalFoundationApi::class)
+/** [start] saniyesinde başlayıp [dur] saniyede 0'dan 1'e giden ilerleme. */
+private fun Float.at(start: Float, dur: Float = 0.7f, easing: Easing = FastOutSlowInEasing): Float =
+    easing.transform(((this - start) / dur).coerceIn(0f, 1f))
+
+private fun Modifier.enter(
+    t: Float,
+    start: Float,
+    dy: Dp = 28.dp,
+    dx: Dp = 0.dp,
+    dur: Float = 0.7f,
+    from: Float = 1f,
+): Modifier = graphicsLayer {
+    val p = t.at(start, dur)
+    val pb = t.at(start, dur, Back)
+    alpha = p
+    translationY = (1f - p) * dy.toPx()
+    translationX = (1f - p) * dx.toPx()
+    val s = from + (1f - from) * pb
+    scaleX = s
+    scaleY = s
+}
+
+private fun fmt(n: Long): String = "%,d".format(n).replace(',', '.')
+private fun fmt(n: Int): String = fmt(n.toLong())
+private fun countUp(v: Long, t: Float, start: Float, dur: Float = 1.6f): Long = (v * t.at(start, dur)).toLong()
+
+private fun phrase(p: WrappedPeriod) = when (p) {
+    WrappedPeriod.MONTH -> "Bu ay"
+    WrappedPeriod.YEAR -> "Bu yıl"
+    WrappedPeriod.ALL -> "Bugüne kadar"
+}
+
+private fun hm(minutes: Long): String = when {
+    minutes < 60 -> "$minutes dk"
+    minutes % 60 == 0L -> "${minutes / 60} sa"
+    else -> "${minutes / 60} sa ${minutes % 60} dk"
+}
+
+// ================================================================ ekran
+
 @Composable
 fun WrappedScreen() {
     val context = LocalContext.current
     val app = context.container
     val ui = LocalAppUi.current
     val c = AdtTheme.colors
-    val scope = rememberCoroutineScope()
     var period by remember { mutableStateOf(WrappedPeriod.YEAR) }
     val data by produceState<Load<WrappedData?>>(Load.Loading, period) {
         value = Load.Loading
-        value = runCatching { computeWrapped(app.dao.historySince(sinceOf(period)), period) }
-            .fold({ Load.Ok(it) }, { Load.Err(it.message ?: "") })
+        value = runCatching {
+            withContext(Dispatchers.Default) {
+                val since = wrappedSince(period)
+                val liked = app.dao.allSongsOnce().count { (it.likedAt ?: -1L) >= since }
+                val moments = app.dao.momentsOnce().count { it.moment.createdAt >= since }
+                computeWrapped(app.dao.historySince(0), period, liked, moments)
+            }
+        }.fold({ Load.Ok(it) }, { Load.Err(it.message ?: "") })
     }
-    val layers = remember { mutableStateMapOf<Int, GraphicsLayer>() }
 
-    Box(Modifier.fillMaxSize().background(c.paper)) {
+    Box(Modifier.fillMaxSize().background(Ink)) {
         when (val d = data) {
-            Load.Loading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { LoadingBlock() }
-            is Load.Err -> MessageBlock("Hazırlanamadı", d.message)
+            Load.Loading -> Box(Modifier.fillMaxSize().background(c.paper), contentAlignment = Alignment.Center) { LoadingBlock() }
+            is Load.Err -> Box(Modifier.fillMaxSize().background(c.paper)) { MessageBlock("Hazırlanamadı", d.message) }
             is Load.Ok -> {
                 val w = d.data
                 if (w == null) {
-                    Column(Modifier.fillMaxSize().statusBarsPadding(), verticalArrangement = Arrangement.Center) {
+                    Column(Modifier.fillMaxSize().background(c.paper).statusBarsPadding(), verticalArrangement = Arrangement.Center) {
                         MessageBlock(
                             "Henüz yeterli veri yok",
                             "${period.label} için dinleme kaydı yok. Biraz müzik dinle, Wrapped'in burada oluşsun.",
                             icon = AdtIcons.Wrapped,
                         )
                     }
-                } else {
-                    val pages = 7
-                    val pager = rememberPagerState { pages }
-                    HorizontalPager(state = pager, modifier = Modifier.fillMaxSize()) { page ->
-                        val layer = rememberGraphicsLayer()
-                        LaunchedEffect(layer) { layers[page] = layer }
-                        Box(
-                            Modifier
-                                .fillMaxSize()
-                                .drawWithContent {
-                                    layer.record { this@drawWithContent.drawContent() }
-                                    drawLayer(layer)
-                                }
-                        ) {
-                            WrappedSlide(page, w, visible = pager.currentPage == page)
-                        }
-                    }
-                    // ---- üstte hikâye çubukları
-                    Column(Modifier.statusBarsPadding().padding(horizontal = 14.dp, vertical = 8.dp)) {
-                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                            repeat(pages) { i ->
-                                Box(
-                                    Modifier
-                                        .weight(1f)
-                                        .height(3.dp)
-                                        .clip(CircleShape)
-                                        .background(if (i <= pager.currentPage) Color.White else Color.White.copy(alpha = 0.3f))
-                                )
-                            }
-                        }
-                    }
-                    // ---- altta paylaş
-                    Row(
-                        Modifier
-                            .align(Alignment.BottomCenter)
-                            .fillMaxWidth()
-                            .navigationBarsPadding()
-                            .padding(16.dp),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    ) {
-                        Btn(
-                            "Paylaş",
-                            {
-                                val layer = layers[pager.currentPage] ?: return@Btn
-                                scope.launch {
-                                    runCatching {
-                                        val bmp = layer.toImageBitmap().asAndroidBitmap()
-                                        shareBitmap(context, bmp)
-                                    }.onFailure { app.toast("Görsel oluşturulamadı") }
-                                }
-                            },
-                            Modifier.weight(1f),
-                            icon = AdtIcons.Share,
-                            style = BtnStyle.ACCENT,
-                        )
-                        Btn(
-                            if (pager.currentPage < pages - 1) "Sonraki" else "Baştan",
-                            {
-                                scope.launch {
-                                    pager.animateScrollToPage(if (pager.currentPage < pages - 1) pager.currentPage + 1 else 0)
-                                }
-                            },
-                            Modifier.weight(1f),
-                            style = BtnStyle.OUTLINE,
-                        )
-                    }
-                }
+                } else key(w) { StoryPlayer(w) }
             }
         }
-        // ---- kapat ve dönem seçimi (her zeminde okunsun diye yarı saydam koyu kutular)
+        // ---- kapat ve dönem seçimi
         Column(Modifier.statusBarsPadding().padding(top = 18.dp)) {
             Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.clip(CircleShape).background(Color.Black.copy(alpha = 0.35f))) {
@@ -276,7 +252,7 @@ fun WrappedScreen() {
                             .press(label = p.label) { period = p }
                             .padding(horizontal = 12.dp, vertical = 8.dp)
                     ) {
-                        Txt(p.label, AdtTheme.type.caption, color = if (selected) Color(0xFF111111) else Color.White)
+                        Txt(p.label, AdtTheme.type.caption, color = if (selected) Ink else Color.White)
                     }
                 }
             }
@@ -284,159 +260,1000 @@ fun WrappedScreen() {
     }
 }
 
-/** Tek bir Wrapped sayfası. Her sayfa paylaşılabilir bir kart olarak tasarlandı. */
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun WrappedSlide(page: Int, w: WrappedData, visible: Boolean) {
-    val c = AdtTheme.colors
-    val accent = c.accent
-    val onAccent = c.onAccent
-    val (bg, fg) = when (page % 3) {
-        0 -> Color(0xFF111111) to Color(0xFFF4F2EE)
-        1 -> accent to onAccent
-        else -> Color(0xFFF4F2EE) to Color(0xFF111111)
+private fun StoryPlayer(w: WrappedData) {
+    val context = LocalContext.current
+    val app = context.container
+    val scope = rememberCoroutineScope()
+    val slides = remember(w) { slidesFor(w) }
+    val pals = palettes()
+    val pager = rememberPagerState { slides.size }
+    val layers = remember { mutableStateMapOf<Int, GraphicsLayer>() }
+
+    var elapsed by remember { mutableFloatStateOf(0f) }
+    var holding by remember { mutableStateOf(false) }
+    var quizAnswer by remember { mutableStateOf<String?>(null) }
+    var quizAt by remember { mutableFloatStateOf(0f) }
+    var sound by remember { mutableStateOf(false) }
+
+    val current = pager.currentPage
+    val moving = pager.isScrollInProgress
+
+    fun go(delta: Int) {
+        val now = pager.currentPage
+        val target = (now + delta).coerceIn(0, slides.lastIndex)
+        if (target == now) {
+            if (delta < 0) elapsed = 0f
+            return
+        }
+        scope.launch { pager.animateScrollToPage(target) }
     }
-    val appear = remember { Animatable(0f) }
-    LaunchedEffect(visible) {
-        if (visible) {
-            appear.snapTo(0f)
-            appear.animateTo(1f, tween(900, easing = FastOutSlowInEasing))
+
+    LaunchedEffect(current) { elapsed = 0f }
+    // ---- hikâye saati: sayfa animasyonlarını da bu saat sürer, duraklatınca her şey donar
+    LaunchedEffect(current, holding, moving, quizAnswer) {
+        if (holding || moving) return@LaunchedEffect
+        var last = withFrameNanos { it }
+        while (isActive) {
+            val now = withFrameNanos { it }
+            elapsed += (now - last) / 1_000_000_000f
+            last = now
+            val s = slides[current]
+            val limit = if (s == Slide.QUIZ) (if (quizAnswer != null) quizAt + 3.5f else Float.MAX_VALUE) else s.seconds
+            if (elapsed >= limit && current < slides.lastIndex) {
+                scope.launch { pager.animateScrollToPage(current + 1) }
+                break
+            }
         }
     }
-    val a = appear.value
-    val big = AdtTheme.type.hero.copy(fontSize = 72.sp, lineHeight = 66.sp)
 
-    Column(
-        Modifier
-            .fillMaxSize()
-            .background(bg)
-            .statusBarsPadding()
-            .navigationBarsPadding()
-            .padding(start = 26.dp, end = 26.dp, top = 120.dp, bottom = 96.dp),
-    ) {
-        Txt("ADT WRAPPED · ${w.period.label.uppercase()}", AdtTheme.type.label, color = fg.copy(alpha = 0.7f))
-        Spacer(Modifier.height(18.dp))
-        Box(Modifier.weight(1f).graphicsLayer { alpha = a; translationY = (1f - a) * 60f }) {
-            when (page) {
-                0 -> Column(verticalArrangement = Arrangement.Center, modifier = Modifier.fillMaxSize()) {
-                    Txt("Müzikle\ngeçen\nzamanın.", big, color = fg)
-                    Spacer(Modifier.height(20.dp))
-                    Txt("Kaydır ve gör →", AdtTheme.type.title, color = fg.copy(alpha = 0.7f))
-                }
-                1 -> Column(verticalArrangement = Arrangement.Center, modifier = Modifier.fillMaxSize()) {
-                    Txt("Tam olarak", AdtTheme.type.title, color = fg)
-                    Txt("%,d".format((w.minutes * a).toLong()).replace(',', '.'), big.copy(fontSize = 92.sp, lineHeight = 88.sp), color = fg)
-                    Txt("dakika dinledin.", AdtTheme.type.display, color = fg)
-                    Spacer(Modifier.height(24.dp))
-                    Txt(
-                        "${w.plays} çalma · ${w.distinctSongs} farklı şarkı · ${w.distinctArtists} sanatçı",
-                        AdtTheme.type.bodyStrong, color = fg.copy(alpha = 0.8f),
-                    )
-                    Spacer(Modifier.height(10.dp))
-                    Txt(
-                        "Yalnızca gerçekten dinlediğin süre sayılır; 30 saniyeden kısa dinlemeler çalma sayılmaz.",
-                        AdtTheme.type.caption, color = fg.copy(alpha = 0.6f),
-                    )
-                }
-                2 -> Column(modifier = Modifier.fillMaxSize()) {
-                    Txt("En çok dinlediğin şarkı", AdtTheme.type.title, color = fg)
-                    Spacer(Modifier.height(18.dp))
-                    val top = w.topSongs.first()
-                    Cover(top.first.thumbnail, Modifier.fillMaxWidth(0.82f).aspectRatio(1f))
-                    Spacer(Modifier.height(20.dp))
-                    Txt(top.first.title, AdtTheme.type.display, color = fg, maxLines = 2)
-                    Txt(top.first.artist, AdtTheme.type.title, color = fg.copy(alpha = 0.75f), maxLines = 1)
-                    Spacer(Modifier.height(8.dp))
-                    Txt("${top.second} kez çaldın", AdtTheme.type.bodyStrong, color = fg)
-                }
-                3 -> Column(modifier = Modifier.fillMaxSize()) {
-                    Txt("Zirvedeki 5 şarkın", AdtTheme.type.display, color = fg)
-                    Spacer(Modifier.height(22.dp))
-                    w.topSongs.forEachIndexed { i, (song, count) ->
-                        Row(Modifier.padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Txt("${i + 1}", AdtTheme.type.display, color = fg, modifier = Modifier.width(44.dp))
-                            Cover(song.thumbnail, Modifier.size(56.dp))
-                            Spacer(Modifier.width(14.dp))
-                            Column(Modifier.weight(1f)) {
-                                Txt(song.title, AdtTheme.type.bodyStrong, color = fg, maxLines = 1)
-                                Txt("${song.artist} · $count", AdtTheme.type.caption, color = fg.copy(alpha = 0.7f), maxLines = 1)
+    Box(Modifier.fillMaxSize()) {
+        HorizontalPager(state = pager, modifier = Modifier.fillMaxSize()) { page ->
+            val layer = rememberGraphicsLayer()
+            LaunchedEffect(layer) { layers[page] = layer }
+            val t = when {
+                page == current -> elapsed
+                page < current -> 60f
+                else -> 0f
+            }
+            Box(
+                Modifier
+                    .fillMaxSize()
+                    .drawWithContent {
+                        layer.record { this@drawWithContent.drawContent() }
+                        drawLayer(layer)
+                    }
+                    .pointerInput(Unit) {
+                        detectTapGestures(
+                            onPress = {
+                                holding = true
+                                tryAwaitRelease()
+                                holding = false
+                            },
+                            onTap = { o -> go(if (o.x < size.width * 0.3f) -1 else 1) },
+                        )
+                    }
+            ) {
+                val slide = slides[page]
+                SlideFrame(w, pals[page % pals.size], page, t) { fg, pal ->
+                    when (slide) {
+                        Slide.INTRO -> IntroSlide(w, t, fg)
+                        Slide.MINUTES -> MinutesSlide(w, t, fg)
+                        Slide.CALENDAR -> CalendarSlide(w, t, fg, pal)
+                        Slide.QUIZ -> QuizSlide(w, t, fg, pal, quizAnswer, quizAt) { ans ->
+                            if (quizAnswer == null) {
+                                quizAnswer = ans
+                                quizAt = elapsed
                             }
                         }
+                        Slide.TOP_ARTIST -> TopArtistSlide(w, t, fg, pal)
+                        Slide.TOP_ARTISTS -> TopArtistsSlide(w, t, fg, pal)
+                        Slide.TOP_SONG -> TopSongSlide(w, t, fg, pal)
+                        Slide.TOP_SONGS -> TopSongsSlide(w, t, fg)
+                        Slide.OBSESSION -> ObsessionSlide(w, t, fg)
+                        Slide.DISCOVERY -> DiscoverySlide(w, t, fg)
+                        Slide.FIRST_EVER -> FirstEverSlide(w, t, fg)
+                        Slide.CLOCK -> ClockSlide(w, t, fg, pal)
+                        Slide.JOURNEY -> JourneySlide(w, t, fg, pal)
+                        Slide.HABITS -> HabitsSlide(w, t, fg, pal)
+                        Slide.PERSONALITY -> PersonalitySlide(w, t, fg, pal)
+                        Slide.SUMMARY -> SummarySlide(w, t, fg)
                     }
                 }
-                4 -> Column(modifier = Modifier.fillMaxSize()) {
-                    Txt("Bir numaralı sanatçın", AdtTheme.type.title, color = fg)
-                    Spacer(Modifier.height(18.dp))
-                    Cover(w.topArtistThumb, Modifier.size(170.dp), shape = CircleShape)
-                    Spacer(Modifier.height(18.dp))
-                    Txt(w.topArtists.firstOrNull()?.first ?: "", big.copy(fontSize = 54.sp, lineHeight = 52.sp), color = fg, maxLines = 2)
-                    Spacer(Modifier.height(20.dp))
-                    w.topArtists.drop(1).forEachIndexed { i, (artist, count) ->
-                        Row(Modifier.padding(vertical = 4.dp)) {
-                            Txt("${i + 2}", AdtTheme.type.title, color = fg.copy(alpha = 0.6f), modifier = Modifier.width(32.dp))
-                            Txt(artist, AdtTheme.type.title, color = fg, modifier = Modifier.weight(1f), maxLines = 1)
-                            Txt("$count", AdtTheme.type.title, color = fg.copy(alpha = 0.6f))
-                        }
-                    }
-                }
-                5 -> Column(verticalArrangement = Arrangement.Center, modifier = Modifier.fillMaxSize()) {
-                    Txt("Dinleme kişiliğin", AdtTheme.type.title, color = fg)
-                    Spacer(Modifier.height(10.dp))
-                    Txt(w.personality, big, color = fg)
-                    Spacer(Modifier.height(18.dp))
-                    Txt(w.personalityText, AdtTheme.type.title, color = fg.copy(alpha = 0.85f))
-                    Spacer(Modifier.height(18.dp))
-                    Txt("En sevdiğin gün: ${w.favoriteDay}", AdtTheme.type.bodyStrong, color = fg)
-                }
-                else -> SummaryCard(w, fg)
+                if (slide == Slide.TOP_SONG) Confetti(t, 1.3f, pal = pals[page % pals.size])
             }
         }
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(22.dp).clip(CircleShape).background(if (bg == accent) fg else accent), contentAlignment = Alignment.Center) {
-                AdtIcon(AdtIcons.Note, null, tint = if (bg == accent) bg else onAccent, size = 12.dp)
+
+        // ---- üstte hikâye çubukları
+        Row(
+            Modifier.statusBarsPadding().padding(horizontal = 14.dp, vertical = 8.dp).fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            slides.forEachIndexed { i, s ->
+                val fill = when {
+                    i < current -> 1f
+                    i > current -> 0f
+                    s == Slide.QUIZ -> if (quizAnswer != null) ((elapsed - quizAt) / 3.5f).coerceIn(0f, 1f) else 0f
+                    s.seconds == Float.MAX_VALUE -> 1f
+                    else -> (elapsed / s.seconds).coerceIn(0f, 1f)
+                }
+                Box(Modifier.weight(1f).height(3.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.3f))) {
+                    Box(Modifier.fillMaxHeight().fillMaxWidth(fill).background(Color.White))
+                }
             }
-            Spacer(Modifier.width(8.dp))
-            Txt("ADT MUSIC", AdtTheme.type.label, color = fg)
+        }
+
+        // ---- sağ üstte müzik düğmesi
+        Box(
+            Modifier
+                .align(Alignment.TopEnd)
+                .statusBarsPadding()
+                .padding(top = 18.dp, end = 12.dp)
+                .clip(CircleShape)
+                .background(Color.Black.copy(alpha = 0.35f))
+        ) {
+            IconBtn(
+                if (sound) AdtIcons.Volume else AdtIcons.VolumeLow,
+                if (sound) "Müziği durdur" else "Müzikle izle",
+                {
+                    sound = !sound
+                    if (sound) {
+                        app.player.play(w.topSongs.map { it.song })
+                        app.player.seekTo(40_000)
+                    } else app.player.pause()
+                },
+                tint = Color.White, size = 40.dp, iconSize = 20.dp,
+            )
+        }
+
+        // ---- altta düğmeler
+        val onSummary = slides[current] == Slide.SUMMARY
+        Row(
+            Modifier
+                .align(Alignment.BottomCenter)
+                .fillMaxWidth()
+                .navigationBarsPadding()
+                .padding(16.dp),
+            horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally),
+        ) {
+            Pill("Paylaş", AdtIcons.Share, filled = true) {
+                val layer = layers[pager.currentPage] ?: return@Pill
+                scope.launch {
+                    runCatching { shareBitmap(context, layer.toImageBitmap().asAndroidBitmap()) }
+                        .onFailure { app.toast("Görsel oluşturulamadı") }
+                }
+            }
+            if (onSummary) {
+                Pill("Liste yap", AdtIcons.PlaylistAdd) {
+                    scope.launch {
+                        runCatching {
+                            app.dao.createPlaylistWith(
+                                "ADT Wrapped ${w.title}", w.playlistSongs, null,
+                                "${w.title} döneminde en çok dinlediğin şarkılar",
+                            )
+                        }.onSuccess { app.toast("\"ADT Wrapped ${w.title}\" listesi oluşturuldu") }
+                            .onFailure { app.toast("Liste oluşturulamadı") }
+                    }
+                }
+                Pill("Baştan", AdtIcons.Refresh) {
+                    quizAnswer = null
+                    scope.launch { pager.scrollToPage(0) }
+                }
+            }
         }
     }
 }
 
 @Composable
-private fun SummaryCard(w: WrappedData, fg: Color) {
-    Column(Modifier.fillMaxSize()) {
-        Txt("Özetin", AdtTheme.type.display, color = fg)
-        Spacer(Modifier.height(20.dp))
-        Row {
-            Column(Modifier.weight(1f)) {
-                Txt("EN ÇOK ŞARKI", AdtTheme.type.label, color = fg.copy(alpha = 0.6f))
-                w.topSongs.take(5).forEachIndexed { i, (s, _) ->
-                    Txt("${i + 1}. ${s.title}", AdtTheme.type.bodyStrong, color = fg, maxLines = 1)
+private fun Pill(text: String, icon: androidx.compose.ui.graphics.vector.ImageVector, filled: Boolean = false, onClick: () -> Unit) {
+    Row(
+        Modifier
+            .clip(CircleShape)
+            .background(if (filled) Color.White else Color.Black.copy(alpha = 0.45f))
+            .press(label = text, onClick = onClick)
+            .padding(horizontal = 18.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        AdtIcon(icon, null, tint = if (filled) Ink else Color.White, size = 18.dp)
+        Spacer(Modifier.width(8.dp))
+        Txt(text, AdtTheme.type.bodyStrong, color = if (filled) Ink else Color.White)
+    }
+}
+
+// ================================================================ çerçeve ve arka plan
+
+@Composable
+private fun SlideFrame(
+    w: WrappedData,
+    pal: Pal,
+    seed: Int,
+    t: Float,
+    content: @Composable ColumnScope.(fg: Color, pal: Pal) -> Unit,
+) {
+    Box(Modifier.fillMaxSize()) {
+        Backdrop(pal, seed, t)
+        Column(
+            Modifier
+                .fillMaxSize()
+                .statusBarsPadding()
+                .navigationBarsPadding()
+                .padding(start = 26.dp, end = 26.dp, top = 84.dp, bottom = 84.dp),
+        ) {
+            Txt(
+                "ADT WRAPPED · ${w.title.uppercase()}", AdtTheme.type.label,
+                color = pal.fg.copy(alpha = 0.7f), modifier = Modifier.enter(t, 0f, dy = 10.dp),
+            )
+            Spacer(Modifier.height(14.dp))
+            Column(Modifier.weight(1f).fillMaxWidth()) { content(pal.fg, pal) }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.size(22.dp).clip(CircleShape).background(pal.fg), contentAlignment = Alignment.Center) {
+                    AdtIcon(AdtIcons.Note, null, tint = pal.bg, size = 12.dp)
                 }
-            }
-            Spacer(Modifier.width(16.dp))
-            Column(Modifier.weight(1f)) {
-                Txt("EN ÇOK SANATÇI", AdtTheme.type.label, color = fg.copy(alpha = 0.6f))
-                w.topArtists.take(5).forEachIndexed { i, (a, _) ->
-                    Txt("${i + 1}. $a", AdtTheme.type.bodyStrong, color = fg, maxLines = 1)
-                }
+                Spacer(Modifier.width(8.dp))
+                Txt("ADT MUSIC", AdtTheme.type.label, color = pal.fg)
             }
         }
-        Spacer(Modifier.height(28.dp))
-        Row {
-            Column(Modifier.weight(1f)) {
-                Txt("DAKİKA", AdtTheme.type.label, color = fg.copy(alpha = 0.6f))
-                Txt("%,d".format(w.minutes).replace(',', '.'), AdtTheme.type.display, color = fg)
-            }
-            Column(Modifier.weight(1f)) {
-                Txt("KİŞİLİK", AdtTheme.type.label, color = fg.copy(alpha = 0.6f))
-                Txt(w.personality, AdtTheme.type.headline, color = fg, maxLines = 2)
+    }
+}
+
+/** Yavaşça dolaşan renk lekeleri ve dönen bir süs. */
+@Composable
+private fun Backdrop(pal: Pal, seed: Int, t: Float) {
+    val inf = rememberInfiniteTransition(label = "wrappedBg")
+    val k by inf.animateFloat(0f, 1f, infiniteRepeatable(tween(20_000, easing = LinearEasing)), label = "k")
+    val grow = t.at(0f, 1.4f)
+    Canvas(Modifier.fillMaxSize()) {
+        drawRect(pal.bg)
+        val ang = k * 2f * PI.toFloat()
+        val s = seed.toFloat()
+        val w = size.width
+        val h = size.height
+        fun blob(cx: Float, cy: Float, r: Float, color: Color) {
+            if (r <= 1f) return
+            drawCircle(
+                Brush.radialGradient(listOf(color.copy(alpha = color.alpha * 0.85f), color.copy(alpha = 0f)), center = Offset(cx, cy), radius = r),
+                radius = r, center = Offset(cx, cy),
+            )
+        }
+        blob(w * (0.15f + 0.18f * sin(ang + s)), h * (0.22f + 0.1f * cos(ang * 2f + s)), w * 0.8f * (0.6f + 0.4f * grow), pal.a)
+        blob(w * (0.9f + 0.12f * cos(ang + s * 2f)), h * (0.78f + 0.1f * sin(ang + s)), w * 0.85f * (0.6f + 0.4f * grow), pal.b)
+        blob(w * (0.5f + 0.3f * sin(ang * 1.5f + s * 3f)), h * (0.5f + 0.22f * cos(ang + s)), w * 0.5f * grow, pal.a.copy(alpha = 0.55f))
+        // süs: köşede dönen yıldız ya da halkalar
+        val deco = pal.fg.copy(alpha = 0.16f * grow)
+        if (seed % 2 == 0) {
+            rotate(k * 360f, pivot = Offset(w * 0.88f, h * 0.16f)) { drawStar(Offset(w * 0.88f, h * 0.16f), w * 0.2f, deco) }
+        } else {
+            val cx = w * 0.08f
+            val cy = h * 0.9f
+            repeat(4) { i ->
+                val r = (w * 0.1f) * (1 + i) * (0.9f + 0.1f * sin(ang * 2f + i))
+                drawCircle(deco, r, Offset(cx, cy), style = Stroke(2.dp.toPx()))
             }
         }
-        Spacer(Modifier.height(20.dp))
+    }
+}
+
+private fun DrawScope.drawStar(center: Offset, r: Float, color: Color) {
+    val p = Path()
+    val points = 12
+    for (i in 0 until points * 2) {
+        val rr = if (i % 2 == 0) r else r * 0.55f
+        val a = (i * PI / points - PI / 2).toFloat()
+        val x = center.x + rr * cos(a)
+        val y = center.y + rr * sin(a)
+        if (i == 0) p.moveTo(x, y) else p.lineTo(x, y)
+    }
+    p.close()
+    drawPath(p, color, style = Stroke(2.dp.toPx()))
+}
+
+/** Konfeti patlaması: [start] saniyesinde ekranın ortasından fırlar. */
+@Composable
+private fun Confetti(t: Float, start: Float, pal: Pal) {
+    val dt = t - start
+    if (dt <= 0f || dt > 4.5f) return
+    val parts = remember {
+        val r = java.util.Random(7)
+        List(70) {
+            floatArrayOf(
+                (r.nextFloat() - 0.5f) * 2.2f,        // vx
+                -0.6f - r.nextFloat() * 1.3f,          // vy
+                r.nextFloat() * 360f,                  // dönüş
+                (r.nextFloat() - 0.5f) * 720f,         // dönüş hızı
+                r.nextInt(3).toFloat(),                // renk
+                0.6f + r.nextFloat() * 0.8f,           // boy
+            )
+        }
+    }
+    val colors = listOf(pal.a, pal.b, pal.fg)
+    Canvas(Modifier.fillMaxSize()) {
+        val u = size.width
+        val origin = Offset(size.width / 2f, size.height * 0.42f)
+        val fade = (1f - ((dt - 3f) / 1.5f)).coerceIn(0f, 1f)
+        parts.forEach { p ->
+            val x = origin.x + p[0] * u * 0.55f * dt
+            val y = origin.y + p[1] * u * 0.9f * dt + 0.5f * u * 0.9f * dt * dt
+            val sz = 9.dp.toPx() * p[5]
+            rotate(p[2] + p[3] * dt, pivot = Offset(x, y)) {
+                drawRect(colors[p[4].toInt()].copy(alpha = fade), Offset(x - sz / 2, y - sz / 4), Size(sz, sz / 2))
+            }
+        }
+    }
+}
+
+// ================================================================ sayfalar
+
+private fun big(size: Int) = TextStyle(fontSize = size.sp, lineHeight = (size * 0.95f).sp)
+
+@Composable
+private fun heroStyle(size: Int): TextStyle = AdtTheme.type.hero.merge(big(size))
+
+@Composable
+private fun ColumnScope.IntroSlide(w: WrappedData, t: Float, fg: Color) {
+    Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.Center) {
+        val lines = listOf("Senin", w.title, "müziğin.")
+        lines.forEachIndexed { i, line ->
+            Txt(
+                line, heroStyle(if (line.length > 9) 54 else 76), color = fg, maxLines = 2,
+                modifier = Modifier.enter(t, 0.2f + i * 0.3f, dy = 0.dp, dx = (-60).dp, dur = 0.8f),
+            )
+        }
+        Spacer(Modifier.height(24.dp))
+        val q = when (w.period) {
+            WrappedPeriod.MONTH -> "Bu ay kulaklarından neler geçti? Hazırsan başlayalım."
+            WrappedPeriod.YEAR -> "Bu yıl kulaklarından neler geçti? Hazırsan başlayalım."
+            WrappedPeriod.ALL -> "İlk günden bugüne kulaklarından neler geçti? Hazırsan başlayalım."
+        }
+        Txt(q, AdtTheme.type.title, color = fg.copy(alpha = 0.85f), modifier = Modifier.enter(t, 1.4f))
+        Spacer(Modifier.height(18.dp))
+        val pulse = 0.55f + 0.45f * sin(t * 4f).coerceAtLeast(0f)
         Txt(
-            "${w.plays} çalma · ${w.distinctSongs} şarkı · ${w.distinctArtists} sanatçı",
-            AdtTheme.type.bodyStrong, color = fg.copy(alpha = 0.8f), align = TextAlign.Start,
+            "Dokun ya da bekle →", AdtTheme.type.bodyStrong, color = fg,
+            modifier = Modifier.enter(t, 2.2f).graphicsLayer { alpha *= pulse },
         )
     }
+}
+
+@Composable
+private fun ColumnScope.MinutesSlide(w: WrappedData, t: Float, fg: Color) {
+    Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.Center) {
+        Txt("${phrase(w.period)} tam olarak", AdtTheme.type.title, color = fg, modifier = Modifier.enter(t, 0.2f))
+        val number = fmt(countUp(w.minutes, t, 0.6f, 2f))
+        Txt(
+            number, heroStyle(if (fmt(w.minutes).length > 6) 76 else 100), color = fg, maxLines = 1,
+            modifier = Modifier.enter(t, 0.5f, from = 0.6f),
+        )
+        Txt("dakika müzik dinledin.", AdtTheme.type.display, color = fg, modifier = Modifier.enter(t, 1.0f))
+        Spacer(Modifier.height(26.dp))
+        val eq = buildList {
+            if (w.minutes >= 60) add("≈ ${fmt(w.minutes / 60)} saat")
+            if (w.minutes >= 1440) add("≈ ${"%.1f".format(w.minutes / 1440f)} gün hiç durmadan")
+            if (w.minutes >= 120) add("≈ ${fmt(w.minutes / 120)} film izleyecek kadar")
+            if (w.minutes >= 270) add("≈ ${fmt(w.minutes / 270)} kez İstanbul–Ankara hızlı tren")
+            if (isEmpty()) add("Daha yeni başlıyoruz. Devamı gelsin!")
+        }
+        eq.forEachIndexed { i, s ->
+            Box(
+                Modifier
+                    .padding(vertical = 4.dp)
+                    .enter(t, 2.4f + i * 0.3f, dy = 0.dp, dx = 40.dp)
+                    .clip(CircleShape)
+                    .border(1.5.dp, fg.copy(alpha = 0.6f), CircleShape)
+                    .padding(horizontal = 14.dp, vertical = 7.dp)
+            ) { Txt(s, AdtTheme.type.bodyStrong, color = fg) }
+        }
+        Spacer(Modifier.height(24.dp))
+        Row(Modifier.fillMaxWidth().enter(t, 3.8f)) {
+            listOf(w.plays to "çalma", w.distinctSongs to "şarkı", w.distinctArtists to "sanatçı").forEach { (v, label) ->
+                Column(Modifier.weight(1f)) {
+                    Txt(fmt(countUp(v.toLong(), t, 3.8f, 1.2f)), AdtTheme.type.display, color = fg)
+                    Txt(label, AdtTheme.type.caption, color = fg.copy(alpha = 0.7f))
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ColumnScope.CalendarSlide(w: WrappedData, t: Float, fg: Color, pal: Pal) {
+    Txt("Dinleme takvimin", AdtTheme.type.display, color = fg, modifier = Modifier.enter(t, 0.1f))
+    Spacer(Modifier.height(18.dp))
+    val weeks = ceil((w.calendarOffset + w.calendar.size) / 7f).toInt().coerceAtLeast(1)
+    val max = (w.calendar.maxOrNull() ?: 0L).coerceAtLeast(1L)
+    val bigIndex = w.calendar.indices.maxByOrNull { w.calendar[it] } ?: -1
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val gap = if (weeks > 20) 1.5.dp else 4.dp
+        val cell = min(((maxWidth - gap * (weeks - 1)) / weeks).value, 36f).dp
+        Canvas(Modifier.width((cell + gap) * weeks).height((cell + gap) * 7)) {
+            val c = cell.toPx()
+            val g = gap.toPx()
+            w.calendar.forEachIndexed { i, mins ->
+                val pos = i + w.calendarOffset
+                val col = pos / 7
+                val row = pos % 7
+                val p = t.at(0.4f + col * (1.4f / weeks), 0.35f, Back)
+                if (p <= 0f) return@forEachIndexed
+                val level = when {
+                    mins <= 0L -> 0.12f
+                    mins < max / 4 -> 0.35f
+                    mins < max / 2 -> 0.6f
+                    mins < max * 3 / 4 -> 0.82f
+                    else -> 1f
+                }
+                val color = if (i == bigIndex && mins > 0) pal.a else fg.copy(alpha = level)
+                val sz = c * p.coerceAtMost(1.15f)
+                val x = col * (c + g) + (c - sz) / 2
+                val y = row * (c + g) + (c - sz) / 2
+                drawRoundRect(color, Offset(x, y), Size(sz, sz), CornerRadius(c * 0.25f))
+            }
+        }
+    }
+    Spacer(Modifier.height(22.dp))
+    Row(verticalAlignment = Alignment.Bottom, modifier = Modifier.enter(t, 2.1f)) {
+        Txt(fmt(countUp(w.activeDays.toLong(), t, 2.1f, 1f)), heroStyle(64), color = fg)
+        Txt(" / ${w.totalDays} gün", AdtTheme.type.headline, color = fg.copy(alpha = 0.75f), modifier = Modifier.padding(bottom = 8.dp))
+    }
+    Txt("müzikle geçti.", AdtTheme.type.title, color = fg, modifier = Modifier.enter(t, 2.3f))
+    Spacer(Modifier.height(16.dp))
+    Txt(
+        if (w.longestStreak > 1) "En uzun serin: ${w.longestStreak} gün üst üste" else "Her gün biraz daha: seri yapmaya başla!",
+        AdtTheme.type.bodyStrong, color = fg, modifier = Modifier.enter(t, 2.9f),
+    )
+    w.bigDay?.let { (day, mins) ->
+        Spacer(Modifier.height(6.dp))
+        Txt(
+            "En yoğun günün: ${formatDay(day)} · ${hm(mins)}",
+            AdtTheme.type.bodyStrong, color = fg, modifier = Modifier.enter(t, 3.4f),
+        )
+    }
+}
+
+@Composable
+private fun ColumnScope.QuizSlide(
+    w: WrappedData,
+    t: Float,
+    fg: Color,
+    pal: Pal,
+    answer: String?,
+    answeredAt: Float,
+    onAnswer: (String) -> Unit,
+) {
+    val correct = w.topArtists.first().name
+    Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.Center) {
+        Txt("KÜÇÜK BİR TEST", AdtTheme.type.label, color = fg.copy(alpha = 0.7f), modifier = Modifier.enter(t, 0.1f))
+        Spacer(Modifier.height(8.dp))
+        Txt(
+            "Sence ${phrase(w.period).lowercase()} en çok kimi dinledin?", AdtTheme.type.display.merge(big(38)),
+            color = fg, modifier = Modifier.enter(t, 0.3f),
+        )
+        Spacer(Modifier.height(28.dp))
+        w.quizOptions.forEachIndexed { i, opt ->
+            val isCorrect = opt == correct
+            val chosen = answer == opt
+            val since = t - answeredAt
+            val shake = if (answer != null && chosen && !isCorrect && since < 0.6f) sin(since * 50f) * 10f * (1f - since / 0.6f) else 0f
+            val bg = when {
+                answer == null -> Color.Transparent
+                isCorrect -> fg
+                chosen -> Color(0xFFE5484D)
+                else -> Color.Transparent
+            }
+            val txt = when {
+                answer != null && isCorrect -> pal.bg
+                answer != null && chosen -> Color.White
+                else -> fg
+            }
+            Row(
+                Modifier
+                    .padding(vertical = 6.dp)
+                    .fillMaxWidth()
+                    .enter(t, 0.9f + i * 0.2f, dy = 0.dp, dx = 50.dp)
+                    .graphicsLayer {
+                        translationX += shake.dp.toPx()
+                        alpha *= if (answer != null && !isCorrect && !chosen) 0.45f else 1f
+                    }
+                    .clip(RoundedCornerShape(18.dp))
+                    .background(bg)
+                    .border(2.dp, fg, RoundedCornerShape(18.dp))
+                    .press(enabled = answer == null, label = opt) { onAnswer(opt) }
+                    .padding(horizontal = 18.dp, vertical = 16.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Txt(opt, AdtTheme.type.title, color = txt, modifier = Modifier.weight(1f), maxLines = 1)
+                if (answer != null && (isCorrect || chosen)) {
+                    AdtIcon(if (isCorrect) AdtIcons.Check else AdtIcons.Close, null, tint = txt, size = 22.dp)
+                }
+            }
+        }
+        Spacer(Modifier.height(20.dp))
+        if (answer != null) {
+            val ok = answer == correct
+            Txt(
+                if (ok) "Bildin! Kendini iyi tanıyorsun." else "Yakındı! Doğru cevap: $correct",
+                AdtTheme.type.headline, color = fg, modifier = Modifier.enter(t, answeredAt + 0.2f, from = 0.7f),
+            )
+        } else {
+            Txt("Bir seçeneğe dokun", AdtTheme.type.caption, color = fg.copy(alpha = 0.7f), modifier = Modifier.enter(t, 1.8f))
+        }
+    }
+}
+
+@Composable
+private fun ColumnScope.TopArtistSlide(w: WrappedData, t: Float, fg: Color, pal: Pal) {
+    val top = w.topArtists.first()
+    Txt("1 numaralı sanatçın", AdtTheme.type.title, color = fg, modifier = Modifier.enter(t, 0.1f))
+    Spacer(Modifier.height(12.dp))
+    Box(Modifier.fillMaxWidth().height(250.dp), contentAlignment = Alignment.Center) {
+        Canvas(Modifier.size(250.dp)) {
+            val ringT = (t - 0.9f).coerceAtLeast(0f)
+            if (ringT > 0f) repeat(3) { i ->
+                val ph = ((ringT * 0.45f + i / 3f) % 1f)
+                drawCircle(
+                    pal.a.copy(alpha = (1f - ph) * 0.8f), radius = size.minDimension * (0.36f + 0.16f * ph),
+                    style = Stroke(3.dp.toPx()),
+                )
+            }
+        }
+        Cover(
+            top.thumb, Modifier.size(180.dp).enter(t, 0.5f, dy = 0.dp, from = 0.2f, dur = 0.9f), shape = CircleShape,
+        )
+    }
+    Spacer(Modifier.height(14.dp))
+    Txt(
+        top.name, heroStyle(if (top.name.length > 14) 40 else 54), color = fg, maxLines = 2,
+        modifier = Modifier.enter(t, 1.4f, dy = 40.dp),
+    )
+    Spacer(Modifier.height(14.dp))
+    Txt(
+        "${fmt(top.minutes)} dakika · ${top.songs} farklı şarkı · ${top.plays} çalma",
+        AdtTheme.type.bodyStrong, color = fg, modifier = Modifier.enter(t, 2.1f),
+    )
+    Spacer(Modifier.height(6.dp))
+    Txt(
+        "Her 100 çalmanın ${w.topArtistShare.coerceAtLeast(1)} tanesi onun.",
+        AdtTheme.type.title, color = fg.copy(alpha = 0.85f), modifier = Modifier.enter(t, 2.7f),
+    )
+}
+
+@Composable
+private fun ColumnScope.TopArtistsSlide(w: WrappedData, t: Float, fg: Color, pal: Pal) {
+    Txt("En çok dinlediğin\nsanatçılar", AdtTheme.type.display, color = fg, modifier = Modifier.enter(t, 0.1f))
+    Spacer(Modifier.height(22.dp))
+    val max = w.topArtists.first().plays.coerceAtLeast(1)
+    w.topArtists.forEachIndexed { i, a ->
+        Row(
+            Modifier.padding(vertical = 8.dp).enter(t, 0.5f + i * 0.25f, dy = 0.dp, dx = 70.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Txt("${i + 1}", AdtTheme.type.display, color = fg, modifier = Modifier.width(36.dp))
+            Cover(a.thumb, Modifier.size(54.dp), shape = CircleShape)
+            Spacer(Modifier.width(14.dp))
+            Column(Modifier.weight(1f)) {
+                Txt(a.name, AdtTheme.type.bodyStrong, color = fg, maxLines = 1)
+                Spacer(Modifier.height(6.dp))
+                val grow = t.at(0.9f + i * 0.25f, 0.9f)
+                Box(Modifier.fillMaxWidth().height(7.dp).clip(CircleShape).background(fg.copy(alpha = 0.15f))) {
+                    Box(
+                        Modifier.fillMaxHeight().fillMaxWidth((a.plays.toFloat() / max) * grow).clip(CircleShape)
+                            .background(if (i == 0) pal.a else fg)
+                    )
+                }
+                Spacer(Modifier.height(4.dp))
+                Txt("${a.plays} çalma · ${fmt(a.minutes)} dk", AdtTheme.type.caption, color = fg.copy(alpha = 0.7f), maxLines = 1)
+            }
+        }
+    }
+}
+
+@Composable
+private fun ColumnScope.TopSongSlide(w: WrappedData, t: Float, fg: Color, pal: Pal) {
+    val top = w.topSongs.first()
+    val head = when (w.period) {
+        WrappedPeriod.MONTH -> "Bu ayın şarkısı"
+        WrappedPeriod.YEAR -> "Bu yılın şarkısı"
+        WrappedPeriod.ALL -> "Senin şarkın"
+    }
+    Txt(head, AdtTheme.type.title, color = fg, modifier = Modifier.enter(t, 0.1f))
+    Spacer(Modifier.height(16.dp))
+    Box(Modifier.fillMaxWidth().height(230.dp)) {
+        // plak, kapağın arkasından kayarak çıkar ve döner
+        val slide = t.at(1.0f, 0.9f)
+        Canvas(
+            Modifier
+                .size(220.dp)
+                .offset(x = 10.dp + 80.dp * slide, y = 5.dp)
+                .graphicsLayer { rotationZ = t * 90f; alpha = t.at(0.8f, 0.3f) }
+        ) {
+            val r = size.minDimension / 2
+            drawCircle(Color(0xFF0B0B0B), r)
+            repeat(7) { i -> drawCircle(Color.White.copy(alpha = 0.07f), r * (0.45f + i * 0.075f), style = Stroke(1.dp.toPx())) }
+            drawCircle(pal.a, r * 0.3f)
+            drawCircle(Color(0xFF0B0B0B), r * 0.04f)
+            drawArc(Color.White.copy(alpha = 0.18f), -60f, 40f, false, style = Stroke(r * 0.4f), topLeft = Offset(r * 0.3f, r * 0.3f), size = Size(r * 1.4f, r * 1.4f))
+        }
+        Cover(top.song.thumbnail, Modifier.size(230.dp).enter(t, 0.3f, dy = 0.dp, from = 0.6f, dur = 0.8f))
+    }
+    Spacer(Modifier.height(20.dp))
+    Txt(top.song.title, AdtTheme.type.display.merge(big(34)), color = fg, maxLines = 2, modifier = Modifier.enter(t, 1.5f))
+    Txt(top.song.artist, AdtTheme.type.title, color = fg.copy(alpha = 0.75f), maxLines = 1, modifier = Modifier.enter(t, 1.7f))
+    Spacer(Modifier.height(14.dp))
+    Row(Modifier.enter(t, 2.3f), verticalAlignment = Alignment.Bottom) {
+        Txt("${countUp(top.plays.toLong(), t, 2.3f, 1f)}", heroStyle(52), color = fg)
+        Txt(" kez çaldın · ${hm(top.minutes)}", AdtTheme.type.title, color = fg, modifier = Modifier.padding(bottom = 6.dp))
+    }
+    Txt(
+        "İlk kez ${formatDay(w.topSongFirstPlay)} günü çaldın. O günden beri ayrılmadınız.",
+        AdtTheme.type.body, color = fg.copy(alpha = 0.8f), modifier = Modifier.enter(t, 3.0f),
+    )
+}
+
+@Composable
+private fun ColumnScope.TopSongsSlide(w: WrappedData, t: Float, fg: Color) {
+    Txt("Zirvedeki\n${w.topSongs.size} şarkın", AdtTheme.type.display, color = fg, modifier = Modifier.enter(t, 0.1f))
+    Spacer(Modifier.height(20.dp))
+    w.topSongs.forEachIndexed { i, s ->
+        Row(
+            Modifier.padding(vertical = 8.dp).enter(t, 0.5f + i * 0.22f, dy = 0.dp, dx = 80.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Txt("${i + 1}", heroStyle(36), color = fg, modifier = Modifier.width(44.dp))
+            Cover(s.song.thumbnail, Modifier.size(58.dp).graphicsLayer { rotationZ = (1f - t.at(0.5f + i * 0.22f, 0.8f, Back)) * -12f })
+            Spacer(Modifier.width(14.dp))
+            Column(Modifier.weight(1f)) {
+                Txt(s.song.title, AdtTheme.type.bodyStrong, color = fg, maxLines = 1)
+                Txt("${s.song.artist} · ${s.plays} kez", AdtTheme.type.caption, color = fg.copy(alpha = 0.7f), maxLines = 1)
+            }
+        }
+    }
+}
+
+@Composable
+private fun ColumnScope.ObsessionSlide(w: WrappedData, t: Float, fg: Color) {
+    val o = w.obsession ?: return
+    Txt("TAKINTI GÜNÜ", AdtTheme.type.label, color = fg.copy(alpha = 0.7f), modifier = Modifier.enter(t, 0.1f))
+    Spacer(Modifier.height(6.dp))
+    Txt(formatDay(o.dayStart), heroStyle(64), color = fg, modifier = Modifier.enter(t, 0.3f, dx = (-50).dp, dy = 0.dp))
+    Spacer(Modifier.height(20.dp))
+    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.enter(t, 0.9f)) {
+        Cover(o.song.thumbnail, Modifier.size(120.dp))
+        Spacer(Modifier.width(16.dp))
+        Column(Modifier.weight(1f)) {
+            Txt(o.song.title, AdtTheme.type.headline, color = fg, maxLines = 2)
+            Txt(o.song.artist, AdtTheme.type.body, color = fg.copy(alpha = 0.75f), maxLines = 1)
+        }
+    }
+    Spacer(Modifier.height(18.dp))
+    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+        Txt(
+            "${countUp(o.plays.toLong(), t, 1.6f, 1.2f)}×", heroStyle(130), color = fg,
+            modifier = Modifier.enter(t, 1.6f, dy = 0.dp, from = 0.3f, dur = 0.9f),
+        )
+    }
+    Txt(
+        "O gün bu şarkıyı tam ${o.plays} kez çaldın. Merak etme, kimseye söylemeyiz.",
+        AdtTheme.type.title, color = fg, modifier = Modifier.enter(t, 3.0f),
+    )
+}
+
+@Composable
+private fun ColumnScope.DiscoverySlide(w: WrappedData, t: Float, fg: Color) {
+    Txt("Keşiflerin", heroStyle(56), color = fg, modifier = Modifier.enter(t, 0.1f))
+    Txt("${phrase(w.period)} ilk kez dinlediklerin", AdtTheme.type.title, color = fg.copy(alpha = 0.8f), modifier = Modifier.enter(t, 0.4f))
+    Spacer(Modifier.height(28.dp))
+    Row(Modifier.fillMaxWidth()) {
+        listOf(w.newArtists to "yeni sanatçı", w.newSongs to "yeni şarkı").forEachIndexed { i, (v, label) ->
+            Column(Modifier.weight(1f).enter(t, 0.8f + i * 0.3f, from = 0.6f)) {
+                Txt(fmt(countUp(v.toLong(), t, 0.8f + i * 0.3f, 1.4f)), heroStyle(64), color = fg)
+                Txt(label, AdtTheme.type.title, color = fg)
+            }
+        }
+    }
+    w.topNewArtist?.let { a ->
+        Spacer(Modifier.height(32.dp))
+        Txt("EN BÜYÜK KEŞFİN", AdtTheme.type.label, color = fg.copy(alpha = 0.7f), modifier = Modifier.enter(t, 2.3f))
+        Spacer(Modifier.height(10.dp))
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.enter(t, 2.5f, dy = 0.dp, dx = 50.dp)) {
+            Cover(a.thumb, Modifier.size(84.dp), shape = CircleShape)
+            Spacer(Modifier.width(16.dp))
+            Column(Modifier.weight(1f)) {
+                Txt(a.name, AdtTheme.type.display.merge(big(30)), color = fg, maxLines = 2)
+                Txt("${a.plays} çalma · ${fmt(a.minutes)} dk", AdtTheme.type.body, color = fg.copy(alpha = 0.8f))
+            }
+        }
+    }
+}
+
+@Composable
+private fun ColumnScope.FirstEverSlide(w: WrappedData, t: Float, fg: Color) {
+    val (song, playedAt) = w.firstEver ?: return
+    Txt("Her şey\nbununla başladı", AdtTheme.type.display.merge(big(40)), color = fg, modifier = Modifier.enter(t, 0.1f))
+    Spacer(Modifier.height(22.dp))
+    Cover(song.thumbnail, Modifier.size(200.dp).enter(t, 0.6f, dy = 0.dp, from = 0.5f, dur = 0.9f).graphicsLayer {
+        rotationZ = (1f - t.at(0.6f, 1f, Back)) * 20f
+    })
+    Spacer(Modifier.height(18.dp))
+    Txt(song.title, AdtTheme.type.headline, color = fg, maxLines = 2, modifier = Modifier.enter(t, 1.4f))
+    Txt(song.artist, AdtTheme.type.body, color = fg.copy(alpha = 0.75f), maxLines = 1, modifier = Modifier.enter(t, 1.5f))
+    Spacer(Modifier.height(14.dp))
+    Txt(formatDayLong(playedAt), AdtTheme.type.bodyStrong, color = fg, modifier = Modifier.enter(t, 2.1f))
+    Txt(
+        "O günden beri ${fmt(w.minutes)} dakika ve ${fmt(w.plays)} çalma.",
+        AdtTheme.type.title, color = fg, modifier = Modifier.enter(t, 2.6f),
+    )
+}
+
+@Composable
+private fun ColumnScope.ClockSlide(w: WrappedData, t: Float, fg: Color, pal: Pal) {
+    val peak = w.peakHour
+    val head = when (peak) {
+        in 0..4, 23 -> "Gece kuşusun"
+        in 5..10 -> "Erken kalkansın"
+        in 11..16 -> "Gündüz enerjisi"
+        else -> "Akşamların insanısın"
+    }
+    Txt(head, AdtTheme.type.display.merge(big(38)), color = fg, modifier = Modifier.enter(t, 0.1f))
+    Txt("En çok ${"%02d".format(peak)}:00 civarında dinliyorsun.", AdtTheme.type.body, color = fg.copy(alpha = 0.8f), modifier = Modifier.enter(t, 0.3f))
+    Spacer(Modifier.height(10.dp))
+    Box(Modifier.fillMaxWidth().height(250.dp), contentAlignment = Alignment.Center) {
+        val max = (w.hourPlays.maxOrNull() ?: 1).coerceAtLeast(1)
+        Canvas(Modifier.size(240.dp)) {
+            val cx = size.width / 2
+            val cy = size.height / 2
+            val r0 = size.minDimension * 0.22f
+            val r1 = size.minDimension * 0.48f
+            drawCircle(fg.copy(alpha = 0.15f * t.at(0.3f)), r0, style = Stroke(1.5.dp.toPx()))
+            w.hourPlays.forEachIndexed { h, v ->
+                val p = t.at(0.5f + h * 0.05f, 0.5f, Back)
+                val a = (h / 24f * 2f * PI - PI / 2).toFloat()
+                val len = (r1 - r0) * (0.06f + 0.94f * v / max) * p
+                val start = Offset(cx + r0 * 1.1f * cos(a), cy + r0 * 1.1f * sin(a))
+                val end = Offset(cx + (r0 * 1.1f + len) * cos(a), cy + (r0 * 1.1f + len) * sin(a))
+                drawLine(if (h == peak) pal.a else fg.copy(alpha = 0.85f), start, end, strokeWidth = 7.dp.toPx(), cap = StrokeCap.Round)
+            }
+        }
+        Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.enter(t, 1.8f, dy = 0.dp, from = 0.5f)) {
+            Txt("%02d:00".format(peak), AdtTheme.type.headline, color = fg)
+            Txt("zirve", AdtTheme.type.caption, color = fg.copy(alpha = 0.7f))
+        }
+        // saat etiketleri
+        listOf("00" to Alignment.TopCenter, "06" to Alignment.CenterEnd, "12" to Alignment.BottomCenter, "18" to Alignment.CenterStart).forEach { (l, al) ->
+            Box(Modifier.size(250.dp).padding(2.dp), contentAlignment = al) {
+                Txt(l, AdtTheme.type.caption, color = fg.copy(alpha = 0.6f * t.at(0.5f)))
+            }
+        }
+    }
+    Spacer(Modifier.height(10.dp))
+    val dmax = (w.weekdayMinutes.maxOrNull() ?: 1L).coerceAtLeast(1L)
+    val fav = w.weekdayMinutes.indices.maxByOrNull { w.weekdayMinutes[it] } ?: 0
+    Row(Modifier.fillMaxWidth().height(70.dp).enter(t, 2.4f), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.Bottom) {
+        listOf("Pt", "Sa", "Ça", "Pe", "Cu", "Ct", "Pz").forEachIndexed { i, d ->
+            Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+                val grow = t.at(2.5f + i * 0.08f, 0.6f, Back)
+                Box(
+                    Modifier.fillMaxWidth().height((48f * w.weekdayMinutes[i] / dmax * grow).coerceAtLeast(3f).dp)
+                        .clip(RoundedCornerShape(6.dp)).background(if (i == fav) pal.a else fg.copy(alpha = 0.7f))
+                )
+                Spacer(Modifier.height(4.dp))
+                Txt(d, AdtTheme.type.caption, color = fg)
+            }
+        }
+    }
+    Spacer(Modifier.height(8.dp))
+    Txt("En sevdiğin gün: ${w.favoriteDay}", AdtTheme.type.bodyStrong, color = fg, modifier = Modifier.enter(t, 3.2f))
+}
+
+@Composable
+private fun ColumnScope.JourneySlide(w: WrappedData, t: Float, fg: Color, pal: Pal) {
+    val head = when (w.period) {
+        WrappedPeriod.MONTH -> "Ay boyunca\nmüziğin"
+        WrappedPeriod.YEAR -> "Yıl boyunca\nmüziğin"
+        WrappedPeriod.ALL -> "Son 12 ayın"
+    }
+    Txt(head, AdtTheme.type.display.merge(big(40)), color = fg, modifier = Modifier.enter(t, 0.1f))
+    Spacer(Modifier.height(24.dp))
+    val max = (w.timeline.maxOfOrNull { it.minutes } ?: 1L).coerceAtLeast(1L)
+    val peakIdx = w.timeline.indices.maxByOrNull { w.timeline[it].minutes } ?: 0
+    Row(
+        Modifier.fillMaxWidth().height(220.dp),
+        horizontalArrangement = Arrangement.spacedBy(if (w.timeline.size > 8) 4.dp else 10.dp),
+        verticalAlignment = Alignment.Bottom,
+    ) {
+        w.timeline.forEachIndexed { i, b ->
+            Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+                val grow = t.at(0.5f + i * 0.09f, 0.7f, Back)
+                if (i == peakIdx) {
+                    Txt(hm(b.minutes), AdtTheme.type.caption, color = fg, maxLines = 1, modifier = Modifier.enter(t, 0.6f + i * 0.09f + 0.5f))
+                    Spacer(Modifier.height(4.dp))
+                }
+                Box(
+                    Modifier.fillMaxWidth().height((170f * b.minutes / max * grow).coerceAtLeast(3f).dp)
+                        .clip(RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp))
+                        .background(if (i == peakIdx) pal.a else fg.copy(alpha = 0.75f))
+                )
+                Spacer(Modifier.height(6.dp))
+                Txt(b.label, AdtTheme.type.caption, color = fg, maxLines = 1)
+            }
+        }
+    }
+    Spacer(Modifier.height(24.dp))
+    val peakB = w.timeline[peakIdx]
+    Txt(
+        if (w.timelineUnit == "ay") "En yoğun ayın: ${peakB.title}" else "En yoğun haftan: ${peakB.title}",
+        AdtTheme.type.headline, color = fg, modifier = Modifier.enter(t, 2.3f),
+    )
+    peakB.topSong?.let { s ->
+        Spacer(Modifier.height(10.dp))
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.enter(t, 2.8f, dy = 0.dp, dx = 40.dp)) {
+            Cover(s.thumbnail, Modifier.size(48.dp))
+            Spacer(Modifier.width(12.dp))
+            Column {
+                Txt("O dönem dilinden düşmeyen şarkı", AdtTheme.type.caption, color = fg.copy(alpha = 0.7f))
+                Txt("${s.title} · ${s.artist}", AdtTheme.type.bodyStrong, color = fg, maxLines = 1)
+            }
+        }
+    }
+}
+
+@Composable
+private fun ColumnScope.HabitsSlide(w: WrappedData, t: Float, fg: Color, pal: Pal) {
+    Txt("Alışkanlıkların", heroStyle(48), color = fg, modifier = Modifier.enter(t, 0.1f))
+    Spacer(Modifier.height(22.dp))
+    @Composable
+    fun Tile(i: Int, value: String, label: String, modifier: Modifier, ring: Float? = null) {
+        Column(
+            modifier
+                .enter(t, 0.5f + i * 0.3f, dy = 0.dp, from = 0.5f)
+                .clip(RoundedCornerShape(22.dp))
+                .background(fg.copy(alpha = 0.1f))
+                .padding(16.dp)
+        ) {
+            if (ring != null) {
+                Box(Modifier.size(64.dp), contentAlignment = Alignment.Center) {
+                    Canvas(Modifier.fillMaxSize()) {
+                        drawCircle(fg.copy(alpha = 0.15f), style = Stroke(7.dp.toPx()))
+                        drawArc(pal.a, -90f, 360f * ring * t.at(0.8f, 1.2f), false, style = Stroke(7.dp.toPx(), cap = StrokeCap.Round))
+                    }
+                    Txt(value, AdtTheme.type.bodyStrong, color = fg)
+                }
+            } else {
+                Txt(value, AdtTheme.type.display, color = fg, maxLines = 1)
+            }
+            Spacer(Modifier.height(8.dp))
+            Txt(label, AdtTheme.type.body, color = fg.copy(alpha = 0.85f), maxLines = 2)
+        }
+    }
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        if (w.completion >= 0) {
+            Tile(0, "%${(w.completion * t.at(0.8f, 1.2f)).toInt()}", "şarkıyı sonuna kadar dinledin", Modifier.weight(1f), ring = w.completion / 100f)
+        } else Tile(0, fmt(w.sessions), "dinleme seansı", Modifier.weight(1f))
+        Tile(1, fmt(countUp(w.skips.toLong(), t, 0.8f, 1f)), "kez şarkı atladın", Modifier.weight(1f))
+    }
+    Spacer(Modifier.height(12.dp))
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Tile(2, hm(w.longestSession), "en uzun dinleme seansın", Modifier.weight(1f))
+        if (w.liked > 0) Tile(3, fmt(w.liked), "şarkıyı beğendin", Modifier.weight(1f))
+        else Tile(3, fmt(w.sessions), "dinleme seansı", Modifier.weight(1f))
+    }
+    if (w.moments > 0) {
+        Spacer(Modifier.height(18.dp))
+        Txt(
+            "Bir de ${w.moments} şarkıya anı bıraktın. Onlar hep burada.",
+            AdtTheme.type.title, color = fg, modifier = Modifier.enter(t, 2.0f),
+        )
+    }
+}
+
+@Composable
+private fun ColumnScope.PersonalitySlide(w: WrappedData, t: Float, fg: Color, pal: Pal) {
+    val p = w.personality
+    Txt("Dinleme kişiliğin", AdtTheme.type.title, color = fg, modifier = Modifier.enter(t, 0.1f))
+    Spacer(Modifier.height(14.dp))
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        p.code.forEachIndexed { i, ch ->
+            val flip = t.at(0.4f + i * 0.25f, 0.6f)
+            Box(
+                Modifier
+                    .size(58.dp)
+                    .graphicsLayer {
+                        rotationY = (1f - flip) * 90f
+                        alpha = if (flip > 0f) 1f else 0f
+                        cameraDistance = 12f * density
+                    }
+                    .clip(RoundedCornerShape(14.dp))
+                    .background(if (i % 2 == 0) fg else pal.a),
+                contentAlignment = Alignment.Center,
+            ) {
+                Txt(ch.toString(), heroStyle(34), color = if (i % 2 == 0) pal.bg else Ink)
+            }
+        }
+    }
+    Spacer(Modifier.height(18.dp))
+    Txt(p.name, heroStyle(if (p.name.length > 14) 40 else 50), color = fg, maxLines = 2, modifier = Modifier.enter(t, 1.6f, from = 0.8f))
+    Spacer(Modifier.height(10.dp))
+    Txt(p.description, AdtTheme.type.body, color = fg.copy(alpha = 0.85f), modifier = Modifier.enter(t, 2.2f))
+    Spacer(Modifier.height(16.dp))
+    p.traits.forEachIndexed { i, tr ->
+        Column(Modifier.padding(vertical = 5.dp).enter(t, 2.8f + i * 0.25f)) {
+            Row {
+                Txt(tr.axis, AdtTheme.type.caption, color = fg.copy(alpha = 0.7f), modifier = Modifier.weight(1f))
+                Txt(tr.side, AdtTheme.type.caption, color = fg)
+            }
+            Spacer(Modifier.height(4.dp))
+            BoxWithConstraints(Modifier.fillMaxWidth().height(12.dp)) {
+                val knob = t.at(3.0f + i * 0.25f, 0.9f, Back)
+                Box(Modifier.align(Alignment.CenterStart).fillMaxWidth().height(4.dp).clip(CircleShape).background(fg.copy(alpha = 0.2f)))
+                Box(
+                    Modifier
+                        .offset(x = (maxWidth - 12.dp) * (0.5f + (tr.score - 0.5f) * knob))
+                        .size(12.dp).clip(CircleShape).background(pal.a)
+                )
+            }
+            Txt(tr.detail, AdtTheme.type.caption, color = fg.copy(alpha = 0.7f))
+        }
+    }
+}
+
+@Composable
+private fun ColumnScope.SummarySlide(w: WrappedData, t: Float, fg: Color) {
+    Txt("ADT Wrapped", heroStyle(44), color = fg, modifier = Modifier.enter(t, 0.1f))
+    Txt(w.title, AdtTheme.type.headline, color = fg.copy(alpha = 0.75f), modifier = Modifier.enter(t, 0.2f))
+    Spacer(Modifier.height(16.dp))
+    w.topArtists.firstOrNull()?.let { a ->
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.enter(t, 0.4f)) {
+            Cover(a.thumb, Modifier.size(84.dp), shape = CircleShape)
+            Spacer(Modifier.width(14.dp))
+            Column {
+                Txt("1 NUMARALI SANATÇI", AdtTheme.type.label, color = fg.copy(alpha = 0.6f))
+                Txt(a.name, AdtTheme.type.headline, color = fg, maxLines = 2)
+            }
+        }
+    }
+    Spacer(Modifier.height(18.dp))
+    Row(Modifier.enter(t, 0.7f)) {
+        Column(Modifier.weight(1f)) {
+            Txt("EN ÇOK SANATÇI", AdtTheme.type.label, color = fg.copy(alpha = 0.6f))
+            Spacer(Modifier.height(4.dp))
+            w.topArtists.take(5).forEachIndexed { i, a ->
+                Txt("${i + 1}. ${a.name}", AdtTheme.type.bodyStrong, color = fg, maxLines = 1)
+            }
+        }
+        Spacer(Modifier.width(14.dp))
+        Column(Modifier.weight(1f)) {
+            Txt("EN ÇOK ŞARKI", AdtTheme.type.label, color = fg.copy(alpha = 0.6f))
+            Spacer(Modifier.height(4.dp))
+            w.topSongs.take(5).forEachIndexed { i, s ->
+                Txt("${i + 1}. ${s.song.title}", AdtTheme.type.bodyStrong, color = fg, maxLines = 1)
+            }
+        }
+    }
+    Spacer(Modifier.height(20.dp))
+    Row(Modifier.enter(t, 1.0f)) {
+        Column(Modifier.weight(1f)) {
+            Txt("DAKİKA", AdtTheme.type.label, color = fg.copy(alpha = 0.6f))
+            Txt(fmt(w.minutes), AdtTheme.type.display, color = fg)
+        }
+        Column(Modifier.weight(1f)) {
+            Txt("KİŞİLİK", AdtTheme.type.label, color = fg.copy(alpha = 0.6f))
+            Txt(w.personality.name, AdtTheme.type.headline, color = fg, maxLines = 2)
+        }
+    }
+    Spacer(Modifier.height(12.dp))
+    Row(Modifier.enter(t, 1.2f)) {
+        Column(Modifier.weight(1f)) {
+            Txt("ZİRVE SAAT", AdtTheme.type.label, color = fg.copy(alpha = 0.6f))
+            Txt("%02d:00".format(w.peakHour), AdtTheme.type.headline, color = fg)
+        }
+        Column(Modifier.weight(1f)) {
+            Txt("EN UZUN SERİ", AdtTheme.type.label, color = fg.copy(alpha = 0.6f))
+            Txt("${w.longestStreak} gün", AdtTheme.type.headline, color = fg)
+        }
+    }
+    Spacer(Modifier.height(12.dp))
+    Txt(
+        "${fmt(w.plays)} çalma · ${fmt(w.distinctSongs)} şarkı · ${fmt(w.distinctArtists)} sanatçı",
+        AdtTheme.type.bodyStrong, color = fg.copy(alpha = 0.8f), align = TextAlign.Start, modifier = Modifier.enter(t, 1.4f),
+    )
 }
 
 /** Görseli önbelleğe kaydeder ve paylaşım menüsünü açar. */
