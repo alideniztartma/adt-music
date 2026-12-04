@@ -374,7 +374,8 @@ private fun StoryPlayer(w: WrappedData) {
                 val fill = when {
                     i < current -> 1f
                     i > current -> 0f
-                    s.seconds == Float.MAX_VALUE -> if (s == Slide.QUIZ && quizAnswer != null) ((elapsed - quizAt) / 3.5f).coerceIn(0f, 1f) else 1f
+                    s == Slide.QUIZ -> if (quizAnswer != null) ((elapsed - quizAt) / 3.5f).coerceIn(0f, 1f) else 0f
+                    s.seconds == Float.MAX_VALUE -> 1f
                     else -> (elapsed / s.seconds).coerceIn(0f, 1f)
                 }
                 Box(Modifier.weight(1f).height(3.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.3f))) {
