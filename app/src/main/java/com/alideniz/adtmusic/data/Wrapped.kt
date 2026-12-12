@@ -376,7 +376,7 @@ private fun personalityOf(discovery: Float, night: Float, focus: Float, avgSessi
         if (k) "Hep yeni bir şey arıyorsun" else "Sevdiğini bulunca bırakmıyorsun",
         if (g) "en iyi anların şehir uyurken geliyor" else "müzik gün ışığında yanında",
         if (c) "kulağın tek bir sanatçıya sığmıyor" else "favori sanatçın senin için ayrı bir yerde",
-        if (m) "bir başladın mı uzun uzun dinliyorsun." else "kısa ama sık molalarla dinliyorsun.",
+        if (m) "bir başlayınca uzun uzun dinliyorsun." else "kısa ama sık molalarla dinliyorsun.",
     )
     val text = "${parts[0]}, ${parts[1]}; ${parts[2]} ve ${parts[3]}"
     return Personality(code, PERSONALITY_NAMES[code] ?: "Müzik Ruhu", text, traits)

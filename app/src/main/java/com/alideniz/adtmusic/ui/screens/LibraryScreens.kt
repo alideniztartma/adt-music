@@ -78,7 +78,7 @@ fun LibraryScreen() {
     fun newPlaylist() = ui.show(
         SheetSpec.Input("Yeni çalma listesi", "", "Oluştur") { name ->
             scope.launch {
-                val id = app.dao.createPlaylistWith(name.ifBlank { "Yeni liste" }, emptyList(), null)
+                val id = app.dao.createPlaylistWith(name.ifBlank { "Yeni çalma listesi" }, emptyList(), null)
                 ui.navigate(Routes.playlist(id))
             }
         }
@@ -165,8 +165,8 @@ fun LibraryScreen() {
             LibraryRow(AdtIcons.Following, "Takip ettiğin sanatçılar", followed.size.toString()) { ui.navigate(Routes.FOLLOWING) }
             LibraryRow(AdtIcons.Moment, "Anıların", momentCount.toString()) { ui.navigate(Routes.MOMENTS) }
             LibraryRow(AdtIcons.Wrapped, "ADT Wrapped", "") { ui.navigate(Routes.WRAPPED) }
-            LibraryRow(AdtIcons.Account, "Arkadaşlar · öner, paylaş, birlikte dinle", "") { ui.navigate(Routes.FRIENDS) }
-            LibraryRow(AdtIcons.Cassette, "Mixtape · arkadaşınla ortak liste", "") { ui.navigate(Routes.BLENDS) }
+            LibraryRow(AdtIcons.Account, "Arkadaşlar", "") { ui.navigate(Routes.FRIENDS) }
+            LibraryRow(AdtIcons.Cassette, "Mixtape (ortak liste)", "") { ui.navigate(Routes.BLENDS) }
             Spacer(Modifier.height(28.dp))
             SmartShelf()
         }
@@ -326,7 +326,7 @@ fun DownloadsScreen() {
         emptyIcon = AdtIcons.Download,
         extra = {
             IconBtn(AdtIcons.Trash, "Tümünü sil", {
-                ui.show(SheetSpec.Confirm("İndirmeler silinsin mi?", "İndirilen tüm şarkılar cihazdan kaldırılacak.", "Tümünü sil") {
+                ui.show(SheetSpec.Confirm("İndirmeler silinsin mi?", "İndirilen tüm şarkılar cihazdan silinecek.", "Tümünü sil") {
                     app.downloads.removeAll()
                 })
             })

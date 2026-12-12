@@ -174,7 +174,7 @@ fun HomeScreen() {
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Column(Modifier.weight(1f)) {
-                        Txt("YouTube kısa süreliğine sınırladı", AdtTheme.type.bodyStrong, color = c.onAccent)
+                        Txt("Müzik servisi geçici olarak yavaşladı", AdtTheme.type.bodyStrong, color = c.onAccent)
                         Txt(
                             "Birkaç dakika içinde kendiliğinden düzelir. İndirilenler çalmaya devam eder.",
                             AdtTheme.type.caption, color = c.onAccent.copy(alpha = 0.85f),

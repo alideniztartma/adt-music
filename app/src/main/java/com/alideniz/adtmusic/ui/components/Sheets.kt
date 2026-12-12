@@ -191,7 +191,7 @@ private fun SongOptionsContent(spec: SheetSpec.SongOptions, ui: AppUi) {
             DlState.DONE -> SheetItem(AdtIcons.Trash, "İndirmeyi sil", {
                 ui.show(SheetSpec.Confirm("İndirme silinsin mi?", "\"${song.title}\" cihazdan silinir; çevrimdışı dinlenemez.", "Sil") { app.downloads.remove(song.id) })
             })
-            DlState.DOWNLOADING, DlState.QUEUED -> SheetItem(AdtIcons.Close, "İndiriliyor %${((dl?.progress ?: 0f) * 100).toInt()} · iptal et", { app.downloads.remove(song.id); ui.dismiss() })
+            DlState.DOWNLOADING, DlState.QUEUED -> SheetItem(AdtIcons.Close, "İndiriliyor… %${((dl?.progress ?: 0f) * 100).toInt()} · İptal et", { app.downloads.remove(song.id); ui.dismiss() })
             else -> SheetItem(AdtIcons.Download, "İndir", {
                 app.downloads.download(song)
                 app.toast("İndirme başladı")
@@ -224,13 +224,13 @@ private fun AddToPlaylistContent(spec: SheetSpec.AddToPlaylist, ui: AppUi) {
     val scope = rememberCoroutineScope()
     val playlists by remember { app.dao.playlists() }.collectAsState(initial = emptyList<PlaylistSummary>())
 
-    SheetTitle("Listeye ekle")
+    SheetTitle("Çalma listesine ekle")
     SheetItem(AdtIcons.Plus, "Yeni çalma listesi", {
         ui.show(
             SheetSpec.Input("Yeni çalma listesi", "", "Oluştur") { name ->
                 // Panel değişince bu bileşenin scope'u iptal olur; uygulama scope'unu kullan.
                 app.appScope.launch {
-                    app.dao.createPlaylistWith(name.ifBlank { "Yeni liste" }, spec.songs, null)
+                    app.dao.createPlaylistWith(name.ifBlank { "Yeni çalma listesi" }, spec.songs, null)
                     app.toast("\"$name\" oluşturuldu")
                 }
             }

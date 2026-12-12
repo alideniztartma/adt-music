@@ -89,6 +89,7 @@ import com.alideniz.adtmusic.ui.components.Cover
 import com.alideniz.adtmusic.ui.components.DownloadButton
 import com.alideniz.adtmusic.ui.components.IconBtn
 import com.alideniz.adtmusic.ui.components.LoadingBlock
+import com.alideniz.adtmusic.ui.components.PlayingBars
 import com.alideniz.adtmusic.ui.components.SeekBar
 import com.alideniz.adtmusic.ui.components.Txt
 import com.alideniz.adtmusic.ui.components.press
@@ -380,7 +381,7 @@ private fun MinimalPlayerScreen() {
                 IconBtn(AdtIcons.Queue, "Sıra", { ui.show(SheetSpec.Queue) }, iconSize = 20.dp, size = 40.dp)
                 DownloadButton(dl, {
                     when (dl?.state) {
-                        DlState.DONE -> app.toast("Bu şarkı indirildi ✓")
+                        DlState.DONE -> app.toast("Bu şarkı indirildi")
                         DlState.DOWNLOADING, DlState.QUEUED -> app.toast("İndiriliyor… %${((dl?.progress ?: 0f) * 100).toInt()}")
                         else -> { app.downloads.download(song); app.toast("İndirme başladı") }
                     }
@@ -636,7 +637,7 @@ fun LyricsPane(song: Song, progress: Progress, modifier: Modifier = Modifier, an
             is Load.Ok -> {
                 val data = l.data
                 when {
-                    data == null -> LyricsMessage("Söz bulunamadı", "Bu şarkının sözleri LRCLIB'de yok.") {
+                    data == null -> LyricsMessage("Söz bulunamadı", "Bu şarkı için henüz söz yok. Bir süre sonra tekrar bakılır.") {
                         app.appScope.launch { app.lyrics.clearFor(song.id); reload++ }
                     }
                     !data.synced -> Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
@@ -924,11 +925,19 @@ fun MiniPlayer(modifier: Modifier = Modifier) {
                     },
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Cover(song.thumbnail, Modifier.size(46.dp))
+                Box(contentAlignment = Alignment.Center) {
+                    Cover(song.thumbnail, Modifier.size(46.dp))
+                    // İlk çalmada / ararken yükleniyor olduğu görülsün
+                    if (state.isBuffering) {
+                        Box(Modifier.size(46.dp).background(Color.Black.copy(alpha = 0.45f)), contentAlignment = Alignment.Center) {
+                            PlayingBars(Color.White, true)
+                        }
+                    }
+                }
                 Spacer(Modifier.width(12.dp))
                 Column(Modifier.weight(1f)) {
                     Txt(song.title, AdtTheme.type.bodyStrong, maxLines = 1)
-                    Txt(song.artist, AdtTheme.type.caption, color = c.muted, maxLines = 1)
+                    Txt(if (state.isBuffering) "Yükleniyor…" else song.artist, AdtTheme.type.caption, color = c.muted, maxLines = 1)
                 }
             }
             Box(
