@@ -272,6 +272,9 @@ fun ArtistRow(ref: ArtistRef, onClick: () -> Unit) {
 }
 
 /** İnce, sürüklenebilir ilerleme çubuğu. */
+/** Arkadaş yorumlarının saniyeleri (0..1 oranı olarak); ilerleme çubuğunda küçük noktalar. */
+val LocalSeekMarkers = androidx.compose.runtime.compositionLocalOf<List<Float>> { emptyList() }
+
 @Composable
 fun SeekBar(
     fraction: Float,
@@ -320,8 +323,12 @@ fun SeekBar(
         Box(Modifier.fillMaxWidth().height(trackH).background(trackColor))
         Box(Modifier.fillMaxWidth(bufferedFraction.coerceIn(0f, 1f)).height(trackH).background(trackColor.copy(alpha = 1f).compositeDarker()))
         Box(Modifier.fillMaxWidth(shown.coerceIn(0f, 1f)).height(trackH).background(color))
-        val thumb = if (dragging) 18.dp else 12.dp
         val density = LocalDensity.current
+        LocalSeekMarkers.current.forEach { f ->
+            val mx = with(density) { (w.toPx() * f.coerceIn(0f, 1f)).toDp() } - 3.dp
+            Box(Modifier.offset(x = mx, y = (-9).dp).size(6.dp).clip(androidx.compose.foundation.shape.CircleShape).background(AdtTheme.colors.accent))
+        }
+        val thumb = if (dragging) 18.dp else 12.dp
         val x = with(density) { (w.toPx() * shown.coerceIn(0f, 1f)).toDp() } - thumb / 2
         Box(Modifier.offset(x = x).size(thumb).background(color))
     }

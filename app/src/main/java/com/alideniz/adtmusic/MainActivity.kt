@@ -347,6 +347,7 @@ private fun AdtRoot(
         }
         app.checkBadges()
         com.alideniz.adtmusic.data.cloud.FriendInbox.startLoop(context)
+        app.social.watchCurrentSong()
         if (app.account.signedIn) app.appScope.launch {
             runCatching { app.social.ensureProfile() }
             app.account.autoSync()
@@ -572,7 +573,22 @@ private fun AdtRoot(
                     else -> slideOutVertically(spring(dampingRatio = 1f, stiffness = 520f * animSpeed)) { it } + fadeOut(tween(d(220)))
                 },
             ) {
-                PlayerScreen()
+                // Arkadaş yorumları: ilerleme çubuğunda noktalar + o saniyede baloncuk
+                val nowComments by app.social.nowComments.collectAsState()
+                val prog by app.player.progress.collectAsState()
+                val markers = remember(nowComments, prog.duration, playerState.current?.id) {
+                    val (id, list) = nowComments ?: return@remember emptyList<Float>()
+                    if (id != playerState.current?.id || prog.duration <= 0) emptyList()
+                    else list.filter { it.positionMs >= 0 }.map { it.positionMs.toFloat() / prog.duration }
+                }
+                androidx.compose.runtime.CompositionLocalProvider(com.alideniz.adtmusic.ui.components.LocalSeekMarkers provides markers) {
+                    Box(Modifier.fillMaxSize()) {
+                        PlayerScreen()
+                        com.alideniz.adtmusic.ui.screens.FriendCommentBubble(
+                            Modifier.align(Alignment.TopCenter).statusBarsPadding().padding(top = 56.dp)
+                        )
+                    }
+                }
             }
 
             // Birlikte dinleme şeridi (mini oynatıcının hemen üstünde)

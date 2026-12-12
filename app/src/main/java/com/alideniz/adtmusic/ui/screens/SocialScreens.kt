@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
@@ -581,5 +582,144 @@ fun ListenBanner(modifier: Modifier = Modifier) {
             AdtTheme.type.caption, color = c.onAccent, maxLines = 1, modifier = Modifier.weight(1f),
         )
         Txt("BİTİR", AdtTheme.type.label, color = c.onAccent, modifier = Modifier.press(label = "Bitir") { app.listen.stop() }.padding(start = 10.dp))
+    }
+}
+
+// ================================================================== arkadaş yorumları
+
+private fun clock(ms: Long): String = "%d:%02d".format(ms / 60_000, (ms / 1000) % 60)
+
+/** Yorumlar panelinin "Arkadaşlar" sekmesi: sadece arkadaşların görür, saniyeli yorum. */
+@Composable
+fun FriendCommentsPane(song: com.alideniz.adtmusic.data.Song) {
+    val app = LocalContext.current.container
+    val c = AdtTheme.colors
+    val scope = rememberCoroutineScope()
+    val player by app.player.state.collectAsState()
+    var reload by remember { mutableIntStateOf(0) }
+    var text by remember(song.id) { mutableStateOf("") }
+    var withTime by remember(song.id) { mutableStateOf(true) }
+    var busy by remember { mutableStateOf(false) }
+    val playingThis = player.current?.id == song.id
+    val list by produceState<List<com.alideniz.adtmusic.data.cloud.SongComment>?>(null, song.id, reload) {
+        value = runCatching { app.social.songComments(song.id) }.getOrDefault(emptyList())
+    }
+
+    fun send() {
+        val t = text.trim()
+        if (t.isEmpty() || busy) return
+        busy = true
+        val pos = if (playingThis && withTime) app.player.positionMs() else -1L
+        scope.launch {
+            runCatching { app.social.addComment(song, t, pos) }
+                .onSuccess { text = ""; reload++ }
+                .onFailure { app.toast(cloudMessage(it)) }
+            busy = false
+        }
+    }
+
+    Column(Modifier.padding(horizontal = 24.dp)) {
+        TextInput(
+            text, { text = it.take(200) }, "Arkadaşlarına bir şey yaz…", style = AdtTheme.type.body, onSubmit = { send() },
+            trailing = { IconBtn(AdtIcons.Share, "Gönder", { send() }, tint = c.accent, size = 40.dp, iconSize = 20.dp) },
+        )
+        if (playingThis) {
+            Row(
+                Modifier.padding(top = 6.dp).press(label = "Saniyeyi ekle") { withTime = !withTime }.padding(vertical = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Box(Modifier.size(14.dp).border(1.5.dp, c.ink).background(if (withTime) c.accent else androidx.compose.ui.graphics.Color.Transparent))
+                Spacer(Modifier.width(8.dp))
+                Txt("Şu anki saniyeye bağla (${clock(app.player.positionMs())})", AdtTheme.type.caption, color = c.muted)
+            }
+        }
+        Txt("Sadece arkadaşların görür.", AdtTheme.type.caption, color = c.faint, modifier = Modifier.padding(top = 2.dp, bottom = 8.dp))
+    }
+    Line()
+    when (val l = list) {
+        null -> LoadingBlock()
+        else -> if (l.isEmpty()) {
+            Txt(
+                "Bu şarkıya henüz arkadaşların bir şey yazmamış. İlk sen yaz.",
+                AdtTheme.type.body, color = c.muted, modifier = Modifier.padding(24.dp),
+            )
+        } else androidx.compose.foundation.lazy.LazyColumn(Modifier.heightIn(max = 460.dp)) {
+            items(l, key = { "${it.uid}-${it.at}" }) { cm ->
+                Row(Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 10.dp)) {
+                    UserAvatar(cm.name, cm.avatar, 34.dp)
+                    Spacer(Modifier.width(12.dp))
+                    Column(Modifier.weight(1f)) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Txt(cm.name, AdtTheme.type.bodyStrong, maxLines = 1)
+                            if (cm.positionMs >= 0) {
+                                Spacer(Modifier.width(8.dp))
+                                Txt(
+                                    clock(cm.positionMs), AdtTheme.type.label, color = c.accent,
+                                    modifier = Modifier.press(label = "O saniyeye git") {
+                                        if (playingThis) app.player.seekTo(cm.positionMs) else app.player.playAt(song, cm.positionMs)
+                                    },
+                                )
+                            }
+                            Spacer(Modifier.width(8.dp))
+                            Txt(agoShort(cm.at), AdtTheme.type.caption, color = c.faint)
+                        }
+                        Txt(cm.text, AdtTheme.type.body)
+                    }
+                    if (cm.mine) IconBtn(AdtIcons.Trash, "Sil", {
+                        scope.launch { runCatching { app.social.deleteComment(song, cm.at) }.onSuccess { reload++ } }
+                    }, tint = c.faint, size = 36.dp, iconSize = 16.dp)
+                }
+            }
+        }
+    }
+}
+
+/**
+ * Oynatıcının üstünde: şarkı bir arkadaşın yorum bıraktığı saniyeye gelince
+ * profil resmiyle küçük bir baloncuk 4 saniye görünür (bütün oynatıcı stillerinde).
+ */
+@Composable
+fun FriendCommentBubble(modifier: Modifier = Modifier) {
+    val app = LocalContext.current.container
+    val c = AdtTheme.colors
+    val now by app.social.nowComments.collectAsState()
+    val player by app.player.state.collectAsState()
+    var shown by remember { mutableStateOf<com.alideniz.adtmusic.data.cloud.SongComment?>(null) }
+    val data = now
+    LaunchedEffect(data, player.current?.id) {
+        val (id, list) = data ?: return@LaunchedEffect
+        val timed = list.filter { it.positionMs >= 0 && !it.mine }
+        if (timed.isEmpty() || player.current?.id != id) return@LaunchedEffect
+        val done = HashSet<Long>()
+        while (true) {
+            val pos = app.player.positionMs()
+            val hit = timed.firstOrNull { it.at !in done && pos in it.positionMs..(it.positionMs + 1500) }
+            if (hit != null) {
+                done += hit.at
+                shown = hit
+                delay(4000)
+                shown = null
+            }
+            delay(400)
+        }
+    }
+    androidx.compose.animation.AnimatedVisibility(
+        visible = shown != null,
+        enter = androidx.compose.animation.fadeIn() + androidx.compose.animation.slideInVertically { -it / 2 },
+        exit = androidx.compose.animation.fadeOut(),
+        modifier = modifier,
+    ) {
+        val s = shown ?: return@AnimatedVisibility
+        Row(
+            Modifier.padding(horizontal = 16.dp).clip(AdtTheme.shape).background(c.ink).padding(horizontal = 12.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            UserAvatar(s.name, s.avatar, 30.dp)
+            Spacer(Modifier.width(10.dp))
+            Column {
+                Txt("${s.name} · ${clock(s.positionMs)}", AdtTheme.type.caption, color = c.accent, maxLines = 1)
+                Txt(s.text, AdtTheme.type.bodyStrong, color = c.paper, maxLines = 3)
+            }
+        }
     }
 }

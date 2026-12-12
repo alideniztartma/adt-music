@@ -10,6 +10,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.ByteArrayOutputStream
 import java.util.concurrent.ConcurrentHashMap
@@ -43,6 +44,18 @@ data class SharedItem(
     val note: String,
     val positionMs: Long,
     val at: Long,
+)
+
+/** Arkadaşların bir şarkıya bıraktığı (saniyeli) yorum. */
+@Immutable
+data class SongComment(
+    val uid: String,
+    val name: String,
+    val avatar: String?,
+    val text: String,
+    val positionMs: Long,
+    val at: Long,
+    val mine: Boolean,
 )
 
 /** Birlikte dinleme durumu: dinletenin o an çaldığı şarkı ve konumu. */
@@ -330,11 +343,122 @@ class Social(private val app: AppContainer) {
             runCatching { recs(f) }.getOrDefault(emptyList()).filter { it.from != me && it.at > since }.forEach { r ->
                 out += InboxItem("rec-${r.id}", "$name sana bir şarkı önerdi", "${r.song.title} · ${r.song.artist}" + (if (r.note.isNotBlank()) "\n“${r.note}”" else ""), "friend:$other")
             }
+            // Beğendiğim ya da ona önerdiğim bir şarkıya yorum yazdıysa
+            runCatching { recentCommentsOf(other) }.getOrDefault(emptyList()).forEach { (song, c) ->
+                val at = (c["at"] as? Long) ?: 0L
+                if (at <= since) return@forEach
+                val liked = runCatching { app.dao.song(song.id)?.likedAt != null }.getOrDefault(false)
+                if (!liked) return@forEach
+                val pos = (c["pos"] as? Long) ?: -1L
+                val tag = if (pos >= 0) " (${pos / 60_000}:${"%02d".format((pos / 1000) % 60)})" else ""
+                out += InboxItem("cmt-${song.id}-$at", "$name beğendiğin şarkıya yorum yazdı", "${song.title}$tag: “${c["t"]}”", "friend:$other")
+            }
             runCatching { moments(f) }.getOrDefault(emptyList()).filter { it.from != me && it.at > since }.take(1).forEach { m ->
                 out += InboxItem("mom-${m.id}", "$name bir anı paylaştı", m.song.title + (if (m.note.isNotBlank()) " · “${m.note}”" else ""), "friend:$other")
             }
         }
         return out
+    }
+
+    // ============================================================ arkadaş yorumları (şarkıya, saniyeli)
+    // Her kullanıcının yorumları kendi profilinin altında: profiles/{uid}/songs/{songId} → comments[]
+    // Yalnızca kendisi ve kabul edilmiş arkadaşları okuyabilir (firestore.rules).
+
+    private var friendsCache: Pair<Long, List<String>>? = null
+
+    /** Kabul edilmiş arkadaşların uid'leri (2 dk önbellek). */
+    suspend fun friendUids(): List<String> {
+        val now = System.currentTimeMillis()
+        friendsCache?.let { (at, list) -> if (now - at < 120_000) return list }
+        val me = uid()
+        val list = friendships().filter { it.accepted }.map { it.other(me) }
+        friendsCache = now to list
+        return list
+    }
+
+    @Suppress("UNCHECKED_CAST")
+    private fun FirebaseApi.Doc.comments(): List<Map<String, Any?>> = list("comments").mapNotNull { it as? Map<String, Any?> }
+
+    suspend fun songComments(songId: String): List<SongComment> {
+        val me = uid()
+        val people = listOf(me) + runCatching { friendUids() }.getOrDefault(emptyList())
+        val out = java.util.Collections.synchronizedList(mutableListOf<SongComment>())
+        kotlinx.coroutines.coroutineScope {
+            people.forEach { u ->
+                launch(Dispatchers.IO) {
+                    val d = runCatching { api.get(t(), "profiles/$u/songs/$songId") }.getOrNull() ?: return@launch
+                    val p = runCatching { profile(u) }.getOrNull()
+                    d.comments().forEach { m ->
+                        out += SongComment(
+                            uid = u,
+                            name = if (u == me) "Sen" else p?.display ?: "Arkadaşın",
+                            avatar = p?.avatar,
+                            text = m["t"] as? String ?: "",
+                            positionMs = (m["pos"] as? Long) ?: -1L,
+                            at = (m["at"] as? Long) ?: 0L,
+                            mine = u == me,
+                        )
+                    }
+                }
+            }
+        }
+        return out.sortedWith(compareBy<SongComment> { if (it.positionMs < 0) Long.MAX_VALUE else it.positionMs }.thenBy { it.at })
+    }
+
+    /** [positionMs] < 0 ise saniyesiz yorum. */
+    suspend fun addComment(song: Song, text: String, positionMs: Long) {
+        val me = uid()
+        val path = "profiles/$me/songs/${song.id}"
+        val existing = runCatching { api.get(t(), path)?.comments() }.getOrNull() ?: emptyList()
+        val c = mapOf("t" to text.trim().take(200), "pos" to positionMs, "at" to System.currentTimeMillis())
+        api.set(t(), path, song.fields() + mapOf("comments" to (existing + c).takeLast(30), "updatedAt" to System.currentTimeMillis()))
+        refreshNow(song.id)
+    }
+
+    suspend fun deleteComment(song: Song, at: Long) {
+        val me = uid()
+        val path = "profiles/$me/songs/${song.id}"
+        val rest = (api.get(t(), path)?.comments() ?: emptyList()).filter { (it["at"] as? Long) != at }
+        if (rest.isEmpty()) api.delete(t(), path)
+        else api.set(t(), path, song.fields() + mapOf("comments" to rest, "updatedAt" to System.currentTimeMillis()))
+        refreshNow(song.id)
+    }
+
+    /** Arkadaşın son yorumladığı şarkılar (bildirim için). */
+    suspend fun recentCommentsOf(friend: String, limit: Int = 5): List<Pair<Song, Map<String, Any?>>> =
+        api.recent(t(), "profiles/$friend", "songs", "updatedAt", limit).mapNotNull { d ->
+            val song = d.song() ?: return@mapNotNull null
+            val last = d.comments().maxByOrNull { (it["at"] as? Long) ?: 0L } ?: return@mapNotNull null
+            song to last
+        }
+
+    // ---- çalan şarkının arkadaş yorumları (oynatıcıdaki işaretler ve baloncuk için)
+
+    private val _now = MutableStateFlow<Pair<String, List<SongComment>>?>(null)
+    /** (şarkı kimliği, yorumlar) — yalnızca giriş yapılmışken ve arkadaş varsa dolar. */
+    val nowComments: StateFlow<Pair<String, List<SongComment>>?> = _now.asStateFlow()
+    private var watching = false
+
+    private suspend fun refreshNow(songId: String) {
+        if (app.player.state.value.current?.id != songId) return
+        _now.value = songId to runCatching { songComments(songId) }.getOrDefault(emptyList())
+    }
+
+    /** Çalan şarkı değişince yorumlarını getirir (bir kez başlatılır). */
+    fun watchCurrentSong() {
+        if (watching) return
+        watching = true
+        app.appScope.launch {
+            var last: String? = null
+            app.player.state.collect { st ->
+                val id = st.current?.id
+                if (id == last) return@collect
+                last = id
+                _now.value = null
+                if (id == null || !account.signedIn) return@collect
+                refreshNow(id)
+            }
+        }
     }
 
     // ============================================================ Mixtape ortak listesi

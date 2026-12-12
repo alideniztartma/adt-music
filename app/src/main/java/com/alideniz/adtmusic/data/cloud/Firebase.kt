@@ -168,6 +168,18 @@ class FirebaseApi(private val http: OkHttpClient) {
         return (0 until arr.length()).mapNotNull { arr.getJSONObject(it).optJSONObject("document")?.let(::parseDoc) }
     }
 
+    /** [parentPath] altındaki [collection] belgelerinden [orderField]'a göre en yeni [limit] tanesi. */
+    suspend fun recent(token: String, parentPath: String, collection: String, orderField: String, limit: Int): List<Doc> {
+        val q = JSONObject().put(
+            "structuredQuery", JSONObject()
+                .put("from", JSONArray().put(JSONObject().put("collectionId", collection)))
+                .put("orderBy", JSONArray().put(JSONObject().put("field", JSONObject().put("fieldPath", orderField)).put("direction", "DESCENDING")))
+                .put("limit", limit)
+        )
+        val arr = requestArray("$docsBase/$parentPath:runQuery", q, token)
+        return (0 until arr.length()).mapNotNull { arr.getJSONObject(it).optJSONObject("document")?.let(::parseDoc) }
+    }
+
     // ------------------------------------------------------------ değer dönüşümü
 
     private fun body(fields: Map<String, Any?>) = JSONObject().put("fields", encodeFields(fields))

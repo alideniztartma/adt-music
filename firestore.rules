@@ -19,6 +19,18 @@ service cloud.firestore {
       allow write: if request.auth != null && request.auth.uid == uid
         && (!('avatar' in request.resource.data) || request.resource.data.avatar.size() < 60000);
       allow delete: if request.auth != null && request.auth.uid == uid;
+
+      // Şarkı yorumları: yalnızca sahibi yazar; sahibi ve kabul edilmiş arkadaşları okur.
+      match /songs/{songId} {
+        allow read: if request.auth != null && (
+          request.auth.uid == uid
+          || get(/databases/$(db)/documents/friends/$(request.auth.uid + '_' + uid)).data.status == 'accepted'
+          || get(/databases/$(db)/documents/friends/$(uid + '_' + request.auth.uid)).data.status == 'accepted'
+        );
+        allow write: if request.auth != null && request.auth.uid == uid
+          && (!('comments' in request.resource.data) || request.resource.data.comments.size() <= 30);
+        allow delete: if request.auth != null && request.auth.uid == uid;
+      }
     }
 
     // Kullanıcı adı → uid (benzersizlik için). Alınmış ad başkasına yazılamaz.
