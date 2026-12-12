@@ -389,7 +389,11 @@ fun FriendScreen(friendUid: String) {
                             Btn("Birlikte dinle", {
                                 if (player.current == null) { app.toast("Önce bir şarkı çal, $name de onu dinlesin"); return@Btn }
                                 app.listen.startHosting(pair, friendUid, name)
-                                app.toast("$name sayfasını açınca \"Katıl\"a dokunabilir")
+                                app.appScope.launch {
+                                    runCatching { app.social.inviteToListen(d.f) }
+                                        .onSuccess { app.toast("$name'e davet gitti: bildirime dokununca katılır") }
+                                        .onFailure { app.toast(cloudMessage(it)) }
+                                }
                             }, Modifier.weight(1f), icon = AdtIcons.Radio, style = BtnStyle.ACCENT)
                             Btn("Mixtape", {
                                 app.appScope.launch {

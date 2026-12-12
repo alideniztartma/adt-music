@@ -46,6 +46,7 @@ class AdtApp : Application(), ImageLoaderFactory {
         super.onCreate()
         container = AppContainer(this)
         runCatching { com.alideniz.adtmusic.playback.Watcher.schedule(this) }
+        runCatching { com.alideniz.adtmusic.data.cloud.FriendInbox.schedule(this) }
     }
 
     override fun newImageLoader(): ImageLoader = ImageLoader.Builder(this)

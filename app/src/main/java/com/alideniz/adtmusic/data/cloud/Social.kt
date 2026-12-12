@@ -291,6 +291,52 @@ class Social(private val app: AppContainer) {
 
     suspend fun endLive(pair: String) = api.delete(t(), "friends/$pair/live/state")
 
+    // ============================================================ davet ve gelen kutusu (bildirimler)
+
+    /** "Seninle şarkı dinlemek istiyor" daveti. Arkadaşın telefonu bunu görünce bildirim gösterir. */
+    suspend fun inviteToListen(f: Friendship) {
+        val name = _me.value?.display ?: account.user.value?.name ?: "Arkadaşın"
+        api.set(t(), "friends/${f.id}/live/invite", mapOf("from" to uid(), "name" to name, "at" to System.currentTimeMillis()))
+    }
+
+    @Immutable
+    data class InboxItem(val key: String, val title: String, val text: String, val shortcut: String)
+
+    /**
+     * [since]'ten sonra gelen davetler, öneriler ve arkadaşlık istekleri.
+     * Sunucu olmadığı için anlık push yok: uygulama açıkken 45 sn'de bir, kapalıyken 15 dk'da bir bakılır.
+     */
+    suspend fun inbox(since: Long): List<InboxItem> {
+        val me = uid()
+        val out = mutableListOf<InboxItem>()
+        val list = friendships()
+        for (f in list) {
+            val other = f.other(me)
+            if (!f.accepted) {
+                if (f.from != me && f.createdAt > since) {
+                    val p = runCatching { profile(other) }.getOrNull()
+                    out += InboxItem("req-${f.id}", "Arkadaşlık isteği", "${p?.display ?: "Biri"} seni ADT Music'te eklemek istiyor.", "friends")
+                }
+                continue
+            }
+            val name by lazy { profileCache[other]?.display ?: "Arkadaşın" }
+            runCatching { profile(other) }
+            runCatching { api.get(t(), "friends/${f.id}/live/invite") }.getOrNull()?.let { d ->
+                val at = d.long("at")
+                if (d.str("from") != me && at > since && System.currentTimeMillis() - at < 30 * 60_000) {
+                    out += InboxItem("inv-${f.id}", "${d.str("name").ifBlank { name }} seninle şarkı dinlemek istiyor", "Katılmak için dokun.", "friend:$other")
+                }
+            }
+            runCatching { recs(f) }.getOrDefault(emptyList()).filter { it.from != me && it.at > since }.forEach { r ->
+                out += InboxItem("rec-${r.id}", "$name sana bir şarkı önerdi", "${r.song.title} · ${r.song.artist}" + (if (r.note.isNotBlank()) "\n“${r.note}”" else ""), "friend:$other")
+            }
+            runCatching { moments(f) }.getOrDefault(emptyList()).filter { it.from != me && it.at > since }.take(1).forEach { m ->
+                out += InboxItem("mom-${m.id}", "$name bir anı paylaştı", m.song.title + (if (m.note.isNotBlank()) " · “${m.note}”" else ""), "friend:$other")
+            }
+        }
+        return out
+    }
+
     // ============================================================ Mixtape ortak listesi
 
     suspend fun sharedList(code: String): List<SharedItem> =

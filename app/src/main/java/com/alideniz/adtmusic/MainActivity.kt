@@ -328,6 +328,8 @@ private fun AdtRoot(
             }
             "daily" -> ui.navigate(Routes.mix("daily"))
             "weekly" -> ui.navigate(Routes.BADGES)
+            "friends" -> ui.navigate(Routes.FRIENDS)
+            else -> if (sc.startsWith("friend:")) ui.navigate(Routes.friend(sc.removePrefix("friend:")))
         }
     }
 
@@ -344,6 +346,7 @@ private fun AdtRoot(
             return@LaunchedEffect
         }
         app.checkBadges()
+        com.alideniz.adtmusic.data.cloud.FriendInbox.startLoop(context)
         if (app.account.signedIn) app.appScope.launch {
             runCatching { app.social.ensureProfile() }
             app.account.autoSync()
