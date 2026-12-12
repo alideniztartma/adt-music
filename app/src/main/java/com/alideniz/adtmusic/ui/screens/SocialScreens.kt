@@ -112,7 +112,7 @@ fun UserAvatar(name: String, avatar: String?, size: Dp = 40.dp, modifier: Modifi
 }
 
 private fun agoShort(ms: Long): String {
-    val m = (System.currentTimeMillis() - ms) / 60_000
+    val m = (com.alideniz.adtmusic.data.cloud.CloudClock.now() - ms) / 60_000
     return when {
         m < 1 -> "şimdi"
         m < 60 -> "$m dk"
@@ -417,7 +417,7 @@ fun FriendScreen(friendUid: String) {
                             l.song?.let { "Şu an çalıyor: ${it.title} · ${it.artist}" } ?: "Katılınca onun çaldığı şarkı sende de çalar.",
                             false,
                             primary = "Katıl" to { app.listen.join(pair, friendUid, name); ui.openPlayer() },
-                            secondary = "Şimdi değil" to { app.listen.decline(pair); dismissedInvite = System.currentTimeMillis() },
+                            secondary = "Şimdi değil" to { app.listen.decline(pair); dismissedInvite = com.alideniz.adtmusic.data.cloud.CloudClock.now() },
                         )
                         l != null && l.host == friendUid && l.song != null -> ListenStatusCard(
                             "$name şu an müzik dinletiyor", "${l.song.title} · ${l.song.artist}", false,
@@ -855,10 +855,13 @@ fun ChatScreen(friendUid: String) {
                     .onFailure { if (msgs == null) error = cloudMessage(it) }
             } else {
                 val lastAt = cur.lastOrNull()?.at ?: 0L
-                runCatching { app.social.messagesAfter(pair, lastAt) }.onSuccess { new ->
-                    if (new.isNotEmpty()) {
-                        msgs = (cur + new).distinctBy { it.id }.sortedBy { it.at }
-                        app.social.prefsSeen(pair, new.last().at)
+                // 2 dk geriye bakarak sor (saat farkı olan telefondan gelen mesaj kaçmasın), kimlikle tekilleştir
+                runCatching { app.social.messagesAfter(pair, lastAt - 120_000) }.onSuccess { new ->
+                    val known = cur.map { it.id }.toHashSet()
+                    val added = new.filter { it.id !in known }
+                    if (added.isNotEmpty()) {
+                        msgs = (cur + added).sortedBy { it.at }
+                        app.social.prefsSeen(pair, added.maxOf { it.at })
                     }
                 }
             }

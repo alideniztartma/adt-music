@@ -81,7 +81,9 @@ class PlaybackService : MediaLibraryService() {
         scope.launch {
             while (true) {
                 val sec = c.settings.crossfadeSec.value
-                if (sec > 0 && player.isPlaying) {
+                if (com.alideniz.adtmusic.playback.SleepFade.active) {
+                    // uyku zamanlayıcısı sesi kısıyor; karışma
+                } else if (sec > 0 && player.isPlaying) {
                     val fadeMs = sec * 1000L
                     val dur = player.duration
                     val pos = player.currentPosition

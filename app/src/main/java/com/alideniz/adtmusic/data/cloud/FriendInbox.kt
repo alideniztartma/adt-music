@@ -45,11 +45,12 @@ object FriendInbox {
         val app = ctx.applicationContext.container
         if (!app.account.available || !app.account.signedIn) return@withLock
         // Bildirim izni yoksa hiçbir şeyi "gösterildi" sayma; izin verilince kaybolmasın
+        val p = prefs(ctx)
+        // Bildirim izni yoksa zamanı yine ilerlet: izin verilince günlerce biriken bildirim yağmasın
         if (Build.VERSION.SDK_INT >= 33 &&
             ContextCompat.checkSelfPermission(ctx, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
-        ) return@withLock
-        val p = prefs(ctx)
-        val now = System.currentTimeMillis()
+        ) { p.edit().putLong("inbox_at", CloudClock.now()).apply(); return@withLock }
+        val now = CloudClock.now()
         val last = p.getLong("inbox_at", 0L)
         if (last == 0L) { p.edit().putLong("inbox_at", now).apply(); return@withLock } // ilk kez: eskiler için bildirim yağmasın
         // 15 dk geriye bakılır (telefon saatleri farklı olabilir); aynı bildirim iki kez gösterilmez

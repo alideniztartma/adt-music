@@ -54,6 +54,7 @@ class AudioEffects(private val settings: Settings) {
         val saved = settings.eqBands.value.split(",").mapNotNull { it.trim().toIntOrNull() }
         _levels.value = if (saved.size == _bands.value.size) saved else List(_bands.value.size) { 0 }
         apply()
+        pendingPreset?.let { pendingPreset = null; applyPreset(it) }
     }
 
     fun release() {
@@ -62,7 +63,11 @@ class AudioEffects(private val settings: Settings) {
         runCatching { virtualizer?.release() }
         runCatching { loudness?.release() }
         equalizer = null; bass = null; virtualizer = null; loudness = null
+        _available.value = false // servis kapandı: ekolayzer ekranı "hazır" görünmesin
     }
+
+    /** Ekolayzer henüz bağlanmadan seçilen ön ayar; bağlanınca uygulanır. */
+    private var pendingPreset: String? = null
 
     private fun apply() {
         val enabled = settings.eqEnabled.value
@@ -131,6 +136,7 @@ class AudioEffects(private val settings: Settings) {
         val bands = _bands.value
         if (bands.isEmpty()) {
             settings.eqPreset.set(name)
+            pendingPreset = name
             return
         }
         // Ön ayar 5 noktadan oluşur; cihazdaki bant sayısına göre ara değer bulunur.
@@ -166,6 +172,11 @@ class AudioEffects(private val settings: Settings) {
 }
 
 /** Uyku zamanlayıcısı: belirli bir süre sonra ya da şarkı bitince durdurur. */
+/** Uyku zamanlayıcısı sesi kısarken geçiş (crossfade) döngüsü sese dokunmasın. */
+object SleepFade {
+    @Volatile var active = false
+}
+
 class SleepTimer(private val scope: CoroutineScope) {
 
     /** Kalan süre (ms). null = kapalı, -1 = şarkı bitince. */
@@ -176,7 +187,10 @@ class SleepTimer(private val scope: CoroutineScope) {
     private var player: Player? = null
     private val listener = object : Player.Listener {
         override fun onMediaItemTransition(mediaItem: androidx.media3.common.MediaItem?, reason: Int) {
-            if (_remaining.value == END_OF_SONG && reason == Player.MEDIA_ITEM_TRANSITION_REASON_AUTO) {
+            // Tekrarla (tek şarkı) modunda geçiş REPEAT nedeniyle olur; onu da yakala
+            if (_remaining.value == END_OF_SONG &&
+                (reason == Player.MEDIA_ITEM_TRANSITION_REASON_AUTO || reason == Player.MEDIA_ITEM_TRANSITION_REASON_REPEAT)
+            ) {
                 player?.pause()
                 player?.seekTo(0) // sonraki şarkı başından beklesin
                 cancel()
@@ -231,6 +245,7 @@ class SleepTimer(private val scope: CoroutineScope) {
     private suspend fun fadeOutAndPause() {
         val p = player ?: return
         val start = p.volume
+        SleepFade.active = true
         try {
             for (i in 10 downTo 0) {
                 p.volume = start * i / 10f
@@ -239,6 +254,7 @@ class SleepTimer(private val scope: CoroutineScope) {
             p.pause()
         } finally {
             p.volume = start // iptal edilse de ses kısık kalmasın
+            SleepFade.active = false
         }
     }
 

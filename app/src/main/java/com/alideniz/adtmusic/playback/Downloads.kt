@@ -19,6 +19,7 @@ import com.alideniz.adtmusic.container
 import com.alideniz.adtmusic.data.Settings
 import com.alideniz.adtmusic.data.Song
 import com.alideniz.adtmusic.data.db.AdtDao
+import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -95,6 +96,8 @@ class DownloadTracker(
         else -> DlInfo(DlState.QUEUED, 0f)
     }
 
+    private val lyricsGate = kotlinx.coroutines.sync.Semaphore(3)
+
     fun download(song: Song) {
         scope.launch {
             dao.ensureSong(song)
@@ -103,8 +106,8 @@ class DownloadTracker(
                 .setData(song.title.toByteArray())
                 .build()
             DownloadService.sendAddDownload(context, AdtDownloadService::class.java, request, false)
-            // Sözleri de önceden al: internetsiz dinlerken de görünsün.
-            runCatching { context.container.lyrics.lyricsFor(song) }
+            // Sözleri de önceden al: internetsiz dinlerken de görünsün (toplu indirmede sunucuyu boğmasın: en fazla 3 aynı anda)
+            lyricsGate.withPermit { runCatching { context.container.lyrics.lyricsFor(song) } }
         }
     }
 
