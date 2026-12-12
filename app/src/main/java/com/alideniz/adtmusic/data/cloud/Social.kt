@@ -58,12 +58,25 @@ data class SongComment(
     val mine: Boolean,
 )
 
+/** Arkadaşla mesaj; isteğe bağlı bir şarkı kartı taşır. */
+@Immutable
+data class ChatMessage(val id: String, val from: String, val text: String, val song: Song?, val at: Long)
+
 /** Birlikte dinleme durumu: dinletenin o an çaldığı şarkı ve konumu. */
 @Immutable
-data class LiveState(val host: String, val song: Song?, val positionMs: Long, val playing: Boolean, val at: Long) {
+data class LiveState(
+    val host: String,
+    val song: Song?,
+    val positionMs: Long,
+    val playing: Boolean,
+    val at: Long,
+    /** Dinletenin hız ve ton ayarı: dinleyen de tam aynısını duysun. */
+    val speed: Float = 1f,
+    val semitones: Float = 0f,
+) {
     val alive: Boolean get() = System.currentTimeMillis() - at < 45_000
     fun expectedPosition(now: Long = System.currentTimeMillis()): Long =
-        if (playing) positionMs + (now - at).coerceAtLeast(0) else positionMs
+        if (playing) positionMs + ((now - at).coerceAtLeast(0) * speed).toLong() else positionMs
 }
 
 /**
@@ -295,14 +308,39 @@ class Social(private val app: AppContainer) {
     suspend fun writeLive(pair: String, s: LiveState) {
         api.set(t(), "friends/$pair/live/state", (s.song?.fields() ?: emptyMap()) + mapOf(
             "host" to s.host, "pos" to s.positionMs, "playing" to s.playing, "at" to s.at,
+            "speed" to s.speed.toDouble(), "semi" to s.semitones.toDouble(),
         ))
     }
 
     suspend fun readLive(pair: String): LiveState? = api.get(t(), "friends/$pair/live/state")?.let { d ->
-        LiveState(d.str("host"), d.song(), d.long("pos"), d.fields["playing"] == true, d.long("at"))
+        LiveState(
+            d.str("host"), d.song(), d.long("pos"), d.fields["playing"] == true, d.long("at"),
+            speed = ((d.fields["speed"] as? Number)?.toFloat() ?: 1f).coerceIn(0.25f, 4f),
+            semitones = ((d.fields["semi"] as? Number)?.toFloat() ?: 0f).coerceIn(-12f, 12f),
+        )
     }
 
-    suspend fun endLive(pair: String) = api.delete(t(), "friends/$pair/live/state")
+    suspend fun endLive(pair: String) {
+        api.delete(t(), "friends/$pair/live/state")
+        runCatching { api.delete(t(), "friends/$pair/live/invite") }
+    }
+
+    /** Davet (kimden, ne zaman). 30 dk'dan eskiyse yok sayılır. */
+    data class Invite(val from: String, val name: String, val at: Long)
+
+    suspend fun readInvite(pair: String): Invite? = api.get(t(), "friends/$pair/live/invite")?.let { d ->
+        Invite(d.str("from"), d.str("name"), d.long("at")).takeIf { System.currentTimeMillis() - it.at < 30 * 60_000 }
+    }
+
+    /** Davet edilenin cevabı: "joined", "declined" ya da "left". */
+    suspend fun writeGuest(pair: String, status: String) {
+        api.set(t(), "friends/$pair/live/guest", mapOf("uid" to uid(), "status" to status, "at" to System.currentTimeMillis()))
+    }
+
+    suspend fun readGuest(pair: String): Pair<String, Long>? =
+        api.get(t(), "friends/$pair/live/guest")?.let { it.str("status") to it.long("at") }
+
+    suspend fun clearGuest(pair: String) = api.delete(t(), "friends/$pair/live/guest")
 
     // ============================================================ davet ve gelen kutusu (bildirimler)
 
@@ -352,6 +390,13 @@ class Social(private val app: AppContainer) {
                 val pos = (c["pos"] as? Long) ?: -1L
                 val tag = if (pos >= 0) " (${pos / 60_000}:${"%02d".format((pos / 1000) % 60)})" else ""
                 out += InboxItem("cmt-${song.id}-$at", "$name beğendiğin şarkıya yorum yazdı", "${song.title}$tag: “${c["t"]}”", "friend:$other")
+            }
+            if (openChat != f.id) {
+                val newMsgs = runCatching { messages(f.id, 10) }.getOrDefault(emptyList()).filter { it.from != me && it.at > since }
+                if (newMsgs.isNotEmpty()) {
+                    val text = newMsgs.takeLast(3).joinToString("\n") { m -> m.text.ifBlank { "🎵 ${m.song?.title ?: "Şarkı"}" } }
+                    out += InboxItem("msg-${f.id}", name, text, "chat:$other")
+                }
             }
             runCatching { moments(f) }.getOrDefault(emptyList()).filter { it.from != me && it.at > since }.take(1).forEach { m ->
                 out += InboxItem("mom-${m.id}", "$name bir anı paylaştı", m.song.title + (if (m.note.isNotBlank()) " · “${m.note}”" else ""), "friend:$other")
@@ -460,6 +505,27 @@ class Social(private val app: AppContainer) {
             }
         }
     }
+
+    // ============================================================ mesajlaşma
+
+    suspend fun messages(pair: String, limit: Int = 60): List<ChatMessage> =
+        api.recent(t(), "friends/$pair", "msgs", "at", limit).map { d ->
+            ChatMessage(d.id, d.str("from"), d.str("text"), d.song(), d.long("at"))
+        }.sortedBy { it.at }
+
+    suspend fun sendMessage(pair: String, text: String, song: Song? = null) {
+        api.add(t(), "friends/$pair/msgs", (song?.fields() ?: emptyMap()) + mapOf(
+            "from" to uid(), "text" to text.trim().take(500), "at" to System.currentTimeMillis(),
+        ))
+        prefsSeen(pair, System.currentTimeMillis())
+    }
+
+    private val seenPrefs by lazy { app.context.getSharedPreferences("adt_chat_seen", android.content.Context.MODE_PRIVATE) }
+    fun prefsSeen(pair: String, at: Long) = seenPrefs.edit().putLong(pair, at).apply()
+    fun lastSeen(pair: String): Long = seenPrefs.getLong(pair, 0L)
+
+    /** Sohbet ekranı açıkken o sohbetin bildirimi gösterilmesin. */
+    @Volatile var openChat: String? = null
 
     // ============================================================ Mixtape ortak listesi
 

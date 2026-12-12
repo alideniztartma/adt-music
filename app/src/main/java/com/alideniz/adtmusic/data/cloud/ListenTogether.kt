@@ -11,9 +11,18 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlin.math.abs
 
-/** Süren birlikte dinleme oturumu. [hosting]: şarkıları ben mi seçiyorum. */
+/**
+ * Süren birlikte dinleme oturumu. [hosting]: şarkıları ben mi seçiyorum.
+ * [guest]: dinletirken arkadaşın durumu — "waiting" (davet gitti), "joined", "declined", "left".
+ */
 @Immutable
-data class LiveSession(val pair: String, val friendUid: String, val friendName: String, val hosting: Boolean)
+data class LiveSession(
+    val pair: String,
+    val friendUid: String,
+    val friendName: String,
+    val hosting: Boolean,
+    val guest: String = "waiting",
+)
 
 /**
  * Birlikte dinleme (sunucusuz):
@@ -32,56 +41,111 @@ class ListenTogether(private val app: AppContainer) {
         stop(silent = true)
         val me = app.account.uid ?: return
         _session.value = LiveSession(pair, friendUid, friendName, hosting = true)
+        val startedAt = System.currentTimeMillis()
         job = app.appScope.launch {
+            runCatching { app.social.clearGuest(pair) }
             var lastSig = ""
             var lastWrite = 0L
+            var lastPos = 0L
+            var lastPlaying = false
+            var tick = 0
             while (isActive) {
+                // Arkadaş katıldı mı / reddetti mi / ayrıldı mı? (~4,5 sn'de bir)
+                if (tick++ % 6 == 0) {
+                    val g = runCatching { app.social.readGuest(pair) }.getOrNull()
+                    val status = when {
+                        g == null || g.second < startedAt -> "waiting"
+                        g.first == "joined" && System.currentTimeMillis() - g.second > 60_000 -> "left" // kalp atışı kesildi
+                        else -> g.first
+                    }
+                    val cur = _session.value
+                    if (cur != null && cur.hosting && cur.guest != status) {
+                        _session.value = cur.copy(guest = status)
+                        when (status) {
+                            "joined" -> app.toast("$friendName katıldı! Artık birlikte dinliyorsunuz")
+                            "declined" -> app.toast("$friendName şu an katılamıyor")
+                            "left" -> app.toast("$friendName ayrıldı")
+                        }
+                    }
+                }
                 val st = app.player.state.value
                 val pos = app.player.positionMs()
-                val sig = "${st.current?.id}|${st.isPlaying}|${pos / 5000}"
+                val sig = "${st.current?.id}|${st.isPlaying}|${st.speed}|${st.semitones}"
                 val now = System.currentTimeMillis()
-                if (sig != lastSig || now - lastWrite > 10_000) {
+                // Sarma (seek) algıla: konum beklenenden 1 sn'den fazla saptıysa hemen yaz
+                val expected = if (lastPlaying) lastPos + ((now - lastWrite) * st.speed).toLong() else lastPos
+                val jumped = kotlin.math.abs(pos - expected) > 1000
+                if (sig != lastSig || jumped || now - lastWrite > 8_000) {
+                    val at = System.currentTimeMillis()
                     runCatching {
-                        app.social.writeLive(pair, LiveState(me, st.current, pos, st.isPlaying, now))
-                    }.onSuccess { lastWrite = now; lastSig = sig }
+                        app.social.writeLive(pair, LiveState(me, st.current, app.player.positionMs(), st.isPlaying, at, st.speed, st.semitones))
+                    }.onSuccess { lastWrite = at; lastSig = sig; lastPos = app.player.positionMs(); lastPlaying = st.isPlaying }
                 }
-                delay(1500)
+                delay(700)
             }
         }
     }
 
     fun join(pair: String, friendUid: String, friendName: String) {
         stop(silent = true)
-        _session.value = LiveSession(pair, friendUid, friendName, hosting = false)
+        _session.value = LiveSession(pair, friendUid, friendName, hosting = false, guest = "joined")
+        // Kendi hız/ton ayarımı sakla; oturum bitince geri koy
+        val st0 = app.player.state.value
+        savedSpeed = st0.speed to st0.semitones
         job = app.appScope.launch {
+            runCatching { app.social.writeGuest(pair, "joined") }
             var misses = 0
+            var beat = System.currentTimeMillis()
+            var rtt = 300L
             while (isActive) {
+                if (System.currentTimeMillis() - beat > 20_000) {
+                    beat = System.currentTimeMillis()
+                    runCatching { app.social.writeGuest(pair, "joined") } // dinletene "hâlâ buradayım"
+                }
+                val t0 = System.currentTimeMillis()
                 val live = runCatching { app.social.readLive(pair) }.getOrNull()
+                rtt = (rtt * 3 + (System.currentTimeMillis() - t0)) / 4
                 if (live == null || !live.alive) {
-                    if (++misses >= 3) {
+                    if (++misses >= 6) {
                         app.toast("$friendName dinletmeyi bitirdi")
                         _session.value = null
                         break
                     }
                 } else {
                     misses = 0
-                    apply(live)
+                    apply(live, rtt / 2)
                 }
-                delay(3000)
+                delay(1200)
             }
         }
     }
 
-    private fun apply(live: LiveState) {
+    private var lastSeek = 0L
+    private var savedSpeed: Pair<Float, Float>? = null
+
+    /** [latency]: okumanın yolda geçen tahmini süresi; hedef konuma eklenir. */
+    private fun apply(live: LiveState, latency: Long) {
         val song = live.song ?: return
         val st = app.player.state.value
-        val target = live.expectedPosition()
+        // Yükleme payı: yeni şarkı açılırken ~0,8 sn ileriden başlat
+        val target = live.expectedPosition() + if (live.playing) (latency * live.speed).toLong() else 0
+        // Hız ve ton: dinletenle birebir aynı (ritim de aynı hızda)
+        if (abs(st.speed - live.speed) > 0.001f || abs(st.semitones - live.semitones) > 0.01f) {
+            app.player.setSpeedAndPitch(live.speed, live.semitones)
+        }
+        val now = System.currentTimeMillis()
         when {
-            st.current?.id != song.id -> app.player.playAt(song, target)
-            abs(app.player.positionMs() - target) > 2500 -> app.player.seekTo(target)
+            st.current?.id != song.id -> { app.player.playAt(song, target + if (live.playing) 800 else 0); lastSeek = now }
+            // 0,8 sn'den fazla kaydıysa sar (sarmadan hemen sonra tamponlanırken tekrar sarma)
+            abs(app.player.positionMs() - target) > 800 && now - lastSeek > 2500 -> { app.player.seekTo(target); lastSeek = now }
         }
         if (live.playing && !st.isPlaying && st.current?.id == song.id) app.player.resume()
         if (!live.playing && st.isPlaying) app.player.pause()
+    }
+
+    /** Daveti reddet: dinletenin ekranında "katılamıyor" görünür. */
+    fun decline(pair: String) {
+        app.appScope.launch { runCatching { app.social.writeGuest(pair, "declined") } }
     }
 
     fun stop(silent: Boolean = false) {
@@ -90,6 +154,11 @@ class ListenTogether(private val app: AppContainer) {
         job = null
         _session.value = null
         if (s != null && s.hosting) app.appScope.launch { runCatching { app.social.endLive(s.pair) } }
+        if (s != null && !s.hosting) {
+            app.appScope.launch { runCatching { app.social.writeGuest(s.pair, "left") } }
+            savedSpeed?.let { (sp, se) -> app.player.setSpeedAndPitch(sp, se) }
+            savedSpeed = null
+        }
         if (s != null && !silent) app.toast("Birlikte dinleme bitti")
     }
 }

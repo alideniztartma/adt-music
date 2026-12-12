@@ -329,7 +329,10 @@ private fun AdtRoot(
             "daily" -> ui.navigate(Routes.mix("daily"))
             "weekly" -> ui.navigate(Routes.BADGES)
             "friends" -> ui.navigate(Routes.FRIENDS)
-            else -> if (sc.startsWith("friend:")) ui.navigate(Routes.friend(sc.removePrefix("friend:")))
+            else -> when {
+                sc.startsWith("friend:") -> ui.navigate(Routes.friend(sc.removePrefix("friend:")))
+                sc.startsWith("chat:") -> ui.navigate(Routes.chat(sc.removePrefix("chat:")))
+            }
         }
     }
 
@@ -484,6 +487,9 @@ private fun AdtRoot(
                 composable(Routes.FRIENDS) { com.alideniz.adtmusic.ui.screens.FriendsScreen() }
                 composable(Routes.FRIEND, arguments = listOf(navArgument("uid") { type = NavType.StringType })) { e ->
                     com.alideniz.adtmusic.ui.screens.FriendScreen(e.arguments?.getString("uid").orEmpty())
+                }
+                composable(Routes.CHAT, arguments = listOf(navArgument("uid") { type = NavType.StringType })) { e ->
+                    com.alideniz.adtmusic.ui.screens.ChatScreen(e.arguments?.getString("uid").orEmpty())
                 }
                 composable(Routes.BLENDS) { com.alideniz.adtmusic.ui.screens.BlendsScreen() }
                 composable(Routes.BLEND, arguments = listOf(navArgument("code") { type = NavType.StringType })) { e ->
@@ -643,7 +649,7 @@ private fun tabOf(route: String?): String? = when (route) {
     Routes.HOME, Routes.SEARCH, Routes.LIBRARY -> route
     Routes.LIKED, Routes.DOWNLOADS, Routes.HISTORY, Routes.STATS, Routes.PLAYLIST,
     Routes.FOLLOWING, Routes.WRAPPED, Routes.EQUALIZER, Routes.MOMENTS, Routes.IMPORT, Routes.SMART,
-    Routes.BADGES, Routes.BLENDS, Routes.BLEND, Routes.FRIENDS, Routes.FRIEND -> Routes.LIBRARY
+    Routes.BADGES, Routes.BLENDS, Routes.BLEND, Routes.FRIENDS, Routes.FRIEND, Routes.CHAT -> Routes.LIBRARY
     Routes.MIX -> Routes.HOME
     else -> null
 }
