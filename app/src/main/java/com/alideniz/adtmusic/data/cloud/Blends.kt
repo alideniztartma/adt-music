@@ -195,11 +195,19 @@ class Blends(context: Context, private val app: AppContainer) {
     suspend fun mine(): List<BlendInfo> {
         val uid = me()
         val t = account.token()
-        val found = runCatching { api.arrayContains(t, "blends", "members", uid).map { it.toInfo() } }.getOrDefault(emptyList())
+        val query = runCatching { api.arrayContains(t, "blends", "members", uid).map { it.toInfo() } }
+        // Bağlantı yoksa hatayı göster; yerel kodları silme (çevrimdışıyken "Henüz yok" görünmesin)
+        if (query.exceptionOrNull() is java.io.IOException) throw query.exceptionOrNull()!!
+        val found = query.getOrDefault(emptyList())
         val missing = localCodes() - found.map { it.code }.toSet()
         val extra = missing.mapNotNull { code ->
-            val d = runCatching { api.get(t, "blends/$code") }.getOrNull()
-            if (d == null) { forget(code); null } else d.toInfo().takeIf { uid in it.members }
+            val r = runCatching { api.get(t, "blends/$code") }
+            val d = r.getOrNull()
+            when {
+                r.isFailure -> null // ağ hatası: yerel kaydı koru
+                d == null -> { forget(code); null } // gerçekten silinmiş
+                else -> d.toInfo().takeIf { uid in it.members }
+            }
         }
         val all = (found + extra).distinctBy { it.code }.sortedByDescending { it.createdAt }
         prefs.edit().putStringSet("codes_$uid", all.map { it.code }.toSet()).apply()

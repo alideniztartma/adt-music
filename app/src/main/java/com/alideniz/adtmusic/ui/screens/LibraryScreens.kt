@@ -257,7 +257,7 @@ fun SongListScreen(
                     val header = g(shown[j])
                     if (j == 0 || g(shown[j - 1]) != header) {
                         Txt(
-                            header.uppercase(), AdtTheme.type.label, color = c.muted,
+                            header.uppercase(java.util.Locale("tr")), AdtTheme.type.label, color = c.muted,
                             modifier = Modifier.padding(start = 20.dp, top = 18.dp, bottom = 6.dp),
                         )
                     }
@@ -453,7 +453,7 @@ private fun BigNumber(value: String, label: String, modifier: Modifier = Modifie
     val c = AdtTheme.colors
     Column(modifier.background(c.surface).padding(14.dp)) {
         Txt(value, AdtTheme.type.title, maxLines = 1)
-        Txt(label.uppercase(), AdtTheme.type.label, color = c.muted, maxLines = 1)
+        Txt(label.uppercase(java.util.Locale("tr")), AdtTheme.type.label, color = c.muted, maxLines = 1)
     }
 }
 

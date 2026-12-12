@@ -638,8 +638,12 @@ fun SettingsScreen() {
         SwitchRow("Güncellemeleri otomatik denetle", "Yeni sürüm çıkınca açılışta haber verir.", autoUpdate) { s.autoUpdateCheck.set(it) }
         NavRow("Şimdi denetle", "Kurulu derleme: ${app.updater.currentBuild}") {
             scope.launch {
-                val info = runCatching { app.updater.check(force = true) }.getOrNull()
-                if (info != null) ui.show(SheetSpec.Update) else app.toast("Uygulaman güncel")
+                val r = runCatching { app.updater.check(force = true) }
+                when {
+                    r.isFailure -> app.toast("Denetlenemedi: " + com.alideniz.adtmusic.util.friendlyError(r.exceptionOrNull()!!))
+                    r.getOrNull() != null -> ui.show(SheetSpec.Update)
+                    else -> app.toast("Uygulaman güncel")
+                }
             }
         }
 
@@ -756,7 +760,7 @@ private fun LyricsPreview(animation: String, align: String) {
 private fun Group(title: String) {
     val c = AdtTheme.colors
     Spacer(Modifier.height(24.dp))
-    Txt(title.uppercase(), AdtTheme.type.label, color = c.accent, modifier = Modifier.padding(horizontal = 20.dp, vertical = 6.dp))
+    Txt(title.uppercase(java.util.Locale("tr")), AdtTheme.type.label, color = c.accent, modifier = Modifier.padding(horizontal = 20.dp, vertical = 6.dp))
     Line(color = c.ink)
 }
 

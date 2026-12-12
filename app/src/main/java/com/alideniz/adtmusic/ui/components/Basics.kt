@@ -178,7 +178,7 @@ fun Btn(
             AdtIcon(icon, null, tint = fg, size = 20.dp)
             Spacer(Modifier.width(10.dp))
         }
-        Txt(text.uppercase(), AdtTheme.type.label, color = fg, maxLines = 1)
+        Txt(text.uppercase(java.util.Locale("tr")), AdtTheme.type.label, color = fg, maxLines = 1)
     }
 }
 
@@ -218,7 +218,7 @@ fun SectionTitle(
         Txt(title, AdtTheme.type.headline, modifier = Modifier.weight(1f), maxLines = 1)
         if (action != null && onAction != null) {
             Txt(
-                action.uppercase(), AdtTheme.type.label,
+                action.uppercase(java.util.Locale("tr")), AdtTheme.type.label,
                 modifier = Modifier
                     .press(label = action, onClick = onAction)
                     .padding(vertical = 6.dp, horizontal = 2.dp),

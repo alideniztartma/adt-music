@@ -298,6 +298,10 @@ private fun StoryPlayer(w: WrappedData) {
     var quizAnswer by remember { mutableStateOf<String?>(null) }
     var quizAt by remember { mutableFloatStateOf(0f) }
     var sound by remember { mutableStateOf(false) }
+    var listMade by remember(w) { mutableStateOf(false) }
+    // Wrapped'tan açılan müzik ekran kapanınca dursun
+    val soundNow by androidx.compose.runtime.rememberUpdatedState(sound)
+    androidx.compose.runtime.DisposableEffect(Unit) { onDispose { if (soundNow) app.player.pause() } }
 
     val current = pager.currentPage
     val moving = pager.isScrollInProgress
@@ -456,7 +460,9 @@ private fun StoryPlayer(w: WrappedData) {
                 }
             }
             if (onSummary) {
-                Pill("Liste yap", AdtIcons.PlaylistAdd) {
+                Pill(if (listMade) "Liste hazır" else "Liste yap", AdtIcons.PlaylistAdd) {
+                    if (listMade) { app.toast("Bu liste zaten kütüphanende"); return@Pill }
+                    listMade = true
                     scope.launch {
                         runCatching {
                             app.dao.createPlaylistWith(
@@ -464,7 +470,7 @@ private fun StoryPlayer(w: WrappedData) {
                                 "${w.title} döneminde en çok dinlediğin şarkılar",
                             )
                         }.onSuccess { app.toast("\"ADT Wrapped ${w.title}\" listesi oluşturuldu") }
-                            .onFailure { app.toast("Liste oluşturulamadı") }
+                            .onFailure { listMade = false; app.toast("Liste oluşturulamadı") }
                     }
                 }
                 Pill("Baştan", AdtIcons.Refresh) {
@@ -512,7 +518,7 @@ private fun SlideFrame(
                 .padding(start = 26.dp, end = 26.dp, top = 84.dp, bottom = 84.dp),
         ) {
             Txt(
-                "ADT WRAPPED · ${w.title.uppercase()}", AdtTheme.type.label,
+                "ADT WRAPPED · ${w.title.uppercase(java.util.Locale("tr"))}", AdtTheme.type.label,
                 color = pal.fg.copy(alpha = 0.7f), modifier = Modifier.enter(t, 0f, dy = 10.dp),
             )
             Spacer(Modifier.height(14.dp))

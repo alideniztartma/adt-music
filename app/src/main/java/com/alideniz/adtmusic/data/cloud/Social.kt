@@ -262,7 +262,10 @@ class Social(private val app: AppContainer) {
     suspend fun deleteProfile() {
         val uid = uid()
         val p = runCatching { api.get(t(), "profiles/$uid")?.toProfile() }.getOrNull()
-        runCatching { friendships().forEach { api.delete(t(), "friends/${it.id}") } }
+        // Arkadaşlıklar alt koleksiyonlarıyla (mesaj, öneri, anı) birlikte silinir
+        runCatching { friendships().forEach { f -> runCatching { remove(f) } } }
+        // Şarkı yorumların
+        runCatching { deleteAll("profiles/$uid/songs") }
         p?.username?.takeIf { it.isNotBlank() }?.let { runCatching { api.delete(t(), "usernames/$it") } }
         runCatching { api.delete(t(), "profiles/$uid") }
         _me.value = null
@@ -299,10 +302,17 @@ class Social(private val app: AppContainer) {
     /** İsteği reddet / iptal et ya da arkadaşlıktan çıkar. Öneriler ve anılar da silinir. */
     suspend fun remove(f: Friendship) {
         val tok = t()
-        listOf("recs", "moments", "live", "msgs").forEach { sub ->
-            runCatching { api.list(tok, "friends/${f.id}/$sub", 100).forEach { api.delete(tok, it.path) } }
-        }
+        listOf("recs", "moments", "live", "msgs").forEach { sub -> runCatching { deleteAll("friends/${f.id}/$sub") } }
         api.delete(tok, "friends/${f.id}")
+    }
+
+    /** Koleksiyondaki bütün belgeleri siler (sayfa sayfa; 100'den fazlası da gider). */
+    private suspend fun deleteAll(collectionPath: String) {
+        repeat(50) {
+            val page = api.list(t(), collectionPath, 100)
+            if (page.isEmpty()) return
+            page.forEach { runCatching { api.delete(t(), it.path) } }
+        }
     }
 
     /** Arkadaşla Mixtape: yeni bir Mixtape kurar ve kodunu arkadaşlığa yazar; arkadaş tek dokunuşla katılır. */
@@ -334,6 +344,13 @@ class Social(private val app: AppContainer) {
         }.sortedByDescending { it.at }
 
     suspend fun recs(f: Friendship) = items(f, "recs")
+
+    /** Yalnızca [since]'ten sonra eklenenler (bildirim kontrolü ucuz olsun). */
+    private suspend fun itemsAfter(f: Friendship, sub: String, since: Long): List<SharedItem> =
+        api.after(t(), "friends/${f.id}", sub, "at", since, 20).mapNotNull { d ->
+            val song = d.song() ?: return@mapNotNull null
+            SharedItem(d.id, d.str("from"), song, d.str("note"), d.long("pos"), d.long("at"))
+        }
     suspend fun moments(f: Friendship) = items(f, "moments")
 
     suspend fun deleteItem(f: Friendship, sub: String, id: String) = api.delete(t(), "friends/${f.id}/$sub/$id")
@@ -413,7 +430,7 @@ class Social(private val app: AppContainer) {
                     out += InboxItem("inv-${f.id}-$at", "${d.str("name").ifBlank { name }} seninle şarkı dinlemek istiyor", "Katılmak için dokun.", "friend:$other")
                 }
             }
-            runCatching { recs(f) }.getOrDefault(emptyList()).filter { it.from != me && it.at > since }.forEach { r ->
+            runCatching { itemsAfter(f, "recs", since) }.getOrDefault(emptyList()).filter { it.from != me }.forEach { r ->
                 out += InboxItem("rec-${r.id}", "$name sana bir şarkı önerdi", "${r.song.title} · ${r.song.artist}" + (if (r.note.isNotBlank()) "\n“${r.note}”" else ""), "friend:$other")
             }
             // Beğendiğim bir şarkıya yorum yazdıysa
@@ -433,7 +450,7 @@ class Social(private val app: AppContainer) {
                     out += InboxItem("msg-${newMsgs.last().id}", name, text, "chat:$other")
                 }
             }
-            runCatching { moments(f) }.getOrDefault(emptyList()).filter { it.from != me && it.at > since }.take(1).forEach { m ->
+            runCatching { itemsAfter(f, "moments", since) }.getOrDefault(emptyList()).filter { it.from != me }.take(1).forEach { m ->
                 out += InboxItem("mom-${m.id}", "$name bir anı paylaştı", m.song.title + (if (m.note.isNotBlank()) " · “${m.note}”" else ""), "friend:$other")
             }
         }

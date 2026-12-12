@@ -188,7 +188,9 @@ private fun SongOptionsContent(spec: SheetSpec.SongOptions, ui: AppUi) {
         )
         SheetItem(AdtIcons.PlaylistAdd, "Çalma listesine ekle", { ui.show(SheetSpec.AddToPlaylist(listOf(song))) })
         when (dl?.state) {
-            DlState.DONE -> SheetItem(AdtIcons.Trash, "İndirmeyi sil", { app.downloads.remove(song.id); ui.dismiss() })
+            DlState.DONE -> SheetItem(AdtIcons.Trash, "İndirmeyi sil", {
+                ui.show(SheetSpec.Confirm("İndirme silinsin mi?", "\"${song.title}\" cihazdan silinir; çevrimdışı dinlenemez.", "Sil") { app.downloads.remove(song.id) })
+            })
             DlState.DOWNLOADING, DlState.QUEUED -> SheetItem(AdtIcons.Close, "İndiriliyor %${((dl?.progress ?: 0f) * 100).toInt()} · iptal et", { app.downloads.remove(song.id); ui.dismiss() })
             else -> SheetItem(AdtIcons.Download, "İndir", {
                 app.downloads.download(song)
@@ -446,7 +448,9 @@ private fun QueueContent(ui: AppUi) {
         IconBtn(AdtIcons.Shuffle, "Karıştır", { app.player.toggleShuffle() }, tint = if (state.shuffle) c.accent else c.ink)
         Txt(
             "TEMİZLE", AdtTheme.type.label,
-            modifier = Modifier.press(label = "Sırayı temizle") { app.player.clearUpcoming() }.padding(8.dp),
+            modifier = Modifier.press(label = "Sırayı temizle") {
+                ui.show(SheetSpec.Confirm("Sıra temizlensin mi?", "Çalan şarkıdan sonraki ${(state.queue.size - state.index - 1).coerceAtLeast(0)} şarkı sıradan çıkar.", "Temizle") { app.player.clearUpcoming() })
+            }.padding(horizontal = 8.dp, vertical = 14.dp),
         )
     }
     Line(Modifier.padding(top = 6.dp))

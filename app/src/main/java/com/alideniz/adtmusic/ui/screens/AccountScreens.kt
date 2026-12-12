@@ -477,7 +477,7 @@ fun BlendsScreen() {
                             TextInput(
                                 code, { raw ->
                                     // Link ya da davet mesajı yapıştırılırsa içinden kodu çıkar
-                                    code = Blends.codeOf(raw) ?: raw.uppercase().filter { ch -> ch.isLetterOrDigit() }.take(6)
+                                    code = Blends.codeOf(raw) ?: raw.uppercase(java.util.Locale("tr")).filter { ch -> ch.isLetterOrDigit() }.take(6)
                                 }, "X7K2P9 ya da linki yapıştır",
                                 Modifier.weight(1f), style = AdtTheme.type.title, onSubmit = { join(code) },
                             )
@@ -537,7 +537,7 @@ private fun AvatarPair(me: String, friend: String?, size: Dp = 40.dp, meAvatar: 
                 .then(if (friend == null) Modifier.border(1.5.dp, c.faint, CircleShape) else Modifier),
             contentAlignment = Alignment.Center,
         ) {
-            Txt(friend?.take(2)?.uppercase() ?: "?", AdtTheme.type.label, color = if (friend != null) c.onAccent else c.faint)
+            Txt(friend?.take(2)?.uppercase(java.util.Locale("tr")) ?: "?", AdtTheme.type.label, color = if (friend != null) c.onAccent else c.faint)
         }
     }
 }
@@ -724,7 +724,7 @@ fun BlendScreen(code: String) {
                             contentAlignment = Alignment.Center,
                         ) {
                             Txt(
-                                who?.take(1)?.uppercase() ?: "2", AdtTheme.type.caption,
+                                who?.take(1)?.uppercase(java.util.Locale("tr")) ?: "2", AdtTheme.type.caption,
                                 color = when {
                                     who == null -> c.onAccent
                                     t.from.first() == friendUid -> c.ink

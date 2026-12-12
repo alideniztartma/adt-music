@@ -467,7 +467,7 @@ fun TextInput(
 fun Avatar(text: String, modifier: Modifier = Modifier, size: Dp = 40.dp) {
     val c = AdtTheme.colors
     Box(modifier.size(size).clip(CircleShape).background(c.ink), contentAlignment = Alignment.Center) {
-        Txt(text.take(2).uppercase(), AdtTheme.type.label, color = c.paper)
+        Txt(text.take(2).uppercase(java.util.Locale("tr")), AdtTheme.type.label, color = c.paper)
     }
 }
 

@@ -18,7 +18,7 @@ import java.util.zip.GZIPOutputStream
 fun cloudMessage(e: Throwable): String = when (e) {
     is FirebaseApi.CloudException -> e.message ?: "İşlem başarısız"
     is java.io.IOException -> "İnternet bağlantını kontrol et."
-    else -> e.message ?: "Bir şeyler ters gitti"
+    else -> com.alideniz.adtmusic.util.friendlyError(e)
 }
 
 /**
