@@ -184,7 +184,13 @@ class Social(private val app: AppContainer) {
     }
 
     private suspend fun claimFresh(name: String): Profile {
-        val base = cleanUsername(name).ifBlank { "dinleyici" }.take(14)
+        // Kurallar en az 3 karakter istiyor: "Su" gibi kısa adlar "su_dinler" olur
+        val clean = cleanUsername(name).take(14)
+        val base = when {
+            clean.isEmpty() -> "dinleyici"
+            clean.length < 3 -> "${clean}_dinler"
+            else -> clean
+        }
         repeat(6) { i ->
             val candidate = if (i == 0) base else "$base${Random.nextInt(10, 9999)}"
             if (claim(candidate)) return saveProfile(name, candidate, _me.value?.avatar)
@@ -205,10 +211,16 @@ class Social(private val app: AppContainer) {
 
     private suspend fun saveProfile(name: String, username: String, avatar: String?): Profile {
         val uid = uid()
-        api.set(t(), "profiles/$uid", mapOf(
+        val fields = mapOf(
             "name" to name, "username" to username, "avatar" to (avatar ?: ""), "updatedAt" to System.currentTimeMillis(),
-            "lastSeen" to System.currentTimeMillis(),
-        ))
+            "lastSeen" to System.currentTimeMillis(), "active" to true,
+        )
+        // Yalnızca bu alanları güncelle (belgedeki diğer alanlar silinmesin); belge yoksa oluştur
+        try {
+            api.update(t(), "profiles/$uid", fields)
+        } catch (e: FirebaseApi.CloudException) {
+            if (e.status == 404 || e.code == "NOT_FOUND") api.set(t(), "profiles/$uid", fields) else throw e
+        }
         return Profile(uid, name, username, avatar).also { profileCache[uid] = it; _me.value = it }
     }
 
@@ -256,7 +268,7 @@ class Social(private val app: AppContainer) {
         _me.value = null
     }
 
-    fun clear() { _me.value = null; profileCache.clear() }
+    fun clear() { _me.value = null; profileCache.clear(); friendsCache = null; _now.value = null }
 
     // ============================================================ arkadaşlık
 
@@ -287,7 +299,7 @@ class Social(private val app: AppContainer) {
     /** İsteği reddet / iptal et ya da arkadaşlıktan çıkar. Öneriler ve anılar da silinir. */
     suspend fun remove(f: Friendship) {
         val tok = t()
-        listOf("recs", "moments", "live", "listen").forEach { sub ->
+        listOf("recs", "moments", "live", "msgs").forEach { sub ->
             runCatching { api.list(tok, "friends/${f.id}/$sub", 100).forEach { api.delete(tok, it.path) } }
         }
         api.delete(tok, "friends/${f.id}")
@@ -389,7 +401,7 @@ class Social(private val app: AppContainer) {
             if (!f.accepted) {
                 if (f.from != me && f.createdAt > since) {
                     val p = runCatching { profile(other) }.getOrNull()
-                    out += InboxItem("req-${f.id}", "Arkadaşlık isteği", "${p?.display ?: "Biri"} seni ADT Music'te eklemek istiyor.", "friends")
+                    out += InboxItem("req-${f.id}-${f.createdAt}", "Arkadaşlık isteği", "${p?.display ?: "Biri"} seni ADT Music'te eklemek istiyor.", "friends")
                 }
                 continue
             }
@@ -397,14 +409,14 @@ class Social(private val app: AppContainer) {
             runCatching { profile(other) }
             runCatching { api.get(t(), "friends/${f.id}/live/invite") }.getOrNull()?.let { d ->
                 val at = d.long("at")
-                if (d.str("from") != me && at > since && System.currentTimeMillis() - at < 30 * 60_000) {
-                    out += InboxItem("inv-${f.id}", "${d.str("name").ifBlank { name }} seninle şarkı dinlemek istiyor", "Katılmak için dokun.", "friend:$other")
+                if (d.str("from") != me && at > since && at > inviteDismissedAt(f.id) && System.currentTimeMillis() - at < 30 * 60_000) {
+                    out += InboxItem("inv-${f.id}-$at", "${d.str("name").ifBlank { name }} seninle şarkı dinlemek istiyor", "Katılmak için dokun.", "friend:$other")
                 }
             }
             runCatching { recs(f) }.getOrDefault(emptyList()).filter { it.from != me && it.at > since }.forEach { r ->
                 out += InboxItem("rec-${r.id}", "$name sana bir şarkı önerdi", "${r.song.title} · ${r.song.artist}" + (if (r.note.isNotBlank()) "\n“${r.note}”" else ""), "friend:$other")
             }
-            // Beğendiğim ya da ona önerdiğim bir şarkıya yorum yazdıysa
+            // Beğendiğim bir şarkıya yorum yazdıysa
             runCatching { recentCommentsOf(other) }.getOrDefault(emptyList()).forEach { (song, c) ->
                 val at = (c["at"] as? Long) ?: 0L
                 if (at <= since) return@forEach
@@ -418,7 +430,7 @@ class Social(private val app: AppContainer) {
                 val newMsgs = runCatching { messages(f.id, 10) }.getOrDefault(emptyList()).filter { it.from != me && it.at > since }
                 if (newMsgs.isNotEmpty()) {
                     val text = newMsgs.takeLast(3).joinToString("\n") { m -> m.text.ifBlank { "🎵 ${m.song?.title ?: "Şarkı"}" } }
-                    out += InboxItem("msg-${f.id}", name, text, "chat:$other")
+                    out += InboxItem("msg-${newMsgs.last().id}", name, text, "chat:$other")
                 }
             }
             runCatching { moments(f) }.getOrDefault(emptyList()).filter { it.from != me && it.at > since }.take(1).forEach { m ->
@@ -447,8 +459,10 @@ class Social(private val app: AppContainer) {
     @Suppress("UNCHECKED_CAST")
     private fun FirebaseApi.Doc.comments(): List<Map<String, Any?>> = list("comments").mapNotNull { it as? Map<String, Any?> }
 
+    /** Kendi belgem okunamazsa (ağ hatası) fırlatır; arkadaşlarınki tek tek okunamazsa atlanır. */
     suspend fun songComments(songId: String): List<SongComment> {
         val me = uid()
+        api.get(t(), "profiles/$me/songs/$songId") // bağlantı yoksa burada hata verir
         val people = listOf(me) + runCatching { friendUids() }.getOrDefault(emptyList())
         val out = java.util.Collections.synchronizedList(mutableListOf<SongComment>())
         kotlinx.coroutines.coroutineScope {
@@ -473,22 +487,41 @@ class Social(private val app: AppContainer) {
         return out.sortedWith(compareBy<SongComment> { if (it.positionMs < 0) Long.MAX_VALUE else it.positionMs }.thenBy { it.at })
     }
 
-    /** [positionMs] < 0 ise saniyesiz yorum. */
-    suspend fun addComment(song: Song, text: String, positionMs: Long) {
+    /**
+     * Yorum listesini güvenle değiştirir: okuma başarısızsa hiçbir şey yazılmaz (eski yorumlar silinmesin),
+     * yazma "okuduğumdan beri değişmediyse" yapılır; aynı anda başka cihaz yazdıysa baştan okunur.
+     */
+    private suspend fun editComments(song: Song, change: (List<Map<String, Any?>>) -> List<Map<String, Any?>>) {
         val me = uid()
         val path = "profiles/$me/songs/${song.id}"
-        val existing = runCatching { api.get(t(), path)?.comments() }.getOrNull() ?: emptyList()
+        repeat(3) {
+            val doc = api.get(t(), path) // hata olursa fırlar → yazılmaz
+            val next = change(doc?.comments() ?: emptyList())
+            val fields = song.fields() + mapOf("comments" to next, "updatedAt" to System.currentTimeMillis())
+            try {
+                when {
+                    doc == null && next.isEmpty() -> Unit
+                    doc == null -> api.create(t(), "profiles/$me/songs", song.id, fields)
+                    next.isEmpty() -> api.delete(t(), path)
+                    else -> api.update(t(), path, fields, updateTime = doc.updateTime)
+                }
+                return
+            } catch (e: FirebaseApi.CloudException) {
+                if (e.status != 409 && e.code != "FAILED_PRECONDITION" && e.code != "ABORTED" && e.code != "ALREADY_EXISTS") throw e
+            }
+        }
+        throw FirebaseApi.CloudException("ABORTED", 409, "Aynı anda başka bir değişiklik oldu, tekrar dene.")
+    }
+
+    /** [positionMs] < 0 ise saniyesiz yorum. */
+    suspend fun addComment(song: Song, text: String, positionMs: Long) {
         val c = mapOf("t" to text.trim().take(200), "pos" to positionMs, "at" to System.currentTimeMillis())
-        api.set(t(), path, song.fields() + mapOf("comments" to (existing + c).takeLast(30), "updatedAt" to System.currentTimeMillis()))
+        editComments(song) { (it + c).takeLast(30) }
         refreshNow(song.id)
     }
 
     suspend fun deleteComment(song: Song, at: Long) {
-        val me = uid()
-        val path = "profiles/$me/songs/${song.id}"
-        val rest = (api.get(t(), path)?.comments() ?: emptyList()).filter { (it["at"] as? Long) != at }
-        if (rest.isEmpty()) api.delete(t(), path)
-        else api.set(t(), path, song.fields() + mapOf("comments" to rest, "updatedAt" to System.currentTimeMillis()))
+        editComments(song) { list -> list.filter { (it["at"] as? Long) != at } }
         refreshNow(song.id)
     }
 
@@ -509,7 +542,9 @@ class Social(private val app: AppContainer) {
 
     private suspend fun refreshNow(songId: String) {
         if (app.player.state.value.current?.id != songId) return
-        _now.value = songId to runCatching { songComments(songId) }.getOrDefault(emptyList())
+        val list = runCatching { songComments(songId) }.getOrDefault(emptyList())
+        // Bu arada şarkı değiştiyse eski sonucu yazma
+        if (app.player.state.value.current?.id == songId) _now.value = songId to list
     }
 
     /** Çalan şarkı değişince yorumlarını getirir (bir kez başlatılır). */
@@ -535,6 +570,12 @@ class Social(private val app: AppContainer) {
         api.recent(t(), "friends/$pair", "msgs", "at", limit).map { d ->
             ChatMessage(d.id, d.str("from"), d.str("text"), d.song(), d.long("at"), d.map("reactions").mapValues { it.value as? String ?: "" }.filterValues { it.isNotEmpty() })
         }.sortedBy { it.at }
+
+    /** Yalnızca [after]'dan yeni mesajlar (sohbet açıkken 3 sn'de bir; yeni mesaj yoksa 1 okuma). */
+    suspend fun messagesAfter(pair: String, after: Long): List<ChatMessage> =
+        api.after(t(), "friends/$pair", "msgs", "at", after, 50).map { d ->
+            ChatMessage(d.id, d.str("from"), d.str("text"), d.song(), d.long("at"), d.map("reactions").mapValues { it.value as? String ?: "" }.filterValues { it.isNotEmpty() })
+        }
 
     suspend fun sendMessage(pair: String, text: String, song: Song? = null) {
         api.add(t(), "friends/$pair/msgs", (song?.fields() ?: emptyMap()) + mapOf(
@@ -580,6 +621,10 @@ class Social(private val app: AppContainer) {
     private val seenPrefs by lazy { app.context.getSharedPreferences("adt_chat_seen", android.content.Context.MODE_PRIVATE) }
     fun prefsSeen(pair: String, at: Long) = seenPrefs.edit().putLong(pair, at).apply()
     fun lastSeen(pair: String): Long = seenPrefs.getLong(pair, 0L)
+
+    /** Bu davete cevap verildi (katıldı/reddetti/ayrıldı): kart ve bildirim bir daha çıkmasın. */
+    fun dismissInvite(pair: String) = seenPrefs.edit().putLong("inv_$pair", System.currentTimeMillis()).apply()
+    fun inviteDismissedAt(pair: String): Long = seenPrefs.getLong("inv_$pair", 0L)
 
     /** Sohbet ekranı açıkken o sohbetin bildirimi gösterilmesin. */
     @Volatile var openChat: String? = null

@@ -130,16 +130,22 @@ class Account(context: Context, private val app: AppContainer) {
     }
 
     /** Hesabı ve buluttaki tüm verisini siler. Yerel kütüphane cihazda kalır. */
-    suspend fun deleteAccount() {
-        val t = token()
-        val uid = uid ?: return
+    /**
+     * Hesabı ve buluttaki tüm verisini siler. Firebase silme için taze giriş istediğinden önce
+     * şifreyle yeniden giriş yapılır; şifre yanlışsa hiçbir şey silinmez. Yerel kütüphane cihazda kalır.
+     */
+    suspend fun deleteAccount(password: String) {
+        val cur = _user.value ?: return
+        val fresh = api.signIn(cur.email, password) // yanlışsa burada durur, veri silinmez
+        save(fresh.copy(name = cur.name.ifBlank { fresh.name }))
+        val uid = fresh.uid
         app.listen.stop(silent = true)
         runCatching { app.blends.leaveAll() }
         runCatching { app.social.deleteProfile() }
-        api.delete(t, "users/$uid/data/library")
-        api.delete(t, "users/$uid")
-        api.deleteAccount(t)
-        save(null)
+        runCatching { api.delete(token(), "users/$uid/data/library") }
+        runCatching { api.delete(token(), "users/$uid") }
+        api.deleteAccount(token())
+        signOut()
     }
 
     private suspend fun afterSignIn() {

@@ -153,7 +153,7 @@ object Insights {
     fun artistsOf(raw: String): List<String> = raw
         .replace(Regex("(?i)\\s*-\\s*topic$"), "")
         .replace(Regex("(?i)vevo$"), "")
-        .split(Regex("(?i)\\s*(,|&|\\+| x | ve | and | feat\\.?| ft\\.?| featuring )\\s*"))
+        .split(Regex("(?i)\\s*(,|&|\\+| x | feat\\.?| ft\\.?| featuring )\\s*"))
         .map { it.trim() }
         .filter { it.length > 1 }
 
@@ -218,6 +218,15 @@ object Insights {
         )
     }.getOrNull()
 
+    fun labelFor(percent: Int): String = when {
+        percent < 0 -> "Henüz yeterli dinleme yok"
+        percent >= 90 -> "Müzik ikizisiniz"
+        percent >= 78 -> "Aynı kaseti paylaşıyorsunuz"
+        percent >= 65 -> "Zevkleriniz çok yakın"
+        percent >= 52 -> "İyi bir karışım"
+        else -> "Birbirinizi keşfedin"
+    }
+
     /**
      * Uyum: ortak sanatçılar, ortak şarkılar ve "birinin şarkısının sanatçısını öbürü de dinliyor mu?"
      * Spotify'daki gibi tabanı yüksek tutulur: hiç ortak noktası olmayan iki dinleyici bile ~%40 görür,
@@ -258,13 +267,7 @@ object Insights {
 
         val raw = (artistPart * 0.35 + songPart * 0.2 + crossPart * 0.25 + overlap * 0.2).coerceIn(0.0, 1.0)
         val percent = (40 + 59 * sqrt(raw)).toInt().coerceIn(40, 99)
-        val label = when {
-            percent >= 90 -> "Müzik ikizisiniz"
-            percent >= 78 -> "Aynı kaseti paylaşıyorsunuz"
-            percent >= 65 -> "Zevkleriniz çok yakın"
-            percent >= 52 -> "İyi bir karışım"
-            else -> "Birbirinizi keşfedin"
-        }
+        val label = labelFor(percent)
         val commonArtists = friend.artists.filter { a -> artistsOf(a).any { norm(it) in mySet } }.take(8)
         return Compatibility(
             percent = percent,

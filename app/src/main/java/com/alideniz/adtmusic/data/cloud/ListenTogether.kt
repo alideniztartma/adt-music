@@ -63,7 +63,7 @@ class ListenTogether(private val app: AppContainer) {
                         _session.value = cur.copy(guest = status)
                         when (status) {
                             "joined" -> app.toast("$friendName katıldı! Artık birlikte dinliyorsunuz")
-                            "declined" -> app.toast("$friendName şu an katılamıyor")
+                            "declined" -> app.toast("$friendName davetini reddetti")
                             "left" -> app.toast("$friendName ayrıldı")
                         }
                     }
@@ -76,10 +76,12 @@ class ListenTogether(private val app: AppContainer) {
                 val expected = if (lastPlaying) lastPos + ((now - lastWrite) * st.speed).toLong() else lastPos
                 val jumped = kotlin.math.abs(pos - expected) > 1000
                 if (sig != lastSig || jumped || now - lastWrite > 8_000) {
+                    // Konum ve zaman aynı anda alınır; yazmanın sürdüğü süre yanlışlıkla "sarma" sanılmaz
                     val at = System.currentTimeMillis()
+                    val p = app.player.positionMs()
                     runCatching {
-                        app.social.writeLive(pair, LiveState(me, st.current, app.player.positionMs(), st.isPlaying, at, st.speed, st.semitones))
-                    }.onSuccess { lastWrite = at; lastSig = sig; lastPos = app.player.positionMs(); lastPlaying = st.isPlaying }
+                        app.social.writeLive(pair, LiveState(me, st.current, p, st.isPlaying, at, st.speed, st.semitones))
+                    }.onSuccess { lastWrite = at; lastSig = sig; lastPos = p; lastPlaying = st.isPlaying }
                 }
                 delay(700)
             }
@@ -95,6 +97,7 @@ class ListenTogether(private val app: AppContainer) {
         job = app.appScope.launch {
             runCatching { app.social.writeGuest(pair, "joined") }
             var misses = 0
+            var netErrors = 0
             var beat = System.currentTimeMillis()
             var rtt = 300L
             while (isActive) {
@@ -103,21 +106,37 @@ class ListenTogether(private val app: AppContainer) {
                     runCatching { app.social.writeGuest(pair, "joined") } // dinletene "hâlâ buradayım"
                 }
                 val t0 = System.currentTimeMillis()
-                val live = runCatching { app.social.readLive(pair) }.getOrNull()
+                val res = runCatching { app.social.readLive(pair) }
                 rtt = (rtt * 3 + (System.currentTimeMillis() - t0)) / 4
-                if (live == null || !live.alive) {
-                    if (++misses >= 6) {
-                        app.toast("$friendName dinletmeyi bitirdi")
-                        _session.value = null
-                        break
-                    }
+                val live = res.getOrNull()
+                if (res.isFailure) {
+                    // İnternet anlık koptu: oturumu bitirme, ~30 sn bekle
+                    if (++netErrors >= 25) { endAsGuest("Bağlantı koptu, birlikte dinleme bitti"); break }
+                } else if (live == null || !live.alive) {
+                    netErrors = 0
+                    if (++misses >= 4) { endAsGuest("$friendName dinletmeyi bitirdi"); break }
                 } else {
+                    netErrors = 0
                     misses = 0
                     apply(live, rtt / 2)
                 }
                 delay(1200)
             }
         }
+    }
+
+    /** Dinleyen tarafta oturum kendiliğinden bitince: hız/ton geri gelsin, davet bir daha çıkmasın. */
+    private fun endAsGuest(message: String) {
+        val s = _session.value
+        _session.value = null
+        restoreSpeed()
+        if (s != null) app.social.dismissInvite(s.pair)
+        app.toast(message)
+    }
+
+    private fun restoreSpeed() {
+        savedSpeed?.let { (sp, se) -> app.player.setSpeedAndPitch(sp, se) }
+        savedSpeed = null
     }
 
     private var lastSeek = 0L
@@ -135,7 +154,12 @@ class ListenTogether(private val app: AppContainer) {
         }
         val now = System.currentTimeMillis()
         when {
-            st.current?.id != song.id -> { app.player.playAt(song, target + if (live.playing) 800 else 0); lastSeek = now }
+            st.current?.id != song.id -> {
+                app.player.playAt(song, target + if (live.playing) 800 else 0)
+                if (!live.playing) app.player.pause() // dinleten duraklatmışsa yeni şarkı çalmasın
+                lastSeek = now
+                return
+            }
             // 0,8 sn'den fazla kaydıysa sar (sarmadan hemen sonra tamponlanırken tekrar sarma)
             abs(app.player.positionMs() - target) > 800 && now - lastSeek > 2500 -> { app.player.seekTo(target); lastSeek = now }
         }
@@ -143,8 +167,9 @@ class ListenTogether(private val app: AppContainer) {
         if (!live.playing && st.isPlaying) app.player.pause()
     }
 
-    /** Daveti reddet: dinletenin ekranında "katılamıyor" görünür. */
+    /** Daveti reddet: dinletenin ekranında "reddetti" görünür, davet bir daha çıkmaz. */
     fun decline(pair: String) {
+        app.social.dismissInvite(pair)
         app.appScope.launch { runCatching { app.social.writeGuest(pair, "declined") } }
     }
 
@@ -156,8 +181,8 @@ class ListenTogether(private val app: AppContainer) {
         if (s != null && s.hosting) app.appScope.launch { runCatching { app.social.endLive(s.pair) } }
         if (s != null && !s.hosting) {
             app.appScope.launch { runCatching { app.social.writeGuest(s.pair, "left") } }
-            savedSpeed?.let { (sp, se) -> app.player.setSpeedAndPitch(sp, se) }
-            savedSpeed = null
+            app.social.dismissInvite(s.pair)
+            restoreSpeed()
         }
         if (s != null && !silent) app.toast("Birlikte dinleme bitti")
     }

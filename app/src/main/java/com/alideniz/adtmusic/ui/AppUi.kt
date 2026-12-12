@@ -36,6 +36,8 @@ sealed interface SheetSpec {
         val title: String,
         val initial: String,
         val confirm: String,
+        val placeholder: String = "Ad yaz",
+        val password: Boolean = false,
         val onConfirm: (String) -> Unit,
     ) : SheetSpec
     data class Confirm(
