@@ -368,7 +368,7 @@ private fun personalityOf(discovery: Float, night: Float, focus: Float, avgSessi
     }
     val traits = listOf(
         Trait("Keşif · Sadakat", if (k) "Kâşif" else "Sadık", "Farklı şarkı oranı: %${(discovery * 100).toInt()}", discovery.coerceIn(0f, 1f)),
-        Trait("Gündüz · Gece", if (g) "Gece" else "Gündüz", "20:00 sonrası: %${(night * 100).toInt()}", night.coerceIn(0f, 1f)),
+        Trait("Gündüz · Gece", if (g) "Gece" else "Gündüz", "20:00–05:00 arası: %${(night * 100).toInt()}", night.coerceIn(0f, 1f)),
         Trait("Odak · Çeşitlilik", if (c) "Çeşitli" else "Odaklı", "1 numaralı sanatçının payı: %${(focus * 100).toInt()}", (1f - focus).coerceIn(0f, 1f)),
         Trait("Anlık · Maraton", if (m) "Maratoncu" else "Anlık", "Ortalama oturum: ${avgSession.toInt()} dk", (avgSession / 60f).coerceIn(0f, 1f)),
     )

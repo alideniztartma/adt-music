@@ -296,7 +296,11 @@ fun MomentsScreen() {
             }
             if (shown.isEmpty()) {
                 item {
-                    MessageBlock(
+                    if (filter != null && moments.isNotEmpty()) MessageBlock(
+                        "Bu duyguda anı yok",
+                        "Başka bir duygu seç ya da \"Hepsi\"ne dokun.",
+                        icon = AdtIcons.Moment,
+                    ) else MessageBlock(
                         "Henüz anı yok",
                         "Şarkı çalarken oynatıcıdaki ✦ düğmesine dokun: o saniyeye bir his ve not bırak.",
                         icon = AdtIcons.Moment,

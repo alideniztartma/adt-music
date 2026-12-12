@@ -36,6 +36,7 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -297,8 +298,13 @@ fun SeekBar(
     val seekRaw by rememberUpdatedState(onSeek)
     val seek: (Float) -> Unit = { f -> pending = f; pendingAt = System.currentTimeMillis(); seekRaw(f) }
     val dragChange by rememberUpdatedState(onDragChange)
-    val p = pending
-    if (p != null && (kotlin.math.abs(fraction - p) < 0.02f || System.currentTimeMillis() - pendingAt > 1500)) pending = null
+    // Oynatıcı hedefe ulaşınca ya da 1,5 sn geçince bekleyen konumu bırak (çizim sırasında değil, efektte)
+    LaunchedEffect(fraction, pending) {
+        val p = pending ?: return@LaunchedEffect
+        if (kotlin.math.abs(fraction - p) < 0.02f) { pending = null; return@LaunchedEffect }
+        kotlinx.coroutines.delay((1500 - (System.currentTimeMillis() - pendingAt)).coerceAtLeast(0))
+        if (pending == p) pending = null
+    }
     val shown = if (dragging) dragFraction else pending ?: fraction
     BoxWithConstraints(
         modifier

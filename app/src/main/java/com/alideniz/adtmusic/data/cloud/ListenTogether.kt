@@ -43,7 +43,7 @@ class ListenTogether(private val app: AppContainer) {
         stop(silent = true)
         val me = app.account.uid ?: return
         _session.value = LiveSession(pair, friendUid, friendName, hosting = true)
-        val startedAt = System.currentTimeMillis()
+        val startedAt = CloudClock.now()
         job = app.appScope.launch {
             ending?.join()
             runCatching { app.social.clearGuest(pair) }
@@ -58,7 +58,7 @@ class ListenTogether(private val app: AppContainer) {
                     val g = runCatching { app.social.readGuest(pair) }.getOrNull()
                     val status = when {
                         g == null || g.second < startedAt -> "waiting"
-                        g.first == "joined" && System.currentTimeMillis() - g.second > 60_000 -> "left" // kalp atışı kesildi
+                        g.first == "joined" && CloudClock.now() - g.second > 60_000 -> "left" // kalp atışı kesildi
                         else -> g.first
                     }
                     val cur = _session.value
@@ -74,13 +74,14 @@ class ListenTogether(private val app: AppContainer) {
                 val st = app.player.state.value
                 val pos = app.player.positionMs()
                 val sig = "${st.current?.id}|${st.isPlaying}|${st.speed}|${st.semitones}"
-                val now = System.currentTimeMillis()
+                val now = CloudClock.now()
                 // Sarma (seek) algıla: konum beklenenden 1 sn'den fazla saptıysa hemen yaz
                 val expected = if (lastPlaying) lastPos + ((now - lastWrite) * st.speed).toLong() else lastPos
-                val jumped = kotlin.math.abs(pos - expected) > 1000
+                // Tamponlanırken konum durur; bunu her an "sarma" sanıp sürekli yazmasın (en sık 2,5 sn'de bir)
+                val jumped = kotlin.math.abs(pos - expected) > 1000 && now - lastWrite > 2500
                 if (sig != lastSig || jumped || now - lastWrite > 8_000) {
                     // Konum ve zaman aynı anda alınır; yazmanın sürdüğü süre yanlışlıkla "sarma" sanılmaz
-                    val at = System.currentTimeMillis()
+                    val at = CloudClock.now()
                     val p = app.player.positionMs()
                     runCatching {
                         app.social.writeLive(pair, LiveState(me, st.current, p, st.isPlaying, at, st.speed, st.semitones))
@@ -101,16 +102,16 @@ class ListenTogether(private val app: AppContainer) {
             runCatching { app.social.writeGuest(pair, "joined") }
             var misses = 0
             var netErrors = 0
-            var beat = System.currentTimeMillis()
+            var beat = CloudClock.now()
             var rtt = 300L
             while (isActive) {
-                if (System.currentTimeMillis() - beat > 20_000) {
-                    beat = System.currentTimeMillis()
+                if (CloudClock.now() - beat > 20_000) {
+                    beat = CloudClock.now()
                     runCatching { app.social.writeGuest(pair, "joined") } // dinletene "hâlâ buradayım"
                 }
-                val t0 = System.currentTimeMillis()
+                val t0 = CloudClock.now()
                 val res = runCatching { app.social.readLive(pair) }
-                rtt = (rtt * 3 + (System.currentTimeMillis() - t0)) / 4
+                rtt = (rtt * 3 + (CloudClock.now() - t0)) / 4
                 val live = res.getOrNull()
                 if (res.isFailure) {
                     // İnternet anlık koptu: oturumu bitirme, ~30 sn bekle
@@ -155,7 +156,7 @@ class ListenTogether(private val app: AppContainer) {
         if (abs(st.speed - live.speed) > 0.001f || abs(st.semitones - live.semitones) > 0.01f) {
             app.player.setSpeedAndPitch(live.speed, live.semitones)
         }
-        val now = System.currentTimeMillis()
+        val now = CloudClock.now()
         when {
             st.current?.id != song.id -> {
                 app.player.playAt(song, target + if (live.playing) 800 else 0)

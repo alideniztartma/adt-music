@@ -92,8 +92,11 @@ class Wiki(private val context: Context, private val client: OkHttpClient) {
         val req = Request.Builder().url(url)
             .header("User-Agent", "ADTMusic/1.4 (Android; kişisel kullanım)")
             .build()
-        val body = client.newCall(req).execute().use { if (it.isSuccessful) it.body?.string() else null }
-            ?: return@withContext null
+        // Sunucu hatası "biyografi yok" sayılmasın (14 gün önbelleğe yazılmasın): hata fırlat
+        val body = client.newCall(req).execute().use {
+            if (!it.isSuccessful) throw java.io.IOException("HTTP ${it.code}")
+            it.body?.string()
+        } ?: return@withContext null
         val pages = JSONObject(body).optJSONObject("query")?.optJSONArray("pages") ?: return@withContext null
         val list = (0 until pages.length()).map { pages.getJSONObject(it) }
             .sortedBy { it.optInt("index", 99) }

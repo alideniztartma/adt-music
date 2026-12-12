@@ -24,7 +24,10 @@ class LyricsRepository(
 
     suspend fun lyricsFor(song: Song): Lyrics? = withContext(Dispatchers.IO) {
         dao.lyrics(song.id)?.let { cached ->
-            return@withContext cached.toLyrics()
+            // "Söz bulunamadı" sonucu 7 gün sonra yeniden denensin (sonradan eklenmiş olabilir)
+            val emptyAndOld = cached.synced == null && cached.plain == null &&
+                System.currentTimeMillis() - cached.fetchedAt > 7 * 86_400_000L
+            if (!emptyAndOld) return@withContext cached.toLyrics()
         }
         // Ağ / sunucu hatasında kaydetme: sonraki açılışta yeniden denensin
         val fetched = try { fetch(song) } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) {

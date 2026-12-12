@@ -21,12 +21,12 @@ import kotlin.random.Random
 data class Profile(val uid: String, val name: String, val username: String, val avatar: String?, val lastSeen: Long = 0L, val active: Boolean = false) {
     val display: String get() = name.ifBlank { "@$username" }
     /** Son 2 dakikada uygulamayı açık tuttuysa çevrimiçi sayılır. */
-    val online: Boolean get() = active && lastSeen > 0 && System.currentTimeMillis() - lastSeen < 120_000
+    val online: Boolean get() = active && lastSeen > 0 && CloudClock.now() - lastSeen < 120_000
     /** "Çevrimiçi" / "5 dk önce çevrimiçiydi" / "dün" … */
     val presence: String get() {
         if (lastSeen <= 0) return ""
         if (online) return "Çevrimiçi"
-        val m = (System.currentTimeMillis() - lastSeen) / 60_000
+        val m = (CloudClock.now() - lastSeen) / 60_000
         return when {
             m < 60 -> "$m dk önce çevrimiçiydi"
             m < 24 * 60 -> "${m / 60} saat önce çevrimiçiydi"
@@ -96,8 +96,8 @@ data class LiveState(
     val speed: Float = 1f,
     val semitones: Float = 0f,
 ) {
-    val alive: Boolean get() = System.currentTimeMillis() - at < 45_000
-    fun expectedPosition(now: Long = System.currentTimeMillis()): Long =
+    val alive: Boolean get() = CloudClock.now() - at < 45_000
+    fun expectedPosition(now: Long = CloudClock.now()): Long =
         if (playing) positionMs + ((now - at).coerceAtLeast(0) * speed).toLong() else positionMs
 }
 
@@ -212,8 +212,8 @@ class Social(private val app: AppContainer) {
     private suspend fun saveProfile(name: String, username: String, avatar: String?): Profile {
         val uid = uid()
         val fields = mapOf(
-            "name" to name, "username" to username, "avatar" to (avatar ?: ""), "updatedAt" to System.currentTimeMillis(),
-            "lastSeen" to System.currentTimeMillis(), "active" to true,
+            "name" to name, "username" to username, "avatar" to (avatar ?: ""), "updatedAt" to CloudClock.now(),
+            "lastSeen" to CloudClock.now(), "active" to true,
         )
         // Yalnızca bu alanları güncelle (belgedeki diğer alanlar silinmesin); belge yoksa oluştur
         try {
@@ -292,7 +292,7 @@ class Social(private val app: AppContainer) {
         }
         val members = listOf(me, other.uid).sorted()
         return api.create(t(), "friends", id, mapOf(
-            "members" to members, "from" to me, "status" to "pending", "createdAt" to System.currentTimeMillis(),
+            "members" to members, "from" to me, "status" to "pending", "createdAt" to CloudClock.now(),
         )).toFriendship()
     }
 
@@ -327,13 +327,13 @@ class Social(private val app: AppContainer) {
 
     suspend fun recommend(f: Friendship, song: Song, note: String) {
         api.add(t(), "friends/${f.id}/recs", song.fields() + mapOf(
-            "from" to uid(), "note" to note.take(200), "at" to System.currentTimeMillis(),
+            "from" to uid(), "note" to note.take(200), "at" to CloudClock.now(),
         ))
     }
 
     suspend fun shareMoment(f: Friendship, song: Song, positionMs: Long, note: String) {
         api.add(t(), "friends/${f.id}/moments", song.fields() + mapOf(
-            "from" to uid(), "note" to note.take(300), "pos" to positionMs, "at" to System.currentTimeMillis(),
+            "from" to uid(), "note" to note.take(300), "pos" to positionMs, "at" to CloudClock.now(),
         ))
     }
 
@@ -381,12 +381,12 @@ class Social(private val app: AppContainer) {
     data class Invite(val from: String, val name: String, val at: Long)
 
     suspend fun readInvite(pair: String): Invite? = api.get(t(), "friends/$pair/live/invite")?.let { d ->
-        Invite(d.str("from"), d.str("name"), d.long("at")).takeIf { System.currentTimeMillis() - it.at < 30 * 60_000 }
+        Invite(d.str("from"), d.str("name"), d.long("at")).takeIf { CloudClock.now() - it.at < 30 * 60_000 }
     }
 
     /** Davet edilenin cevabı: "joined", "declined" ya da "left". */
     suspend fun writeGuest(pair: String, status: String) {
-        api.set(t(), "friends/$pair/live/guest", mapOf("uid" to uid(), "status" to status, "at" to System.currentTimeMillis()))
+        api.set(t(), "friends/$pair/live/guest", mapOf("uid" to uid(), "status" to status, "at" to CloudClock.now()))
     }
 
     suspend fun readGuest(pair: String): Pair<String, Long>? =
@@ -399,7 +399,7 @@ class Social(private val app: AppContainer) {
     /** "Seninle şarkı dinlemek istiyor" daveti. Arkadaşın telefonu bunu görünce bildirim gösterir. */
     suspend fun inviteToListen(f: Friendship) {
         val name = _me.value?.display ?: account.user.value?.name ?: "Arkadaşın"
-        api.set(t(), "friends/${f.id}/live/invite", mapOf("from" to uid(), "name" to name, "at" to System.currentTimeMillis()))
+        api.set(t(), "friends/${f.id}/live/invite", mapOf("from" to uid(), "name" to name, "at" to CloudClock.now()))
     }
 
     @Immutable
@@ -426,7 +426,7 @@ class Social(private val app: AppContainer) {
             runCatching { profile(other) }
             runCatching { api.get(t(), "friends/${f.id}/live/invite") }.getOrNull()?.let { d ->
                 val at = d.long("at")
-                if (d.str("from") != me && at > since && at > inviteDismissedAt(f.id) && System.currentTimeMillis() - at < 30 * 60_000) {
+                if (d.str("from") != me && at > since && at > inviteDismissedAt(f.id) && CloudClock.now() - at < 30 * 60_000) {
                     out += InboxItem("inv-${f.id}-$at", "${d.str("name").ifBlank { name }} seninle şarkı dinlemek istiyor", "Katılmak için dokun.", "friend:$other")
                 }
             }
@@ -465,7 +465,7 @@ class Social(private val app: AppContainer) {
 
     /** Kabul edilmiş arkadaşların uid'leri (2 dk önbellek). */
     suspend fun friendUids(): List<String> {
-        val now = System.currentTimeMillis()
+        val now = CloudClock.now()
         friendsCache?.let { (at, list) -> if (now - at < 120_000) return list }
         val me = uid()
         val list = friendships().filter { it.accepted }.map { it.other(me) }
@@ -514,7 +514,7 @@ class Social(private val app: AppContainer) {
         repeat(3) {
             val doc = api.get(t(), path) // hata olursa fırlar → yazılmaz
             val next = change(doc?.comments() ?: emptyList())
-            val fields = song.fields() + mapOf("comments" to next, "updatedAt" to System.currentTimeMillis())
+            val fields = song.fields() + mapOf("comments" to next, "updatedAt" to CloudClock.now())
             try {
                 when {
                     doc == null && next.isEmpty() -> Unit
@@ -532,7 +532,7 @@ class Social(private val app: AppContainer) {
 
     /** [positionMs] < 0 ise saniyesiz yorum. */
     suspend fun addComment(song: Song, text: String, positionMs: Long) {
-        val c = mapOf("t" to text.trim().take(200), "pos" to positionMs, "at" to System.currentTimeMillis())
+        val c = mapOf("t" to text.trim().take(200), "pos" to positionMs, "at" to CloudClock.now())
         editComments(song) { (it + c).takeLast(30) }
         refreshNow(song.id)
     }
@@ -596,9 +596,9 @@ class Social(private val app: AppContainer) {
 
     suspend fun sendMessage(pair: String, text: String, song: Song? = null) {
         api.add(t(), "friends/$pair/msgs", (song?.fields() ?: emptyMap()) + mapOf(
-            "from" to uid(), "text" to text.trim().take(500), "at" to System.currentTimeMillis(),
+            "from" to uid(), "text" to text.trim().take(500), "at" to CloudClock.now(),
         ))
-        prefsSeen(pair, System.currentTimeMillis())
+        prefsSeen(pair, CloudClock.now())
     }
 
     /** Mesaja ifade bırak; aynı ifadeye tekrar basınca kaldırılır ([emoji] null). */
@@ -618,7 +618,7 @@ class Social(private val app: AppContainer) {
         if (!account.signedIn) return
         val me = uid()
         if (_me.value == null) runCatching { ensureProfile() }
-        api.update(t(), "profiles/$me", mapOf("lastSeen" to System.currentTimeMillis(), "active" to active))
+        api.update(t(), "profiles/$me", mapOf("lastSeen" to CloudClock.now(), "active" to active))
     }
 
     @Volatile var foreground = false
@@ -640,7 +640,7 @@ class Social(private val app: AppContainer) {
     fun lastSeen(pair: String): Long = seenPrefs.getLong(pair, 0L)
 
     /** Bu davete cevap verildi (katıldı/reddetti/ayrıldı): kart ve bildirim bir daha çıkmasın. */
-    fun dismissInvite(pair: String) = seenPrefs.edit().putLong("inv_$pair", System.currentTimeMillis()).apply()
+    fun dismissInvite(pair: String) = seenPrefs.edit().putLong("inv_$pair", CloudClock.now()).apply()
     fun inviteDismissedAt(pair: String): Long = seenPrefs.getLong("inv_$pair", 0L)
 
     /** Sohbet ekranı açıkken o sohbetin bildirimi gösterilmesin. */
@@ -656,7 +656,7 @@ class Social(private val app: AppContainer) {
 
     suspend fun addToShared(code: String, song: Song) {
         // Aynı şarkı iki kez eklenmesin: belge kimliği şarkı kimliği
-        api.set(t(), "blends/$code/shared/${song.id}", song.fields() + mapOf("from" to uid(), "at" to System.currentTimeMillis()))
+        api.set(t(), "blends/$code/shared/${song.id}", song.fields() + mapOf("from" to uid(), "at" to CloudClock.now()))
     }
 
     suspend fun removeFromShared(code: String, songId: String) = api.delete(t(), "blends/$code/shared/$songId")

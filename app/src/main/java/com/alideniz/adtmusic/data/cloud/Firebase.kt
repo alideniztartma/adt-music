@@ -12,6 +12,31 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 /**
+ * Telefon saatleri farklı olabilir; arkadaşlar arası zaman damgaları (çevrimiçi, mesaj sırası,
+ * birlikte dinleme) için Firebase sunucusunun saatine göre düzeltilmiş saat kullanılır.
+ * Fark, her yanıtın "Date" başlığından öğrenilir (1 sn çözünürlük yeterli).
+ */
+object CloudClock {
+    @Volatile private var offset = 0L
+    @Volatile var synced = false
+        private set
+
+    fun now(): Long = System.currentTimeMillis() + offset
+
+    private val fmt = java.text.SimpleDateFormat("EEE, dd MMM yyyy HH:mm:ss zzz", java.util.Locale.US).apply {
+        timeZone = java.util.TimeZone.getTimeZone("GMT")
+    }
+
+    fun learn(dateHeader: String?, sentAt: Long, receivedAt: Long) {
+        val server = dateHeader?.let { runCatching { synchronized(fmt) { fmt.parse(it)?.time } }.getOrNull() } ?: return
+        val local = (sentAt + receivedAt) / 2
+        val o = server + 500 - local // başlık saniyeyi aşağı yuvarlar: yarım saniye ekle
+        offset = if (synced) (offset * 3 + o) / 4 else o
+        synced = true
+    }
+}
+
+/**
  * Firebase'e SDK olmadan, düz REST ile bağlanır (Auth + Firestore).
  * Kendi sunucumuz yok: kimlik doğrulama ve veri saklama Firebase'in ücretsiz planında.
  * Anahtarlar derleme sırasında gelir (FIREBASE_API_KEY, FIREBASE_PROJECT_ID);
@@ -270,17 +295,24 @@ class FirebaseApi(private val http: OkHttpClient) {
     private suspend fun requestArray(url: String, body: JSONObject, token: String): JSONArray = withContext(Dispatchers.IO) {
         val req = Request.Builder().url(url).header("Authorization", "Bearer $token")
             .post(body.toString().toRequestBody(json)).build()
+        val sent = System.currentTimeMillis()
         http.newCall(req).execute().use { r ->
+            CloudClock.learn(r.header("Date"), sent, System.currentTimeMillis())
             val text = r.body?.string().orEmpty()
             if (!r.isSuccessful) throw error(r.code, text)
             JSONArray(text.ifBlank { "[]" })
         }
     }
 
-    private fun execute(req: Request): JSONObject = http.newCall(req).execute().use { r ->
+    private fun execute(req: Request): JSONObject {
+        val sent = System.currentTimeMillis()
+        return http.newCall(req).execute().use { r -> CloudClock.learn(r.header("Date"), sent, System.currentTimeMillis()); parse(r) }
+    }
+
+    private fun parse(r: okhttp3.Response): JSONObject {
         val text = r.body?.string().orEmpty()
         if (!r.isSuccessful) throw error(r.code, text)
-        if (text.isBlank()) JSONObject() else JSONObject(text)
+        return if (text.isBlank()) JSONObject() else JSONObject(text)
     }
 
     private fun error(status: Int, text: String): CloudException {
