@@ -312,7 +312,7 @@ class FirebaseApi(private val http: OkHttpClient) {
     private fun parse(r: okhttp3.Response): JSONObject {
         val text = r.body?.string().orEmpty()
         if (!r.isSuccessful) throw error(r.code, text)
-        if (text.isBlank()) JSONObject() else JSONObject(text)
+        return if (text.isBlank()) JSONObject() else JSONObject(text)
     }
 
     private fun error(status: Int, text: String): CloudException {
