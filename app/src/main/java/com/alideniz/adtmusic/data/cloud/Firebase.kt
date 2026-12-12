@@ -128,8 +128,8 @@ class FirebaseApi(private val http: OkHttpClient) {
      * Yalnızca verilen alanları günceller. [updateTime] verilirse belge o andan beri
      * değişmediyse yazılır (iki kişi aynı anda katılırsa biri yeniden dener).
      */
-    suspend fun update(token: String, path: String, fields: Map<String, Any?>, updateTime: String? = null): Doc {
-        val mask = fields.keys.joinToString("&") { "updateMask.fieldPaths=$it" }
+    suspend fun update(token: String, path: String, fields: Map<String, Any?>, updateTime: String? = null, maskPaths: List<String>? = null): Doc {
+        val mask = (maskPaths ?: fields.keys.toList()).joinToString("&") { "updateMask.fieldPaths=${java.net.URLEncoder.encode(it, "UTF-8")}" }
         val pre = if (updateTime != null) "&currentDocument.updateTime=$updateTime" else "&currentDocument.exists=true"
         return parseDoc(request("PATCH", "$docsBase/$path?$mask$pre", body(fields), token))
     }

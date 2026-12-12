@@ -18,8 +18,22 @@ import kotlin.random.Random
 
 /** Herkese görünen profil: ad, kullanıcı adı ve küçük profil resmi. */
 @Immutable
-data class Profile(val uid: String, val name: String, val username: String, val avatar: String?) {
+data class Profile(val uid: String, val name: String, val username: String, val avatar: String?, val lastSeen: Long = 0L, val active: Boolean = false) {
     val display: String get() = name.ifBlank { "@$username" }
+    /** Son 2 dakikada uygulamayı açık tuttuysa çevrimiçi sayılır. */
+    val online: Boolean get() = active && lastSeen > 0 && System.currentTimeMillis() - lastSeen < 120_000
+    /** "Çevrimiçi" / "5 dk önce çevrimiçiydi" / "dün" … */
+    val presence: String get() {
+        if (lastSeen <= 0) return ""
+        if (online) return "Çevrimiçi"
+        val m = (System.currentTimeMillis() - lastSeen) / 60_000
+        return when {
+            m < 60 -> "$m dk önce çevrimiçiydi"
+            m < 24 * 60 -> "${m / 60} saat önce çevrimiçiydi"
+            m < 48 * 60 -> "Dün çevrimiçiydi"
+            else -> "${m / (24 * 60)} gün önce çevrimiçiydi"
+        }
+    }
 }
 
 /** İki kişi arasındaki arkadaşlık (istek ya da kabul edilmiş). */
@@ -60,7 +74,15 @@ data class SongComment(
 
 /** Arkadaşla mesaj; isteğe bağlı bir şarkı kartı taşır. */
 @Immutable
-data class ChatMessage(val id: String, val from: String, val text: String, val song: Song?, val at: Long)
+data class ChatMessage(
+    val id: String,
+    val from: String,
+    val text: String,
+    val song: Song?,
+    val at: Long,
+    /** uid → ifade (❤️, 😂 …) */
+    val reactions: Map<String, String> = emptyMap(),
+)
 
 /** Birlikte dinleme durumu: dinletenin o an çaldığı şarkı ve konumu. */
 @Immutable
@@ -136,7 +158,7 @@ class Social(private val app: AppContainer) {
         }
     }
 
-    private fun FirebaseApi.Doc.toProfile() = Profile(id, str("name"), str("username"), str("avatar").ifBlank { null })
+    private fun FirebaseApi.Doc.toProfile() = Profile(id, str("name"), str("username"), str("avatar").ifBlank { null }, long("lastSeen"), fields["active"] == true)
 
     private fun FirebaseApi.Doc.toFriendship() = Friendship(
         id = id,
@@ -185,6 +207,7 @@ class Social(private val app: AppContainer) {
         val uid = uid()
         api.set(t(), "profiles/$uid", mapOf(
             "name" to name, "username" to username, "avatar" to (avatar ?: ""), "updatedAt" to System.currentTimeMillis(),
+            "lastSeen" to System.currentTimeMillis(),
         ))
         return Profile(uid, name, username, avatar).also { profileCache[uid] = it; _me.value = it }
     }
@@ -510,7 +533,7 @@ class Social(private val app: AppContainer) {
 
     suspend fun messages(pair: String, limit: Int = 60): List<ChatMessage> =
         api.recent(t(), "friends/$pair", "msgs", "at", limit).map { d ->
-            ChatMessage(d.id, d.str("from"), d.str("text"), d.song(), d.long("at"))
+            ChatMessage(d.id, d.str("from"), d.str("text"), d.song(), d.long("at"), d.map("reactions").mapValues { it.value as? String ?: "" }.filterValues { it.isNotEmpty() })
         }.sortedBy { it.at }
 
     suspend fun sendMessage(pair: String, text: String, song: Song? = null) {
@@ -518,6 +541,40 @@ class Social(private val app: AppContainer) {
             "from" to uid(), "text" to text.trim().take(500), "at" to System.currentTimeMillis(),
         ))
         prefsSeen(pair, System.currentTimeMillis())
+    }
+
+    /** Mesaja ifade bırak; aynı ifadeye tekrar basınca kaldırılır ([emoji] null). */
+    suspend fun react(pair: String, msgId: String, emoji: String?) {
+        val me = uid()
+        api.update(
+            t(), "friends/$pair/msgs/$msgId",
+            if (emoji == null) emptyMap() else mapOf("reactions" to mapOf(me to emoji)),
+            maskPaths = listOf("reactions.$me"),
+        )
+    }
+
+    // ---- çevrimiçi durumu
+
+    /** Uygulama ön plandayken 60 sn'de bir, arka plana geçerken bir kez "son görülme" yazılır. */
+    suspend fun touchPresence(active: Boolean = true) {
+        if (!account.signedIn) return
+        val me = uid()
+        if (_me.value == null) runCatching { ensureProfile() }
+        api.update(t(), "profiles/$me", mapOf("lastSeen" to System.currentTimeMillis(), "active" to active))
+    }
+
+    @Volatile var foreground = false
+    private var presenceStarted = false
+
+    fun startPresence() {
+        if (presenceStarted) return
+        presenceStarted = true
+        app.appScope.launch {
+            while (true) {
+                if (foreground) runCatching { touchPresence() }
+                kotlinx.coroutines.delay(60_000)
+            }
+        }
     }
 
     private val seenPrefs by lazy { app.context.getSharedPreferences("adt_chat_seen", android.content.Context.MODE_PRIVATE) }
