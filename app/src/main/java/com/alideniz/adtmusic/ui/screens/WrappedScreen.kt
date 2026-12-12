@@ -340,6 +340,9 @@ private fun StoryPlayer(w: WrappedData) {
                 scope.launch { pager.animateScrollToPage(current + 1) }
                 break
             }
+            // Son slaytta ya da cevap bekleyen quizde animasyonlar bitince saati durdur (boşuna her kare çizilmesin, pil)
+            if (current == slides.lastIndex && elapsed >= minOf(limit, s.anim + 1f)) break
+            if (s == Slide.QUIZ && quizAnswer == null && elapsed >= s.anim + 1f) break
         }
     }
 
@@ -464,6 +467,9 @@ private fun StoryPlayer(w: WrappedData) {
                     if (listMade) { app.toast("Bu liste zaten kütüphanende"); return@Pill }
                     listMade = true
                     scope.launch {
+                        if (app.dao.playlistsOnce().any { it.name == "ADT Wrapped ${w.title}" }) {
+                            app.toast("Bu liste zaten kütüphanende"); return@launch
+                        }
                         runCatching {
                             app.dao.createPlaylistWith(
                                 "ADT Wrapped ${w.title}", w.playlistSongs, null,
@@ -629,7 +635,7 @@ private fun heroStyle(size: Int): TextStyle = AdtTheme.type.hero.merge(big(size)
 @Composable
 private fun ColumnScope.IntroSlide(w: WrappedData, t: Float, fg: Color) {
     Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.Center) {
-        val lines = listOf("Senin", w.title, "müziğin.")
+        val lines = if (w.title == "Tüm zamanlar" || w.title == "Bugüne kadar") listOf("Bugüne", "kadarki", "müziğin.") else listOf("Senin", w.title, "müziğin.")
         lines.forEachIndexed { i, line ->
             Txt(
                 line, heroStyle(if (line.length > 9) 54 else 76), color = fg, maxLines = 2,
@@ -807,7 +813,7 @@ private fun ColumnScope.QuizSlide(
         if (answer != null) {
             val ok = answer == correct
             Txt(
-                if (ok) "Bildin! Kendini iyi tanıyorsun." else "Yakındı! Doğru cevap: $correct",
+                if (ok) "Bildin! Kendini iyi tanıyorsun." else "Bu sefer olmadı. Doğru cevap: $correct",
                 AdtTheme.type.headline, color = fg, modifier = Modifier.enter(t, answeredAt + 0.2f, from = 0.7f),
             )
         } else {
@@ -1027,7 +1033,7 @@ private fun ColumnScope.ClockSlide(w: WrappedData, t: Float, fg: Color, pal: Pal
         in 0..4, 23 -> "Gece kuşusun"
         in 5..10 -> "Erken kalkansın"
         in 11..16 -> "Gündüz enerjisi"
-        else -> "Akşamların insanısın"
+        else -> "Akşam insanısın"
     }
     Txt(head, AdtTheme.type.display.merge(big(38)), color = fg, modifier = Modifier.enter(t, 0.1f))
     Txt("En çok ${"%02d".format(peak)}:00 civarında dinliyorsun.", AdtTheme.type.body, color = fg.copy(alpha = 0.8f), modifier = Modifier.enter(t, 0.3f))
@@ -1162,7 +1168,7 @@ private fun ColumnScope.HabitsSlide(w: WrappedData, t: Float, fg: Color, pal: Pa
     }
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         if (w.completion >= 0) {
-            Tile(0, "%${(w.completion * t.at(0.8f, 1.2f)).toInt()}", "şarkıyı sonuna kadar dinledin", Modifier.weight(1f), ring = w.completion / 100f)
+            Tile(0, "%${(w.completion * t.at(0.8f, 1.2f)).toInt()}", "şarkıyı neredeyse sonuna kadar dinledin", Modifier.weight(1f), ring = w.completion / 100f)
         } else Tile(0, fmt(w.sessions), "dinleme seansı", Modifier.weight(1f))
         Tile(1, fmt(countUp(w.skips.toLong(), t, 0.8f, 1f)), "kez şarkı atladın", Modifier.weight(1f))
     }
@@ -1175,7 +1181,7 @@ private fun ColumnScope.HabitsSlide(w: WrappedData, t: Float, fg: Color, pal: Pa
     if (w.moments > 0) {
         Spacer(Modifier.height(18.dp))
         Txt(
-            "Bir de ${w.moments} şarkıya anı bıraktın. Onlar hep burada.",
+            "Bir de ${w.moments} anı bıraktın. Onlar hep burada.",
             AdtTheme.type.title, color = fg, modifier = Modifier.enter(t, 2.0f),
         )
     }

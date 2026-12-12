@@ -105,7 +105,7 @@ fun WeeklyCard(w: Weekly, onClick: () -> Unit) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {
-            Txt("BU HAFTA", AdtTheme.type.label, color = c.accent)
+            Txt("SON 7 GÜN", AdtTheme.type.label, color = c.accent)
             Spacer(Modifier.height(4.dp))
             Row(verticalAlignment = Alignment.Bottom) {
                 Txt("${w.minutes}", AdtTheme.type.display)
