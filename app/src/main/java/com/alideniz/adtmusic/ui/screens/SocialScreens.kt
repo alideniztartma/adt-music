@@ -16,6 +16,9 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
@@ -262,7 +265,7 @@ fun FriendsScreen() {
                 }
                 items(friends, key = { "f" + it.f.id }) { r ->
                     PersonRow(r.p, "@${r.p?.username ?: "…"}", onClick = { ui.navigate(Routes.friend(r.f.other(myUid))) }) {
-                        AdtIcon(AdtIcons.ChevronRight, null, tint = c.faint, size = 18.dp)
+                        IconBtn(AdtIcons.Comment, "Mesaj", { ui.navigate(Routes.chat(r.f.other(myUid))) }, tint = c.accent, size = 40.dp, iconSize = 20.dp)
                     }
                 }
                 if (sent.isNotEmpty()) {
@@ -363,6 +366,7 @@ fun FriendScreen(friendUid: String) {
             LazyColumn(Modifier.fillMaxSize()) {
                 item {
                     ScreenHeader(name, d.p?.let { "@${it.username}" }, onBack = { ui.back() }) {
+                        IconBtn(AdtIcons.Comment, "Mesaj", { ui.navigate(Routes.chat(friendUid)) })
                         IconBtn(AdtIcons.Refresh, "Yenile", { reload++ })
                     }
                     Row(Modifier.padding(horizontal = 20.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -720,6 +724,140 @@ fun FriendCommentBubble(modifier: Modifier = Modifier) {
                 Txt("${s.name} · ${clock(s.positionMs)}", AdtTheme.type.caption, color = c.accent, maxLines = 1)
                 Txt(s.text, AdtTheme.type.bodyStrong, color = c.paper, maxLines = 3)
             }
+        }
+    }
+}
+
+// ================================================================== sohbet
+
+/** Arkadaşla kısa mesajlaşma. Açıkken 3 sn'de bir yenilenir; şarkı kartı da gönderilebilir. */
+@Composable
+fun ChatScreen(friendUid: String) {
+    val app = LocalContext.current.container
+    val ui = LocalAppUi.current
+    val c = AdtTheme.colors
+    val scope = rememberCoroutineScope()
+    val user by app.account.user.collectAsState()
+    val player by app.player.state.collectAsState()
+    if (user == null) { NeedAccount("Sohbet", "Mesajlaşmak için giriş yap."); return }
+    val myUid = user!!.uid
+    val pair = Social.pairId(myUid, friendUid)
+    var text by rememberSaveable { mutableStateOf("") }
+    var msgs by remember { mutableStateOf<List<com.alideniz.adtmusic.data.cloud.ChatMessage>?>(null) }
+    var error by remember { mutableStateOf<String?>(null) }
+    var poke by remember { mutableIntStateOf(0) }
+    val friend by produceState<Profile?>(null, friendUid) { value = runCatching { app.social.profile(friendUid) }.getOrNull() }
+    val listState = androidx.compose.foundation.lazy.rememberLazyListState()
+
+    androidx.compose.runtime.DisposableEffect(pair) {
+        app.social.openChat = pair
+        onDispose { if (app.social.openChat == pair) app.social.openChat = null }
+    }
+    LaunchedEffect(pair, poke) {
+        while (true) {
+            runCatching { app.social.messages(pair) }
+                .onSuccess { new -> msgs = new; error = null; new.lastOrNull()?.let { app.social.prefsSeen(pair, it.at) } }
+                .onFailure { if (msgs == null) error = cloudMessage(it) }
+            delay(3000)
+        }
+    }
+    val count = msgs?.size ?: 0
+    LaunchedEffect(count) { if (count > 0) listState.animateScrollToItem(count - 1) }
+
+    fun send(song: com.alideniz.adtmusic.data.Song? = null) {
+        val t = text.trim()
+        if (t.isEmpty() && song == null) return
+        text = ""
+        scope.launch {
+            runCatching { app.social.sendMessage(pair, t, song) }
+                .onSuccess { poke++ }
+                .onFailure { text = t; app.toast(cloudMessage(it)) }
+        }
+    }
+
+    Column(Modifier.fillMaxSize().imePadding()) {
+        Row(
+            Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 8.dp, vertical = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            IconBtn(AdtIcons.Back, "Geri", { ui.back() })
+            Row(
+                Modifier.weight(1f).press(label = "Profil") { ui.navigate(Routes.friend(friendUid)) },
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                UserAvatar(friend?.display ?: "?", friend?.avatar, 36.dp)
+                Spacer(Modifier.width(10.dp))
+                Column {
+                    Txt(friend?.display ?: "…", AdtTheme.type.title, maxLines = 1)
+                    friend?.let { Txt("@${it.username}", AdtTheme.type.caption, color = c.muted, maxLines = 1) }
+                }
+            }
+        }
+        Line(color = c.ink)
+        Box(Modifier.weight(1f).fillMaxWidth()) {
+            val l = msgs
+            when {
+                l == null && error != null -> MessageBlock("Açılamadı", error!!, icon = AdtIcons.Offline)
+                l == null -> LoadingBlock()
+                l.isEmpty() -> MessageBlock("Henüz mesaj yok", "İlk mesajı sen at. Çalan şarkıyı da 🎵 ile gönderebilirsin.", icon = AdtIcons.Comment)
+                else -> LazyColumn(Modifier.fillMaxSize(), state = listState, contentPadding = androidx.compose.foundation.layout.PaddingValues(vertical = 10.dp)) {
+                    items(l, key = { it.id }) { m -> ChatBubble(m, mine = m.from == myUid) }
+                }
+            }
+        }
+        Line()
+        Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp).navigationBarsPadding(), verticalAlignment = Alignment.CenterVertically) {
+            IconBtn(AdtIcons.Note, "Çalan şarkıyı gönder", {
+                val s = player.current
+                if (s == null) app.toast("Şu an çalan şarkı yok") else send(s)
+            }, tint = if (player.current != null) c.accent else c.faint)
+            TextInput(
+                text, { text = it.take(500) }, "Mesaj yaz…", Modifier.weight(1f),
+                style = AdtTheme.type.body, onSubmit = { send() },
+            )
+            Spacer(Modifier.width(6.dp))
+            Box(
+                Modifier.size(48.dp).clip(CircleShape).background(c.accent).press(label = "Gönder") { send() },
+                contentAlignment = Alignment.Center,
+            ) { AdtIcon(AdtIcons.Share, null, tint = c.onAccent, size = 20.dp) }
+        }
+    }
+}
+
+
+@Composable
+private fun ChatBubble(m: com.alideniz.adtmusic.data.cloud.ChatMessage, mine: Boolean) {
+    val app = LocalContext.current.container
+    val c = AdtTheme.colors
+    Row(
+        Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 3.dp),
+        horizontalArrangement = if (mine) Arrangement.End else Arrangement.Start,
+    ) {
+        Column(
+            Modifier
+                .widthIn(max = 300.dp)
+                .clip(AdtTheme.shape)
+                .background(if (mine) c.accent else c.surface)
+                .padding(horizontal = 12.dp, vertical = 8.dp),
+        ) {
+            val fg = if (mine) c.onAccent else c.ink
+            m.song?.let { s ->
+                Row(
+                    Modifier.press(label = s.title) { app.player.playRadio(s) }.padding(bottom = if (m.text.isNotBlank()) 6.dp else 0.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Cover(s.thumbnail, Modifier.size(44.dp))
+                    Spacer(Modifier.width(10.dp))
+                    Column(Modifier.weight(1f, fill = false)) {
+                        Txt(s.title, AdtTheme.type.bodyStrong, color = fg, maxLines = 1)
+                        Txt(s.artist, AdtTheme.type.caption, color = fg.copy(alpha = 0.75f), maxLines = 1)
+                    }
+                    Spacer(Modifier.width(8.dp))
+                    AdtIcon(AdtIcons.Play, "Çal", tint = fg, size = 20.dp)
+                }
+            }
+            if (m.text.isNotBlank()) Txt(m.text, AdtTheme.type.body, color = fg)
+            Txt(agoShort(m.at), AdtTheme.type.caption, color = fg.copy(alpha = 0.6f))
         }
     }
 }

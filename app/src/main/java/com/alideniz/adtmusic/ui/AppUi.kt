@@ -105,6 +105,8 @@ object Routes {
     const val FRIENDS = "friends"
     const val FRIEND = "friend/{uid}"
     fun friend(uid: String) = "friend/$uid"
+    const val CHAT = "chat/{uid}"
+    fun chat(uid: String) = "chat/$uid"
     const val MIX = "mix/{kind}"
 
     /** [mode]: "login" ya da "signup" */

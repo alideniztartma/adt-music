@@ -58,6 +58,10 @@ data class SongComment(
     val mine: Boolean,
 )
 
+/** Arkadaşla mesaj; isteğe bağlı bir şarkı kartı taşır. */
+@Immutable
+data class ChatMessage(val id: String, val from: String, val text: String, val song: Song?, val at: Long)
+
 /** Birlikte dinleme durumu: dinletenin o an çaldığı şarkı ve konumu. */
 @Immutable
 data class LiveState(val host: String, val song: Song?, val positionMs: Long, val playing: Boolean, val at: Long) {
@@ -353,6 +357,13 @@ class Social(private val app: AppContainer) {
                 val tag = if (pos >= 0) " (${pos / 60_000}:${"%02d".format((pos / 1000) % 60)})" else ""
                 out += InboxItem("cmt-${song.id}-$at", "$name beğendiğin şarkıya yorum yazdı", "${song.title}$tag: “${c["t"]}”", "friend:$other")
             }
+            if (openChat != f.id) {
+                val newMsgs = runCatching { messages(f.id, 10) }.getOrDefault(emptyList()).filter { it.from != me && it.at > since }
+                if (newMsgs.isNotEmpty()) {
+                    val text = newMsgs.takeLast(3).joinToString("\n") { m -> m.text.ifBlank { "🎵 ${m.song?.title ?: "Şarkı"}" } }
+                    out += InboxItem("msg-${f.id}", name, text, "chat:$other")
+                }
+            }
             runCatching { moments(f) }.getOrDefault(emptyList()).filter { it.from != me && it.at > since }.take(1).forEach { m ->
                 out += InboxItem("mom-${m.id}", "$name bir anı paylaştı", m.song.title + (if (m.note.isNotBlank()) " · “${m.note}”" else ""), "friend:$other")
             }
@@ -460,6 +471,27 @@ class Social(private val app: AppContainer) {
             }
         }
     }
+
+    // ============================================================ mesajlaşma
+
+    suspend fun messages(pair: String, limit: Int = 60): List<ChatMessage> =
+        api.recent(t(), "friends/$pair", "msgs", "at", limit).map { d ->
+            ChatMessage(d.id, d.str("from"), d.str("text"), d.song(), d.long("at"))
+        }.sortedBy { it.at }
+
+    suspend fun sendMessage(pair: String, text: String, song: Song? = null) {
+        api.add(t(), "friends/$pair/msgs", (song?.fields() ?: emptyMap()) + mapOf(
+            "from" to uid(), "text" to text.trim().take(500), "at" to System.currentTimeMillis(),
+        ))
+        prefsSeen(pair, System.currentTimeMillis())
+    }
+
+    private val seenPrefs by lazy { app.context.getSharedPreferences("adt_chat_seen", android.content.Context.MODE_PRIVATE) }
+    fun prefsSeen(pair: String, at: Long) = seenPrefs.edit().putLong(pair, at).apply()
+    fun lastSeen(pair: String): Long = seenPrefs.getLong(pair, 0L)
+
+    /** Sohbet ekranı açıkken o sohbetin bildirimi gösterilmesin. */
+    @Volatile var openChat: String? = null
 
     // ============================================================ Mixtape ortak listesi
 
