@@ -11,9 +11,18 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlin.math.abs
 
-/** Süren birlikte dinleme oturumu. [hosting]: şarkıları ben mi seçiyorum. */
+/**
+ * Süren birlikte dinleme oturumu. [hosting]: şarkıları ben mi seçiyorum.
+ * [guest]: dinletirken arkadaşın durumu — "waiting" (davet gitti), "joined", "declined", "left".
+ */
 @Immutable
-data class LiveSession(val pair: String, val friendUid: String, val friendName: String, val hosting: Boolean)
+data class LiveSession(
+    val pair: String,
+    val friendUid: String,
+    val friendName: String,
+    val hosting: Boolean,
+    val guest: String = "waiting",
+)
 
 /**
  * Birlikte dinleme (sunucusuz):
@@ -32,10 +41,31 @@ class ListenTogether(private val app: AppContainer) {
         stop(silent = true)
         val me = app.account.uid ?: return
         _session.value = LiveSession(pair, friendUid, friendName, hosting = true)
+        val startedAt = System.currentTimeMillis()
         job = app.appScope.launch {
+            runCatching { app.social.clearGuest(pair) }
             var lastSig = ""
             var lastWrite = 0L
+            var tick = 0
             while (isActive) {
+                // Arkadaş katıldı mı / reddetti mi / ayrıldı mı? (~4,5 sn'de bir)
+                if (tick++ % 3 == 0) {
+                    val g = runCatching { app.social.readGuest(pair) }.getOrNull()
+                    val status = when {
+                        g == null || g.second < startedAt -> "waiting"
+                        g.first == "joined" && System.currentTimeMillis() - g.second > 60_000 -> "left" // kalp atışı kesildi
+                        else -> g.first
+                    }
+                    val cur = _session.value
+                    if (cur != null && cur.hosting && cur.guest != status) {
+                        _session.value = cur.copy(guest = status)
+                        when (status) {
+                            "joined" -> app.toast("$friendName katıldı! Artık birlikte dinliyorsunuz")
+                            "declined" -> app.toast("$friendName şu an katılamıyor")
+                            "left" -> app.toast("$friendName ayrıldı")
+                        }
+                    }
+                }
                 val st = app.player.state.value
                 val pos = app.player.positionMs()
                 val sig = "${st.current?.id}|${st.isPlaying}|${pos / 5000}"
@@ -52,10 +82,16 @@ class ListenTogether(private val app: AppContainer) {
 
     fun join(pair: String, friendUid: String, friendName: String) {
         stop(silent = true)
-        _session.value = LiveSession(pair, friendUid, friendName, hosting = false)
+        _session.value = LiveSession(pair, friendUid, friendName, hosting = false, guest = "joined")
         job = app.appScope.launch {
+            runCatching { app.social.writeGuest(pair, "joined") }
             var misses = 0
+            var beat = System.currentTimeMillis()
             while (isActive) {
+                if (System.currentTimeMillis() - beat > 20_000) {
+                    beat = System.currentTimeMillis()
+                    runCatching { app.social.writeGuest(pair, "joined") } // dinletene "hâlâ buradayım"
+                }
                 val live = runCatching { app.social.readLive(pair) }.getOrNull()
                 if (live == null || !live.alive) {
                     if (++misses >= 3) {
@@ -84,12 +120,18 @@ class ListenTogether(private val app: AppContainer) {
         if (!live.playing && st.isPlaying) app.player.pause()
     }
 
+    /** Daveti reddet: dinletenin ekranında "katılamıyor" görünür. */
+    fun decline(pair: String) {
+        app.appScope.launch { runCatching { app.social.writeGuest(pair, "declined") } }
+    }
+
     fun stop(silent: Boolean = false) {
         val s = _session.value
         job?.cancel()
         job = null
         _session.value = null
         if (s != null && s.hosting) app.appScope.launch { runCatching { app.social.endLive(s.pair) } }
+        if (s != null && !s.hosting) app.appScope.launch { runCatching { app.social.writeGuest(s.pair, "left") } }
         if (s != null && !silent) app.toast("Birlikte dinleme bitti")
     }
 }

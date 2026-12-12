@@ -327,6 +327,8 @@ fun FriendScreen(friendUid: String) {
     val player by app.player.state.collectAsState()
     var reload by remember { mutableIntStateOf(0) }
     var live by remember { mutableStateOf<LiveState?>(null) }
+    var invite by remember { mutableStateOf<Social.Invite?>(null) }
+    var dismissedInvite by remember { mutableStateOf(0L) }
 
     if (user == null) { NeedAccount("Arkadaş", "Önce giriş yap."); return }
     val myUid = user!!.uid
@@ -349,7 +351,8 @@ fun FriendScreen(friendUid: String) {
     LaunchedEffect(pair) {
         while (true) {
             live = runCatching { app.social.readLive(pair) }.getOrNull()?.takeIf { it.alive }
-            delay(5000)
+            invite = runCatching { app.social.readInvite(pair) }.getOrNull()
+            delay(4000)
         }
     }
 
@@ -375,23 +378,43 @@ fun FriendScreen(friendUid: String) {
                     }
                     Spacer(Modifier.height(18.dp))
 
-                    // Canlı dinleme kartı
+                    // Birlikte dinleme durumu: her adım açıkça yazsın
                     val l = live
+                    val inv = invite
+                    val ses = session
                     when {
-                        inSession -> LiveCard(
-                            if (session!!.hosting) "$name'e dinletiyorsun" else "$name ile birlikte dinliyorsun",
-                            if (session!!.hosting) "Ne çalarsan o da duyar." else "Onun çaldığı şarkı sende de çalıyor.",
-                            "Bitir",
-                        ) { app.listen.stop() }
-                        l != null && l.host == friendUid && l.song != null -> LiveCard(
-                            "$name şu an dinliyor", "${l.song.title} · ${l.song.artist}", "Katıl",
-                        ) { app.listen.join(pair, friendUid, name); ui.openPlayer() }
+                        inSession && ses != null && ses.hosting -> {
+                            val (title, sub) = when (ses.guest) {
+                                "joined" -> "$name katıldı · birlikte dinliyorsunuz" to "Sen şarkı seçiyorsun, aynısı onda da çalıyor."
+                                "declined" -> "$name şu an katılamıyor" to "Davetini reddetti. Sonra tekrar deneyebilirsin."
+                                "left" -> "$name ayrıldı" to "İstersen yeniden davet et."
+                                else -> "Davet gönderildi · bekleniyor" to "$name bildirime dokunup \"Katıl\" deyince burada görünecek."
+                            }
+                            ListenStatusCard(title, sub, ses.guest == "joined", primary = "Bitir" to { app.listen.stop() })
+                        }
+                        inSession && ses != null -> ListenStatusCard(
+                            "$name ile birlikte dinliyorsunuz",
+                            l?.song?.let { "Şu an: ${it.title} · ${it.artist} · şarkıyı $name seçiyor" } ?: "Şarkıyı $name seçiyor",
+                            true, primary = "Ayrıl" to { app.listen.stop() },
+                        )
+                        inv != null && inv.from == friendUid && inv.at != dismissedInvite && l != null && l.host == friendUid -> ListenStatusCard(
+                            "$name seni birlikte dinlemeye çağırıyor",
+                            l.song?.let { "Şu an çalıyor: ${it.title} · ${it.artist}" } ?: "Katılınca onun çaldığı şarkı sende de çalar.",
+                            false,
+                            primary = "Katıl" to { app.listen.join(pair, friendUid, name); ui.openPlayer() },
+                            secondary = "Şimdi değil" to { app.listen.decline(pair); dismissedInvite = inv.at },
+                        )
+                        l != null && l.host == friendUid && l.song != null -> ListenStatusCard(
+                            "$name şu an müzik dinletiyor", "${l.song.title} · ${l.song.artist}", false,
+                            primary = "Katıl" to { app.listen.join(pair, friendUid, name); ui.openPlayer() },
+                        )
                     }
 
                     // İşlemler
                     Column(Modifier.padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            Btn("Birlikte dinle", {
+                            Btn(if (inSession) "Dinleniyor" else "Birlikte dinle", {
+                                if (inSession) return@Btn
                                 if (player.current == null) { app.toast("Önce bir şarkı çal, $name de onu dinlesin"); return@Btn }
                                 app.listen.startHosting(pair, friendUid, name)
                                 app.appScope.launch {
@@ -435,7 +458,11 @@ fun FriendScreen(friendUid: String) {
                             }, Modifier.weight(1f), icon = AdtIcons.Moment, style = BtnStyle.OUTLINE)
                         }
                     }
-                    Spacer(Modifier.height(24.dp))
+                    if (!inSession) Txt(
+                        "Birlikte dinle: sen şarkı seçersin, $name'in telefonunda da aynısı aynı saniyede çalar. Ona bildirim gider; kabul edince burada \"katıldı\" yazar.",
+                        AdtTheme.type.caption, color = c.muted, modifier = Modifier.padding(horizontal = 20.dp, vertical = 10.dp),
+                    )
+                    Spacer(Modifier.height(14.dp))
                     SectionTitle("Öneriler")
                     Spacer(Modifier.height(6.dp))
                     Line(color = c.ink)
@@ -479,20 +506,35 @@ fun FriendScreen(friendUid: String) {
 }
 
 @Composable
-private fun LiveCard(title: String, subtitle: String, action: String, onAction: () -> Unit) {
+private fun ListenStatusCard(
+    title: String,
+    subtitle: String,
+    live: Boolean,
+    primary: Pair<String, () -> Unit>,
+    secondary: Pair<String, () -> Unit>? = null,
+) {
     val c = AdtTheme.colors
-    Row(
-        Modifier.padding(horizontal = 20.dp).padding(bottom = 14.dp).fillMaxWidth().clip(AdtTheme.shape).background(c.ink).padding(16.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        AdtIcon(AdtIcons.Radio, null, tint = c.accent, size = 26.dp)
-        Spacer(Modifier.width(12.dp))
-        Column(Modifier.weight(1f)) {
-            Txt(title, AdtTheme.type.bodyStrong, color = c.paper, maxLines = 1)
-            Txt(subtitle, AdtTheme.type.caption, color = c.paper.copy(alpha = 0.7f), maxLines = 1)
+    val pulse = androidx.compose.animation.core.rememberInfiniteTransition(label = "live")
+    val dot by pulse.animateFloat(0.35f, 1f, androidx.compose.animation.core.infiniteRepeatable(androidx.compose.animation.core.tween(700), androidx.compose.animation.core.RepeatMode.Reverse), label = "dot")
+    Column(Modifier.padding(horizontal = 20.dp).padding(bottom = 14.dp).fillMaxWidth().clip(AdtTheme.shape).background(c.ink).padding(16.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.size(10.dp).clip(CircleShape).background(if (live) c.accent.copy(alpha = dot) else c.paper.copy(alpha = 0.5f * dot)))
+            Spacer(Modifier.width(8.dp))
+            Txt(if (live) "CANLI" else "BİRLİKTE DİNLE", AdtTheme.type.label, color = if (live) c.accent else c.paper.copy(alpha = 0.7f))
         }
-        Box(Modifier.clip(AdtTheme.shape).background(c.accent).press(label = action, onClick = onAction).padding(horizontal = 14.dp, vertical = 9.dp)) {
-            Txt(action.uppercase(), AdtTheme.type.label, color = c.onAccent)
+        Spacer(Modifier.height(8.dp))
+        Txt(title, AdtTheme.type.title, color = c.paper)
+        Txt(subtitle, AdtTheme.type.caption, color = c.paper.copy(alpha = 0.75f))
+        Spacer(Modifier.height(12.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Box(Modifier.clip(AdtTheme.shape).background(c.accent).press(label = primary.first, onClick = primary.second).padding(horizontal = 18.dp, vertical = 10.dp)) {
+                Txt(primary.first.uppercase(), AdtTheme.type.label, color = c.onAccent)
+            }
+            secondary?.let { (label, act) ->
+                Box(Modifier.clip(AdtTheme.shape).border(1.dp, c.paper.copy(alpha = 0.5f), AdtTheme.shape).press(label = label, onClick = act).padding(horizontal = 18.dp, vertical = 10.dp)) {
+                    Txt(label.uppercase(), AdtTheme.type.label, color = c.paper)
+                }
+            }
         }
     }
 }
@@ -582,7 +624,13 @@ fun ListenBanner(modifier: Modifier = Modifier) {
         AdtIcon(AdtIcons.Radio, null, tint = c.onAccent, size = 18.dp)
         Spacer(Modifier.width(10.dp))
         Txt(
-            if (session.hosting) "${session.friendName} ile dinliyorsun · sen seçiyorsun" else "${session.friendName} ile birlikte dinliyorsun",
+            when {
+                !session.hosting -> "${session.friendName} ile birlikte dinliyorsunuz · o seçiyor"
+                session.guest == "joined" -> "${session.friendName} katıldı · birlikte dinliyorsunuz"
+                session.guest == "declined" -> "${session.friendName} şu an katılamıyor"
+                session.guest == "left" -> "${session.friendName} ayrıldı"
+                else -> "Davet gönderildi · ${session.friendName} bekleniyor…"
+            },
             AdtTheme.type.caption, color = c.onAccent, maxLines = 1, modifier = Modifier.weight(1f),
         )
         Txt("BİTİR", AdtTheme.type.label, color = c.onAccent, modifier = Modifier.press(label = "Bitir") { app.listen.stop() }.padding(start = 10.dp))

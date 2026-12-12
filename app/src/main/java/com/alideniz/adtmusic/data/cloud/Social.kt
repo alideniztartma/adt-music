@@ -306,7 +306,27 @@ class Social(private val app: AppContainer) {
         LiveState(d.str("host"), d.song(), d.long("pos"), d.fields["playing"] == true, d.long("at"))
     }
 
-    suspend fun endLive(pair: String) = api.delete(t(), "friends/$pair/live/state")
+    suspend fun endLive(pair: String) {
+        api.delete(t(), "friends/$pair/live/state")
+        runCatching { api.delete(t(), "friends/$pair/live/invite") }
+    }
+
+    /** Davet (kimden, ne zaman). 30 dk'dan eskiyse yok sayılır. */
+    data class Invite(val from: String, val name: String, val at: Long)
+
+    suspend fun readInvite(pair: String): Invite? = api.get(t(), "friends/$pair/live/invite")?.let { d ->
+        Invite(d.str("from"), d.str("name"), d.long("at")).takeIf { System.currentTimeMillis() - it.at < 30 * 60_000 }
+    }
+
+    /** Davet edilenin cevabı: "joined", "declined" ya da "left". */
+    suspend fun writeGuest(pair: String, status: String) {
+        api.set(t(), "friends/$pair/live/guest", mapOf("uid" to uid(), "status" to status, "at" to System.currentTimeMillis()))
+    }
+
+    suspend fun readGuest(pair: String): Pair<String, Long>? =
+        api.get(t(), "friends/$pair/live/guest")?.let { it.str("status") to it.long("at") }
+
+    suspend fun clearGuest(pair: String) = api.delete(t(), "friends/$pair/live/guest")
 
     // ============================================================ davet ve gelen kutusu (bildirimler)
 
