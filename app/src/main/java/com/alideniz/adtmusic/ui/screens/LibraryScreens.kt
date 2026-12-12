@@ -165,12 +165,7 @@ fun LibraryScreen() {
             LibraryRow(AdtIcons.Following, "Takip ettiğin sanatçılar", followed.size.toString()) { ui.navigate(Routes.FOLLOWING) }
             LibraryRow(AdtIcons.Moment, "Anıların", momentCount.toString()) { ui.navigate(Routes.MOMENTS) }
             LibraryRow(AdtIcons.Wrapped, "ADT Wrapped", "") { ui.navigate(Routes.WRAPPED) }
-            LibraryRow(AdtIcons.Badge, "Rozetler", "") { ui.navigate(Routes.BADGES) }
-            LibraryRow(AdtIcons.Blend, "Blend · arkadaşınla ortak liste", "") { ui.navigate(Routes.BLENDS) }
-            LibraryRow(AdtIcons.Cassette, "Mixtape · kodla takas et (hesapsız)", "") { ui.navigate(Routes.TASTE) }
-            LibraryRow(AdtIcons.Import, "Spotify / YouTube listesi aktar", "") { ui.navigate(Routes.IMPORT) }
-            LibraryRow(AdtIcons.Stats, "Dinleme istatistiklerin", "") { ui.navigate(Routes.STATS) }
-            LibraryRow(AdtIcons.Equalizer, "Ekolayzer", "") { ui.navigate(Routes.EQUALIZER) }
+            LibraryRow(AdtIcons.Cassette, "Mixtape · arkadaşınla ortak liste", "") { ui.navigate(Routes.BLENDS) }
             Spacer(Modifier.height(28.dp))
             SmartShelf()
         }

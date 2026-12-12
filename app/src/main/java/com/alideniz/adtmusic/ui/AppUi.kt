@@ -97,7 +97,6 @@ object Routes {
     const val FOLLOWING = "following"
     const val MOMENTS = "moments"
     const val BADGES = "badges"
-    const val TASTE = "taste"
     const val IMPORT = "import"
     const val ACCOUNT = "account?mode={mode}"
     const val BLENDS = "blends"

@@ -91,13 +91,13 @@ fun WelcomeOverlay(onChoice: (String?) -> Unit) {
     ) {
         Spacer(Modifier.weight(1f))
         Box(Modifier.size(64.dp).clip(AdtTheme.shape).background(c.accent), contentAlignment = Alignment.Center) {
-            AdtIcon(AdtIcons.Blend, null, tint = c.onAccent, size = 34.dp)
+            AdtIcon(AdtIcons.Cassette, null, tint = c.onAccent, size = 34.dp)
         }
         Spacer(Modifier.height(22.dp))
         Txt("ADT Music'e\nhoş geldin.", AdtTheme.type.hero.copy(fontSize = 46.sp, lineHeight = 48.sp))
         Spacer(Modifier.height(14.dp))
         Txt(
-            "Hesap açarsan kütüphanen yedeklenir, başka cihazda geri gelir ve arkadaşınla Blend yapabilirsin. " +
+            "Hesap açarsan kütüphanen yedeklenir, başka cihazda geri gelir ve arkadaşınla Mixtape yapabilirsin. " +
                 "İstemezsen misafir olarak devam et; her şey bu cihazda kalır.",
             AdtTheme.type.body, color = c.muted,
         )
@@ -157,7 +157,7 @@ private fun AuthForm(startMode: String) {
         if (busy) return
         error = null; info = null
         when {
-            signup && name.isBlank() -> { error = "Adını yaz (Blend'de arkadaşın bunu görür)."; return }
+            signup && name.isBlank() -> { error = "Adını yaz (Mixtape'te arkadaşın bunu görür)."; return }
             !email.contains("@") -> { error = "Geçerli bir e-posta yaz."; return }
             password.length < 6 -> { error = "Şifre en az 6 karakter olmalı."; return }
         }
@@ -179,7 +179,7 @@ private fun AuthForm(startMode: String) {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
         ScreenHeader(
             if (signup) "Hesap aç" else "Giriş yap",
-            if (signup) "Kütüphanen yedeklensin, arkadaşınla Blend yap" else "Kütüphanen ve Blend'lerin geri gelsin",
+            if (signup) "Kütüphanen yedeklensin, arkadaşınla Mixtape yap" else "Kütüphanen ve Mixtape'lerin geri gelsin",
             onBack = { ui.back() },
         )
         Column(Modifier.padding(horizontal = 20.dp)) {
@@ -189,7 +189,7 @@ private fun AuthForm(startMode: String) {
             }
             if (pendingInvite != null) {
                 Spacer(Modifier.height(14.dp))
-                Txt("Blend davetine katılmak için önce ${if (signup) "hesap aç" else "giriş yap"}.", AdtTheme.type.bodyStrong, color = c.accent)
+                Txt("Mixtape davetine katılmak için önce ${if (signup) "hesap aç" else "giriş yap"}.", AdtTheme.type.bodyStrong, color = c.accent)
             }
             Spacer(Modifier.height(18.dp))
             if (signup) {
@@ -231,7 +231,7 @@ private fun AuthForm(startMode: String) {
             Txt(
                 "• Misafir olarak her şey çalışır; verilerin yalnızca bu cihazda kalır.\n" +
                     "• Hesap açınca şu ana kadarki beğenilerin, listelerin ve anıların kaybolmaz, hesabına taşınır.\n" +
-                    "• Bulutta yalnızca kütüphanen tutulur; dinleme geçmişin cihazdan çıkmaz (Blend için en çok dinlediğin 25 şarkının özeti hariç).",
+                    "• Bulutta yalnızca kütüphanen tutulur; dinleme geçmişin cihazdan çıkmaz (Mixtape için en çok dinlediğin 25 şarkının özeti hariç).",
                 AdtTheme.type.body, color = c.muted,
             )
         }
@@ -302,13 +302,13 @@ private fun ProfileView(user: FirebaseApi.Session) {
         }
         Line()
         Row(
-            Modifier.fillMaxWidth().press(label = "Blend") { ui.navigate(Routes.BLENDS) }.padding(horizontal = 20.dp, vertical = 16.dp),
+            Modifier.fillMaxWidth().press(label = "Mixtape") { ui.navigate(Routes.BLENDS) }.padding(horizontal = 20.dp, vertical = 16.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            AdtIcon(AdtIcons.Blend, null, size = 22.dp)
+            AdtIcon(AdtIcons.Cassette, null, size = 22.dp)
             Spacer(Modifier.width(16.dp))
             Column(Modifier.weight(1f)) {
-                Txt("Blend", AdtTheme.type.bodyStrong)
+                Txt("Mixtape", AdtTheme.type.bodyStrong)
                 Txt("Arkadaşınla ortak liste", AdtTheme.type.caption, color = c.muted)
             }
             AdtIcon(AdtIcons.ChevronRight, null, tint = c.faint, size = 18.dp)
@@ -334,7 +334,7 @@ private fun ProfileView(user: FirebaseApi.Session) {
                 modifier = Modifier.padding(top = 10.dp).press(label = "Hesabı sil") {
                     ui.show(SheetSpec.Confirm(
                         "Hesap silinsin mi?",
-                        "Hesabın, buluttaki yedeğin ve Blend'lerin kalıcı olarak silinir. Bu cihazdaki kütüphanen silinmez.",
+                        "Hesabın, buluttaki yedeğin ve Mixtape'lerin kalıcı olarak silinir. Bu cihazdaki kütüphanen silinmez.",
                         "Kalıcı olarak sil",
                     ) {
                         app.appScope.launch {
@@ -382,7 +382,7 @@ fun BlendsScreen() {
         busy = true
         scope.launch {
             runCatching { app.blends.join(raw) }
-                .onSuccess { code = ""; app.toast("Blend'e katıldın"); ui.navigate(Routes.blend(it.code)) }
+                .onSuccess { code = ""; app.toast("Mixtape'e katıldın"); ui.navigate(Routes.blend(it.code)) }
                 .onFailure { error = cloudMessage(it) }
             busy = false
             reload++
@@ -398,10 +398,10 @@ fun BlendsScreen() {
     }
 
     LazyColumn(Modifier.fillMaxSize()) {
-        item { ScreenHeader("Blend", "İkinizin zevkinden ortak bir liste. Her gün tazelenir.", onBack = { ui.back() }) }
+        item { ScreenHeader("Mixtape", "İkinizin zevkinden ortak bir liste. Her gün tazelenir.", onBack = { ui.back() }) }
         when {
             !app.account.available -> item {
-                MessageBlock("Blend bu sürümde kapalı", "Bu APK Firebase anahtarı olmadan derlenmiş.", icon = AdtIcons.Info)
+                MessageBlock("Mixtape bu sürümde kapalı", "Bu APK Firebase anahtarı olmadan derlenmiş.", icon = AdtIcons.Info)
             }
             user == null -> item {
                 Column(Modifier.padding(horizontal = 20.dp)) {
@@ -411,7 +411,7 @@ fun BlendsScreen() {
                         Txt("Davetin hazır (kod: $pending). Katılmak için hesap aç ya da giriş yap.", AdtTheme.type.bodyStrong, color = c.accent)
                         Spacer(Modifier.height(12.dp))
                     } else {
-                        Txt("Blend için hesap gerekiyor, çünkü arkadaşının listesiyle buluşman lazım.", AdtTheme.type.body, color = c.muted)
+                        Txt("Mixtape için hesap gerekiyor, çünkü arkadaşının listesiyle buluşman lazım.", AdtTheme.type.body, color = c.muted)
                         Spacer(Modifier.height(12.dp))
                     }
                     Btn("Hesap aç", { ui.navigate(Routes.account("signup")) }, Modifier.fillMaxWidth(), style = BtnStyle.ACCENT)
@@ -426,11 +426,11 @@ fun BlendsScreen() {
                         Column(
                             Modifier.fillMaxWidth().clip(AdtTheme.shape).background(c.accent).padding(20.dp),
                         ) {
-                            AdtIcon(AdtIcons.Blend, null, tint = c.onAccent, size = 30.dp)
+                            AdtIcon(AdtIcons.Cassette, null, tint = c.onAccent, size = 30.dp)
                             Spacer(Modifier.height(12.dp))
                             Txt("Arkadaşını davet et", AdtTheme.type.headline, color = c.onAccent)
                             Spacer(Modifier.height(4.dp))
-                            Txt("Linki gönder. Dokunduğu an Blend'iniz hazır.", AdtTheme.type.body, color = c.onAccent.copy(alpha = 0.85f))
+                            Txt("Linki gönder. Dokunduğu an Mixtape'iniz hazır.", AdtTheme.type.body, color = c.onAccent.copy(alpha = 0.85f))
                             Spacer(Modifier.height(14.dp))
                             Box(
                                 Modifier.fillMaxWidth().height(48.dp).clip(AdtTheme.shape).background(c.onAccent)
@@ -440,7 +440,7 @@ fun BlendsScreen() {
                                         scope.launch {
                                             runCatching { app.blends.create() }
                                                 .onSuccess {
-                                                    shareText(context, "ADT Music Blend daveti", Blends.inviteText(it.code, user?.name.orEmpty()))
+                                                    shareText(context, "ADT Music Mixtape daveti", Blends.inviteText(it.code, user?.name.orEmpty()))
                                                     reload++
                                                 }
                                                 .onFailure { error = cloudMessage(it) }
@@ -466,7 +466,7 @@ fun BlendsScreen() {
                         error?.let { Spacer(Modifier.height(10.dp)); Txt(it, AdtTheme.type.bodyStrong, color = c.accent) }
                         Spacer(Modifier.height(26.dp))
                     }
-                    SectionTitle("Blend'lerin")
+                    SectionTitle("Mixtape'lerin")
                     Spacer(Modifier.height(8.dp))
                     Line(color = c.ink)
                 }
@@ -475,7 +475,7 @@ fun BlendsScreen() {
                     is Load.Err -> item { MessageBlock("Yüklenemedi", s.message, icon = AdtIcons.Offline, action = "Tekrar dene", onAction = { reload++ }) }
                     is Load.Ok -> if (s.data.isEmpty()) item {
                         Txt(
-                            "Henüz Blend'in yok. Yukarıdan bir arkadaşını davet et.", AdtTheme.type.body, color = c.muted,
+                            "Henüz Mixtape'in yok. Yukarıdan bir arkadaşını davet et.", AdtTheme.type.body, color = c.muted,
                             modifier = Modifier.padding(20.dp),
                         )
                     } else items(s.data, key = { it.code }) { b -> BlendRow(b, user!!.uid) }
@@ -490,7 +490,7 @@ fun BlendsScreen() {
 private fun BlendHero() {
     val c = AdtTheme.colors
     Column(Modifier.fillMaxWidth().clip(AdtTheme.shape).background(c.surface).padding(20.dp)) {
-        AdtIcon(AdtIcons.Blend, null, tint = c.accent, size = 32.dp)
+        AdtIcon(AdtIcons.Cassette, null, tint = c.accent, size = 32.dp)
         Spacer(Modifier.height(10.dp))
         Txt("Nasıl çalışır?", AdtTheme.type.title)
         Spacer(Modifier.height(6.dp))
@@ -526,7 +526,7 @@ private fun BlendRow(b: BlendInfo, myUid: String) {
     val myName = b.nameOf(myUid)
     Column {
         Row(
-            Modifier.fillMaxWidth().press(label = "Blend") { ui.navigate(Routes.blend(b.code)) }.padding(horizontal = 20.dp, vertical = 14.dp),
+            Modifier.fillMaxWidth().press(label = "Mixtape") { ui.navigate(Routes.blend(b.code)) }.padding(horizontal = 20.dp, vertical = 14.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             AvatarPair(myName, friend?.let { b.nameOf(it) })
@@ -540,7 +540,7 @@ private fun BlendRow(b: BlendInfo, myUid: String) {
             }
             if (friend == null) {
                 IconBtn(AdtIcons.Share, "Daveti tekrar gönder", {
-                    shareText(context, "ADT Music Blend daveti", Blends.inviteText(b.code, myName))
+                    shareText(context, "ADT Music Mixtape daveti", Blends.inviteText(b.code, myName))
                 }, tint = c.muted)
             } else {
                 AdtIcon(AdtIcons.ChevronRight, null, tint = c.faint, size = 18.dp)
@@ -568,13 +568,13 @@ fun BlendScreen(code: String) {
 
     fun confirmLeave(waiting: Boolean) {
         ui.show(SheetSpec.Confirm(
-            if (waiting) "Davet iptal edilsin mi?" else "Blend'den ayrılınsın mı?",
+            if (waiting) "Davet iptal edilsin mi?" else "Mixtape'ten ayrılınsın mı?",
             if (waiting) "Bu kod artık çalışmaz." else "Ortak liste ikiniz için de silinir. İstersen sonra yeniden davet edebilirsin.",
             if (waiting) "İptal et" else "Ayrıl",
         ) {
             app.appScope.launch {
                 runCatching { app.blends.leave(code) }
-                    .onSuccess { app.toast(if (waiting) "Davet iptal edildi" else "Blend'den ayrıldın"); ui.back() }
+                    .onSuccess { app.toast(if (waiting) "Davet iptal edildi" else "Mixtape'ten ayrıldın"); ui.back() }
                     .onFailure { app.toast(cloudMessage(it)) }
             }
         })
@@ -582,11 +582,11 @@ fun BlendScreen(code: String) {
 
     when (val s = state) {
         Load.Loading -> Column(Modifier.fillMaxSize()) {
-            ScreenHeader("Blend", null, onBack = { ui.back() })
+            ScreenHeader("Mixtape", null, onBack = { ui.back() })
             LoadingBlock()
         }
         is Load.Err -> Column(Modifier.fillMaxSize()) {
-            ScreenHeader("Blend", null, onBack = { ui.back() })
+            ScreenHeader("Mixtape", null, onBack = { ui.back() })
             MessageBlock("Açılamadı", s.message, icon = AdtIcons.Offline, action = "Tekrar dene", onAction = { reload++ })
         }
         is Load.Ok -> {
@@ -606,7 +606,7 @@ fun BlendScreen(code: String) {
                         Txt(v.info.code, AdtTheme.type.hero.copy(fontSize = 56.sp, lineHeight = 60.sp, letterSpacing = 6.sp))
                         Spacer(Modifier.height(20.dp))
                         Btn("Daveti gönder", {
-                            shareText(context, "ADT Music Blend daveti", Blends.inviteText(v.info.code, v.info.nameOf(myUid)))
+                            shareText(context, "ADT Music Mixtape daveti", Blends.inviteText(v.info.code, v.info.nameOf(myUid)))
                         }, Modifier.fillMaxWidth(), icon = AdtIcons.Share, style = BtnStyle.ACCENT)
                         Spacer(Modifier.height(10.dp))
                         Btn("Daveti iptal et", { confirmLeave(waiting = true) }, Modifier.fillMaxWidth(), style = BtnStyle.OUTLINE)
@@ -622,7 +622,7 @@ fun BlendScreen(code: String) {
                 item {
                     ScreenHeader("Sen × ${v.friendName}", "${songs.size} şarkı · her gün yenilenir", onBack = { ui.back() }) {
                         IconBtn(AdtIcons.Refresh, "Yenile", { reload++ })
-                        IconBtn(AdtIcons.Trash, "Blend'den ayrıl", { confirmLeave(waiting = false) })
+                        IconBtn(AdtIcons.Trash, "Mixtape'ten ayrıl", { confirmLeave(waiting = false) })
                     }
                     v.match?.let { m ->
                         Column(
@@ -658,8 +658,8 @@ fun BlendScreen(code: String) {
                 if (songs.isEmpty()) item {
                     MessageBlock(
                         "Liste henüz boş",
-                        "İkinizden biri daha az müzik dinlemiş. Biraz dinleyin, Blend kendiliğinden dolar.",
-                        icon = AdtIcons.Blend, action = "Yenile", onAction = { reload++ },
+                        "İkinizden biri daha az müzik dinlemiş. Biraz dinleyin, Mixtape kendiliğinden dolar.",
+                        icon = AdtIcons.Cassette, action = "Yenile", onAction = { reload++ },
                     )
                 }
                 itemsIndexed(v.tracks, key = { _, t -> t.song.id }) { i, t ->
