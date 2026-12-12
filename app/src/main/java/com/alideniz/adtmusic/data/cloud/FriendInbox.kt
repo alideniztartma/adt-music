@@ -70,7 +70,8 @@ object FriendInbox {
         val app = ctx.applicationContext.container
         app.appScope.launch {
             while (true) {
-                runCatching { check(ctx.applicationContext) }
+                // Uygulama arka plandayken bu döngü durur; WorkManager ~15 dk'da bir bakar (pil)
+                if (app.social.foreground) runCatching { check(ctx.applicationContext) }
                 delay(45_000)
             }
         }

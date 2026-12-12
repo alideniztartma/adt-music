@@ -15,9 +15,12 @@ service cloud.firestore {
 
     // Herkese açık profil: ad, kullanıcı adı, küçük profil resmi. Giriş yapan herkes okur, yalnızca sahibi yazar.
     match /profiles/{uid} {
-      allow read: if request.auth != null;
+      // Tek tek okunabilir (arkadaş eklemek için), ama tüm profiller listelenemez
+      allow get: if request.auth != null;
       allow write: if request.auth != null && request.auth.uid == uid
-        && (!('avatar' in request.resource.data) || request.resource.data.avatar.size() < 60000);
+        && (!('avatar' in request.resource.data) || request.resource.data.avatar.size() < 60000)
+        && (!('name' in request.resource.data) || request.resource.data.name.size() <= 40)
+        && (!('username' in request.resource.data) || request.resource.data.username.size() <= 20);
       allow delete: if request.auth != null && request.auth.uid == uid;
 
       // Şarkı yorumları: yalnızca sahibi yazar; sahibi ve kabul edilmiş arkadaşları okur.
@@ -78,10 +81,15 @@ service cloud.firestore {
         allow update: if friendOk() && sub == 'msgs'
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['reactions'])
           && request.resource.data.get('reactions', {}).diff(resource.data.get('reactions', {})).affectedKeys().hasOnly([request.auth.uid]);
-        allow create, update: if friendOk() && sub in ['recs', 'moments', 'live', 'msgs']
+        allow create: if friendOk() && sub in ['recs', 'moments', 'live', 'msgs']
           && (sub != 'msgs' || request.resource.data.text.size() <= 500)
           && (!('note' in request.resource.data) || request.resource.data.note.size() <= 300)
           && (sub == 'live' || request.resource.data.from == request.auth.uid);
+        // Güncelleme: birlikte dinleme belgeleri ya da yalnızca kendi yazdığın öğe (arkadaşın mesajının üstüne yazılamaz)
+        allow update: if friendOk() && sub in ['recs', 'moments', 'live', 'msgs']
+          && (sub == 'live' || (resource.data.from == request.auth.uid && request.resource.data.from == request.auth.uid))
+          && (sub != 'msgs' || request.resource.data.text.size() <= 500)
+          && (!('note' in request.resource.data) || request.resource.data.note.size() <= 300);
       }
     }
 
