@@ -107,7 +107,11 @@ class DownloadTracker(
                 .build()
             DownloadService.sendAddDownload(context, AdtDownloadService::class.java, request, false)
             // Sözleri de önceden al: internetsiz dinlerken de görünsün (toplu indirmede sunucuyu boğmasın: en fazla 3 aynı anda)
-            lyricsGate.withPermit { runCatching { context.container.lyrics.lyricsFor(song) } }
+            lyricsGate.withPermit {
+                try { context.container.lyrics.lyricsFor(song) }
+                catch (e: kotlinx.coroutines.CancellationException) { throw e }
+                catch (_: Exception) { }
+            }
         }
     }
 

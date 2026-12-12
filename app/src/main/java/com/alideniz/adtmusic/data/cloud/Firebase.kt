@@ -27,6 +27,7 @@ object CloudClock {
         timeZone = java.util.TimeZone.getTimeZone("GMT")
     }
 
+    @Synchronized
     fun learn(dateHeader: String?, sentAt: Long, receivedAt: Long) {
         val server = dateHeader?.let { runCatching { synchronized(fmt) { fmt.parse(it)?.time } }.getOrNull() } ?: return
         val local = (sentAt + receivedAt) / 2

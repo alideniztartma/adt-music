@@ -74,7 +74,7 @@ class ListenTogether(private val app: AppContainer) {
                 val st = app.player.state.value
                 val pos = app.player.positionMs()
                 val sig = "${st.current?.id}|${st.isPlaying}|${st.speed}|${st.semitones}"
-                val now = CloudClock.now()
+                val now = System.currentTimeMillis() // yerel süre ölçümü (sunucu saati düzeltmesinden etkilenmesin)
                 // Sarma (seek) algıla: konum beklenenden 1 sn'den fazla saptıysa hemen yaz
                 val expected = if (lastPlaying) lastPos + ((now - lastWrite) * st.speed).toLong() else lastPos
                 // Tamponlanırken konum durur; bunu her an "sarma" sanıp sürekli yazmasın (en sık 2,5 sn'de bir)
@@ -82,10 +82,11 @@ class ListenTogether(private val app: AppContainer) {
                 if (sig != lastSig || jumped || now - lastWrite > 8_000) {
                     // Konum ve zaman aynı anda alınır; yazmanın sürdüğü süre yanlışlıkla "sarma" sanılmaz
                     val at = CloudClock.now()
+                    val localAt = System.currentTimeMillis()
                     val p = app.player.positionMs()
                     runCatching {
                         app.social.writeLive(pair, LiveState(me, st.current, p, st.isPlaying, at, st.speed, st.semitones))
-                    }.onSuccess { lastWrite = at; lastSig = sig; lastPos = p; lastPlaying = st.isPlaying }
+                    }.onSuccess { lastWrite = localAt; lastSig = sig; lastPos = p; lastPlaying = st.isPlaying }
                 }
                 delay(700)
             }
@@ -102,16 +103,16 @@ class ListenTogether(private val app: AppContainer) {
             runCatching { app.social.writeGuest(pair, "joined") }
             var misses = 0
             var netErrors = 0
-            var beat = CloudClock.now()
+            var beat = System.currentTimeMillis()
             var rtt = 300L
             while (isActive) {
-                if (CloudClock.now() - beat > 20_000) {
-                    beat = CloudClock.now()
+                if (System.currentTimeMillis() - beat > 20_000) {
+                    beat = System.currentTimeMillis()
                     runCatching { app.social.writeGuest(pair, "joined") } // dinletene "hâlâ buradayım"
                 }
-                val t0 = CloudClock.now()
+                val t0 = System.nanoTime()
                 val res = runCatching { app.social.readLive(pair) }
-                rtt = (rtt * 3 + (CloudClock.now() - t0)) / 4
+                rtt = (rtt * 3 + (System.nanoTime() - t0) / 1_000_000) / 4
                 val live = res.getOrNull()
                 if (res.isFailure) {
                     // İnternet anlık koptu: oturumu bitirme, ~30 sn bekle
@@ -156,7 +157,7 @@ class ListenTogether(private val app: AppContainer) {
         if (abs(st.speed - live.speed) > 0.001f || abs(st.semitones - live.semitones) > 0.01f) {
             app.player.setSpeedAndPitch(live.speed, live.semitones)
         }
-        val now = CloudClock.now()
+        val now = System.currentTimeMillis()
         when {
             st.current?.id != song.id -> {
                 app.player.playAt(song, target + if (live.playing) 800 else 0)
