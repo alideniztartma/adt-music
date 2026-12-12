@@ -78,7 +78,7 @@ fun LibraryScreen() {
     fun newPlaylist() = ui.show(
         SheetSpec.Input("Yeni çalma listesi", "", "Oluştur") { name ->
             scope.launch {
-                val id = app.dao.createPlaylistWith(name.ifBlank { "Yeni liste" }, emptyList(), null)
+                val id = app.dao.createPlaylistWith(name.ifBlank { "Yeni çalma listesi" }, emptyList(), null)
                 ui.navigate(Routes.playlist(id))
             }
         }
@@ -326,7 +326,7 @@ fun DownloadsScreen() {
         emptyIcon = AdtIcons.Download,
         extra = {
             IconBtn(AdtIcons.Trash, "Tümünü sil", {
-                ui.show(SheetSpec.Confirm("İndirmeler silinsin mi?", "İndirilen tüm şarkılar cihazdan kaldırılacak.", "Tümünü sil") {
+                ui.show(SheetSpec.Confirm("İndirmeler silinsin mi?", "İndirilen tüm şarkılar cihazdan silinecek.", "Tümünü sil") {
                     app.downloads.removeAll()
                 })
             })

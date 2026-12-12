@@ -381,7 +381,7 @@ private fun MinimalPlayerScreen() {
                 IconBtn(AdtIcons.Queue, "Sıra", { ui.show(SheetSpec.Queue) }, iconSize = 20.dp, size = 40.dp)
                 DownloadButton(dl, {
                     when (dl?.state) {
-                        DlState.DONE -> app.toast("Bu şarkı indirildi ✓")
+                        DlState.DONE -> app.toast("Bu şarkı indirildi")
                         DlState.DOWNLOADING, DlState.QUEUED -> app.toast("İndiriliyor… %${((dl?.progress ?: 0f) * 100).toInt()}")
                         else -> { app.downloads.download(song); app.toast("İndirme başladı") }
                     }

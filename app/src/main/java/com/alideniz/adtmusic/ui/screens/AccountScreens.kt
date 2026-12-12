@@ -208,7 +208,7 @@ private fun AuthForm(startMode: String) {
                 password = true, onSubmit = { submit() }, leading = { AdtIcon(AdtIcons.Incognito, null, size = 20.dp) })
             Spacer(Modifier.height(16.dp))
             Btn(
-                if (busy) "Bekle…" else if (signup) "Hesap aç" else "Giriş yap",
+                if (busy) "BEKLE…" else if (signup) "Hesap aç" else "Giriş yap",
                 { submit() }, Modifier.fillMaxWidth(), style = BtnStyle.ACCENT, height = 52.dp,
             )
             if (!signup) {
@@ -563,7 +563,7 @@ private fun BlendRow(b: BlendInfo, myUid: String) {
                 )
             }
             if (friend == null) {
-                IconBtn(AdtIcons.Share, "Daveti tekrar gönder", {
+                IconBtn(AdtIcons.Share, "Davet linkini tekrar gönder", {
                     shareText(context, "ADT Music Mixtape daveti", Blends.inviteText(b.code, myName))
                 }, tint = c.muted)
             } else {
@@ -749,7 +749,7 @@ fun BlendScreen(code: String) {
                 }
                 if (songs.isNotEmpty()) item {
                     Txt(
-                        "Daire: şarkı kimin zevkinden geliyor. Turuncu \"2\": ikiniz de çok dinliyorsunuz. + ile ortak listenize ekleyin.",
+                        "Daire, şarkının kimin zevkinden geldiğini gösterir. Turuncu \"2\": ikiniz de çok dinliyorsunuz. + ile ortak listenize ekleyin.",
                         AdtTheme.type.caption, color = c.faint, modifier = Modifier.padding(20.dp),
                     )
                 }
@@ -774,7 +774,7 @@ fun BlendScreen(code: String) {
                     Spacer(Modifier.height(10.dp))
                     Line(color = c.ink)
                     if (sharedSongs.isEmpty()) Txt(
-                        "Henüz boş. Yukarıdaki şarkılardaki + ile ya da \"Çalanı ekle\" ile başlayın.",
+                        "Henüz boş. Yukarıdaki şarkılardan + ile ya da \"Çalanı ekle\" ile başlayın.",
                         AdtTheme.type.body, color = c.muted, modifier = Modifier.padding(20.dp),
                     )
                 }
