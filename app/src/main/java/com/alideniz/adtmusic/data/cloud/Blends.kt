@@ -66,14 +66,14 @@ class Blends(context: Context, private val app: AppContainer) {
         }
 
         fun inviteText(code: String, name: String) =
-            "${name.ifBlank { "Bir arkadaşın" }} seni ADT Music'te Blend'e davet ediyor: ikinizin zevkinden ortak bir liste.\n\n" +
+            "${name.ifBlank { "Bir arkadaşın" }} seni ADT Music'te Mixtape'e davet ediyor: ikinizin zevkinden ortak bir liste.\n\n" +
                 "Katılmak için dokun: $LINK_PREFIX$code\n" +
-                "ya da Kütüphane → Blend → Koda katıl: $code"
+                "ya da Kütüphane → Mixtape → Koda katıl: $code"
     }
 
     private fun newCode() = (1..6).map { ALPHABET[Random.nextInt(ALPHABET.length)] }.joinToString("")
 
-    private fun me(): String = account.uid ?: throw FirebaseApi.CloudException("NOT_SIGNED_IN", 401, "Blend için önce giriş yap.")
+    private fun me(): String = account.uid ?: throw FirebaseApi.CloudException("NOT_SIGNED_IN", 401, "Mixtape için önce giriş yap.")
     private fun myName(): String = account.user.value?.name?.ifBlank { null } ?: app.settings.profileName.value.ifBlank { "ADT dinleyicisi" }
 
     // ------------------------------------------------------------ yerel kod listesi (yedek)
@@ -159,14 +159,14 @@ class Blends(context: Context, private val app: AppContainer) {
         val uid = me()
         repeat(3) {
             val doc = api.get(account.token(), "blends/$code")
-                ?: throw FirebaseApi.CloudException("NOT_FOUND", 404, "Bu kodla bir Blend bulunamadı. Arkadaşın silmiş olabilir.")
+                ?: throw FirebaseApi.CloudException("NOT_FOUND", 404, "Bu kodla bir Mixtape bulunamadı. Arkadaşın silmiş olabilir.")
             val info = doc.toInfo()
             if (uid in info.members) {
                 rememberCode(code)
                 runCatching { uploadTaste(code) }
                 return info
             }
-            if (info.full) throw FirebaseApi.CloudException("FULL", 409, "Bu Blend dolu: zaten iki kişi var.")
+            if (info.full) throw FirebaseApi.CloudException("FULL", 409, "Bu Mixtape dolu: zaten iki kişi var.")
             try {
                 val updated = api.update(
                     account.token(), "blends/$code",
@@ -217,8 +217,8 @@ class Blends(context: Context, private val app: AppContainer) {
         val uid = me()
         val t = account.token()
         val info = api.get(t, "blends/$code")?.toInfo()
-            ?: throw FirebaseApi.CloudException("NOT_FOUND", 404, "Bu Blend artık yok.")
-        if (uid !in info.members) throw FirebaseApi.CloudException("PERMISSION_DENIED", 403, "Bu Blend'in üyesi değilsin.")
+            ?: throw FirebaseApi.CloudException("NOT_FOUND", 404, "Bu Mixtape artık yok.")
+        if (uid !in info.members) throw FirebaseApi.CloudException("PERMISSION_DENIED", 403, "Bu Mixtape'in üyesi değilsin.")
         // Kendi özetimi tazele ki arkadaşım güncel listemi görsün
         runCatching { uploadTaste(code) }
         val friend = info.friendOf(uid)
