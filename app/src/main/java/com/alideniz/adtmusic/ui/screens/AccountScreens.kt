@@ -133,7 +133,7 @@ fun AccountScreen(startMode: String) {
             ScreenHeader("Hesap", null, onBack = { ui.back() })
             MessageBlock(
                 "Hesap bu sürümde kapalı",
-                "Bu APK Firebase anahtarı olmadan derlenmiş. Uygulamayı misafir olarak kullanmaya devam edebilirsin.",
+                "Bu sürümde hesap özellikleri kapalı. Uygulamayı misafir olarak kullanmaya devam edebilirsin; güncel sürümü indirince açılır.",
                 icon = AdtIcons.Info,
             )
         }
@@ -418,7 +418,7 @@ fun BlendsScreen() {
         item { ScreenHeader("Mixtape", "İkinizin zevkinden ortak bir liste. Sıralaması her gün değişir.", onBack = { ui.back() }) }
         when {
             !app.account.available -> item {
-                MessageBlock("Mixtape bu sürümde kapalı", "Bu APK Firebase anahtarı olmadan derlenmiş.", icon = AdtIcons.Info)
+                MessageBlock("Mixtape bu sürümde kapalı", "Bu sürümde hesap özellikleri kapalı. Güncel sürümü indirince açılır.", icon = AdtIcons.Info)
             }
             user == null -> item {
                 Column(Modifier.padding(horizontal = 20.dp)) {

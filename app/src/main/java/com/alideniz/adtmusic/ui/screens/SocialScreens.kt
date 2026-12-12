@@ -329,6 +329,8 @@ private data class FriendPage(
     val p: Profile?,
     val recs: List<SharedItem>,
     val moments: List<SharedItem>,
+    /** Öneri ya da anılar okunamadıysa (boş liste ile karışmasın) */
+    val partialError: Boolean = false,
 )
 
 @Composable
@@ -346,6 +348,7 @@ fun FriendScreen(friendUid: String) {
     var invite by remember { mutableStateOf<Social.Invite?>(null) }
     var dismissedInvite by remember { mutableStateOf(0L) }
     var mixBusy by remember { mutableStateOf(false) }
+    var inviteBusy by remember { mutableStateOf(false) }
 
     if (user == null) { NeedAccount("Arkadaş", "Önce giriş yap."); return }
     val myUid = user!!.uid
@@ -356,9 +359,10 @@ fun FriendScreen(friendUid: String) {
             if (!f.accepted) error("Arkadaşlık isteği henüz kabul edilmedi.")
             coroutineScope {
                 val p = async { app.social.profile(friendUid, fresh = true) }
-                val r = async { runCatching { app.social.recs(f) }.getOrDefault(emptyList()) }
-                val m = async { runCatching { app.social.moments(f) }.getOrDefault(emptyList()) }
-                FriendPage(f, p.await(), r.await(), m.await())
+                val r = async { runCatching { app.social.recs(f) } }
+                val m = async { runCatching { app.social.moments(f) } }
+                val rr = r.await(); val mm = m.await()
+                FriendPage(f, p.await(), rr.getOrDefault(emptyList()), mm.getOrDefault(emptyList()), rr.isFailure || mm.isFailure)
             }
         }.fold({ Load.Ok(it) }, { Load.Err(cloudMessage(it)) })
     }
@@ -419,7 +423,8 @@ fun FriendScreen(friendUid: String) {
                             l.song?.let { "Şu an çalıyor: ${it.title} · ${it.artist}" } ?: "Katılınca onun çaldığı şarkı sende de çalar.",
                             false,
                             primary = "Katıl" to { app.listen.join(pair, friendUid, name); ui.openPlayer() },
-                            secondary = "Şimdi değil" to { app.listen.decline(pair); dismissedInvite = com.alideniz.adtmusic.data.cloud.CloudClock.now() },
+                            // Yalnızca bu cihazda gizler; karşı tarafa "reddetti" gitmez
+                            secondary = "Şimdi değil" to { app.social.dismissInvite(pair); dismissedInvite = com.alideniz.adtmusic.data.cloud.CloudClock.now() },
                         )
                         l != null && l.host == friendUid && l.song != null -> ListenStatusCard(
                             "$name şu an müzik dinletiyor", "${l.song.title} · ${l.song.artist}", false,
@@ -433,11 +438,17 @@ fun FriendScreen(friendUid: String) {
                             Btn(if (inSession) (if (session?.hosting == true) "Bitir" else "Ayrıl") else "Birlikte dinle", {
                                 if (inSession) { app.listen.stop(); return@Btn }
                                 if (player.current == null) { app.toast("Önce bir şarkı çal, $name de onu dinlesin"); return@Btn }
-                                app.listen.startHosting(pair, friendUid, name)
+                                if (inviteBusy) return@Btn
+                                inviteBusy = true
+                                // Önce davet gitsin; gidemezse oturum hiç başlamasın ("bekleniyor"da asılı kalmasın)
                                 app.appScope.launch {
                                     runCatching { app.social.inviteToListen(d.f) }
-                                        .onSuccess { app.toast("Davet gönderildi. $name katılınca burada göreceksin.") }
+                                        .onSuccess {
+                                            app.listen.startHosting(pair, friendUid, name)
+                                            app.toast("Davet gönderildi. $name katılınca burada göreceksin.")
+                                        }
                                         .onFailure { app.toast(cloudMessage(it)) }
+                                    inviteBusy = false
                                 }
                             }, Modifier.weight(1f), icon = AdtIcons.Radio, style = BtnStyle.ACCENT)
                             Btn(if (mixBusy) "…" else "Mixtape", {
@@ -446,8 +457,14 @@ fun FriendScreen(friendUid: String) {
                                 app.appScope.launch {
                                     runCatching {
                                         // Eski kod silinmişse (biri ayrıldıysa) yenisini kur
+                                        // Yalnızca eski Mixtape gerçekten yoksa ya da başkasıyla dolduysa yenisini kur;
+                                        // ağ hatasında ikinci bir Mixtape açma (ikiniz farklı listelere bakarsınız)
                                         val old = d.f.mixtape
-                                        val joined = old?.let { runCatching { app.blends.join(it) }.getOrNull() }
+                                        val joined = old?.let {
+                                            try { app.blends.join(it) } catch (e: com.alideniz.adtmusic.data.cloud.FirebaseApi.CloudException) {
+                                                if (e.code == "NOT_FOUND" || e.code == "FULL" || e.code == "BAD_CODE") null else throw e
+                                            }
+                                        }
                                         joined?.code ?: app.blends.join(app.social.startMixtape(d.f.copy(mixtape = null))).code
                                     }.onSuccess { ui.navigate(Routes.blend(it)) }.onFailure { app.toast(cloudMessage(it)) }
                                     mixBusy = false
@@ -488,10 +505,11 @@ fun FriendScreen(friendUid: String) {
                     SectionTitle("Öneriler")
                     Spacer(Modifier.height(6.dp))
                     Line(color = c.ink)
-                    if (d.recs.isEmpty()) Txt("Henüz öneri yok. Birbirinize şarkı önerin.", AdtTheme.type.body, color = c.muted, modifier = Modifier.padding(20.dp))
+                    if (d.partialError) Txt("Öneriler ve anılar şu an yüklenemedi. Aşağı çekip ya da sayfayı yeniden açıp tekrar dene.", AdtTheme.type.body, color = c.muted, modifier = Modifier.padding(20.dp))
+                    else if (d.recs.isEmpty()) Txt("Henüz öneri yok. Birbirinize şarkı önerin.", AdtTheme.type.body, color = c.muted, modifier = Modifier.padding(20.dp))
                 }
                 items(d.recs, key = { "r" + it.id }) { r ->
-                    SharedRow(r, if (r.from == myUid) "Sen önerdin" else "$name önerdi", onPlay = { app.player.playRadio(r.song) }) {
+                    SharedRow(r, if (r.from == myUid) "Sen önerdin" else "$name önerdi", onPlay = { app.player.playRadio(r.song) }, mine = r.from == myUid) {
                         app.appScope.launch { runCatching { app.social.deleteItem(d.f, "recs", r.id) }.onSuccess { reload++ } }
                     }
                 }
@@ -500,10 +518,10 @@ fun FriendScreen(friendUid: String) {
                     SectionTitle("Ortak anılar")
                     Spacer(Modifier.height(6.dp))
                     Line(color = c.ink)
-                    if (d.moments.isEmpty()) Txt("Bir şarkının tam o anını paylaşın: \"Anı paylaş\".", AdtTheme.type.body, color = c.muted, modifier = Modifier.padding(20.dp))
+                    if (d.moments.isEmpty() && !d.partialError) Txt("Bir şarkının tam o anını paylaşın: \"Anı paylaş\".", AdtTheme.type.body, color = c.muted, modifier = Modifier.padding(20.dp))
                 }
                 items(d.moments, key = { "m" + it.id }) { m ->
-                    SharedRow(m, "${if (m.from == myUid) "Sen" else name} · ${mmss(m.positionMs)}", onPlay = { app.player.playAt(m.song, m.positionMs); ui.openPlayer() }) {
+                    SharedRow(m, "${if (m.from == myUid) "Sen" else name} · ${mmss(m.positionMs)}", onPlay = { app.player.playAt(m.song, m.positionMs); ui.openPlayer() }, mine = m.from == myUid) {
                         app.appScope.launch { runCatching { app.social.deleteItem(d.f, "moments", m.id) }.onSuccess { reload++ } }
                     }
                 }
@@ -562,7 +580,7 @@ private fun ListenStatusCard(
 }
 
 @Composable
-private fun SharedRow(item: SharedItem, who: String, onPlay: () -> Unit, onDelete: () -> Unit) {
+private fun SharedRow(item: SharedItem, who: String, onPlay: () -> Unit, mine: Boolean = true, onDelete: () -> Unit) {
     val c = AdtTheme.colors
     Column {
         Row(
@@ -576,7 +594,8 @@ private fun SharedRow(item: SharedItem, who: String, onPlay: () -> Unit, onDelet
                 Txt("${item.song.artist} · $who · ${agoShort(item.at)}", AdtTheme.type.caption, color = c.muted, maxLines = 1)
                 if (item.note.isNotBlank()) Txt("“${item.note}”", AdtTheme.type.body, maxLines = 3)
             }
-            IconBtn(AdtIcons.Trash, "Sil", onDelete, tint = c.faint, size = 40.dp, iconSize = 18.dp)
+            // Yalnızca kendi eklediğini silebilirsin (arkadaşının önerisi/anısı ona ait)
+            if (mine) IconBtn(AdtIcons.Trash, "Sil", onDelete, tint = c.faint, size = 40.dp, iconSize = 18.dp)
         }
         Line()
     }
@@ -859,11 +878,14 @@ fun ChatScreen(friendUid: String) {
                 val lastAt = cur.lastOrNull()?.at ?: 0L
                 // 2 dk geriye bakarak sor (saat farkı olan telefondan gelen mesaj kaçmasın), kimlikle tekilleştir
                 runCatching { app.social.messagesAfter(pair, lastAt - 120_000) }.onSuccess { new ->
+                    val byId = new.associateBy { it.id }
                     val known = cur.map { it.id }.toHashSet()
                     val added = new.filter { it.id !in known }
-                    if (added.isNotEmpty()) {
-                        msgs = (cur + added).sortedBy { it.at }
-                        app.social.prefsSeen(pair, added.maxOf { it.at })
+                    // Son 2 dakikadaki mesajlara gelen ifadeleri de güncelle
+                    val merged = cur.map { old -> byId[old.id]?.takeIf { it.reactions != old.reactions } ?: old }
+                    if (added.isNotEmpty() || merged.indices.any { merged[it] !== cur[it] }) {
+                        msgs = (merged + added).sortedBy { it.at }
+                        if (added.isNotEmpty()) app.social.prefsSeen(pair, added.maxOf { it.at })
                     }
                 }
             }
@@ -872,16 +894,25 @@ fun ChatScreen(friendUid: String) {
         }
     }
     val count = msgs?.size ?: 0
-    LaunchedEffect(count) { if (count > 0) listState.animateScrollToItem(count - 1) }
+    // Yeni mesajda en alta in; ama kullanıcı eski mesajları okuyorsa yerinden oynatma
+    LaunchedEffect(count) {
+        if (count == 0) return@LaunchedEffect
+        val lastVisible = listState.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: -1
+        if (lastVisible < 0 || lastVisible >= count - 4) listState.animateScrollToItem(count - 1)
+    }
+    var sending by remember { mutableStateOf(false) }
 
     fun send(song: com.alideniz.adtmusic.data.Song? = null) {
         val t = text.trim()
         if (t.isEmpty() && song == null) return
+        if (song != null && sending) return // 🎵'ye iki kez basınca şarkı iki kez gitmesin
+        if (song != null) sending = true
         text = ""
         scope.launch {
             runCatching { app.social.sendMessage(pair, t, song) }
                 .onSuccess { poke++ }
                 .onFailure { text = t; app.toast(cloudMessage(it)) }
+            sending = false
         }
     }
 

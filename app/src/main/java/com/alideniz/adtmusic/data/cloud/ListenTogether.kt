@@ -119,7 +119,7 @@ class ListenTogether(private val app: AppContainer) {
                     if (++netErrors >= 25) { endAsGuest("Bağlantı koptu, birlikte dinleme bitti"); break }
                 } else if (live == null || !live.alive) {
                     netErrors = 0
-                    if (++misses >= 4) { endAsGuest("$friendName dinletmeyi bitirdi"); break }
+                    if (++misses >= 4) { endAsGuest("$friendName dinletmeyi bitirdi ya da bağlantısı koptu"); break }
                 } else {
                     netErrors = 0
                     misses = 0
