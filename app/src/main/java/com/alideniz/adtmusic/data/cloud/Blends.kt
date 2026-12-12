@@ -93,17 +93,7 @@ class Blends(context: Context, private val app: AppContainer) {
 
     // ------------------------------------------------------------ zevk özeti
 
-    private suspend fun myTaste(): TasteProfile {
-        val name = myName()
-        val p = Insights.myProfile(app.dao, name)
-        if (p.songs.size >= 5) return p
-        // Geçmiş azsa beğenilerle tamamla
-        val liked = app.dao.likedSongsOnce().map { it.toSong() }
-        val songs = (p.songs + liked).distinctBy { it.id }.take(25)
-        val artists = (p.artists + liked.map { it.artist }.filter { it.isNotBlank() })
-            .groupingBy { it }.eachCount().entries.sortedByDescending { it.value }.map { it.key }.take(15)
-        return TasteProfile(name, artists, songs)
-    }
+    private suspend fun myTaste(): TasteProfile = Insights.myProfile(app.dao, myName())
 
     private suspend fun uploadTaste(code: String, taste: TasteProfile? = null) {
         val t = taste ?: myTaste()
@@ -189,6 +179,7 @@ class Blends(context: Context, private val app: AppContainer) {
     suspend fun leave(code: String) {
         val t = account.token()
         runCatching { api.list(t, "blends/$code/taste").forEach { api.delete(t, it.path) } }
+        runCatching { api.list(t, "blends/$code/shared", 200).forEach { api.delete(t, it.path) } }
         api.delete(t, "blends/$code")
         forget(code)
     }
@@ -239,7 +230,8 @@ class Blends(context: Context, private val app: AppContainer) {
 
         val m1 = Insights.compare(mine, theirs)
         val m2 = Insights.compare(theirs, mine)
-        val match = m1.copy(percent = (m1.percent + m2.percent) / 2, friendName = friendName)
+        val pct = if (m1.percent < 0 || m2.percent < 0) -1 else (m1.percent + m2.percent) / 2
+        val match = m1.copy(percent = pct, friendName = friendName)
         return BlendView(info, friendName, tracks, match)
     }
 

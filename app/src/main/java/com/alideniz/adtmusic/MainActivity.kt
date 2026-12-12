@@ -328,6 +328,8 @@ private fun AdtRoot(
             }
             "daily" -> ui.navigate(Routes.mix("daily"))
             "weekly" -> ui.navigate(Routes.BADGES)
+            "friends" -> ui.navigate(Routes.FRIENDS)
+            else -> if (sc.startsWith("friend:")) ui.navigate(Routes.friend(sc.removePrefix("friend:")))
         }
     }
 
@@ -344,7 +346,9 @@ private fun AdtRoot(
             return@LaunchedEffect
         }
         app.checkBadges()
+        com.alideniz.adtmusic.data.cloud.FriendInbox.startLoop(context)
         if (app.account.signedIn) app.appScope.launch {
+            runCatching { app.social.ensureProfile() }
             app.account.autoSync()
             runCatching { app.blends.refreshMyTaste(force = false) }
         }
@@ -476,6 +480,10 @@ private fun AdtRoot(
                     Routes.ACCOUNT,
                     arguments = listOf(navArgument("mode") { type = NavType.StringType; defaultValue = "login" }),
                 ) { e -> com.alideniz.adtmusic.ui.screens.AccountScreen(e.arguments?.getString("mode") ?: "login") }
+                composable(Routes.FRIENDS) { com.alideniz.adtmusic.ui.screens.FriendsScreen() }
+                composable(Routes.FRIEND, arguments = listOf(navArgument("uid") { type = NavType.StringType })) { e ->
+                    com.alideniz.adtmusic.ui.screens.FriendScreen(e.arguments?.getString("uid").orEmpty())
+                }
                 composable(Routes.BLENDS) { com.alideniz.adtmusic.ui.screens.BlendsScreen() }
                 composable(Routes.BLEND, arguments = listOf(navArgument("code") { type = NavType.StringType })) { e ->
                     com.alideniz.adtmusic.ui.screens.BlendScreen(e.arguments?.getString("code").orEmpty())
@@ -567,6 +575,13 @@ private fun AdtRoot(
                 PlayerScreen()
             }
 
+            // Birlikte dinleme şeridi (mini oynatıcının hemen üstünde)
+            if (!ui.playerExpanded) {
+                com.alideniz.adtmusic.ui.screens.ListenBanner(
+                    Modifier.align(Alignment.BottomCenter).padding(bottom = bottomInset + 6.dp)
+                )
+            }
+
             // Geri tuşu önce açık paneli, sonra oynatıcıyı kapatır (sonra eklenen işleyici önceliklidir).
             BackHandler(enabled = ui.playerExpanded) { ui.playerExpanded = false }
             SheetHost(ui)
@@ -612,7 +627,7 @@ private fun tabOf(route: String?): String? = when (route) {
     Routes.HOME, Routes.SEARCH, Routes.LIBRARY -> route
     Routes.LIKED, Routes.DOWNLOADS, Routes.HISTORY, Routes.STATS, Routes.PLAYLIST,
     Routes.FOLLOWING, Routes.WRAPPED, Routes.EQUALIZER, Routes.MOMENTS, Routes.IMPORT, Routes.SMART,
-    Routes.BADGES, Routes.BLENDS, Routes.BLEND -> Routes.LIBRARY
+    Routes.BADGES, Routes.BLENDS, Routes.BLEND, Routes.FRIENDS, Routes.FRIEND -> Routes.LIBRARY
     Routes.MIX -> Routes.HOME
     else -> null
 }

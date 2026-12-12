@@ -149,12 +149,37 @@ object Insights {
 
     // ------------------------------------------------------------ zevk karşılaştırma
 
+    /** "Sezen Aksu - Topic", "Tarkan VEVO", "A, B & C feat. D" → ayrı ayrı, sade sanatçı adları. */
+    fun artistsOf(raw: String): List<String> = raw
+        .replace(Regex("(?i)\\s*-\\s*topic$"), "")
+        .replace(Regex("(?i)vevo$"), "")
+        .split(Regex("(?i)\\s*(,|&|\\+| x | ve | and | feat\\.?| ft\\.?| featuring )\\s*"))
+        .map { it.trim() }
+        .filter { it.length > 1 }
+
+    private fun norm(a: String) = a.lowercase(java.util.Locale("tr")).replace(Regex("[^\\p{L}\\p{N}]"), "")
+
+    /**
+     * Zevk özeti: en çok dinlenen 50 şarkı ve 30 sanatçı. Geçmiş azsa beğenilerle tamamlanır.
+     * Sanatçılar "- Topic", "VEVO", "feat." gibi eklerden arındırılır; yoksa aynı sanatçı eşleşmez.
+     */
     suspend fun myProfile(dao: AdtDao, name: String): TasteProfile = withContext(Dispatchers.IO) {
         val rows = dao.historySince(0).filter(::valid)
-        val artists = rows.groupBy { it.song.artist }.filterKeys { it.isNotBlank() }
-            .entries.sortedByDescending { it.value.size }.take(15).map { it.key }
-        val songs = rows.groupBy { it.song.id }.entries.sortedByDescending { it.value.size }
-            .take(25).map { it.value.first().song.toSong() }
+        val bySong = rows.groupBy { it.song.id }.entries.sortedByDescending { it.value.size }
+        val liked = dao.likedSongsOnce()
+        val songs = (bySong.map { it.value.first().song.toSong() } + liked.map { it.toSong() })
+            .distinctBy { it.id }.take(50)
+        val artistScore = HashMap<String, Double>()
+        val display = HashMap<String, String>()
+        fun add(raw: String, w: Double) = artistsOf(raw).forEach { a ->
+            val k = norm(a)
+            if (k.isEmpty()) return@forEach
+            artistScore[k] = (artistScore[k] ?: 0.0) + w
+            display.putIfAbsent(k, a)
+        }
+        rows.forEach { add(it.song.artist, 1.0) }
+        liked.forEach { add(it.artist, 3.0) }
+        val artists = artistScore.entries.sortedByDescending { it.value }.take(30).map { display[it.key]!! }
         TasteProfile(name, artists, songs)
     }
 
@@ -193,36 +218,58 @@ object Insights {
         )
     }.getOrNull()
 
+    /**
+     * Uyum: ortak sanatçılar, ortak şarkılar ve "birinin şarkısının sanatçısını öbürü de dinliyor mu?"
+     * Spotify'daki gibi tabanı yüksek tutulur: hiç ortak noktası olmayan iki dinleyici bile ~%40 görür,
+     * çünkü ikisi de müzik dinliyor. Veri yoksa yüzde -1 döner (arayüz "veri yok" der).
+     */
     fun compare(me: TasteProfile, friend: TasteProfile): Compatibility {
-        val myArtists = me.artists.map { it.lowercase() }
-        val theirArtists = friend.artists.map { it.lowercase() }
-        // Sıraya göre ağırlıklı ortak sanatçı puanı
-        var artistScore = 0.0
-        var artistMax = 0.0
-        myArtists.forEachIndexed { i, a ->
-            val w = 1.0 / (1 + i)
-            artistMax += w
-            val j = theirArtists.indexOf(a)
-            if (j >= 0) artistScore += w * (1.0 - kotlin.math.abs(i - j) / 30.0).coerceAtLeast(0.3)
+        if ((me.songs.isEmpty() && me.artists.isEmpty()) || (friend.songs.isEmpty() && friend.artists.isEmpty())) {
+            return Compatibility(-1, "Henüz yeterli dinleme yok", emptyList(), emptyList(), friend.songs.take(12), friend.name)
         }
-        val artistPart = if (artistMax > 0) artistScore / artistMax else 0.0
+        fun artistSet(p: TasteProfile): Set<String> =
+            (p.artists.flatMap(::artistsOf) + p.songs.flatMap { artistsOf(it.artist) }).map(::norm).filter { it.isNotEmpty() }.toSet()
+        val myRanked = me.artists.map(::norm)
+        val theirRanked = friend.artists.map(::norm)
+        val mySet = artistSet(me)
+        val theirSet = artistSet(friend)
+
+        // 1) Sıraya göre ağırlıklı ortak sanatçı (üst sıralar daha değerli)
+        var score = 0.0
+        var max = 0.0
+        myRanked.forEachIndexed { i, a ->
+            val w = 1.0 / (1 + i * 0.5)
+            max += w
+            if (a in theirSet) score += w * if (a in theirRanked.take(10)) 1.0 else 0.7
+        }
+        val artistPart = if (max > 0) score / max else 0.0
+        // 2) Ortak şarkı
         val mySongs = me.songs.map { it.id }.toSet()
         val common = friend.songs.filter { it.id in mySongs }
         val songPart = if (me.songs.isNotEmpty() && friend.songs.isNotEmpty())
-            common.size.toDouble() / minOf(me.songs.size, friend.songs.size) else 0.0
-        val raw = (artistPart * 0.65 + songPart * 0.35).coerceIn(0.0, 1.0)
-        val percent = (sqrt(raw) * 100).toInt().coerceIn(if (raw > 0) 8 else 0, 99)
+            (common.size.toDouble() / minOf(me.songs.size, friend.songs.size) * 2.5).coerceAtMost(1.0) else 0.0
+        // 3) Çapraz: onun şarkılarının sanatçısını ben de dinliyor muyum (ve tersi)
+        fun cross(a: TasteProfile, set: Set<String>) =
+            if (a.songs.isEmpty()) 0.0 else a.songs.count { s -> artistsOf(s.artist).any { norm(it) in set } }.toDouble() / a.songs.size
+        val crossPart = (cross(friend, mySet) + cross(me, theirSet)) / 2
+        // 4) Genel örtüşme (Jaccard benzeri, küçük kümeye göre)
+        val overlap = if (mySet.isNotEmpty() && theirSet.isNotEmpty())
+            (mySet intersect theirSet).size.toDouble() / minOf(mySet.size, theirSet.size) else 0.0
+
+        val raw = (artistPart * 0.35 + songPart * 0.2 + crossPart * 0.25 + overlap * 0.2).coerceIn(0.0, 1.0)
+        val percent = (40 + 59 * sqrt(raw)).toInt().coerceIn(40, 99)
         val label = when {
-            percent >= 85 -> "Aynı kaset: müzik ikizisiniz"
-            percent >= 65 -> "Ortak mixtape hazır"
-            percent >= 40 -> "Aynı kasette iyi çalarsınız"
-            percent >= 20 -> "A yüzü sen, B yüzü o"
-            else -> "Bambaşka kasetler"
+            percent >= 90 -> "Müzik ikizisiniz"
+            percent >= 78 -> "Aynı kaseti paylaşıyorsunuz"
+            percent >= 65 -> "Zevkleriniz çok yakın"
+            percent >= 52 -> "İyi bir karışım"
+            else -> "Birbirinizi keşfedin"
         }
+        val commonArtists = friend.artists.filter { a -> artistsOf(a).any { norm(it) in mySet } }.take(8)
         return Compatibility(
             percent = percent,
             label = label,
-            commonArtists = friend.artists.filter { it.lowercase() in myArtists }.take(8),
+            commonArtists = commonArtists,
             commonSongs = common.take(10),
             suggestions = friend.songs.filter { it.id !in mySongs }.take(12),
             friendName = friend.name,

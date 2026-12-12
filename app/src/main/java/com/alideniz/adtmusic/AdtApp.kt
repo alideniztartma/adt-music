@@ -46,6 +46,7 @@ class AdtApp : Application(), ImageLoaderFactory {
         super.onCreate()
         container = AppContainer(this)
         runCatching { com.alideniz.adtmusic.playback.Watcher.schedule(this) }
+        runCatching { com.alideniz.adtmusic.data.cloud.FriendInbox.schedule(this) }
     }
 
     override fun newImageLoader(): ImageLoader = ImageLoader.Builder(this)
@@ -79,6 +80,8 @@ class AppContainer(val context: Context) {
     /** İsteğe bağlı hesap (Firebase, sunucusuz) ve arkadaşla ortak liste (Blend). */
     val account = com.alideniz.adtmusic.data.cloud.Account(context, this)
     val blends = com.alideniz.adtmusic.data.cloud.Blends(context, this)
+    val social = com.alideniz.adtmusic.data.cloud.Social(this)
+    val listen = com.alideniz.adtmusic.data.cloud.ListenTogether(this)
 
     val database: AdtDatabase = AdtDatabase.create(context)
     val dao = database.dao()
