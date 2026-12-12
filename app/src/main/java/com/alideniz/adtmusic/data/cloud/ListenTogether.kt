@@ -46,10 +46,12 @@ class ListenTogether(private val app: AppContainer) {
             runCatching { app.social.clearGuest(pair) }
             var lastSig = ""
             var lastWrite = 0L
+            var lastPos = 0L
+            var lastPlaying = false
             var tick = 0
             while (isActive) {
                 // Arkadaş katıldı mı / reddetti mi / ayrıldı mı? (~4,5 sn'de bir)
-                if (tick++ % 3 == 0) {
+                if (tick++ % 6 == 0) {
                     val g = runCatching { app.social.readGuest(pair) }.getOrNull()
                     val status = when {
                         g == null || g.second < startedAt -> "waiting"
@@ -68,14 +70,18 @@ class ListenTogether(private val app: AppContainer) {
                 }
                 val st = app.player.state.value
                 val pos = app.player.positionMs()
-                val sig = "${st.current?.id}|${st.isPlaying}|${pos / 5000}"
+                val sig = "${st.current?.id}|${st.isPlaying}"
                 val now = System.currentTimeMillis()
-                if (sig != lastSig || now - lastWrite > 10_000) {
+                // Sarma (seek) algıla: konum beklenenden 1 sn'den fazla saptıysa hemen yaz
+                val expected = if (lastPlaying) lastPos + (now - lastWrite) else lastPos
+                val jumped = kotlin.math.abs(pos - expected) > 1000
+                if (sig != lastSig || jumped || now - lastWrite > 8_000) {
+                    val at = System.currentTimeMillis()
                     runCatching {
-                        app.social.writeLive(pair, LiveState(me, st.current, pos, st.isPlaying, now))
-                    }.onSuccess { lastWrite = now; lastSig = sig }
+                        app.social.writeLive(pair, LiveState(me, st.current, app.player.positionMs(), st.isPlaying, at))
+                    }.onSuccess { lastWrite = at; lastSig = sig; lastPos = app.player.positionMs(); lastPlaying = st.isPlaying }
                 }
-                delay(1500)
+                delay(700)
             }
         }
     }
@@ -87,34 +93,43 @@ class ListenTogether(private val app: AppContainer) {
             runCatching { app.social.writeGuest(pair, "joined") }
             var misses = 0
             var beat = System.currentTimeMillis()
+            var rtt = 300L
             while (isActive) {
                 if (System.currentTimeMillis() - beat > 20_000) {
                     beat = System.currentTimeMillis()
                     runCatching { app.social.writeGuest(pair, "joined") } // dinletene "hâlâ buradayım"
                 }
+                val t0 = System.currentTimeMillis()
                 val live = runCatching { app.social.readLive(pair) }.getOrNull()
+                rtt = (rtt * 3 + (System.currentTimeMillis() - t0)) / 4
                 if (live == null || !live.alive) {
-                    if (++misses >= 3) {
+                    if (++misses >= 6) {
                         app.toast("$friendName dinletmeyi bitirdi")
                         _session.value = null
                         break
                     }
                 } else {
                     misses = 0
-                    apply(live)
+                    apply(live, rtt / 2)
                 }
-                delay(3000)
+                delay(1200)
             }
         }
     }
 
-    private fun apply(live: LiveState) {
+    private var lastSeek = 0L
+
+    /** [latency]: okumanın yolda geçen tahmini süresi; hedef konuma eklenir. */
+    private fun apply(live: LiveState, latency: Long) {
         val song = live.song ?: return
         val st = app.player.state.value
-        val target = live.expectedPosition()
+        // Yükleme payı: yeni şarkı açılırken ~0,8 sn ileriden başlat
+        val target = live.expectedPosition() + if (live.playing) latency else 0
+        val now = System.currentTimeMillis()
         when {
-            st.current?.id != song.id -> app.player.playAt(song, target)
-            abs(app.player.positionMs() - target) > 2500 -> app.player.seekTo(target)
+            st.current?.id != song.id -> { app.player.playAt(song, target + if (live.playing) 800 else 0); lastSeek = now }
+            // 0,8 sn'den fazla kaydıysa sar (sarmadan hemen sonra tamponlanırken tekrar sarma)
+            abs(app.player.positionMs() - target) > 800 && now - lastSeek > 2500 -> { app.player.seekTo(target); lastSeek = now }
         }
         if (live.playing && !st.isPlaying && st.current?.id == song.id) app.player.resume()
         if (!live.playing && st.isPlaying) app.player.pause()
