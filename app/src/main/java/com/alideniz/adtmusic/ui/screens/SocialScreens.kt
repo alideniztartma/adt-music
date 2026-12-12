@@ -16,7 +16,9 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.widthIn
@@ -826,7 +828,7 @@ fun ChatScreen(friendUid: String) {
 
     // Yazı alanı alt sekmelerin ve mini oynatıcının üstünde dursun; klavye açılınca klavyenin üstüne çıksın
     val density = androidx.compose.ui.platform.LocalDensity.current
-    val imeBottom = with(density) { androidx.compose.foundation.layout.WindowInsets.ime.getBottom(density).toDp() }
+    val imeBottom = with(density) { WindowInsets.ime.getBottom(density).toDp() }
     val bottomSpace = maxOf(imeBottom, LocalBottomInset.current)
     Column(Modifier.fillMaxSize().padding(bottom = bottomSpace)) {
         Row(
