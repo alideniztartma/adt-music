@@ -824,7 +824,11 @@ fun ChatScreen(friendUid: String) {
         }
     }
 
-    Column(Modifier.fillMaxSize().imePadding()) {
+    // Yazı alanı alt sekmelerin ve mini oynatıcının üstünde dursun; klavye açılınca klavyenin üstüne çıksın
+    val density = androidx.compose.ui.platform.LocalDensity.current
+    val imeBottom = with(density) { androidx.compose.foundation.layout.WindowInsets.ime.getBottom(density).toDp() }
+    val bottomSpace = maxOf(imeBottom, LocalBottomInset.current)
+    Column(Modifier.fillMaxSize().padding(bottom = bottomSpace)) {
         Row(
             Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 8.dp, vertical = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -855,7 +859,7 @@ fun ChatScreen(friendUid: String) {
             }
         }
         Line()
-        Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp).navigationBarsPadding(), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth().background(c.paper).padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             IconBtn(AdtIcons.Note, "Çalan şarkıyı gönder", {
                 val s = player.current
                 if (s == null) app.toast("Şu an çalan şarkı yok") else send(s)
