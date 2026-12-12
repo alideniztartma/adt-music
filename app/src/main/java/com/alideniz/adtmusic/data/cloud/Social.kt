@@ -64,10 +64,19 @@ data class ChatMessage(val id: String, val from: String, val text: String, val s
 
 /** Birlikte dinleme durumu: dinletenin o an çaldığı şarkı ve konumu. */
 @Immutable
-data class LiveState(val host: String, val song: Song?, val positionMs: Long, val playing: Boolean, val at: Long) {
+data class LiveState(
+    val host: String,
+    val song: Song?,
+    val positionMs: Long,
+    val playing: Boolean,
+    val at: Long,
+    /** Dinletenin hız ve ton ayarı: dinleyen de tam aynısını duysun. */
+    val speed: Float = 1f,
+    val semitones: Float = 0f,
+) {
     val alive: Boolean get() = System.currentTimeMillis() - at < 45_000
     fun expectedPosition(now: Long = System.currentTimeMillis()): Long =
-        if (playing) positionMs + (now - at).coerceAtLeast(0) else positionMs
+        if (playing) positionMs + ((now - at).coerceAtLeast(0) * speed).toLong() else positionMs
 }
 
 /**
@@ -299,11 +308,16 @@ class Social(private val app: AppContainer) {
     suspend fun writeLive(pair: String, s: LiveState) {
         api.set(t(), "friends/$pair/live/state", (s.song?.fields() ?: emptyMap()) + mapOf(
             "host" to s.host, "pos" to s.positionMs, "playing" to s.playing, "at" to s.at,
+            "speed" to s.speed.toDouble(), "semi" to s.semitones.toDouble(),
         ))
     }
 
     suspend fun readLive(pair: String): LiveState? = api.get(t(), "friends/$pair/live/state")?.let { d ->
-        LiveState(d.str("host"), d.song(), d.long("pos"), d.fields["playing"] == true, d.long("at"))
+        LiveState(
+            d.str("host"), d.song(), d.long("pos"), d.fields["playing"] == true, d.long("at"),
+            speed = ((d.fields["speed"] as? Number)?.toFloat() ?: 1f).coerceIn(0.25f, 4f),
+            semitones = ((d.fields["semi"] as? Number)?.toFloat() ?: 0f).coerceIn(-12f, 12f),
+        )
     }
 
     suspend fun endLive(pair: String) {
