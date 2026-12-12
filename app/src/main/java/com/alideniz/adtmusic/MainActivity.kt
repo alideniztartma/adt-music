@@ -367,9 +367,11 @@ private fun AdtRoot(
     LaunchedEffect(pendingLink) {
         val link = pendingLink ?: return@LaunchedEffect
         onLinkHandled()
-        // Blend daveti: adtmusic://blend/KOD
-        Regex("adtmusic://blend/([A-Za-z0-9]{6})").find(link)?.let { m ->
-            app.blends.pendingInvite.value = m.groupValues[1].uppercase()
+        // Mixtape daveti: https://alideniz.me/mixtape/?k=KOD ya da adtmusic://blend/KOD
+        if (link.contains("alideniz.me/mixtape") || link.contains("adtmusic://blend")) {
+            val code = com.alideniz.adtmusic.data.cloud.Blends.codeOf(link)
+            if (code == null) { app.toast("Davet linki bozuk"); return@LaunchedEffect }
+            app.blends.pendingInvite.value = code
             app.account.onboarded = true
             ui.navigate(Routes.BLENDS)
             return@LaunchedEffect

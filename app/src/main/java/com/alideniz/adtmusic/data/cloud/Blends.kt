@@ -55,12 +55,13 @@ class Blends(context: Context, private val app: AppContainer) {
 
     companion object {
         private const val ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
-        const val LINK_PREFIX = "adtmusic://blend/"
+        /** WhatsApp vb. yalnızca https linkleri tıklanabilir yapar; sayfa uygulamayı açar ya da indirtir. */
+        const val LINK_PREFIX = "https://alideniz.me/mixtape/?k="
 
         /** Metnin içinden blend kodunu çıkarır (link, "Kod: X7K2P9" ya da yalnızca kod). */
         fun codeOf(text: String): String? {
             val t = text.trim()
-            Regex("blend/([A-Za-z0-9]{6})").find(t)?.let { return it.groupValues[1].uppercase() }
+            Regex("(?:blend/|[?&]k=)([A-Za-z0-9]{6})").find(t)?.let { return it.groupValues[1].uppercase() }
             val clean = t.uppercase().filter { it.isLetterOrDigit() }
             return clean.takeIf { it.length == 6 && it.all { ch -> ch in ALPHABET } }
         }
