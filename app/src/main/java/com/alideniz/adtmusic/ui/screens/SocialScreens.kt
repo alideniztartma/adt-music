@@ -78,6 +78,8 @@ import com.alideniz.adtmusic.ui.icons.AdtIcon
 import com.alideniz.adtmusic.ui.icons.AdtIcons
 import com.alideniz.adtmusic.ui.theme.AdtTheme
 import com.alideniz.adtmusic.util.shareText
+import com.alideniz.adtmusic.util.tamlayan
+import com.alideniz.adtmusic.util.yonelme
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -403,7 +405,7 @@ fun FriendScreen(friendUid: String) {
                                 "joined" -> "$name katıldı · birlikte dinliyorsunuz" to "Sen şarkı seçiyorsun, aynısı onda da çalıyor."
                                 "declined" -> "$name davetini reddetti" to "Bitir'e basıp sonra yeniden davet edebilirsin."
                                 "left" -> "$name ayrıldı" to "Bitir'e basıp yeniden davet edebilirsin."
-                                else -> "Davet gönderildi · bekleniyor" to "$name'e bildirim gider (uygulaması açıksa ~1 dk, kapalıysa en geç ~15 dk). \"Katıl\" deyince burada \"katıldı\" yazar."
+                                else -> "Davet gönderildi · bekleniyor" to "${name.yonelme()} bildirim gider (uygulaması açıksa ~1 dk, kapalıysa en geç ~15 dk). \"Katıl\" deyince burada \"katıldı\" yazar."
                             }
                             ListenStatusCard(title, sub, ses.guest == "joined", primary = "Bitir" to { app.listen.stop() })
                         }
@@ -456,7 +458,7 @@ fun FriendScreen(friendUid: String) {
                             Btn("Şarkı öner", {
                                 val song = player.current
                                 if (song == null) app.toast("Çalan şarkı yok. Herhangi bir şarkının ⋯ menüsünden \"Arkadaşına öner\"i de kullanabilirsin.")
-                                else ui.show(SheetSpec.Input("$name'e not (isteğe bağlı)", "", "Öner", placeholder = "Neden sevdin? (boş bırakabilirsin)") { note ->
+                                else ui.show(SheetSpec.Input("${name.yonelme()} not (isteğe bağlı)", "", "Öner", placeholder = "Neden sevdin? (boş bırakabilirsin)") { note ->
                                     app.appScope.launch {
                                         runCatching { app.social.recommend(d.f, song, note) }
                                             .onSuccess { app.toast("\"${song.title}\" önerildi"); reload++ }
@@ -479,7 +481,7 @@ fun FriendScreen(friendUid: String) {
                         }
                     }
                     if (!inSession) Txt(
-                        "Birlikte dinle: sen şarkı seçersin, $name'in telefonunda da aynısı neredeyse aynı anda (1 sn içinde) çalar; hız ve ton da aynı olur. Ona bildirim gider (uygulaması kapalıysa en geç ~15 dk sürebilir); katılınca burada \"katıldı\" yazar.",
+                        "Birlikte dinle: sen şarkı seçersin, ${name.tamlayan()} telefonunda da aynısı neredeyse aynı anda (1 sn içinde) çalar; hız ve ton da aynı olur. Ona bildirim gider (uygulaması kapalıysa en geç ~15 dk sürebilir); katılınca burada \"katıldı\" yazar.",
                         AdtTheme.type.caption, color = c.muted, modifier = Modifier.padding(horizontal = 20.dp, vertical = 10.dp),
                     )
                     Spacer(Modifier.height(14.dp))
@@ -616,7 +618,7 @@ fun RecommendContent(spec: SheetSpec.Recommend, ui: AppUi) {
                     PersonRow(r.p, "@${r.p?.username ?: ""}", onClick = {
                         app.appScope.launch {
                             runCatching { app.social.recommend(r.f, spec.song, note) }
-                                .onSuccess { app.toast("${r.p?.display ?: "Arkadaşına"} önerildi") }
+                                .onSuccess { app.toast("${r.p?.display?.yonelme() ?: "Arkadaşına"} önerildi") }
                                 .onFailure { app.toast(cloudMessage(it)) }
                         }
                         ui.dismiss()
