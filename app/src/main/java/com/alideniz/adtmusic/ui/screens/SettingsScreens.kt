@@ -373,7 +373,7 @@ fun SettingsScreen() {
             Group("Hesap")
             NavRow(
                 account?.name?.ifBlank { null } ?: if (account != null) "Hesabın" else "Misafir",
-                account?.email ?: "Giriş yap ya da hesap aç: kütüphanen yedeklensin, Blend yap",
+                account?.email ?: "Giriş yap ya da hesap aç: kütüphanen yedeklensin, Mixtape yap",
             ) { ui.navigate(if (account != null) Routes.account() else Routes.account("signup")) }
         }
 
@@ -610,6 +610,12 @@ fun SettingsScreen() {
             AdtTheme.type.caption, color = c.muted, modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp),
         )
 
+        // ------------------------------------------------------------ istatistik ve araçlar (kütüphaneden taşındı)
+        Group("İstatistik ve araçlar")
+        NavRow("Dinleme istatistiklerin", "Sanatçılar, saatler, günler") { ui.navigate(Routes.STATS) }
+        NavRow("Rozetler ve seri", "") { ui.navigate(Routes.BADGES) }
+        NavRow("Spotify / YouTube listesi aktar", "Başka uygulamadaki listeni kütüphanene taşı") { ui.navigate(Routes.IMPORT) }
+
         // ------------------------------------------------------------ yedekleme
         Group("Yedekleme")
         NavRow("Kütüphaneyi yedekle", "Beğeniler, listeler ve sanatçılar tek bir dosyaya") {
@@ -623,7 +629,6 @@ fun SettingsScreen() {
         Group("Bildirimler")
         SwitchRow("Yeni çıkanlar", "Takip ettiğin sanatçılar yeni şarkı paylaşınca haber verir.", releaseNotify) { s.releaseNotifications.set(it) }
         SwitchRow("Haftalık özet", "Pazar akşamları haftanın dinleme özetini gönderir.", weeklyNotify) { s.weeklyNotification.set(it) }
-        NavRow("Rozetler ve seri", "") { ui.navigate(Routes.BADGES) }
 
         // ------------------------------------------------------------ güncelleme
         Group("Güncelleme")

@@ -1,6 +1,6 @@
-# Hesap ve Blend kurulumu (Firebase, sunucusuz)
+# Hesap ve Mixtape kurulumu (Firebase, sunucusuz)
 
-ADT Music'in hesap ve Blend özellikleri kendi sunucusu olmadan, Firebase'in **ücretsiz Spark planıyla** çalışır.
+ADT Music'in hesap ve Mixtape (kodda `Blends`) özellikleri kendi sunucusu olmadan, Firebase'in **ücretsiz Spark planıyla** çalışır.
 Anahtarlar girilmezse uygulama yine derlenir ve sadece misafir modunda çalışır.
 
 ## 1. Firebase projesi (bir kerelik, ~5 dk)
@@ -24,7 +24,7 @@ Repo → **Settings → Secrets and variables → Actions → New repository sec
 | `FIREBASE_API_KEY` | Web API Key |
 | `FIREBASE_PROJECT_ID` | Project ID |
 
-Sonraki her derlemede (Actions → *APK derle*) hesap ve Blend açık gelir.
+Sonraki her derlemede (Actions → *APK derle*) hesap ve Mixtape açık gelir.
 
 Yerelde derliyorsan `~/.gradle/gradle.properties` dosyasına ekle:
 
@@ -39,7 +39,7 @@ adt.firebase.projectId=...
 - **Hesap:** E-posta + şifre. Kütüphane (beğeniler, listeler, takip edilen sanatçılar, anılar) sıkıştırılıp
   `users/{uid}/data/library` belgesine yazılır. Her eşitlemede bulut ve cihaz birleştirilir, hiçbir şey silinmez.
   Misafirken biriken veriler hesap açılınca hesaba taşınır.
-- **Blend:** `blends/{KOD}` belgesi (en fazla 2 üye). Her üye `blends/{KOD}/taste/{uid}` içine kendi zevk özetini
+- **Mixtape (Blend):** `blends/{KOD}` belgesi (en fazla 2 üye). Her üye `blends/{KOD}/taste/{uid}` içine kendi zevk özetini
   (en çok dinlediği 25 şarkı + 15 sanatçı) yazar. Liste iki telefonda da aynı kuralla ve aynı günlük tohumla
   hesaplanır, yani ikisi de aynı listeyi görür. Davet linki: `adtmusic://blend/KOD`.
 

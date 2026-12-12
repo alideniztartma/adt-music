@@ -469,7 +469,6 @@ private fun AdtRoot(
                 composable(Routes.FOLLOWING) { FollowingScreen() }
                 composable(Routes.MOMENTS) { com.alideniz.adtmusic.ui.screens.MomentsScreen() }
                 composable(Routes.BADGES) { com.alideniz.adtmusic.ui.screens.BadgesScreen() }
-                composable(Routes.TASTE) { com.alideniz.adtmusic.ui.screens.TasteScreen() }
                 composable(Routes.IMPORT) { com.alideniz.adtmusic.ui.screens.ImportScreen() }
                 composable(
                     Routes.ACCOUNT,
@@ -611,7 +610,7 @@ private fun tabOf(route: String?): String? = when (route) {
     Routes.HOME, Routes.SEARCH, Routes.LIBRARY -> route
     Routes.LIKED, Routes.DOWNLOADS, Routes.HISTORY, Routes.STATS, Routes.PLAYLIST,
     Routes.FOLLOWING, Routes.WRAPPED, Routes.EQUALIZER, Routes.MOMENTS, Routes.IMPORT, Routes.SMART,
-    Routes.BADGES, Routes.TASTE, Routes.BLENDS, Routes.BLEND -> Routes.LIBRARY
+    Routes.BADGES, Routes.BLENDS, Routes.BLEND -> Routes.LIBRARY
     Routes.MIX -> Routes.HOME
     else -> null
 }

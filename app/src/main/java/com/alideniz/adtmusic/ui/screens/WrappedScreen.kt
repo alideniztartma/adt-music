@@ -113,6 +113,9 @@ import kotlin.math.sin
 private val Ink = Color(0xFF111111)
 private val Cream = Color(0xFFF4F2EE)
 
+/** Hikâye saatinin hızı: 1 = eski hız. Bütün sayfa animasyonları ve süreleri buna göre ölçeklenir. */
+private const val WRAPPED_SPEED = 1.3f
+
 /** [seconds]: sayfanın ekranda kalma süresi · [anim]: giriş animasyonlarının bittiği an. */
 private enum class Slide(val seconds: Float, val anim: Float) {
     INTRO(5f, 3.0f), MINUTES(7.5f, 5.2f), CALENDAR(7.5f, 4.2f), QUIZ(Float.MAX_VALUE, 2.6f),
@@ -308,7 +311,7 @@ private fun StoryPlayer(w: WrappedData) {
         var last = withFrameNanos { it }
         while (isActive) {
             val now = withFrameNanos { it }
-            elapsed += (now - last) / 1_000_000_000f
+            elapsed += (now - last) / 1_000_000_000f * WRAPPED_SPEED
             last = now
             val s = slides[current]
             val limit = if (s == Slide.QUIZ) (if (quizAnswer != null) quizAt + 3.5f else Float.MAX_VALUE) else s.seconds
