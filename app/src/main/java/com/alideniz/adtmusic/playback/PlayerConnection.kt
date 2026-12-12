@@ -64,13 +64,22 @@ class PlayerConnection(private val context: Context, private val scope: Coroutin
         }
     }
 
+    private var progressLoop = false
+
     fun connect() {
         if (controller != null || connecting) return
         connecting = true
         scope.launch {
             runCatching {
                 val token = SessionToken(context, ComponentName(context, PlaybackService::class.java))
-                MediaController.Builder(context, token).buildAsync().await()
+                MediaController.Builder(context, token)
+                    // Servis kapanır/öldürülürse ölü controller'la kalma: bir sonraki komutta yeniden bağlan
+                    .setListener(object : MediaController.Listener {
+                        override fun onDisconnected(c: MediaController) {
+                            if (controller === c) { c.removeListener(listener); controller = null }
+                        }
+                    })
+                    .buildAsync().await()
             }.onSuccess { c ->
                 controller = c
                 c.addListener(listener)
@@ -78,9 +87,14 @@ class PlayerConnection(private val context: Context, private val scope: Coroutin
                 restoreIfEmpty(c)
                 pending.toList().forEach { it(c) }
                 pending.clear()
+            }.onFailure {
+                // Bağlanılamadı: biriken komutları bırak (bir sonraki dokunuşta yeniden denenir)
+                pending.clear()
             }
             connecting = false
         }
+        if (progressLoop) return
+        progressLoop = true
         scope.launch {
             while (true) {
                 controller?.let { c ->
@@ -236,8 +250,9 @@ class PlayerConnection(private val context: Context, private val scope: Coroutin
 
     /** Çalmayı durdurur ve sırayı tamamen boşaltır (mini oynatıcı kapanır). */
     fun stopAndClear() = withController { c ->
-        c.stop()
+        // Önce sırayı boşalt: durunca servisin kaydettiği sıra eski kuyruğu geri yazmasın
         c.clearMediaItems()
+        c.stop()
         context.container.settings.lastQueue.set("")
     }
 

@@ -294,8 +294,12 @@ class PlaybackService : MediaLibraryService() {
         val http = generateSequence(error.cause) { it.cause }
             .filterIsInstance<HttpDataSource.InvalidResponseCodeException>()
             .firstOrNull()
+        // Ağ yoksa (uçak modu vb.) şarkı çözümü genel bir IOException ile de düşebilir: nedenlere de bak
+        val netCause = generateSequence(error.cause) { it.cause }.any {
+            it is java.net.UnknownHostException || it is java.net.ConnectException || it is java.net.SocketTimeoutException
+        }
         val offline = error.errorCode == PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED ||
-            error.errorCode == PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_TIMEOUT
+            error.errorCode == PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_TIMEOUT || netCause
         // YouTube sınırladıysa (bot doğrulaması, 429 ya da yeniden çözümden sonra da 403):
         // sıradaki şarkılara geçip daha çok istek atmak yerine dur, bekle, sonra kendiliğinden dene.
         val limited = com.alideniz.adtmusic.data.StreamGuard.isLimit(error) || http?.responseCode == 403
@@ -312,11 +316,12 @@ class PlaybackService : MediaLibraryService() {
             scheduleLimitRetry(id, position, waitMs)
             return
         }
+        val next = if (player.hasNextMediaItem()) " Sıradakine geçiliyor." else ""
         c.toast(
             when {
                 offline -> "İnternet bağlantısı yok. İndirdiğin şarkıları dinleyebilirsin."
-                http != null -> "YouTube bu şarkıyı vermedi (${http.responseCode}). Sıradakine geçiliyor."
-                else -> "Bu şarkı çalınamadı, sıradakine geçiliyor."
+                http != null -> "YouTube bu şarkıyı vermedi (${http.responseCode}).$next"
+                else -> "Bu şarkı çalınamadı.$next"
             }
         )
         if (!offline && player.hasNextMediaItem()) {
@@ -578,7 +583,11 @@ class PlaybackService : MediaLibraryService() {
             scope.launch {
                 // Araba/saat aramasında ağ hatası servisi çökertmesin
                 val songs = runCatching { c.youtube.searchSongs(query, 30) }.getOrDefault(emptyList())
-                searchResults[query] = songs
+                // Ağ hatasının boş sonucunu saklama (aynı arama sonra da hep boş dönmesin); önbellek sınırlı
+                if (songs.isNotEmpty()) {
+                    if (searchResults.size > 30) searchResults.clear()
+                    searchResults[query] = songs
+                }
                 session.notifySearchResultChanged(browser, query, songs.size, params)
             }
             return Futures.immediateFuture(LibraryResult.ofVoid())
