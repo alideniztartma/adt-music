@@ -310,7 +310,9 @@ private fun AdtRoot(
     var startupDone by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(Unit) {
         if (startupDone) return@LaunchedEffect
-        if (Build.VERSION.SDK_INT >= 33 &&
+        // Karşılama ekranı açılacaksa bildirim izni onun üstüne çıkmasın; seçim yapılınca sorulur
+        val welcomeComing = app.account.available && !app.account.onboarded && !app.account.signedIn
+        if (!welcomeComing && Build.VERSION.SDK_INT >= 33 &&
             ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
         ) {
             permission.launch(Manifest.permission.POST_NOTIFICATIONS)
@@ -622,6 +624,9 @@ private fun AdtRoot(
                 fun choose(mode: String?) {
                     app.account.onboarded = true
                     showWelcome = false
+                    if (Build.VERSION.SDK_INT >= 33 &&
+                        ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+                    ) permission.launch(Manifest.permission.POST_NOTIFICATIONS)
                     if (mode != null) ui.navigate(Routes.account(mode))
                 }
                 BackHandler { choose(null) }

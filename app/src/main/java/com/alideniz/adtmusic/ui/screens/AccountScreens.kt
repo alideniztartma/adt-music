@@ -111,10 +111,9 @@ fun WelcomeOverlay(onChoice: (String?) -> Unit) {
         Spacer(Modifier.height(10.dp))
         Btn("Giriş yap", { onChoice("login") }, Modifier.fillMaxWidth(), style = BtnStyle.OUTLINE, height = 54.dp)
         Spacer(Modifier.height(18.dp))
-        Txt(
-            "MİSAFİR OLARAK DEVAM ET", AdtTheme.type.label, align = TextAlign.Center,
-            modifier = Modifier.fillMaxWidth().press(label = "Misafir olarak devam et") { onChoice(null) }.padding(10.dp),
-        )
+        Spacer(Modifier.height(10.dp))
+        Btn("Misafir olarak devam et", { onChoice(null) }, Modifier.fillMaxWidth(), style = BtnStyle.OUTLINE, height = 54.dp)
+        Spacer(Modifier.height(10.dp))
         Txt(
             "Sonra istediğin zaman Ayarlar → Hesap'tan açabilirsin.", AdtTheme.type.caption, color = c.faint,
             align = TextAlign.Center, modifier = Modifier.fillMaxWidth(),
