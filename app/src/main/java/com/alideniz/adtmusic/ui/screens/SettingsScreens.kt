@@ -602,7 +602,7 @@ fun SettingsScreen() {
         NavRow("Arama geçmişini temizle", "") { scope.launch { app.dao.clearSearches(); app.toast("Arama geçmişi silindi") } }
         NavRow("Dinleme geçmişini temizle", "Wrapped ve istatistikler de sıfırlanır") {
             ui.show(SheetSpec.Confirm("Geçmiş silinsin mi?", "Dinleme geçmişin, Wrapped ve istatistiklerin sıfırlanır.", "Sil") {
-                scope.launch { app.dao.clearHistory() }
+                app.appScope.launch { app.dao.clearHistoryAndStats() }
             })
         }
         Txt(

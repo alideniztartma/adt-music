@@ -104,7 +104,7 @@ class HomeViewModel(private val app: AppContainer) : ViewModel() {
                     error = "YouTube Music'e ulaşılamadı."
                 }
             }.onFailure {
-                error = it.message ?: "Bağlantı hatası"
+                error = com.alideniz.adtmusic.util.friendlyError(it)
             }
             loading = false
         }

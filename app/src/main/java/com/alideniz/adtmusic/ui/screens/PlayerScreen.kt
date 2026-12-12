@@ -621,7 +621,7 @@ fun LyricsPane(song: Song, progress: Progress, modifier: Modifier = Modifier, an
     val lyrics by produceState<Load<Lyrics?>>(Load.Loading, song.id, reload) {
         value = Load.Loading
         value = runCatching { app.lyrics.lyricsFor(song) }
-            .fold({ Load.Ok(it) }, { Load.Err(it.message ?: "") })
+            .fold({ Load.Ok(it) }, { Load.Err(com.alideniz.adtmusic.util.friendlyError(it)) })
     }
 
     Box(modifier.fillMaxWidth()) {

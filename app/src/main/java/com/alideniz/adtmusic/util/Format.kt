@@ -61,3 +61,15 @@ fun shareText(context: Context, title: String, text: String) {
     }
     context.startActivity(Intent.createChooser(send, title).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
 }
+
+
+/** Kullanıcıya ham hata metni yerine anlaşılır Türkçe bir cümle. */
+fun friendlyError(e: Throwable): String = when {
+    e is com.alideniz.adtmusic.data.cloud.FirebaseApi.CloudException -> e.message ?: "İşlem başarısız"
+    e is java.net.UnknownHostException || e is java.net.ConnectException -> "İnternet bağlantısı yok. Bağlantını kontrol edip tekrar dene."
+    e is java.net.SocketTimeoutException -> "Bağlantı çok yavaş, zaman aşımı oldu. Tekrar dene."
+    e is java.io.IOException -> "Bağlantı sorunu oldu. Tekrar dene."
+    (e.message ?: "").contains("unavailable", true) || (e.message ?: "").contains("not available", true) -> "Bu içerik şu an kullanılamıyor."
+    (e.message ?: "").contains("age", true) && (e.message ?: "").contains("restrict", true) -> "Bu içerik yaş sınırlı olduğu için açılamıyor."
+    else -> "Bir şeyler ters gitti. Tekrar dene."
+}

@@ -220,7 +220,7 @@ fun WrappedScreen() {
                 val moments = app.dao.momentsOnce().count { it.moment.createdAt >= since }
                 computeWrapped(app.dao.historySince(0), period, liked, moments)
             }
-        }.fold({ Load.Ok(it) }, { Load.Err(it.message ?: "") })
+        }.fold({ Load.Ok(it) }, { Load.Err(com.alideniz.adtmusic.util.friendlyError(it)) })
     }
 
     Box(Modifier.fillMaxSize().background(Ink)) {

@@ -129,7 +129,7 @@ fun CollectionScreen(url: String, kind: CollectionKind) {
     val state by produceState<Load<CollectionDetail>>(Load.Loading, url, reload) {
         value = Load.Loading
         value = runCatching { app.youtube.collection(url) }
-            .fold({ Load.Ok(it) }, { Load.Err(it.message ?: "Yüklenemedi") })
+            .fold({ Load.Ok(it) }, { Load.Err(com.alideniz.adtmusic.util.friendlyError(it)) })
     }
     val player by app.player.state.collectAsState()
     val likedIds by app.likedIds.collectAsState()
@@ -175,8 +175,10 @@ fun CollectionScreen(url: String, kind: CollectionKind) {
                         })
                         IconBtn(AdtIcons.PlaylistAdd, "Kütüphaneye kaydet", {
                             scope.launch {
-                                val id = app.dao.createPlaylistWith(d.title, d.songs, d.url)
-                                app.toast("Kütüphaneye kaydedildi")
+                                // Aynı liste ikinci kez kaydedilmesin: varsa ona git
+                                val existing = app.dao.playlistsOnce().firstOrNull { it.sourceUrl == d.url }
+                                val id = existing?.id ?: app.dao.createPlaylistWith(d.title, d.songs, d.url)
+                                app.toast(if (existing != null) "Bu liste zaten kütüphanende" else "Kütüphaneye kaydedildi")
                                 ui.navigate(Routes.playlist(id))
                             }
                         })
@@ -216,7 +218,7 @@ fun ArtistScreen(name: String, thumb: String?) {
     val state by produceState<Load<ArtistDetail>>(Load.Loading, name, reload) {
         value = Load.Loading
         value = runCatching { app.youtube.artist(name, thumb) }
-            .fold({ Load.Ok(it) }, { Load.Err(it.message ?: "Yüklenemedi") })
+            .fold({ Load.Ok(it) }, { Load.Err(com.alideniz.adtmusic.util.friendlyError(it)) })
     }
     val player by app.player.state.collectAsState()
     val likedIds by app.likedIds.collectAsState()
@@ -307,7 +309,7 @@ fun MoodScreen(label: String, query: String) {
                 app.youtube.searchSongs(query, 40) to
                     app.youtube.searchCollections(query, SearchFilter.PLAYLISTS).take(10)
             }
-        }.fold({ Load.Ok(it) }, { Load.Err(it.message ?: "Yüklenemedi") })
+        }.fold({ Load.Ok(it) }, { Load.Err(com.alideniz.adtmusic.util.friendlyError(it)) })
     }
     val player by app.player.state.collectAsState()
     val likedIds by app.likedIds.collectAsState()
@@ -397,7 +399,7 @@ fun LocalPlaylistScreen(id: Long) {
                 })
                 IconBtn(AdtIcons.Trash, "Listeyi sil", {
                     ui.show(SheetSpec.Confirm("Liste silinsin mi?", "\"$name\" kalıcı olarak silinecek. Şarkılar beğenilerinde ve indirmelerinde kalır.", "Sil") {
-                        scope.launch { app.dao.deletePlaylist(id) }
+                        app.appScope.launch { app.dao.deletePlaylist(id) } // ekran kapansa da silme yarıda kalmasın
                         ui.back()
                     })
                 })

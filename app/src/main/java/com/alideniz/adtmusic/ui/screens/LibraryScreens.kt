@@ -354,7 +354,7 @@ fun HistoryScreen() {
         extra = {
             IconBtn(AdtIcons.Trash, "Geçmişi temizle", {
                 ui.show(SheetSpec.Confirm("Geçmiş temizlensin mi?", "Dinleme geçmişin ve istatistiklerin silinecek.", "Temizle") {
-                    scope.launch { app.dao.clearHistory() }
+                    app.appScope.launch { app.dao.clearHistoryAndStats() }
                 })
             })
         },

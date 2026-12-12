@@ -184,6 +184,16 @@ abstract class AdtDao {
     @Query("DELETE FROM history")
     abstract suspend fun clearHistory()
 
+    @Query("UPDATE songs SET playCount = 0, totalPlayMs = 0, lastPlayedAt = NULL")
+    abstract suspend fun resetPlayStats()
+
+    /** Geçmişi ve ona bağlı istatistikleri (dinlenme sayısı, süre) birlikte sıfırlar. */
+    @Transaction
+    open suspend fun clearHistoryAndStats() {
+        clearHistory()
+        resetPlayStats()
+    }
+
     @Query("DELETE FROM history WHERE songId = :songId")
     abstract suspend fun removeFromHistory(songId: String)
 
