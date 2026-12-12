@@ -28,6 +28,7 @@ data class Profile(val uid: String, val name: String, val username: String, val 
         if (online) return "Çevrimiçi"
         val m = (CloudClock.now() - lastSeen) / 60_000
         return when {
+            m < 1 -> "Az önce çevrimiçiydi"
             m < 60 -> "$m dk önce çevrimiçiydi"
             m < 24 * 60 -> "${m / 60} saat önce çevrimiçiydi"
             m < 48 * 60 -> "Dün çevrimiçiydi"
@@ -291,17 +292,21 @@ class Social(private val app: AppContainer) {
             return existing
         }
         val members = listOf(me, other.uid).sorted()
+        friendsCache = null
         return api.create(t(), "friends", id, mapOf(
             "members" to members, "from" to me, "status" to "pending", "createdAt" to CloudClock.now(),
         )).toFriendship()
     }
 
-    suspend fun accept(f: Friendship): Friendship =
-        api.update(t(), "friends/${f.id}", mapOf("status" to "accepted")).toFriendship()
+    suspend fun accept(f: Friendship): Friendship {
+        friendsCache = null
+        return api.update(t(), "friends/${f.id}", mapOf("status" to "accepted")).toFriendship()
+    }
 
     /** İsteği reddet / iptal et ya da arkadaşlıktan çıkar. Öneriler ve anılar da silinir. */
     suspend fun remove(f: Friendship) {
         val tok = t()
+        friendsCache = null
         listOf("recs", "moments", "live", "msgs").forEach { sub -> runCatching { deleteAll("friends/${f.id}/$sub") } }
         api.delete(tok, "friends/${f.id}")
     }
@@ -559,7 +564,8 @@ class Social(private val app: AppContainer) {
 
     private suspend fun refreshNow(songId: String) {
         if (app.player.state.value.current?.id != songId) return
-        val list = runCatching { songComments(songId) }.getOrDefault(emptyList())
+        // Ağ hatasında eldekini koru (yorum işaretleri birden kaybolmasın)
+        val list = runCatching { songComments(songId) }.getOrElse { return }
         // Bu arada şarkı değiştiyse eski sonucu yazma
         if (app.player.state.value.current?.id == songId) _now.value = songId to list
     }

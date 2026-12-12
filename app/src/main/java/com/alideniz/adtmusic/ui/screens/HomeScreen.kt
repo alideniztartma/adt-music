@@ -262,7 +262,7 @@ fun HomeScreen() {
 
         when {
             feed == null && vm.loading -> item { LoadingBlock() }
-            feed == null && vm.error != null -> item {
+            (feed == null || (feed.quickPicks.isEmpty() && feed.trending.isEmpty() && feed.featured.isEmpty() && feed.newReleases.isEmpty())) && vm.error != null -> item {
                 MessageBlock(
                     "Bağlantı kurulamadı",
                     "İnternetini kontrol et. İndirdiğin şarkılar Kütüphane'de çevrimdışı çalar.",

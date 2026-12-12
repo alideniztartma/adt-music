@@ -144,7 +144,12 @@ class Account(context: Context, private val app: AppContainer) {
         runCatching { app.social.deleteProfile() }
         runCatching { api.delete(token(), "users/$uid/data/library") }
         runCatching { api.delete(token(), "users/$uid") }
-        api.deleteAccount(token())
+        try {
+            api.deleteAccount(token())
+        } catch (e: Exception) {
+            // Veriler silindi ama hesabın kendisi silinemedi: tekrar denemek güvenli (adımlar tekrarlanabilir)
+            throw FirebaseApi.CloudException("DELETE_PARTIAL", 0, "Verilerin silindi ama hesap silme tamamlanamadı. İnternetini kontrol edip \"Hesabı sil\"e tekrar bas.")
+        }
         signOut()
     }
 

@@ -83,7 +83,9 @@ fun CommentsContent(spec: SheetSpec.Comments, ui: AppUi) {
 
     // ---- sekme: arkadaşların yorumları (hesap varsa önce bu) ya da YouTube yorumları
     val signedIn = app.account.available && app.account.user.collectAsState().value != null
-    var tab by remember(song.id) { mutableStateOf(if (signedIn) "friends" else "yt") }
+    // Arkadaşların bu şarkıya yazdıysa onlar, yoksa YouTube yorumları açılsın
+    val friendHas = app.social.nowComments.value?.let { it.first == song.id && it.second.isNotEmpty() } == true
+    var tab by remember(song.id) { mutableStateOf(if (signedIn && friendHas) "friends" else "yt") }
     if (signedIn) {
         Row(Modifier.padding(horizontal = 24.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             com.alideniz.adtmusic.ui.components.Chip("Arkadaşlar", tab == "friends", { tab = "friends" })
