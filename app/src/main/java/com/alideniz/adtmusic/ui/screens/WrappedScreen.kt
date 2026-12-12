@@ -237,7 +237,24 @@ fun WrappedScreen() {
                             icon = AdtIcons.Wrapped,
                         )
                     }
-                } else key(w) { StoryPlayer(w) }
+                } else key(w) {
+                    // Açılış: kart gibi büyüyerek ve yuvarlak köşeleri açılarak gelir (çat diye değil)
+                    val intro = remember { androidx.compose.animation.core.Animatable(0f) }
+                    LaunchedEffect(Unit) {
+                        intro.animateTo(1f, tween(560, easing = androidx.compose.animation.core.CubicBezierEasing(0.2f, 0f, 0f, 1f)))
+                    }
+                    Box(
+                        Modifier.fillMaxSize().graphicsLayer {
+                            val p = intro.value
+                            alpha = (p * 1.6f).coerceAtMost(1f)
+                            scaleX = 0.84f + 0.16f * p
+                            scaleY = 0.84f + 0.16f * p
+                            translationY = (1f - p) * 90f
+                            shape = androidx.compose.foundation.shape.RoundedCornerShape(((1f - p) * 36f).dp)
+                            clip = p < 1f
+                        }
+                    ) { StoryPlayer(w) }
+                }
             }
         }
         // ---- kapat ve dönem seçimi

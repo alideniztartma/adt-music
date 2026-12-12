@@ -193,6 +193,9 @@ class PlayerConnection(private val context: Context, private val scope: Coroutin
     }
 
     fun pause() = withController { it.pause() }
+    fun resume() = withController { it.play() }
+    /** Anlık çalma konumu (ms). Bağlı değilse 0. */
+    fun positionMs(): Long = controller?.currentPosition ?: 0L
     fun next() = withController { it.seekToNext() }
     fun previous() = withController { it.seekToPrevious() }
     fun seekTo(ms: Long) = withController { it.seekTo(ms) }

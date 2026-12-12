@@ -116,6 +116,10 @@ class FirebaseApi(private val http: OkHttpClient) {
     suspend fun create(token: String, collection: String, id: String, fields: Map<String, Any?>): Doc =
         parseDoc(request("POST", "$docsBase/$collection?documentId=$id", body(fields), token))
 
+    /** Koleksiyona kendiliğinden kimlikli yeni belge ekler. */
+    suspend fun add(token: String, collection: String, fields: Map<String, Any?>): Doc =
+        parseDoc(request("POST", "$docsBase/$collection", body(fields), token))
+
     /** Belgeyi tamamen yazar (yoksa oluşturur). */
     suspend fun set(token: String, path: String, fields: Map<String, Any?>): Doc =
         parseDoc(request("PATCH", "$docsBase/$path", body(fields), token))
@@ -139,8 +143,8 @@ class FirebaseApi(private val http: OkHttpClient) {
     }
 
     /** Bir alt koleksiyondaki tüm belgeler. */
-    suspend fun list(token: String, collectionPath: String): List<Doc> {
-        val o = request("GET", "$docsBase/$collectionPath?pageSize=50", null, token)
+    suspend fun list(token: String, collectionPath: String, pageSize: Int = 50): List<Doc> {
+        val o = request("GET", "$docsBase/$collectionPath?pageSize=$pageSize", null, token)
         val arr = o.optJSONArray("documents") ?: return emptyList()
         return (0 until arr.length()).map { parseDoc(arr.getJSONObject(it)) }
     }

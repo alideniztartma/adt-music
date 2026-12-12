@@ -118,17 +118,24 @@ class Account(context: Context, private val app: AppContainer) {
         if (clean.isEmpty()) return
         api.updateName(token(), clean)
         _user.value?.let { save(it.copy(name = clean)) }
+        runCatching { app.social.setName(clean) }
         runCatching { app.blends.refreshMyTaste() }
     }
 
     /** Çıkış: yerel kütüphane cihazda kalır, yalnızca oturum kapanır. */
-    fun signOut() = save(null)
+    fun signOut() {
+        app.listen.stop(silent = true)
+        app.social.clear()
+        save(null)
+    }
 
     /** Hesabı ve buluttaki tüm verisini siler. Yerel kütüphane cihazda kalır. */
     suspend fun deleteAccount() {
         val t = token()
         val uid = uid ?: return
+        app.listen.stop(silent = true)
         runCatching { app.blends.leaveAll() }
+        runCatching { app.social.deleteProfile() }
         api.delete(t, "users/$uid/data/library")
         api.delete(t, "users/$uid")
         api.deleteAccount(t)
@@ -136,6 +143,7 @@ class Account(context: Context, private val app: AppContainer) {
     }
 
     private suspend fun afterSignIn() {
+        runCatching { app.social.ensureProfile() }
         runCatching { sync(force = true) }
         runCatching { app.blends.refreshMyTaste() }
     }
