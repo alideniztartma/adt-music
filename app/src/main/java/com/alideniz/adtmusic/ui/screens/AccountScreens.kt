@@ -36,6 +36,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.animation.togetherWith
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.KeyboardType
@@ -793,8 +797,9 @@ fun BlendScreen(code: String) {
             }
             if (showMatch && v.match != null) {
                 MatchOverlay(
-                    v.match, myName, v.friendName, avatars[myUid], avatars[friendUid],
-                    onPlay = { song -> app.player.playRadio(song); showMatch = false },
+                    v.match, myName, v.friendName, avatars[myUid], avatars[friendUid], songs,
+                    onPlay = { song -> app.player.playRadio(song) },
+                    onPlayAll = { list -> app.player.play(list); showMatch = false },
                     onClose = { showMatch = false },
                 )
             }
@@ -803,7 +808,9 @@ fun BlendScreen(code: String) {
     }
 }
 
-// ================================================================== tam ekran uyum (Spotify tarzı)
+// ================================================================== tam ekran uyum (Spotify Blend tarzı hikâye)
+
+private enum class MatchPage { MATCH, SONG, ARTISTS, LIST }
 
 @Composable
 private fun MatchOverlay(
@@ -812,75 +819,171 @@ private fun MatchOverlay(
     friendName: String,
     myAvatar: String?,
     friendAvatar: String?,
+    tracks: List<com.alideniz.adtmusic.data.Song>,
     onPlay: (com.alideniz.adtmusic.data.Song) -> Unit,
+    onPlayAll: (List<com.alideniz.adtmusic.data.Song>) -> Unit,
     onClose: () -> Unit,
 ) {
     val c = AdtTheme.colors
     androidx.activity.compose.BackHandler(onBack = onClose)
-    val appear = remember { androidx.compose.animation.core.Animatable(0f) }
-    val count = remember { androidx.compose.animation.core.Animatable(0f) }
-    LaunchedEffect(Unit) {
-        launch { appear.animateTo(1f, androidx.compose.animation.core.tween(420, easing = androidx.compose.animation.core.CubicBezierEasing(0.2f, 0f, 0f, 1f))) }
-        if (m.percent > 0) count.animateTo(m.percent.toFloat(), androidx.compose.animation.core.tween(1400, delayMillis = 250, easing = androidx.compose.animation.core.CubicBezierEasing(0.1f, 0.7f, 0.2f, 1f)))
+    // Ortak şarkı yoksa Mixtape'in ilk şarkısı "sizi birleştiren şarkı" olur
+    val hero = m.commonSongs.firstOrNull() ?: tracks.firstOrNull()
+    val listSongs = if (m.commonSongs.isNotEmpty()) m.commonSongs else tracks.take(10)
+    val pages = remember(m) {
+        buildList {
+            add(MatchPage.MATCH)
+            if (hero != null) add(MatchPage.SONG)
+            if (m.commonArtists.isNotEmpty()) add(MatchPage.ARTISTS)
+            if (listSongs.isNotEmpty()) add(MatchPage.LIST)
+        }
     }
-    val p = appear.value
-    Column(
+    var index by remember { mutableIntStateOf(0) }
+    val progress = remember { androidx.compose.animation.core.Animatable(0f) }
+    val page = pages[index]
+    val last = index == pages.lastIndex
+
+    fun go(d: Int) {
+        val n = index + d
+        when {
+            n < 0 -> index = 0
+            n > pages.lastIndex -> onClose()
+            else -> index = n
+        }
+    }
+    // Her sayfa 6 sn; son sayfa (liste) kendiliğinden geçmez
+    LaunchedEffect(index) {
+        progress.snapTo(0f)
+        progress.animateTo(1f, androidx.compose.animation.core.tween(if (last) 1 else 6000, easing = androidx.compose.animation.core.LinearEasing))
+        if (!last) go(1)
+    }
+    val bg = when (page) {
+        MatchPage.MATCH -> c.accent
+        MatchPage.SONG -> androidx.compose.ui.graphics.Color(0xFF2F6BFF)
+        MatchPage.ARTISTS -> androidx.compose.ui.graphics.Color(0xFF3B2F8F)
+        MatchPage.LIST -> androidx.compose.ui.graphics.Color(0xFF111111)
+    }
+    val animBg by androidx.compose.animation.animateColorAsState(bg, androidx.compose.animation.core.tween(450), label = "bg")
+    val fg = androidx.compose.ui.graphics.Color.White
+
+    Box(
         Modifier
             .fillMaxSize()
-            .graphicsLayer { alpha = p; scaleX = 0.9f + 0.1f * p; scaleY = 0.9f + 0.1f * p }
-            .background(c.accent)
-            .press(role = null, onClick = {})
-            .statusBarsPadding()
-            .navigationBarsPadding()
-            .padding(horizontal = 24.dp, vertical = 16.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
+            .background(animBg)
+            .pointerInput(index) {
+                detectTapGestures { o -> if (page != MatchPage.LIST) go(if (o.x < size.width / 3f) -1 else 1) }
+            }
     ) {
-        Row(Modifier.fillMaxWidth()) {
-            Spacer(Modifier.weight(1f))
-            IconBtn(AdtIcons.Close, "Kapat", onClose, tint = c.onAccent)
-        }
-        Spacer(Modifier.weight(0.6f))
-        AvatarPair(myName, friendName, size = 88.dp, meAvatar = myAvatar, friendAvatar = friendAvatar)
-        Spacer(Modifier.height(18.dp))
-        Txt("SEN × ${friendName.uppercase()}", AdtTheme.type.label, color = c.onAccent)
-        Txt(
-            if (m.percent < 0) "?" else "%${count.value.toInt()}",
-            AdtTheme.type.hero.copy(fontSize = 128.sp, lineHeight = 128.sp), color = c.onAccent,
-        )
-        Txt(m.label, AdtTheme.type.headline, color = c.onAccent, align = TextAlign.Center)
-        if (m.commonArtists.isNotEmpty()) {
-            Spacer(Modifier.height(10.dp))
-            Txt(
-                "İkiniz de dinliyorsunuz: " + m.commonArtists.take(5).joinToString(", "),
-                AdtTheme.type.body, color = c.onAccent.copy(alpha = 0.85f), align = TextAlign.Center, maxLines = 3,
-            )
-        }
-        Spacer(Modifier.weight(1f))
-        val top = m.commonSongs.firstOrNull()
-        Column(Modifier.fillMaxWidth().clip(AdtTheme.shape).background(c.onAccent.copy(alpha = 0.14f)).padding(16.dp)) {
-            Txt("ORTAK ŞARKINIZ", AdtTheme.type.label, color = c.onAccent)
-            Spacer(Modifier.height(10.dp))
-            if (top == null) {
-                Txt(
-                    "Henüz ikinizin de çok dinlediği bir şarkı yok. Mixtape'i birlikte dinleyin, ilki çıkar.",
-                    AdtTheme.type.body, color = c.onAccent.copy(alpha = 0.9f),
-                )
-            } else {
-                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.press(label = top.title) { onPlay(top) }) {
-                    com.alideniz.adtmusic.ui.components.Cover(top.thumbnail, Modifier.size(64.dp))
-                    Spacer(Modifier.width(14.dp))
-                    Column(Modifier.weight(1f)) {
-                        Txt(top.title, AdtTheme.type.title, color = c.onAccent, maxLines = 2)
-                        Txt(top.artist, AdtTheme.type.caption, color = c.onAccent.copy(alpha = 0.8f), maxLines = 1)
+        Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().padding(horizontal = 20.dp, vertical = 10.dp)) {
+            // ilerleme çubukları
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                pages.indices.forEach { i ->
+                    Box(Modifier.weight(1f).height(3.dp).clip(CircleShape).background(fg.copy(alpha = 0.3f))) {
+                        val f = when { i < index -> 1f; i == index -> progress.value; else -> 0f }
+                        Box(Modifier.fillMaxWidth(f).height(3.dp).background(fg))
                     }
-                    AdtIcon(AdtIcons.Play, "Çal", tint = c.onAccent, size = 28.dp)
                 }
-                if (m.commonSongs.size > 1) {
-                    Spacer(Modifier.height(8.dp))
-                    Txt("+${m.commonSongs.size - 1} ortak şarkı daha", AdtTheme.type.caption, color = c.onAccent.copy(alpha = 0.8f))
+            }
+            Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                AvatarPair(myName, friendName, size = 28.dp, meAvatar = myAvatar, friendAvatar = friendAvatar)
+                Spacer(Modifier.width(8.dp))
+                Txt("Sen × $friendName · Mixtape", AdtTheme.type.caption, color = fg.copy(alpha = 0.85f), modifier = Modifier.weight(1f), maxLines = 1)
+                IconBtn(AdtIcons.Close, "Kapat", onClose, tint = fg)
+            }
+            androidx.compose.animation.AnimatedContent(
+                targetState = page,
+                transitionSpec = {
+                    (androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(380)) +
+                        androidx.compose.animation.scaleIn(androidx.compose.animation.core.tween(380), initialScale = 0.94f)) togetherWith
+                        androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(200))
+                },
+                modifier = Modifier.weight(1f).fillMaxWidth(),
+                label = "page",
+            ) { p ->
+                when (p) {
+                    MatchPage.MATCH -> {
+                        val count = remember { androidx.compose.animation.core.Animatable(0f) }
+                        LaunchedEffect(Unit) {
+                            if (m.percent > 0) count.animateTo(m.percent.toFloat(), androidx.compose.animation.core.tween(1500, delayMillis = 200, easing = androidx.compose.animation.core.CubicBezierEasing(0.1f, 0.7f, 0.2f, 1f)))
+                        }
+                        Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+                            Txt("ZEVK UYUMUNUZ", AdtTheme.type.label, color = fg)
+                            Spacer(Modifier.height(10.dp))
+                            AvatarPair(myName, friendName, size = 96.dp, meAvatar = myAvatar, friendAvatar = friendAvatar)
+                            Txt(if (m.percent < 0) "?" else "%${count.value.toInt()}", AdtTheme.type.hero.copy(fontSize = 140.sp, lineHeight = 140.sp), color = fg)
+                            Txt(m.label, AdtTheme.type.headline, color = fg, align = TextAlign.Center)
+                        }
+                    }
+                    MatchPage.SONG -> Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+                        val h = hero!!
+                        Txt(if (m.commonSongs.isNotEmpty()) "SİZİ BİRLEŞTİREN ŞARKI" else "MIXTAPE'İNİZİN AÇILIŞI", AdtTheme.type.label, color = fg)
+                        Spacer(Modifier.height(18.dp))
+                        com.alideniz.adtmusic.ui.components.Cover(h.thumbnail, Modifier.fillMaxWidth(0.82f).aspectRatio(1f))
+                        Spacer(Modifier.height(18.dp))
+                        Txt(h.title, AdtTheme.type.display, color = fg, align = TextAlign.Center, maxLines = 2)
+                        Txt(h.artist, AdtTheme.type.title, color = fg.copy(alpha = 0.8f), align = TextAlign.Center, maxLines = 1)
+                        Spacer(Modifier.height(18.dp))
+                        Row(
+                            Modifier.clip(CircleShape).background(fg).press(label = "Çal") { onPlay(h) }.padding(horizontal = 22.dp, vertical = 12.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            AdtIcon(AdtIcons.Play, null, tint = bg, size = 20.dp)
+                            Spacer(Modifier.width(8.dp))
+                            Txt("ŞİMDİ ÇAL", AdtTheme.type.label, color = bg)
+                        }
+                        if (m.commonSongs.isEmpty()) {
+                            Spacer(Modifier.height(12.dp))
+                            Txt("Henüz ikinizin de çok dinlediği bir şarkı yok. Birlikte dinledikçe çıkacak.", AdtTheme.type.caption, color = fg.copy(alpha = 0.8f), align = TextAlign.Center)
+                        }
+                    }
+                    MatchPage.ARTISTS -> Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.Center) {
+                        Txt("İKİNİZİN DE SEVDİĞİ SANATÇILAR", AdtTheme.type.label, color = fg)
+                        Spacer(Modifier.height(16.dp))
+                        m.commonArtists.take(6).forEachIndexed { i, a ->
+                            val shown = remember { androidx.compose.animation.core.Animatable(0f) }
+                            LaunchedEffect(Unit) { kotlinx.coroutines.delay(120L * i); shown.animateTo(1f, androidx.compose.animation.core.tween(350)) }
+                            Row(
+                                Modifier.padding(vertical = 6.dp).graphicsLayer { alpha = shown.value; translationX = (1f - shown.value) * 60f },
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Txt("${i + 1}", AdtTheme.type.headline, color = fg.copy(alpha = 0.6f), modifier = Modifier.width(36.dp))
+                                Txt(a, AdtTheme.type.display.copy(fontSize = 30.sp, lineHeight = 34.sp), color = fg, maxLines = 1)
+                            }
+                        }
+                    }
+                    MatchPage.LIST -> Column(Modifier.fillMaxSize().padding(top = 14.dp)) {
+                        Txt(if (m.commonSongs.isNotEmpty()) "ORTAK ŞARKILARINIZ" else "MIXTAPE'TEN İLK ŞARKILAR", AdtTheme.type.label, color = fg)
+                        Txt("${listSongs.size} şarkı", AdtTheme.type.headline, color = fg)
+                        Spacer(Modifier.height(10.dp))
+                        LazyColumn(Modifier.weight(1f)) {
+                            itemsIndexed(listSongs, key = { _, s -> s.id }) { i, s ->
+                                Row(
+                                    Modifier.fillMaxWidth().press(label = s.title) { onPlay(s) }.padding(vertical = 8.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    Txt("%02d".format(i + 1), AdtTheme.type.caption, color = fg.copy(alpha = 0.6f), modifier = Modifier.width(30.dp))
+                                    com.alideniz.adtmusic.ui.components.Cover(s.thumbnail, Modifier.size(52.dp))
+                                    Spacer(Modifier.width(12.dp))
+                                    Column(Modifier.weight(1f)) {
+                                        Txt(s.title, AdtTheme.type.bodyStrong, color = fg, maxLines = 1)
+                                        Txt(s.artist, AdtTheme.type.caption, color = fg.copy(alpha = 0.7f), maxLines = 1)
+                                    }
+                                    AdtIcon(AdtIcons.Play, "Çal", tint = fg, size = 20.dp)
+                                }
+                            }
+                        }
+                        Row(Modifier.fillMaxWidth().padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            Box(
+                                Modifier.weight(1f).height(48.dp).clip(AdtTheme.shape).background(c.accent).press(label = "Hepsini çal") { onPlayAll(listSongs) },
+                                contentAlignment = Alignment.Center,
+                            ) { Txt("HEPSİNİ ÇAL", AdtTheme.type.label, color = c.onAccent) }
+                            Box(
+                                Modifier.weight(1f).height(48.dp).clip(AdtTheme.shape).border(1.5.dp, fg, AdtTheme.shape).press(label = "Baştan izle") { index = 0 },
+                                contentAlignment = Alignment.Center,
+                            ) { Txt("BAŞTAN İZLE", AdtTheme.type.label, color = fg) }
+                        }
+                    }
                 }
             }
         }
-        Spacer(Modifier.height(12.dp))
     }
 }

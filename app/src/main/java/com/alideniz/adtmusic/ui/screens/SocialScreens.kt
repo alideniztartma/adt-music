@@ -89,7 +89,17 @@ import kotlinx.coroutines.withContext
 
 /** Profil resmi varsa onu, yoksa baş harfleri gösterir. */
 @Composable
-fun UserAvatar(name: String, avatar: String?, size: Dp = 40.dp, modifier: Modifier = Modifier) {
+fun UserAvatar(name: String, avatar: String?, size: Dp = 40.dp, modifier: Modifier = Modifier, online: Boolean = false) {
+    if (online) {
+        Box(modifier) {
+            UserAvatar(name, avatar, size)
+            Box(
+                Modifier.align(Alignment.BottomEnd).size(size * 0.3f).clip(CircleShape)
+                    .background(androidx.compose.ui.graphics.Color(0xFF18B36B)).border(2.dp, AdtTheme.colors.paper, CircleShape)
+            )
+        }
+        return
+    }
     val bmp = remember(avatar) { Social.decodeAvatar(avatar) }
     if (bmp != null) {
         Image(
@@ -267,7 +277,7 @@ fun FriendsScreen() {
                     Txt("Henüz arkadaşın yok. Kullanıcı adıyla ekle ya da kendi adını paylaş.", AdtTheme.type.body, color = c.muted, modifier = Modifier.padding(20.dp))
                 }
                 items(friends, key = { "f" + it.f.id }) { r ->
-                    PersonRow(r.p, "@${r.p?.username ?: "…"}", onClick = { ui.navigate(Routes.friend(r.f.other(myUid))) }) {
+                    PersonRow(r.p, listOfNotNull("@${r.p?.username ?: "…"}", r.p?.presence?.ifBlank { null }).joinToString(" · "), onClick = { ui.navigate(Routes.friend(r.f.other(myUid))) }) {
                         IconBtn(AdtIcons.Comment, "Mesaj", { ui.navigate(Routes.chat(r.f.other(myUid))) }, tint = c.accent, size = 40.dp, iconSize = 20.dp)
                     }
                 }
@@ -297,7 +307,7 @@ private fun PersonRow(p: Profile?, subtitle: String, onClick: (() -> Unit)? = nu
                 .padding(horizontal = 20.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            UserAvatar(p?.display ?: "?", p?.avatar, 46.dp)
+            UserAvatar(p?.display ?: "?", p?.avatar, 46.dp, online = p?.online == true)
             Spacer(Modifier.width(14.dp))
             Column(Modifier.weight(1f)) {
                 Txt(p?.display ?: "Bilinmeyen", AdtTheme.type.title, maxLines = 1)
@@ -371,12 +381,12 @@ fun FriendScreen(friendUid: String) {
             val inSession = session?.pair == pair
             LazyColumn(Modifier.fillMaxSize()) {
                 item {
-                    ScreenHeader(name, d.p?.let { "@${it.username}" }, onBack = { ui.back() }) {
+                    ScreenHeader(name, d.p?.let { listOfNotNull("@${it.username}", it.presence.ifBlank { null }).joinToString(" · ") }, onBack = { ui.back() }) {
                         IconBtn(AdtIcons.Comment, "Mesaj", { ui.navigate(Routes.chat(friendUid)) })
                         IconBtn(AdtIcons.Refresh, "Yenile", { reload++ })
                     }
                     Row(Modifier.padding(horizontal = 20.dp), verticalAlignment = Alignment.CenterVertically) {
-                        UserAvatar(name, d.p?.avatar, 84.dp)
+                        UserAvatar(name, d.p?.avatar, 84.dp, online = d.p?.online == true)
                         UserAvatar(me?.display ?: "Sen", me?.avatar, 56.dp, Modifier.offset(x = (-14).dp).border(3.dp, c.paper, CircleShape))
                     }
                     Spacer(Modifier.height(18.dp))
@@ -797,7 +807,13 @@ fun ChatScreen(friendUid: String) {
     var msgs by remember { mutableStateOf<List<com.alideniz.adtmusic.data.cloud.ChatMessage>?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
     var poke by remember { mutableIntStateOf(0) }
-    val friend by produceState<Profile?>(null, friendUid) { value = runCatching { app.social.profile(friendUid) }.getOrNull() }
+    // Arkadaşın profili ve çevrimiçi durumu (20 sn'de bir tazelenir)
+    val friend by produceState<Profile?>(null, friendUid) {
+        while (true) {
+            runCatching { app.social.profile(friendUid, fresh = true) }.getOrNull()?.let { value = it }
+            delay(20_000)
+        }
+    }
     val listState = androidx.compose.foundation.lazy.rememberLazyListState()
 
     androidx.compose.runtime.DisposableEffect(pair) {
@@ -840,11 +856,16 @@ fun ChatScreen(friendUid: String) {
                 Modifier.weight(1f).press(label = "Profil") { ui.navigate(Routes.friend(friendUid)) },
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                UserAvatar(friend?.display ?: "?", friend?.avatar, 36.dp)
+                UserAvatar(friend?.display ?: "?", friend?.avatar, 36.dp, online = friend?.online == true)
                 Spacer(Modifier.width(10.dp))
                 Column {
                     Txt(friend?.display ?: "…", AdtTheme.type.title, maxLines = 1)
-                    friend?.let { Txt("@${it.username}", AdtTheme.type.caption, color = c.muted, maxLines = 1) }
+                    friend?.let {
+                        Txt(
+                            it.presence.ifBlank { "@${it.username}" }, AdtTheme.type.caption,
+                            color = if (it.online) androidx.compose.ui.graphics.Color(0xFF18B36B) else c.muted, maxLines = 1,
+                        )
+                    }
                 }
             }
         }
@@ -856,7 +877,16 @@ fun ChatScreen(friendUid: String) {
                 l == null -> LoadingBlock()
                 l.isEmpty() -> MessageBlock("Henüz mesaj yok", "İlk mesajı sen at. Çalan şarkıyı da 🎵 ile gönderebilirsin.", icon = AdtIcons.Comment)
                 else -> LazyColumn(Modifier.fillMaxSize(), state = listState, contentPadding = androidx.compose.foundation.layout.PaddingValues(vertical = 10.dp)) {
-                    items(l, key = { it.id }) { m -> ChatBubble(m, mine = m.from == myUid) }
+                    items(l, key = { it.id }) { m ->
+                        ChatBubble(m, mine = m.from == myUid, myUid = myUid) { emoji ->
+                            val current = m.reactions[myUid]
+                            scope.launch {
+                                runCatching { app.social.react(pair, m.id, if (current == emoji) null else emoji) }
+                                    .onSuccess { poke++ }
+                                    .onFailure { app.toast(cloudMessage(it)) }
+                            }
+                        }
+                    }
                 }
             }
         }
@@ -880,18 +910,38 @@ fun ChatScreen(friendUid: String) {
 }
 
 
+private val REACTIONS = listOf("❤️", "😂", "😮", "😢", "🔥", "👍")
+
 @Composable
-private fun ChatBubble(m: com.alideniz.adtmusic.data.cloud.ChatMessage, mine: Boolean) {
+private fun ChatBubble(m: com.alideniz.adtmusic.data.cloud.ChatMessage, mine: Boolean, myUid: String, onReact: (String) -> Unit) {
     val app = LocalContext.current.container
     val c = AdtTheme.colors
-    Row(
+    var picker by remember { mutableStateOf(false) }
+    Column(
         Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 3.dp),
-        horizontalArrangement = if (mine) Arrangement.End else Arrangement.Start,
+        horizontalAlignment = if (mine) Alignment.End else Alignment.Start,
     ) {
+        // Uzun bas: ifade seç
+        androidx.compose.animation.AnimatedVisibility(visible = picker) {
+            Row(
+                Modifier.padding(bottom = 4.dp).clip(CircleShape).background(c.ink).padding(horizontal = 6.dp, vertical = 4.dp),
+                horizontalArrangement = Arrangement.spacedBy(2.dp),
+            ) {
+                REACTIONS.forEach { e ->
+                    val chosen = m.reactions[myUid] == e
+                    Box(
+                        Modifier.size(38.dp).clip(CircleShape).background(if (chosen) c.accent else androidx.compose.ui.graphics.Color.Transparent)
+                            .press(label = e) { onReact(e); picker = false },
+                        contentAlignment = Alignment.Center,
+                    ) { androidx.compose.foundation.text.BasicText(e, style = AdtTheme.type.title) }
+                }
+            }
+        }
         Column(
             Modifier
                 .widthIn(max = 300.dp)
                 .clip(AdtTheme.shape)
+                .press(label = "İfade bırak", onLongClick = { picker = !picker }, onClick = { if (picker) picker = false })
                 .background(if (mine) c.accent else c.surface)
                 .padding(horizontal = 12.dp, vertical = 8.dp),
         ) {
@@ -913,6 +963,19 @@ private fun ChatBubble(m: com.alideniz.adtmusic.data.cloud.ChatMessage, mine: Bo
             }
             if (m.text.isNotBlank()) Txt(m.text, AdtTheme.type.body, color = fg)
             Txt(agoShort(m.at), AdtTheme.type.caption, color = fg.copy(alpha = 0.6f))
+        }
+        if (m.reactions.isNotEmpty()) {
+            Row(
+                Modifier.padding(top = 2.dp).clip(CircleShape).background(c.surface).border(1.dp, c.paper, CircleShape)
+                    .press(label = "İfadeler") { picker = !picker }.padding(horizontal = 8.dp, vertical = 2.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                val grouped = m.reactions.values.groupingBy { it }.eachCount()
+                androidx.compose.foundation.text.BasicText(
+                    grouped.entries.joinToString(" ") { (e, n) -> if (n > 1) "$e$n" else e },
+                    style = AdtTheme.type.caption.copy(color = c.ink),
+                )
+            }
         }
     }
 }

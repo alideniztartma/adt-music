@@ -222,12 +222,16 @@ class MainActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
+        container.social.foreground = true
+        if (container.account.signedIn) container.appScope.launch { runCatching { container.social.touchPresence() } }
         applyRefreshRate(wantHighRefresh)
     }
 
     override fun onStop() {
         super.onStop()
         val app = container
+        app.social.foreground = false
+        if (!isChangingConfigurations && app.account.signedIn) app.appScope.launch { runCatching { app.social.touchPresence(active = false) } }
         runCatching { app.dataUsage.flush() }
         if (!isChangingConfigurations && app.account.signedIn) {
             app.appScope.launch { app.account.autoSync() }
@@ -351,6 +355,7 @@ private fun AdtRoot(
         app.checkBadges()
         com.alideniz.adtmusic.data.cloud.FriendInbox.startLoop(context)
         app.social.watchCurrentSong()
+        app.social.startPresence()
         if (app.account.signedIn) app.appScope.launch {
             runCatching { app.social.ensureProfile() }
             app.account.autoSync()
