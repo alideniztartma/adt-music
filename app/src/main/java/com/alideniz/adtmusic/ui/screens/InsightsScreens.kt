@@ -136,9 +136,10 @@ fun BadgesScreen() {
     val ui = LocalAppUi.current
     val c = AdtTheme.colors
     val data by produceState<Pair<Streak, List<Badge>>?>(null) {
-        val rows = app.dao.historySince(0)
         val done = app.downloads.states.value.count { it.value.state == DlState.DONE }
-        value = Insights.streak(rows) to Insights.badges(app.dao, done)
+        value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+            Insights.streak(app.dao.historySince(0)) to Insights.badges(app.dao, done)
+        }
         app.checkBadges(announce = false)
     }
     LazyColumn(Modifier.fillMaxSize()) {

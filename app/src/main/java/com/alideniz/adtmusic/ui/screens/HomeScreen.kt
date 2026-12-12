@@ -127,8 +127,10 @@ fun HomeScreen() {
     val incognito by app.settings.pauseHistory.flow.collectAsState()
     val guard by app.guard.state.collectAsState()
     val insights by androidx.compose.runtime.produceState<Pair<com.alideniz.adtmusic.data.Streak, com.alideniz.adtmusic.data.Weekly>?>(null, totalPlays) {
-        val rows = app.dao.historySince(System.currentTimeMillis() - 400L * 86_400_000L)
-        value = com.alideniz.adtmusic.data.Insights.streak(rows) to com.alideniz.adtmusic.data.Insights.weekly(rows)
+        value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+            val rows = app.dao.historySince(System.currentTimeMillis() - 400L * 86_400_000L)
+            com.alideniz.adtmusic.data.Insights.streak(rows) to com.alideniz.adtmusic.data.Insights.weekly(rows)
+        }
     }
     val recent by remember { app.dao.recentSongs(12) }.collectAsState(initial = emptyList())
     val player by app.player.state.collectAsState()

@@ -1,5 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Hesap oturum anahtarı (adt_account) hiçbir yedeğe ve cihaz aktarımına girmez; yeni cihazda yeniden giriş yapılır. -->
 <data-extraction-rules>
     <cloud-backup><exclude domain="root"/><exclude domain="database"/><exclude domain="sharedpref"/><exclude domain="file"/></cloud-backup>
-    <device-transfer><include domain="database"/><include domain="sharedpref"/></device-transfer>
+    <device-transfer>
+        <include domain="database"/>
+        <include domain="sharedpref"/>
+        <exclude domain="sharedpref" path="adt_account.xml"/>
+    </device-transfer>
 </data-extraction-rules>

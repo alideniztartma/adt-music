@@ -150,14 +150,20 @@ object Insights {
     // ------------------------------------------------------------ zevk karşılaştırma
 
     /** "Sezen Aksu - Topic", "Tarkan VEVO", "A, B & C feat. D" → ayrı ayrı, sade sanatçı adları. */
+    private val TOPIC = Regex("(?i)\\s*-\\s*topic$")
+    private val VEVO = Regex("(?i)vevo$")
+    private val SPLIT = Regex("(?i)\\s*(,|&|\\+| x | feat\\.?| ft\\.?| featuring )\\s*")
+    private val NON_WORD = Regex("[^\\p{L}\\p{N}]")
+    private val TR = java.util.Locale("tr")
+
     fun artistsOf(raw: String): List<String> = raw
-        .replace(Regex("(?i)\\s*-\\s*topic$"), "")
-        .replace(Regex("(?i)vevo$"), "")
-        .split(Regex("(?i)\\s*(,|&|\\+| x | feat\\.?| ft\\.?| featuring )\\s*"))
+        .replace(TOPIC, "")
+        .replace(VEVO, "")
+        .split(SPLIT)
         .map { it.trim() }
         .filter { it.length > 1 }
 
-    private fun norm(a: String) = a.lowercase(java.util.Locale("tr")).replace(Regex("[^\\p{L}\\p{N}]"), "")
+    private fun norm(a: String) = a.lowercase(TR).replace(NON_WORD, "")
 
     /**
      * Zevk özeti: en çok dinlenen 50 şarkı ve 30 sanatçı. Geçmiş azsa beğenilerle tamamlanır.

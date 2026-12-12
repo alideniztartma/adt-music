@@ -279,9 +279,9 @@ fun CassettePlayerScreen() {
         Spacer(Modifier.height(10.dp))
         // teyp tuşları
         Row(Modifier.fillMaxWidth().height(64.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            TapeKey(AdtIcons.Previous, "Geri sar", Modifier.weight(1f)) { bits.app.player.previous() }
+            TapeKey(AdtIcons.Previous, "Önceki şarkı", Modifier.weight(1f)) { bits.app.player.previous() }
             TapeKey(if (bits.state.isPlaying) AdtIcons.Pause else AdtIcons.Play, if (bits.state.isPlaying) "Duraklat" else "Çal", Modifier.weight(1.4f), down = bits.state.isPlaying, accent = colors.accent) { bits.app.player.togglePlay() }
-            TapeKey(AdtIcons.Next, "İleri sar", Modifier.weight(1f)) { bits.app.player.next() }
+            TapeKey(AdtIcons.Next, "Sonraki şarkı", Modifier.weight(1f)) { bits.app.player.next() }
             TapeKey(AdtIcons.Shuffle, "Karıştır", Modifier.weight(1f), down = bits.state.shuffle, accent = colors.accent) { bits.app.player.toggleShuffle() }
         }
         Spacer(Modifier.height(8.dp))
@@ -383,7 +383,7 @@ fun GlassPlayerScreen() {
     AutoOpenLyrics(bits.song, placement)
     val accent = AdtTheme.colors.accent
     val colors = playerColors(AdtTheme.colors, Color(0xFF121212), Color.White, Color(0xFF1ED760).let { lerp(it, accent, 0.0f) }, true)
-    val drift = rememberLoopTime(30_000)
+    val drift = rememberLoopTime(30_000, bits.state.isPlaying)
 
     StylePlayerFrame(colors, background = {
         coil.compose.AsyncImage(
@@ -469,7 +469,7 @@ fun NeonPlayerScreen() {
     }
     val second = if (neonPref == "cyan") Color(0xFFFF2BD6) else Color(0xFF00E5FF)
     val colors = playerColors(AdtTheme.colors, Color(0xFF07040F), Color.White, neon, true)
-    val t = rememberLoopTime(3_000)
+    val t = rememberLoopTime(3_000, bits.state.isPlaying)
     val pulse = if (bits.state.isPlaying) (sin(t * 2 * PI.toFloat() * 2) + 1f) / 2f else 0.3f
     val spin = rememberSpin(bits.state.isPlaying, 40f)
     val glow = Shadow(neon, Offset.Zero, 24f)
@@ -700,7 +700,7 @@ private fun ClickWheel(bits: PlayerBits, face: Color, text: Color, modifier: Mod
             AdtIcon(AdtIcons.Next, "Sonraki", tint = text, size = 22.dp)
         }
         Box(Modifier.align(Alignment.BottomCenter).padding(bottom = 16.dp).press(label = "Çal / duraklat") { bits.app.player.togglePlay() }.padding(10.dp)) {
-            Row { AdtIcon(AdtIcons.Play, null, tint = text, size = 16.dp); AdtIcon(AdtIcons.Pause, null, tint = text, size = 16.dp) }
+            PlayPauseIcon(bits.state.isPlaying, text, 16.dp)
         }
         Box(
             Modifier.align(Alignment.Center).fillMaxSize(0.38f).shadow(3.dp, CircleShape).clip(CircleShape)

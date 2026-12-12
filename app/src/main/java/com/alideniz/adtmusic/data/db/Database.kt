@@ -61,7 +61,11 @@ data class PlaylistSongEntity(
     val addedAt: Long = System.currentTimeMillis(),
 )
 
-@Entity(tableName = "history")
+@Entity(
+    tableName = "history",
+    // Büyük geçmişte şarkıya ve tarihe göre sorgular tam tarama yapmasın
+    indices = [androidx.room.Index("songId"), androidx.room.Index("playedAt")],
+)
 data class HistoryEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
     val songId: String,
@@ -71,7 +75,7 @@ data class HistoryEntity(
 )
 
 /** Music Moments: bir şarkının belli bir anına bağlı anı. */
-@Entity(tableName = "moments")
+@Entity(tableName = "moments", indices = [androidx.room.Index("songId")])
 data class MomentEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
     val songId: String,
@@ -392,7 +396,7 @@ abstract class AdtDao {
         HistoryEntity::class, SearchHistoryEntity::class, LyricsEntity::class,
         FollowedArtistEntity::class, MomentEntity::class,
     ],
-    version = 4,
+    version = 5,
     exportSchema = true,
 )
 abstract class AdtDatabase : RoomDatabase() {
@@ -401,9 +405,18 @@ abstract class AdtDatabase : RoomDatabase() {
     companion object {
         fun create(context: Context): AdtDatabase =
             Room.databaseBuilder(context, AdtDatabase::class.java, "adt_music.db")
-                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
+                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
                 .fallbackToDestructiveMigrationOnDowngrade()
                 .build()
+
+        /** Hız: geçmiş ve anılar için indeksler (veri değişmez). */
+        val MIGRATION_4_5 = object : Migration(4, 5) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("CREATE INDEX IF NOT EXISTS `index_history_songId` ON `history` (`songId`)")
+                db.execSQL("CREATE INDEX IF NOT EXISTS `index_history_playedAt` ON `history` (`playedAt`)")
+                db.execSQL("CREATE INDEX IF NOT EXISTS `index_moments_songId` ON `moments` (`songId`)")
+            }
+        }
 
         /** 1.4: çalma listesi açıklaması ve oluşturulan kapak. */
         val MIGRATION_3_4 = object : Migration(3, 4) {

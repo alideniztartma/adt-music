@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 11 ve öncesi yedekleme: oturum anahtarı ve önbellekler hariç. -->
+<full-backup-content>
+    <exclude domain="sharedpref" path="adt_account.xml"/>
+    <exclude domain="sharedpref" path="adt_social.xml"/>
+    <exclude domain="sharedpref" path="adt_chat_seen.xml"/>
+    <exclude domain="file"/>
+</full-backup-content>
