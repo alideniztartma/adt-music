@@ -229,6 +229,9 @@ class MainActivity : ComponentActivity() {
         super.onStop()
         val app = container
         runCatching { app.dataUsage.flush() }
+        if (!isChangingConfigurations && app.account.signedIn) {
+            app.appScope.launch { app.account.autoSync() }
+        }
         if (!isChangingConfigurations) {
             val s = app.settings
             runCatching { com.alideniz.adtmusic.util.AppIcon.apply(applicationContext, s.accentColor.value, s.iconFollowsAccent.value) }
@@ -341,6 +344,10 @@ private fun AdtRoot(
             return@LaunchedEffect
         }
         app.checkBadges()
+        if (app.account.signedIn) app.appScope.launch {
+            app.account.autoSync()
+            runCatching { app.blends.refreshMyTaste(force = false) }
+        }
         if (app.settings.autoUpdateCheck.value) {
             val info = runCatching { app.updater.check() }.getOrNull()
             if (info != null) ui.show(com.alideniz.adtmusic.ui.SheetSpec.Update)
@@ -360,6 +367,13 @@ private fun AdtRoot(
     LaunchedEffect(pendingLink) {
         val link = pendingLink ?: return@LaunchedEffect
         onLinkHandled()
+        // Blend daveti: adtmusic://blend/KOD
+        Regex("adtmusic://blend/([A-Za-z0-9]{6})").find(link)?.let { m ->
+            app.blends.pendingInvite.value = m.groupValues[1].uppercase()
+            app.account.onboarded = true
+            ui.navigate(Routes.BLENDS)
+            return@LaunchedEffect
+        }
         val list = YouTubeRepository.playlistIdOf(link)
         val video = YouTubeRepository.videoIdOf(link)
         when {
@@ -457,6 +471,14 @@ private fun AdtRoot(
                 composable(Routes.BADGES) { com.alideniz.adtmusic.ui.screens.BadgesScreen() }
                 composable(Routes.TASTE) { com.alideniz.adtmusic.ui.screens.TasteScreen() }
                 composable(Routes.IMPORT) { com.alideniz.adtmusic.ui.screens.ImportScreen() }
+                composable(
+                    Routes.ACCOUNT,
+                    arguments = listOf(navArgument("mode") { type = NavType.StringType; defaultValue = "login" }),
+                ) { e -> com.alideniz.adtmusic.ui.screens.AccountScreen(e.arguments?.getString("mode") ?: "login") }
+                composable(Routes.BLENDS) { com.alideniz.adtmusic.ui.screens.BlendsScreen() }
+                composable(Routes.BLEND, arguments = listOf(navArgument("code") { type = NavType.StringType })) { e ->
+                    com.alideniz.adtmusic.ui.screens.BlendScreen(e.arguments?.getString("code").orEmpty())
+                }
                 composable(Routes.MIX, arguments = listOf(navArgument("kind") { type = NavType.StringType })) { e ->
                     com.alideniz.adtmusic.ui.screens.MixScreen(e.arguments?.getString("kind").orEmpty(), smart = false)
                 }
@@ -547,6 +569,20 @@ private fun AdtRoot(
             // Geri tuşu önce açık paneli, sonra oynatıcıyı kapatır (sonra eklenen işleyici önceliklidir).
             BackHandler(enabled = ui.playerExpanded) { ui.playerExpanded = false }
             SheetHost(ui)
+
+            // İlk açılış: hesap aç / giriş yap / misafir devam et (bir kez)
+            var showWelcome by remember {
+                mutableStateOf(app.account.available && !app.account.onboarded && !app.account.signedIn && pendingLink == null)
+            }
+            if (showWelcome) {
+                fun choose(mode: String?) {
+                    app.account.onboarded = true
+                    showWelcome = false
+                    if (mode != null) ui.navigate(Routes.account(mode))
+                }
+                BackHandler { choose(null) }
+                com.alideniz.adtmusic.ui.screens.WelcomeOverlay(onChoice = { choose(it) })
+            }
             val showFps by app.settings.showFps.flow.collectAsState()
             if (showFps) FpsOverlay(Modifier.align(Alignment.TopEnd))
         }
@@ -575,7 +611,7 @@ private fun tabOf(route: String?): String? = when (route) {
     Routes.HOME, Routes.SEARCH, Routes.LIBRARY -> route
     Routes.LIKED, Routes.DOWNLOADS, Routes.HISTORY, Routes.STATS, Routes.PLAYLIST,
     Routes.FOLLOWING, Routes.WRAPPED, Routes.EQUALIZER, Routes.MOMENTS, Routes.IMPORT, Routes.SMART,
-    Routes.BADGES, Routes.TASTE -> Routes.LIBRARY
+    Routes.BADGES, Routes.TASTE, Routes.BLENDS, Routes.BLEND -> Routes.LIBRARY
     Routes.MIX -> Routes.HOME
     else -> null
 }

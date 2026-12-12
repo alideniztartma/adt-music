@@ -99,6 +99,9 @@ object AdtIcons {
         ),
     )
     val Artist = stroke("artist", "M12 4a4 4 0 1 1 0 8a4 4 0 1 1 0-8z", "M4 21a8 8 0 0 1 16 0")
+    /** İç içe iki daire: iki zevkin karışımı (Blend). */
+    val Blend = stroke("blend", "M9 5.5a6.5 6.5 0 1 1 0 13a6.5 6.5 0 1 1 0-13z", "M15 5.5a6.5 6.5 0 1 1 0 13a6.5 6.5 0 1 1 0-13z")
+    val Account = stroke("account", "M12 3a9 9 0 1 1 0 18a9 9 0 1 1 0-18z", "M12 7.5a3 3 0 1 1 0 6a3 3 0 1 1 0-6z", "M6.5 18.2a6.5 6.5 0 0 1 11 0")
     val Album = stroke("album", "M12 3a9 9 0 1 1 0 18a9 9 0 1 1 0-18z", "M12 10a2 2 0 1 1 0 4a2 2 0 1 1 0-4z")
     val Radio = stroke(
         "radio", "M4.9 19.1a10 10 0 0 1 0-14.2", "M19.1 4.9a10 10 0 0 1 0 14.2",

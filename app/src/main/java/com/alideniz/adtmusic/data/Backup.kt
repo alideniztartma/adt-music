@@ -28,7 +28,7 @@ object Backup {
         artistUrl = optString("artistUrl").ifBlank { null },
     )
 
-    suspend fun export(app: AppContainer): String = withContext(Dispatchers.IO) {
+    suspend fun export(app: AppContainer, pretty: Boolean = true): String = withContext(Dispatchers.IO) {
         val dao = app.dao
         val root = JSONObject()
         root.put("app", "ADT Music")
@@ -65,14 +65,19 @@ object Backup {
                 })
             }
         })
-        root.toString(2)
+        if (pretty) root.toString(2) else root.toString()
     }
 
-    /** Yedeği mevcut kütüphaneye ekler (var olanları silmez). Eklenen öğe sayısını döner. */
+    /**
+     * Yedeği mevcut kütüphaneye ekler (var olanları silmez). Aynı yedek iki kez
+     * yüklenirse listeler ve anılar çoğalmaz. Eklenen öğe sayısını döner.
+     */
     suspend fun import(app: AppContainer, text: String): Int = withContext(Dispatchers.IO) {
         val dao = app.dao
         val root = JSONObject(text)
         var count = 0
+        val existingLists = dao.playlistsOnce().map { it.name to (it.sourceUrl ?: "") }.toMutableSet()
+        val existingMoments = dao.momentsOnce().map { it.moment.songId to it.moment.createdAt }.toMutableSet()
         root.optJSONArray("liked")?.let { arr ->
             for (i in 0 until arr.length()) {
                 val o = arr.getJSONObject(i)
@@ -87,6 +92,8 @@ object Backup {
                 val o = arr.getJSONObject(i)
                 val songsArr = o.optJSONArray("songs") ?: JSONArray()
                 val songs = (0 until songsArr.length()).map { songsArr.getJSONObject(it).song() }
+                val key = o.optString("name", "Liste") to o.optString("sourceUrl")
+                if (!existingLists.add(key)) continue
                 dao.createPlaylistWith(o.optString("name", "Liste"), songs, o.optString("sourceUrl").ifBlank { null }, o.optString("description"))
                 count++
             }
@@ -102,6 +109,7 @@ object Backup {
             for (i in 0 until arr.length()) {
                 val o = arr.getJSONObject(i)
                 val song = o.getJSONObject("song").song()
+                if (!existingMoments.add(song.id to o.optLong("at", 0L))) continue
                 dao.ensureSong(song)
                 dao.insertMoment(
                     com.alideniz.adtmusic.data.db.MomentEntity(

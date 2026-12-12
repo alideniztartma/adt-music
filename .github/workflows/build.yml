@@ -26,6 +26,10 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
 
       - name: APK'yı derle
+        env:
+          # Hesap / Blend için (FIREBASE.md). Boşsa uygulama misafir modunda derlenir.
+          FIREBASE_API_KEY: ${{ secrets.FIREBASE_API_KEY }}
+          FIREBASE_PROJECT_ID: ${{ secrets.FIREBASE_PROJECT_ID }}
         run: |
           chmod +x gradlew
           ./gradlew assembleRelease --stacktrace

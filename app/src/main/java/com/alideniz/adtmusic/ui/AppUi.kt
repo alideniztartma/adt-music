@@ -99,7 +99,14 @@ object Routes {
     const val BADGES = "badges"
     const val TASTE = "taste"
     const val IMPORT = "import"
+    const val ACCOUNT = "account?mode={mode}"
+    const val BLENDS = "blends"
+    const val BLEND = "blend/{code}"
     const val MIX = "mix/{kind}"
+
+    /** [mode]: "login" ya da "signup" */
+    fun account(mode: String = "login") = "account?mode=$mode"
+    fun blend(code: String) = "blend/$code"
     const val SMART = "smart/{kind}"
 
     fun mix(kind: String) = "mix/$kind"
