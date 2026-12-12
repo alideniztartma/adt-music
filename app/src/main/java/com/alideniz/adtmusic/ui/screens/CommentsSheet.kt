@@ -81,6 +81,21 @@ fun CommentsContent(spec: SheetSpec.Comments, ui: AppUi) {
     val scope = rememberCoroutineScope()
     val song = spec.song
 
+    // ---- sekme: arkadaşların yorumları (hesap varsa önce bu) ya da YouTube yorumları
+    val signedIn = app.account.available && app.account.user.collectAsState().value != null
+    var tab by remember(song.id) { mutableStateOf(if (signedIn) "friends" else "yt") }
+    if (signedIn) {
+        Row(Modifier.padding(horizontal = 24.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            com.alideniz.adtmusic.ui.components.Chip("Arkadaşlar", tab == "friends", { tab = "friends" })
+            com.alideniz.adtmusic.ui.components.Chip("YouTube", tab == "yt", { tab = "yt" })
+        }
+    }
+    if (tab == "friends") {
+        Txt(song.title + " · " + song.artist, AdtTheme.type.caption, color = c.muted, maxLines = 1, modifier = Modifier.padding(horizontal = 24.dp, vertical = 6.dp))
+        FriendCommentsPane(song)
+        return
+    }
+
     val comments = remember(song.id) { mutableStateListOf<Comment>() }
     var next by remember(song.id) { mutableStateOf<Page?>(null) }
     var loading by remember(song.id) { mutableStateOf(true) }
