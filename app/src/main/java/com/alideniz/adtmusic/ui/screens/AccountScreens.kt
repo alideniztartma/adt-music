@@ -153,7 +153,7 @@ private fun AuthForm(startMode: String) {
     var signup by rememberSaveable { mutableStateOf(startMode == "signup") }
     var name by rememberSaveable { mutableStateOf(app.settings.profileName.value) }
     var email by rememberSaveable { mutableStateOf("") }
-    var password by remember { mutableStateOf("") }
+    var password by rememberSaveable { mutableStateOf("") }
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     var info by remember { mutableStateOf<String?>(null) }
@@ -236,7 +236,7 @@ private fun AuthForm(startMode: String) {
             Txt(
                 "• Misafir olarak her şey çalışır; verilerin yalnızca bu cihazda kalır.\n" +
                     "• Hesap açınca şu ana kadarki beğenilerin, listelerin ve anıların kaybolmaz, hesabına taşınır.\n" +
-                    "• Bulutta yalnızca kütüphanen tutulur; dinleme geçmişin cihazdan çıkmaz (Mixtape için en çok dinlediğin 25 şarkının özeti hariç).",
+                    "• Bulutta kütüphane yedeğin, profilin (ad, kullanıcı adı, resim, son görülme), arkadaşlıkların, mesajların, yorumların ve Mixtape için en çok dinlediğin şarkıların özeti tutulur. Dinleme geçmişin ve istatistiklerin cihazdan çıkmaz.",
                 AdtTheme.type.body, color = c.muted,
             )
         }
@@ -342,9 +342,9 @@ private fun ProfileView(user: FirebaseApi.Session) {
                     "Çıkış yap",
                 ) {
                     app.appScope.launch {
-                        runCatching { app.account.sync() } // son değişiklikler kaybolmasın
+                        val synced = runCatching { app.account.sync() }.isSuccess // son değişiklikler kaybolmasın
                         app.account.signOut()
-                        app.toast("Çıkış yapıldı")
+                        app.toast(if (synced) "Çıkış yapıldı" else "Çıkış yapıldı. Son değişiklikler buluta yazılamadı (internet yok); bu cihazda duruyor.")
                     }
                 })
             }, Modifier.fillMaxWidth(), style = BtnStyle.OUTLINE)
@@ -353,18 +353,17 @@ private fun ProfileView(user: FirebaseApi.Session) {
                 modifier = Modifier.padding(top = 10.dp).press(label = "Hesabı sil") {
                     ui.show(SheetSpec.Confirm(
                         "Hesap silinsin mi?",
-                        "Hesabın, buluttaki yedeğin ve Mixtape'lerin kalıcı olarak silinir. Bu cihazdaki kütüphanen silinmez.",
-                        "Kalıcı olarak sil",
+                        "Hesabın, buluttaki yedeğin, profilin, arkadaşlıkların, mesajların ve yorumların kalıcı olarak silinir. " +
+                            "Mixtape'lerin arkadaşların için de silinir. Bu cihazdaki kütüphanen silinmez. Güvenlik için bir sonraki adımda şifreni soracağız.",
+                        "Devam et",
                     ) {
-                        app.appScope.launch {
-                            runCatching { app.account.deleteAccount() }
-                                .onSuccess { app.toast("Hesabın silindi") }
-                                .onFailure {
-                                    val msg = cloudMessage(it)
-                                    app.toast(msg)
-                                    if ((it as? FirebaseApi.CloudException)?.code == "CREDENTIAL_TOO_OLD_LOGIN_AGAIN") app.account.signOut()
-                                }
-                        }
+                        ui.show(SheetSpec.Input("Şifreni gir", "", "Kalıcı olarak sil", placeholder = "Şifre", password = true) { pw ->
+                            app.appScope.launch {
+                                runCatching { app.account.deleteAccount(pw) }
+                                    .onSuccess { app.toast("Hesabın silindi") }
+                                    .onFailure { app.toast(cloudMessage(it)) }
+                            }
+                        })
                     })
                 }.padding(vertical = 10.dp),
             )
@@ -417,7 +416,7 @@ fun BlendsScreen() {
     }
 
     LazyColumn(Modifier.fillMaxSize()) {
-        item { ScreenHeader("Mixtape", "İkinizin zevkinden ortak bir liste. Her gün tazelenir.", onBack = { ui.back() }) }
+        item { ScreenHeader("Mixtape", "İkinizin zevkinden ortak bir liste. Sıralaması her gün değişir.", onBack = { ui.back() }) }
         when {
             !app.account.available -> item {
                 MessageBlock("Mixtape bu sürümde kapalı", "Bu APK Firebase anahtarı olmadan derlenmiş.", icon = AdtIcons.Info)
@@ -476,7 +475,10 @@ fun BlendsScreen() {
                         Spacer(Modifier.height(8.dp))
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             TextInput(
-                                code, { code = it.uppercase().filter { ch -> ch.isLetterOrDigit() }.take(6) }, "X7K2P9",
+                                code, { raw ->
+                                    // Link ya da davet mesajı yapıştırılırsa içinden kodu çıkar
+                                    code = Blends.codeOf(raw) ?: raw.uppercase().filter { ch -> ch.isLetterOrDigit() }.take(6)
+                                }, "X7K2P9 ya da linki yapıştır",
                                 Modifier.weight(1f), style = AdtTheme.type.title, onSubmit = { join(code) },
                             )
                             Spacer(Modifier.width(10.dp))
@@ -497,7 +499,7 @@ fun BlendsScreen() {
                             "Henüz Mixtape'in yok. Yukarıdan bir arkadaşını davet et.", AdtTheme.type.body, color = c.muted,
                             modifier = Modifier.padding(20.dp),
                         )
-                    } else items(s.data, key = { it.code }) { b -> BlendRow(b, user!!.uid) }
+                    } else items(s.data, key = { it.code }) { b -> BlendRow(b, user?.uid.orEmpty()) }
                 }
             }
         }
@@ -557,7 +559,7 @@ private fun BlendRow(b: BlendInfo, myUid: String) {
             Column(Modifier.weight(1f)) {
                 Txt(if (friend != null) "Sen × ${b.nameOf(friend)}" else "Davet bekleniyor", AdtTheme.type.title, maxLines = 1)
                 Txt(
-                    if (friend != null) "Ortak liste · her gün yenilenir" else "Kod: ${b.code} · arkadaşın katılınca hazır",
+                    if (friend != null) "Ortak liste" else "Kod: ${b.code} · arkadaşın katılınca hazır",
                     AdtTheme.type.caption, color = c.muted, maxLines = 1,
                 )
             }
@@ -661,7 +663,7 @@ fun BlendScreen(code: String) {
             Box(Modifier.fillMaxSize()) {
             LazyColumn(Modifier.fillMaxSize()) {
                 item {
-                    ScreenHeader("Sen × ${v.friendName}", "${songs.size} şarkı · her gün yenilenir", onBack = { ui.back() }) {
+                    ScreenHeader("Sen × ${v.friendName}", "${songs.size} şarkı · sıralama her gün değişir", onBack = { ui.back() }) {
                         IconBtn(AdtIcons.Refresh, "Yenile", { reload++ })
                         IconBtn(AdtIcons.Trash, "Mixtape'ten ayrıl", { confirmLeave(waiting = false) })
                     }

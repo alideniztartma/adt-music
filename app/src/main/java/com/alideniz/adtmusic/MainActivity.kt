@@ -331,7 +331,7 @@ private fun AdtRoot(
                 else app.toast("Henüz beğendiğin şarkı yok")
             }
             "daily" -> ui.navigate(Routes.mix("daily"))
-            "weekly" -> ui.navigate(Routes.BADGES)
+            "weekly" -> ui.navigate(Routes.STATS)
             "friends" -> ui.navigate(Routes.FRIENDS)
             else -> when {
                 sc.startsWith("friend:") -> ui.navigate(Routes.friend(sc.removePrefix("friend:")))
@@ -345,14 +345,7 @@ private fun AdtRoot(
         if (startupDone) return@LaunchedEffect
         kotlinx.coroutines.delay(1500)
         startupDone = true
-        val due = runCatching { app.dao.dueCapsules(System.currentTimeMillis()) }.getOrDefault(emptyList())
-        if (due.isNotEmpty()) {
-            val first = due.first()
-            app.dao.markRevealed(first.moment.id)
-            ui.show(com.alideniz.adtmusic.ui.SheetSpec.Capsule(first.copy(moment = first.moment.copy(revealed = true))))
-            return@LaunchedEffect
-        }
-        app.checkBadges()
+        // Arka plan işleri kapsül olsa da olmasa da başlasın
         com.alideniz.adtmusic.data.cloud.FriendInbox.startLoop(context)
         app.social.watchCurrentSong()
         app.social.startPresence()
@@ -361,6 +354,14 @@ private fun AdtRoot(
             app.account.autoSync()
             runCatching { app.blends.refreshMyTaste(force = false) }
         }
+        val due = runCatching { app.dao.dueCapsules(System.currentTimeMillis()) }.getOrDefault(emptyList())
+        if (due.isNotEmpty()) {
+            val first = due.first()
+            app.dao.markRevealed(first.moment.id)
+            ui.show(com.alideniz.adtmusic.ui.SheetSpec.Capsule(first.copy(moment = first.moment.copy(revealed = true))))
+            return@LaunchedEffect // kapsülün üstüne güncelleme paneli açılmasın
+        }
+        app.checkBadges()
         if (app.settings.autoUpdateCheck.value) {
             val info = runCatching { app.updater.check() }.getOrNull()
             if (info != null) ui.show(com.alideniz.adtmusic.ui.SheetSpec.Update)
@@ -654,7 +655,7 @@ private fun tabOf(route: String?): String? = when (route) {
     Routes.HOME, Routes.SEARCH, Routes.LIBRARY -> route
     Routes.LIKED, Routes.DOWNLOADS, Routes.HISTORY, Routes.STATS, Routes.PLAYLIST,
     Routes.FOLLOWING, Routes.WRAPPED, Routes.EQUALIZER, Routes.MOMENTS, Routes.IMPORT, Routes.SMART,
-    Routes.BADGES, Routes.BLENDS, Routes.BLEND, Routes.FRIENDS, Routes.FRIEND, Routes.CHAT -> Routes.LIBRARY
+    Routes.BADGES, Routes.BLENDS, Routes.BLEND, Routes.FRIENDS, Routes.FRIEND, Routes.CHAT, Routes.SETTINGS, Routes.ACCOUNT -> Routes.LIBRARY
     Routes.MIX -> Routes.HOME
     else -> null
 }

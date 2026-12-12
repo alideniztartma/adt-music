@@ -62,7 +62,10 @@ class Blends(context: Context, private val app: AppContainer) {
         fun codeOf(text: String): String? {
             val t = text.trim()
             Regex("(?:blend/|[?&]k=)([A-Za-z0-9]{6})").find(t)?.let { return it.groupValues[1].uppercase() }
-            val clean = t.uppercase().filter { it.isLetterOrDigit() }
+            // Metnin içinde tek başına duran 6 karakterlik kod ("Kod: X7K2P9", "katıl: x7k2p9")
+            val up = t.uppercase()
+            Regex("(?<![A-Z0-9])([A-HJ-NP-Z2-9]{6})(?![A-Z0-9])").findAll(up).lastOrNull()?.let { return it.groupValues[1] }
+            val clean = up.filter { it.isLetterOrDigit() }
             return clean.takeIf { it.length == 6 && it.all { ch -> ch in ALPHABET } }
         }
 
@@ -231,12 +234,13 @@ class Blends(context: Context, private val app: AppContainer) {
         val m1 = Insights.compare(mine, theirs)
         val m2 = Insights.compare(theirs, mine)
         val pct = if (m1.percent < 0 || m2.percent < 0) -1 else (m1.percent + m2.percent) / 2
-        val match = m1.copy(percent = pct, friendName = friendName)
+        val match = m1.copy(percent = pct, label = Insights.labelFor(pct), friendName = friendName)
         return BlendView(info, friendName, tracks, match)
     }
 
+    /** İki telefonda aynı gün sayılsın diye UTC'ye göre (saat dilimi farkı sırayı bozmasın). */
     private fun dayKey(): String {
-        val c = Calendar.getInstance()
+        val c = Calendar.getInstance(java.util.TimeZone.getTimeZone("UTC"))
         return "${c.get(Calendar.YEAR)}-${c.get(Calendar.DAY_OF_YEAR)}"
     }
 

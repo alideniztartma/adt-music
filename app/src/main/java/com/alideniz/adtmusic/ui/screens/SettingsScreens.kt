@@ -606,7 +606,10 @@ fun SettingsScreen() {
             })
         }
         Txt(
-            "ADT Music hiçbir takipçi, analiz ya da telemetri içermez. Hesap gerektirmez. Tüm verilerin yalnızca bu cihazda saklanır.",
+            if (app.account.signedIn)
+                "ADT Music takipçi, analiz ya da telemetri içermez. Hesabınla giriş yaptığın için kütüphane yedeğin, profilin, arkadaşlıkların, mesajların ve Mixtape özetin bulutta (Firebase) tutulur; dinleme geçmişin ve istatistiklerin cihazda kalır."
+            else
+                "ADT Music takipçi, analiz ya da telemetri içermez. Misafir olarak kullandığın için tüm verilerin yalnızca bu cihazda saklanır.",
             AdtTheme.type.caption, color = c.muted, modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp),
         )
 

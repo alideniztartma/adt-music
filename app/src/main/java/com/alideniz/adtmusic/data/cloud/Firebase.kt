@@ -180,6 +180,26 @@ class FirebaseApi(private val http: OkHttpClient) {
         return (0 until arr.length()).mapNotNull { arr.getJSONObject(it).optJSONObject("document")?.let(::parseDoc) }
     }
 
+    /** [field] > [after] olan belgeler, eskiden yeniye (en fazla [limit]). */
+    suspend fun after(token: String, parentPath: String, collection: String, field: String, after: Long, limit: Int): List<Doc> {
+        val q = JSONObject().put(
+            "structuredQuery", JSONObject()
+                .put("from", JSONArray().put(JSONObject().put("collectionId", collection)))
+                .put(
+                    "where", JSONObject().put(
+                        "fieldFilter", JSONObject()
+                            .put("field", JSONObject().put("fieldPath", field))
+                            .put("op", "GREATER_THAN")
+                            .put("value", encode(after))
+                    )
+                )
+                .put("orderBy", JSONArray().put(JSONObject().put("field", JSONObject().put("fieldPath", field)).put("direction", "ASCENDING")))
+                .put("limit", limit)
+        )
+        val arr = requestArray("$docsBase/$parentPath:runQuery", q, token)
+        return (0 until arr.length()).mapNotNull { arr.getJSONObject(it).optJSONObject("document")?.let(::parseDoc) }
+    }
+
     // ------------------------------------------------------------ değer dönüşümü
 
     private fun body(fields: Map<String, Any?>) = JSONObject().put("fields", encodeFields(fields))

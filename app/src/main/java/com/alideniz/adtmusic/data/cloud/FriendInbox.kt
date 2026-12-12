@@ -44,13 +44,22 @@ object FriendInbox {
     suspend fun check(ctx: Context) = lock.withLock {
         val app = ctx.applicationContext.container
         if (!app.account.available || !app.account.signedIn) return@withLock
+        // Bildirim izni yoksa hiçbir şeyi "gösterildi" sayma; izin verilince kaybolmasın
+        if (Build.VERSION.SDK_INT >= 33 &&
+            ContextCompat.checkSelfPermission(ctx, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+        ) return@withLock
         val p = prefs(ctx)
         val now = System.currentTimeMillis()
-        // İlk kez: eski şeyler için bildirim yağmasın
-        val since = p.getLong("inbox_at", 0L).takeIf { it > 0 } ?: run { p.edit().putLong("inbox_at", now).apply(); return@withLock }
-        val items = runCatching { app.social.inbox(since) }.getOrNull() ?: return@withLock
-        p.edit().putLong("inbox_at", now).apply()
-        items.take(5).forEach { notify(ctx, it) }
+        val last = p.getLong("inbox_at", 0L)
+        if (last == 0L) { p.edit().putLong("inbox_at", now).apply(); return@withLock } // ilk kez: eskiler için bildirim yağmasın
+        // 15 dk geriye bakılır (telefon saatleri farklı olabilir); aynı bildirim iki kez gösterilmez
+        val items = runCatching { app.social.inbox(last - 15 * 60_000) }.getOrNull() ?: return@withLock
+        val shown = (p.getString("inbox_keys", "") ?: "").split('|').filter { it.isNotEmpty() }.toMutableList()
+        val fresh = items.filter { it.key !in shown }
+        fresh.take(8).forEach { notify(ctx, it) }
+        if (fresh.size > 8) notify(ctx, Social.InboxItem("more-$now", "ADT Music", "+${fresh.size - 8} yeni bildirim daha", "friends"))
+        shown += fresh.map { it.key }
+        p.edit().putLong("inbox_at", now).putString("inbox_keys", shown.takeLast(300).joinToString("|")).apply()
     }
 
     /** Uygulama açıkken ön planda bakma döngüsü (bir kez başlar). */

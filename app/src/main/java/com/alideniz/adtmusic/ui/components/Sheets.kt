@@ -526,12 +526,13 @@ private fun InputContent(spec: SheetSpec.Input, ui: AppUi) {
         TextInput(
             value = text,
             onValueChange = { text = it },
-            placeholder = "Ad yaz",
+            placeholder = spec.placeholder,
             focusRequester = focus,
-            onSubmit = { spec.onConfirm(text.trim()); ui.dismiss() },
+            password = spec.password,
+            onSubmit = { spec.onConfirm(if (spec.password) text else text.trim()); ui.dismiss() },
         )
         Spacer(Modifier.height(14.dp))
-        Btn(spec.confirm, { spec.onConfirm(text.trim()); ui.dismiss() }, Modifier.fillMaxWidth(), style = BtnStyle.INK)
+        Btn(spec.confirm, { spec.onConfirm(if (spec.password) text else text.trim()); ui.dismiss() }, Modifier.fillMaxWidth(), style = BtnStyle.INK)
     }
 }
 
@@ -543,6 +544,6 @@ private fun ConfirmContent(spec: SheetSpec.Confirm, ui: AppUi) {
     Spacer(Modifier.height(18.dp))
     Row(Modifier.padding(horizontal = 24.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         Btn("Vazgeç", { ui.dismiss() }, Modifier.weight(1f), style = BtnStyle.OUTLINE)
-        Btn(spec.confirm, { spec.onConfirm(); ui.dismiss() }, Modifier.weight(1f), style = BtnStyle.ACCENT)
+        Btn(spec.confirm, { ui.dismiss(); spec.onConfirm() }, Modifier.weight(1f), style = BtnStyle.ACCENT)
     }
 }
