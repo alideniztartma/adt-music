@@ -72,6 +72,10 @@ android {
             )
         }
     }
+    testOptions {
+        // android.jar saplamaları test sırasında hata fırlatmasın (ör. Log)
+        unitTests.isReturnDefaultValues = true
+    }
     lint {
         abortOnError = false
         checkReleaseBuilds = false
@@ -120,6 +124,10 @@ dependencies {
     implementation("com.github.TeamNewPipe:NewPipeExtractor:v0.27.1")
     // Hafif akış çözücü için (NewPipe ile aynı sürüm)
     implementation("com.github.TeamNewPipe:nanojson:e9d656ddb49a412a5a0a5d5ef20ca7ef09549996")
+
+    // Birim testleri (CI'da her derlemede çalışır)
+    testImplementation("junit:junit:4.13.2")
+    testImplementation("org.json:json:20240303")
 
     // Yerel veritabanı
     val room = "2.6.1"
