@@ -89,6 +89,7 @@ import com.alideniz.adtmusic.ui.components.Cover
 import com.alideniz.adtmusic.ui.components.DownloadButton
 import com.alideniz.adtmusic.ui.components.IconBtn
 import com.alideniz.adtmusic.ui.components.LoadingBlock
+import com.alideniz.adtmusic.ui.components.PlayingBars
 import com.alideniz.adtmusic.ui.components.SeekBar
 import com.alideniz.adtmusic.ui.components.Txt
 import com.alideniz.adtmusic.ui.components.press
