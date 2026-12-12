@@ -155,7 +155,10 @@ private fun MinimalPlayerScreen() {
         tween(700), label = "bg",
     )
     val heartScale = remember { Animatable(1f) }
+    var heartFirst by remember(song.id) { mutableStateOf(true) }
     LaunchedEffect(liked) {
+        // Oynatıcı açılınca (zaten beğenilmişse) kalp zıplamasın; yalnızca beğenilince
+        if (heartFirst) { heartFirst = false; return@LaunchedEffect }
         if (liked) {
             heartScale.animateTo(1.35f, spring(dampingRatio = 0.5f, stiffness = 800f))
             heartScale.animateTo(1f, spring(dampingRatio = 0.4f, stiffness = 300f))
@@ -486,10 +489,12 @@ private fun SwipeCover(song: Song, state: PlayerUiState, modifier: Modifier = Mo
                 }
                 .pointerInput(song.id) {
                     detectTapGestures(onDoubleTap = {
+                        val already = song.id in app.likedIds.value
                         scope.launch {
                             app.dao.ensureSong(song)
                             app.dao.setLiked(song.id, System.currentTimeMillis())
                         }
+                        if (!already) app.toast("Beğenilenlere eklendi")
                         heart++
                     })
                 },
