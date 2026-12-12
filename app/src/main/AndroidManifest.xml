@@ -45,7 +45,18 @@
                 <data android:host="youtu.be" />
             </intent-filter>
 
-            <!-- Blend davet linki: adtmusic://blend/KOD -->
+            <!-- Mixtape davet linki (WhatsApp vb. tıklanabilsin diye https): alideniz.me/mixtape/?k=KOD
+                 Doğrulama: alideniz.me/.well-known/assetlinks.json -->
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" />
+                <data android:host="alideniz.me" />
+                <data android:pathPrefix="/mixtape" />
+            </intent-filter>
+
+            <!-- Mixtape davet linki (eski / uygulama içi): adtmusic://blend/KOD -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
