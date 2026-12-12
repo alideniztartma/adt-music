@@ -17,6 +17,12 @@ android {
         versionName = "1.7.0"
         // GitHub Actions derleme numarası: uygulama içi güncelleme bununla karşılaştırır.
         buildConfigField("int", "BUILD_NUMBER", System.getenv("GITHUB_RUN_NUMBER") ?: "0")
+        // Hesap ve Blend için Firebase (sunucu yok). GitHub Secrets ya da gradle.properties'ten gelir;
+        // boşsa uygulama yalnızca misafir modunda çalışır. Kurulum: FIREBASE.md
+        val fbKey = System.getenv("FIREBASE_API_KEY")?.ifBlank { null } ?: (project.findProperty("adt.firebase.apiKey") as String?) ?: ""
+        val fbProject = System.getenv("FIREBASE_PROJECT_ID")?.ifBlank { null } ?: (project.findProperty("adt.firebase.projectId") as String?) ?: ""
+        buildConfigField("String", "FIREBASE_API_KEY", "\"$fbKey\"")
+        buildConfigField("String", "FIREBASE_PROJECT_ID", "\"$fbProject\"")
     }
 
     signingConfigs {

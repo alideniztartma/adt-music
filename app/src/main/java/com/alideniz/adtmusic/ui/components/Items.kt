@@ -399,6 +399,9 @@ fun TextInput(
     focusRequester: FocusRequester? = null,
     leading: (@Composable () -> Unit)? = null,
     trailing: (@Composable () -> Unit)? = null,
+    /** Şifre alanı: yazılanı nokta olarak gösterir. */
+    password: Boolean = false,
+    keyboardType: androidx.compose.ui.text.input.KeyboardType = androidx.compose.ui.text.input.KeyboardType.Text,
 ) {
     val c = AdtTheme.colors
     Row(
@@ -421,7 +424,13 @@ fun TextInput(
                 singleLine = true,
                 textStyle = style.copy(color = c.ink),
                 cursorBrush = SolidColor(c.accent),
-                keyboardOptions = KeyboardOptions(imeAction = if (onSubmit != null) ImeAction.Search else ImeAction.Done),
+                keyboardOptions = KeyboardOptions(
+                    imeAction = if (onSubmit != null) ImeAction.Search else ImeAction.Done,
+                    keyboardType = if (password) androidx.compose.ui.text.input.KeyboardType.Password else keyboardType,
+                    autoCorrectEnabled = !password && keyboardType == androidx.compose.ui.text.input.KeyboardType.Text,
+                ),
+                visualTransformation = if (password) androidx.compose.ui.text.input.PasswordVisualTransformation()
+                else androidx.compose.ui.text.input.VisualTransformation.None,
                 keyboardActions = KeyboardActions(onSearch = { onSubmit?.invoke() }, onDone = { onSubmit?.invoke() }),
                 modifier = Modifier
                     .fillMaxWidth()

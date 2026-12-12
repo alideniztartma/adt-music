@@ -367,6 +367,16 @@ fun SettingsScreen() {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
         ScreenHeader("Ayarlar", "Uygulamayı kendine göre ayarla", onBack = { ui.back() })
 
+        // ------------------------------------------------------------ hesap
+        if (app.account.available) {
+            val account by app.account.user.collectAsState()
+            Group("Hesap")
+            NavRow(
+                account?.name?.ifBlank { null } ?: if (account != null) "Hesabın" else "Misafir",
+                account?.email ?: "Giriş yap ya da hesap aç: kütüphanen yedeklensin, Blend yap",
+            ) { ui.navigate(if (account != null) Routes.account() else Routes.account("signup")) }
+        }
+
         // ------------------------------------------------------------ görünüm
         Group("Görünüm")
         Choice("Tema", listOf("system" to "Sistem", "light" to "Açık", "dark" to "Koyu"), theme) { s.theme.set(it) }

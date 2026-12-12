@@ -45,6 +45,14 @@
                 <data android:host="youtu.be" />
             </intent-filter>
 
+            <!-- Blend davet linki: adtmusic://blend/KOD -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="adtmusic" android:host="blend" />
+            </intent-filter>
+
             <!-- Başka uygulamadan "Paylaş → ADT Music" -->
             <intent-filter>
                 <action android:name="android.intent.action.SEND" />
