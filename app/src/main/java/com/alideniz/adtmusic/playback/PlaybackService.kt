@@ -331,7 +331,8 @@ class PlaybackService : MediaLibraryService() {
         limitRetryJob?.cancel()
         limitRetryJob = scope.launch {
             kotlinx.coroutines.delay(waitMs)
-            if (player.currentMediaItem?.mediaId != id || player.isPlaying) return@launch
+            // Kullanıcı bu arada duraklattıysa (playWhenReady=false) kendiliğinden çalmaya başlama
+            if (player.currentMediaItem?.mediaId != id || player.isPlaying || !player.playWhenReady) return@launch
             retriedFor = null
             c.media.invalidate(id ?: return@launch)
             player.prepare()
@@ -573,7 +574,8 @@ class PlaybackService : MediaLibraryService() {
             params: LibraryParams?,
         ): ListenableFuture<LibraryResult<Void>> {
             scope.launch {
-                val songs = c.youtube.searchSongs(query, 30)
+                // Araba/saat aramasında ağ hatası servisi çökertmesin
+                val songs = runCatching { c.youtube.searchSongs(query, 30) }.getOrDefault(emptyList())
                 searchResults[query] = songs
                 session.notifySearchResultChanged(browser, query, songs.size, params)
             }

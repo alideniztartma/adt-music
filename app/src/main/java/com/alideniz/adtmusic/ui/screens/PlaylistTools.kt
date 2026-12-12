@@ -235,7 +235,7 @@ private fun GeneratedCover(style: CoverStyle, bg: Color, name: String, count: In
             CoverStyle.TYPE -> Column(Modifier.fillMaxSize().padding(18.dp)) {
                 Txt("ADT · $count ŞARKI", AdtTheme.type.label, color = fg.copy(alpha = 0.7f))
                 Spacer(Modifier.weight(1f))
-                Txt(title.uppercase(), heading, color = fg, maxLines = 4)
+                Txt(title.uppercase(java.util.Locale("tr")), heading, color = fg, maxLines = 4)
                 Spacer(Modifier.height(12.dp))
                 Box(Modifier.width(48.dp).height(6.dp).background(orange))
             }

@@ -114,7 +114,7 @@ fun CommentsContent(spec: SheetSpec.Comments, ui: AppUi) {
                 comments.clear(); comments.addAll(p.items.distinctBy { it.id })
                 next = p.next; disabled = p.disabled; total = p.total
             }
-            .onFailure { if (it is kotlinx.coroutines.CancellationException) throw it; error = it.message ?: "Bilinmeyen hata" }
+            .onFailure { if (it is kotlinx.coroutines.CancellationException) throw it; error = com.alideniz.adtmusic.util.friendlyError(it) }
         loading = false
     }
 

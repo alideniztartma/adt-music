@@ -114,7 +114,7 @@ fun WeeklyCard(w: Weekly, onClick: () -> Unit) {
             }
             Txt(
                 listOfNotNull(
-                    diff?.let { if (it >= 0) "geçen haftadan %$it fazla ↑" else "geçen haftadan %${-it} az ↓" },
+                    diff?.let { when { it > 0 -> "geçen haftadan %$it fazla ↑"; it < 0 -> "geçen haftadan %${-it} az ↓"; else -> "geçen haftayla aynı" } },
                     "${w.distinctSongs} şarkı",
                 ).joinToString(" · "),
                 AdtTheme.type.caption, color = c.muted,

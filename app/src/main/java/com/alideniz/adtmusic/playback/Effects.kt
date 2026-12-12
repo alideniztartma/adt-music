@@ -178,8 +178,14 @@ class SleepTimer(private val scope: CoroutineScope) {
         override fun onMediaItemTransition(mediaItem: androidx.media3.common.MediaItem?, reason: Int) {
             if (_remaining.value == END_OF_SONG && reason == Player.MEDIA_ITEM_TRANSITION_REASON_AUTO) {
                 player?.pause()
+                player?.seekTo(0) // sonraki şarkı başından beklesin
                 cancel()
             }
+        }
+
+        override fun onPlaybackStateChanged(state: Int) {
+            // Sıradaki son şarkı bittiyse geçiş olmaz: zamanlayıcıyı yine de kapat
+            if (_remaining.value == END_OF_SONG && state == Player.STATE_ENDED) cancel()
         }
     }
 

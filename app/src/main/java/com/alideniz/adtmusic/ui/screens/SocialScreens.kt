@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -183,7 +184,7 @@ fun FriendsScreen() {
         busy = true; err = null
         scope.launch {
             runCatching {
-                val p = app.social.findByUsername(query) ?: error("@${Social.cleanUsername(query.removePrefix("@"))} diye biri yok.")
+                val p = app.social.findByUsername(query) ?: error("@${Social.cleanUsername(query.removePrefix("@"))} adında biri yok.")
                 val f = app.social.addFriend(p)
                 if (f.accepted) "${p.display} artık arkadaşın" else "${p.display} kişisine istek gönderildi"
             }.onSuccess { query = ""; app.toast(it); reload++ }.onFailure { err = cloudMessage(it) }
@@ -274,7 +275,7 @@ fun FriendsScreen() {
                 }
                 item { SectionTitle("Arkadaşların"); Spacer(Modifier.height(6.dp)); Line(color = c.ink) }
                 if (friends.isEmpty()) item {
-                    Txt("Henüz arkadaşın yok. Kullanıcı adıyla ekle ya da kendi adını paylaş.", AdtTheme.type.body, color = c.muted, modifier = Modifier.padding(20.dp))
+                    Txt("Henüz arkadaşın yok. Kullanıcı adıyla ekle ya da kendi kullanıcı adını paylaş.", AdtTheme.type.body, color = c.muted, modifier = Modifier.padding(20.dp))
                 }
                 items(friends, key = { "f" + it.f.id }) { r ->
                     PersonRow(r.p, listOfNotNull("@${r.p?.username ?: "…"}", r.p?.presence?.ifBlank { null }).joinToString(" · "), onClick = { ui.navigate(Routes.friend(r.f.other(myUid))) }) {
@@ -342,6 +343,7 @@ fun FriendScreen(friendUid: String) {
     var live by remember { mutableStateOf<LiveState?>(null) }
     var invite by remember { mutableStateOf<Social.Invite?>(null) }
     var dismissedInvite by remember { mutableStateOf(0L) }
+    var mixBusy by remember { mutableStateOf(false) }
 
     if (user == null) { NeedAccount("Arkadaş", "Önce giriş yap."); return }
     val myUid = user!!.uid
@@ -401,13 +403,13 @@ fun FriendScreen(friendUid: String) {
                                 "joined" -> "$name katıldı · birlikte dinliyorsunuz" to "Sen şarkı seçiyorsun, aynısı onda da çalıyor."
                                 "declined" -> "$name davetini reddetti" to "Bitir'e basıp sonra yeniden davet edebilirsin."
                                 "left" -> "$name ayrıldı" to "Bitir'e basıp yeniden davet edebilirsin."
-                                else -> "Davet gönderildi · bekleniyor" to "$name'e bildirim birkaç dakika içinde gider. \"Katıl\" deyince burada \"katıldı\" yazar."
+                                else -> "Davet gönderildi · bekleniyor" to "$name'e bildirim gider (uygulaması açıksa ~1 dk, kapalıysa en geç ~15 dk). \"Katıl\" deyince burada \"katıldı\" yazar."
                             }
                             ListenStatusCard(title, sub, ses.guest == "joined", primary = "Bitir" to { app.listen.stop() })
                         }
                         inSession && ses != null -> ListenStatusCard(
                             "$name ile birlikte dinliyorsunuz",
-                            (l?.song?.let { "Şu an: ${it.title} · ${it.artist}. " } ?: "") + "Şarkıyı $name yönetir; sen durdurur ya da sararsan birkaç saniyede tekrar ona uyar.",
+                            (l?.song?.let { "Şu an: ${it.title} · ${it.artist}. " } ?: "") + "Şarkıyı $name yönetir; sen durdurursan ya da sararsan birkaç saniyede tekrar ona uyar.",
                             true, primary = "Ayrıl" to { app.listen.stop() },
                         )
                         inv != null && inv.from == friendUid && inv.at > maxOf(dismissedInvite, app.social.inviteDismissedAt(pair)) && l != null && l.host == friendUid -> ListenStatusCard(
@@ -436,12 +438,17 @@ fun FriendScreen(friendUid: String) {
                                         .onFailure { app.toast(cloudMessage(it)) }
                                 }
                             }, Modifier.weight(1f), icon = AdtIcons.Radio, style = BtnStyle.ACCENT)
-                            Btn("Mixtape", {
+                            Btn(if (mixBusy) "…" else "Mixtape", {
+                                if (mixBusy) return@Btn
+                                mixBusy = true
                                 app.appScope.launch {
                                     runCatching {
-                                        val code = d.f.mixtape ?: app.social.startMixtape(d.f)
-                                        app.blends.join(code).code
+                                        // Eski kod silinmişse (biri ayrıldıysa) yenisini kur
+                                        val old = d.f.mixtape
+                                        val joined = old?.let { runCatching { app.blends.join(it) }.getOrNull() }
+                                        joined?.code ?: app.blends.join(app.social.startMixtape(d.f.copy(mixtape = null))).code
                                     }.onSuccess { ui.navigate(Routes.blend(it)) }.onFailure { app.toast(cloudMessage(it)) }
+                                    mixBusy = false
                                 }
                             }, Modifier.weight(1f), icon = AdtIcons.Cassette, style = BtnStyle.OUTLINE)
                         }
@@ -472,7 +479,7 @@ fun FriendScreen(friendUid: String) {
                         }
                     }
                     if (!inSession) Txt(
-                        "Birlikte dinle: sen şarkı seçersin, $name'in telefonunda da aynısı neredeyse aynı anda (1 sn içinde) çalar; hız ve ton da aynı olur. Ona bildirim gider (uygulama kapalıysa birkaç dakika sürebilir); katılınca burada \"katıldı\" yazar.",
+                        "Birlikte dinle: sen şarkı seçersin, $name'in telefonunda da aynısı neredeyse aynı anda (1 sn içinde) çalar; hız ve ton da aynı olur. Ona bildirim gider (uygulaması kapalıysa en geç ~15 dk sürebilir); katılınca burada \"katıldı\" yazar.",
                         AdtTheme.type.caption, color = c.muted, modifier = Modifier.padding(horizontal = 20.dp, vertical = 10.dp),
                     )
                     Spacer(Modifier.height(14.dp))
@@ -541,11 +548,11 @@ private fun ListenStatusCard(
         Spacer(Modifier.height(12.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             Box(Modifier.clip(AdtTheme.shape).background(c.accent).press(label = primary.first, onClick = primary.second).padding(horizontal = 18.dp, vertical = 10.dp)) {
-                Txt(primary.first.uppercase(), AdtTheme.type.label, color = c.onAccent)
+                Txt(primary.first.uppercase(java.util.Locale("tr")), AdtTheme.type.label, color = c.onAccent)
             }
             secondary?.let { (label, act) ->
                 Box(Modifier.clip(AdtTheme.shape).border(1.dp, c.paper.copy(alpha = 0.5f), AdtTheme.shape).press(label = label, onClick = act).padding(horizontal = 18.dp, vertical = 10.dp)) {
-                    Txt(label.uppercase(), AdtTheme.type.label, color = c.paper)
+                    Txt(label.uppercase(java.util.Locale("tr")), AdtTheme.type.label, color = c.paper)
                 }
             }
         }
@@ -604,15 +611,17 @@ fun RecommendContent(spec: SheetSpec.Recommend, ui: AppUi) {
             else -> if (list.isEmpty()) {
                 Txt("Henüz arkadaşın yok.", AdtTheme.type.body, color = c.muted, modifier = Modifier.padding(24.dp))
                 Btn("Arkadaş ekle", { ui.navigate(Routes.FRIENDS) }, Modifier.padding(horizontal = 24.dp).fillMaxWidth(), style = BtnStyle.OUTLINE)
-            } else list.take(8).forEach { r ->
-                PersonRow(r.p, "@${r.p?.username ?: ""}", onClick = {
-                    app.appScope.launch {
-                        runCatching { app.social.recommend(r.f, spec.song, note) }
-                            .onSuccess { app.toast("${r.p?.display ?: "Arkadaşına"} önerildi") }
-                            .onFailure { app.toast(cloudMessage(it)) }
-                    }
-                    ui.dismiss()
-                }) { AdtIcon(AdtIcons.Share, null, tint = c.accent, size = 20.dp) }
+            } else Column(Modifier.heightIn(max = 380.dp).verticalScroll(androidx.compose.foundation.rememberScrollState())) {
+                list.forEach { r ->
+                    PersonRow(r.p, "@${r.p?.username ?: ""}", onClick = {
+                        app.appScope.launch {
+                            runCatching { app.social.recommend(r.f, spec.song, note) }
+                                .onSuccess { app.toast("${r.p?.display ?: "Arkadaşına"} önerildi") }
+                                .onFailure { app.toast(cloudMessage(it)) }
+                        }
+                        ui.dismiss()
+                    }) { AdtIcon(AdtIcons.Share, null, tint = c.accent, size = 20.dp) }
+                }
             }
         }
     }

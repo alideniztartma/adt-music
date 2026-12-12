@@ -36,6 +36,8 @@ class ListenTogether(private val app: AppContainer) {
     val session: StateFlow<LiveSession?> = _session.asStateFlow()
 
     private var job: Job? = null
+    /** Önceki oturumun kapanışı (yeni oturum bunun bitmesini bekler; eski silme yeni belgeyi silmesin). */
+    private var ending: Job? = null
 
     fun startHosting(pair: String, friendUid: String, friendName: String) {
         stop(silent = true)
@@ -43,6 +45,7 @@ class ListenTogether(private val app: AppContainer) {
         _session.value = LiveSession(pair, friendUid, friendName, hosting = true)
         val startedAt = System.currentTimeMillis()
         job = app.appScope.launch {
+            ending?.join()
             runCatching { app.social.clearGuest(pair) }
             var lastSig = ""
             var lastWrite = 0L
@@ -178,7 +181,7 @@ class ListenTogether(private val app: AppContainer) {
         job?.cancel()
         job = null
         _session.value = null
-        if (s != null && s.hosting) app.appScope.launch { runCatching { app.social.endLive(s.pair) } }
+        if (s != null && s.hosting) ending = app.appScope.launch { runCatching { app.social.endLive(s.pair) } }
         if (s != null && !s.hosting) {
             app.appScope.launch { runCatching { app.social.writeGuest(s.pair, "left") } }
             app.social.dismissInvite(s.pair)

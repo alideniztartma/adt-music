@@ -45,6 +45,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.setProgress
+import androidx.compose.ui.semantics.progressBarRangeInfo
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
@@ -287,13 +291,24 @@ fun SeekBar(
 ) {
     var dragging by remember { mutableStateOf(false) }
     var dragFraction by remember { mutableFloatStateOf(0f) }
-    val seek by rememberUpdatedState(onSeek)
+    // Sarma sonrası oynatıcı yeni konuma gelene kadar çubuk eski yere zıplamasın
+    var pending by remember { mutableStateOf<Float?>(null) }
+    var pendingAt by remember { mutableStateOf(0L) }
+    val seekRaw by rememberUpdatedState(onSeek)
+    val seek: (Float) -> Unit = { f -> pending = f; pendingAt = System.currentTimeMillis(); seekRaw(f) }
     val dragChange by rememberUpdatedState(onDragChange)
-    val shown = if (dragging) dragFraction else fraction
+    val p = pending
+    if (p != null && (kotlin.math.abs(fraction - p) < 0.02f || System.currentTimeMillis() - pendingAt > 1500)) pending = null
+    val shown = if (dragging) dragFraction else pending ?: fraction
     BoxWithConstraints(
         modifier
             .fillMaxWidth()
             .height(28.dp)
+            .semantics {
+                contentDescription = "Şarkı konumu"
+                progressBarRangeInfo = androidx.compose.ui.semantics.ProgressBarRangeInfo(shown.coerceIn(0f, 1f), 0f..1f)
+                setProgress { v -> seek(v.coerceIn(0f, 1f)); true }
+            }
             .pointerInput(Unit) {
                 detectTapGestures { offset -> seek((offset.x / size.width).coerceIn(0f, 1f)) }
             }
@@ -452,7 +467,7 @@ fun TextInput(
 fun Avatar(text: String, modifier: Modifier = Modifier, size: Dp = 40.dp) {
     val c = AdtTheme.colors
     Box(modifier.size(size).clip(CircleShape).background(c.ink), contentAlignment = Alignment.Center) {
-        Txt(text.take(2).uppercase(), AdtTheme.type.label, color = c.paper)
+        Txt(text.take(2).uppercase(java.util.Locale("tr")), AdtTheme.type.label, color = c.paper)
     }
 }
 

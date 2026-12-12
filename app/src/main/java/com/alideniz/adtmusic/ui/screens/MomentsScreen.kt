@@ -379,7 +379,7 @@ private fun MomentMap() {
                     .sortedByDescending { it.second }
                     .take(3)
                 MonthEntry(
-                    label = labelFmt.format(keyFmt.parse(key) ?: Date()).replaceFirstChar { it.uppercase() },
+                    label = labelFmt.format(keyFmt.parse(key) ?: Date()).replaceFirstChar { it.uppercase(java.util.Locale("tr")) },
                     songs = top,
                     moments = momentsByMonth[key]?.size ?: 0,
                     minutes = list.sumOf { it.listenedMs.coerceAtLeast(0) } / 60_000,

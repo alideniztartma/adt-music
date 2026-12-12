@@ -104,7 +104,7 @@ class HomeViewModel(private val app: AppContainer) : ViewModel() {
                     error = "YouTube Music'e ulaşılamadı."
                 }
             }.onFailure {
-                error = it.message ?: "Bağlantı hatası"
+                error = com.alideniz.adtmusic.util.friendlyError(it)
             }
             loading = false
         }
@@ -466,5 +466,5 @@ fun ScreenHeader(
 /** Basılabilir metin bağlantısı. */
 @Composable
 fun TextLink(text: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    Txt(text.uppercase(), AdtTheme.type.label, modifier = modifier.press(label = text, onClick = onClick).padding(8.dp))
+    Txt(text.uppercase(java.util.Locale("tr")), AdtTheme.type.label, modifier = modifier.press(label = text, onClick = onClick).padding(8.dp))
 }
