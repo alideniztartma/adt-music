@@ -576,11 +576,12 @@ fun backgroundMotionFactor(): Float {
 
 /** 0..1 arasında sürekli dönen zaman (arka plan animasyonları için). */
 @Composable
-fun rememberLoopTime(periodMs: Int): Float {
+fun rememberLoopTime(periodMs: Int, running: Boolean = true): Float {
     val f = backgroundMotionFactor()
     var t by remember { mutableFloatStateOf(0f) }
-    LaunchedEffect(f, periodMs) {
-        if (f == 0f) return@LaunchedEffect
+    // Duraklatılınca olduğu yerde donar (her kare çizim yapılmasın, pil)
+    LaunchedEffect(f, periodMs, running) {
+        if (f == 0f || !running) return@LaunchedEffect
         var last = withFrameMillis { it }
         while (true) {
             val now = withFrameMillis { it }
@@ -602,8 +603,10 @@ fun ParticleLayer(modifier: Modifier = Modifier) {
     val app = LocalContext.current.container
     val effect by app.settings.particleEffect.flow.collectAsState()
     val amount by app.settings.particleAmount.flow.collectAsState()
+    val playing by app.player.state.collectAsState()
     if (effect == "off" || AdtTheme.reduceMotion) return
-    ParticleCanvas(effect, amount, modifier)
+    // Müzik duraklatılınca efekt de durur (pil)
+    if (playing.isPlaying) ParticleCanvas(effect, amount, modifier)
 }
 
 /** Ayarlardaki küçük önizleme için. */
