@@ -36,6 +36,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.animation.togetherWith
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.layout.aspectRatio
@@ -869,7 +870,7 @@ private fun MatchOverlay(
             .fillMaxSize()
             .background(animBg)
             .pointerInput(index) {
-                androidx.compose.foundation.gestures.detectTapGestures { o -> if (page != MatchPage.LIST) go(if (o.x < size.width / 3f) -1 else 1) }
+                detectTapGestures { o -> if (page != MatchPage.LIST) go(if (o.x < size.width / 3f) -1 else 1) }
             }
     ) {
         Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().padding(horizontal = 20.dp, vertical = 10.dp)) {

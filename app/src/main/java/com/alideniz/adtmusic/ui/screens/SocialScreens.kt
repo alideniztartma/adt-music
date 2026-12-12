@@ -910,7 +910,6 @@ fun ChatScreen(friendUid: String) {
 }
 
 
-@Composable
 private val REACTIONS = listOf("❤️", "😂", "😮", "😢", "🔥", "👍")
 
 @Composable
