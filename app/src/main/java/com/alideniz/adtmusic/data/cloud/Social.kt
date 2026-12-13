@@ -21,7 +21,12 @@ import kotlin.random.Random
 
 /** Herkese görünen profil: ad, kullanıcı adı ve küçük profil resmi. */
 @Immutable
-data class Profile(val uid: String, val name: String, val username: String, val avatar: String?, val lastSeen: Long = 0L, val active: Boolean = false) {
+data class Profile(
+    val uid: String, val name: String, val username: String, val avatar: String?,
+    val lastSeen: Long = 0L, val active: Boolean = false,
+    /** Profil vitrini: en çok dinlediği 3 sanatçı (gizlediyse boş) */
+    val top: List<String> = emptyList(),
+) {
     val display: String get() = name.ifBlank { "@$username" }
     /** Son 2 dakikada uygulamayı açık tuttuysa çevrimiçi sayılır. */
     val online: Boolean get() = active && lastSeen > 0 && CloudClock.now() - lastSeen < 120_000
@@ -86,6 +91,10 @@ data class ChatMessage(
     val at: Long,
     /** uid → ifade (❤️, 😂 …) */
     val reactions: Map<String, String> = emptyMap(),
+    /** Yanıtlanan mesaj (Instagram'daki gibi alıntı) */
+    val replyId: String? = null,
+    val replyText: String = "",
+    val replyFrom: String = "",
 )
 
 /** Birlikte dinleme durumu: dinletenin o an çaldığı şarkı ve konumu. */
@@ -162,7 +171,10 @@ class Social(private val app: AppContainer) {
         }
     }
 
-    private fun FirebaseApi.Doc.toProfile() = Profile(id, str("name"), str("username"), str("avatar").ifBlank { null }, long("lastSeen"), fields["active"] == true)
+    private fun FirebaseApi.Doc.toProfile() = Profile(
+        id, str("name"), str("username"), str("avatar").ifBlank { null }, long("lastSeen"), fields["active"] == true,
+        list("top").filterIsInstance<String>().take(3),
+    )
 
     private fun FirebaseApi.Doc.toFriendship() = Friendship(
         id = id,
@@ -225,7 +237,7 @@ class Social(private val app: AppContainer) {
         } catch (e: FirebaseApi.CloudException) {
             if (e.status == 404 || e.code == "NOT_FOUND") api.set(t(), "profiles/$uid", fields) else throw e
         }
-        return Profile(uid, name, username, avatar).also { profileCache[uid] = it; _me.value = it }
+        return Profile(uid, name, username, avatar, top = _me.value?.top.orEmpty()).also { profileCache[uid] = it; _me.value = it }
     }
 
     suspend fun setUsername(raw: String): Profile {
@@ -606,22 +618,67 @@ class Social(private val app: AppContainer) {
 
     // ============================================================ mesajlaşma
 
+    private fun FirebaseApi.Doc.toChat() = ChatMessage(
+        id, str("from"), str("text"), song(), long("at"),
+        map("reactions").mapValues { it.value as? String ?: "" }.filterValues { it.isNotEmpty() },
+        replyId = str("replyId").ifBlank { null }, replyText = str("replyText"), replyFrom = str("replyFrom"),
+    )
+
     suspend fun messages(pair: String, limit: Int = 60): List<ChatMessage> =
-        api.recent(t(), "friends/$pair", "msgs", "at", limit).map { d ->
-            ChatMessage(d.id, d.str("from"), d.str("text"), d.song(), d.long("at"), d.map("reactions").mapValues { it.value as? String ?: "" }.filterValues { it.isNotEmpty() })
-        }.sortedBy { it.at }
+        api.recent(t(), "friends/$pair", "msgs", "at", limit).map { it.toChat() }.sortedBy { it.at }
 
     /** Yalnızca [after]'dan yeni mesajlar (sohbet açıkken 3 sn'de bir; yeni mesaj yoksa 1 okuma). */
     suspend fun messagesAfter(pair: String, after: Long): List<ChatMessage> =
-        api.after(t(), "friends/$pair", "msgs", "at", after, 50).map { d ->
-            ChatMessage(d.id, d.str("from"), d.str("text"), d.song(), d.long("at"), d.map("reactions").mapValues { it.value as? String ?: "" }.filterValues { it.isNotEmpty() })
-        }
+        api.after(t(), "friends/$pair", "msgs", "at", after, 50).map { it.toChat() }
 
-    suspend fun sendMessage(pair: String, text: String, song: Song? = null) {
-        api.add(t(), "friends/$pair/msgs", (song?.fields() ?: emptyMap()) + mapOf(
+    suspend fun sendMessage(pair: String, text: String, song: Song? = null, reply: ChatMessage? = null) {
+        val quote = reply?.let {
+            mapOf(
+                "replyId" to it.id, "replyFrom" to it.from,
+                "replyText" to (it.text.ifBlank { it.song?.let { s -> "🎵 ${s.title}" } ?: "" }).take(120),
+            )
+        } ?: emptyMap()
+        api.add(t(), "friends/$pair/msgs", (song?.fields() ?: emptyMap()) + quote + mapOf(
             "from" to uid(), "text" to text.trim().take(500), "at" to CloudClock.now(),
         ))
         prefsSeen(pair, CloudClock.now())
+    }
+
+    /** Kendi mesajını geri al (herkesten silinir). */
+    suspend fun deleteMessage(pair: String, msgId: String) = api.delete(t(), "friends/$pair/msgs/$msgId")
+
+    // ---- görüldü: friends/{pair}/live/seen_{uid} → at
+    private val seenWritten = HashMap<String, Long>()
+
+    /** Sohbet açıkken arkadaşın mesajını gördüğümü yazar (aynı değeri tekrar yazmaz). */
+    suspend fun markSeen(pair: String, at: Long) {
+        if (seenWritten[pair]?.let { it >= at } == true) return
+        api.set(t(), "friends/$pair/live/seen_${uid()}", mapOf("at" to at))
+        seenWritten[pair] = at
+    }
+
+    /** Arkadaşın sohbeti en son ne zamana kadar gördü (0: bilinmiyor). */
+    suspend fun seenBy(pair: String, friendUid: String): Long =
+        api.get(t(), "friends/$pair/live/seen_$friendUid")?.long("at") ?: 0L
+
+    // ---- profil vitrini: en çok dinlenen 3 sanatçı
+    private val vitrinPrefs by lazy { app.context.getSharedPreferences("adt_vitrin", android.content.Context.MODE_PRIVATE) }
+    var showTop: Boolean
+        get() = vitrinPrefs.getBoolean("show", true)
+        set(v) { vitrinPrefs.edit().putBoolean("show", v).putLong("at", 0L).apply() }
+
+    /** Profil vitrinini dinleme geçmişinden günceller (en fazla 6 saatte bir; [force] ile hemen). */
+    suspend fun updateTopArtists(force: Boolean = false) {
+        if (!account.signedIn) return
+        val now = System.currentTimeMillis()
+        if (!force && now - vitrinPrefs.getLong("at", 0L) < 6 * 3_600_000L) return
+        val top = if (showTop) com.alideniz.adtmusic.data.Insights.myProfile(app.dao, "").artists.take(3) else emptyList()
+        val me = _me.value ?: ensureProfile()
+        if (top != me.top || force) {
+            api.update(t(), "profiles/${uid()}", mapOf("top" to top), maskPaths = listOf("top"))
+            _me.value = me.copy(top = top).also { profileCache[it.uid] = it }
+        }
+        vitrinPrefs.edit().putLong("at", now).apply()
     }
 
     /** Mesaja ifade bırak; aynı ifadeye tekrar basınca kaldırılır ([emoji] null). */
@@ -652,7 +709,10 @@ class Social(private val app: AppContainer) {
         presenceStarted = true
         app.appScope.launch {
             while (true) {
-                if (foreground) runCatching { touchPresence() }
+                if (foreground) {
+                    runCatching { touchPresence() }
+                    runCatching { updateTopArtists() }
+                }
                 kotlinx.coroutines.delay(60_000)
             }
         }
