@@ -239,7 +239,7 @@ fun ArtistScreen(name: String, thumb: String?) {
                     coil.compose.AsyncImage(
                         model = coil.request.ImageRequest.Builder(LocalContext.current).data(hero).crossfade(400)
                             // Wikimedia, tanıtıcı User-Agent olmadan görsel vermiyor
-                            .apply { if (hero == wikiImg) addHeader("User-Agent", "ADTMusic/1.4 (Android; personal use)") }
+                            .apply { if (hero == wikiImg) addHeader("User-Agent", "ADTMusic/1.4 (https://github.com/alideniztartma/adt-music; Android)") }
                             .build(),
                         onError = { if (hero == wikiImg) wikiFailed = true },
                         contentDescription = name,
