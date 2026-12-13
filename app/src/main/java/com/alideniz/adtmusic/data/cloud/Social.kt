@@ -500,7 +500,7 @@ class Social(private val app: AppContainer) {
                 out += InboxItem("cmt-${song.id}-$at", "$name beğendiğin şarkıya yorum yazdı", "${song.title}$tag: “${c["t"]}”", "friend:$other")
             }
             if (openChat != f.id) {
-                val newMsgs = runCatching { messages(f.id, 10) }.getOrDefault(emptyList()).filter { it.from != me && it.at > since }
+                val newMsgs = runCatching { messagesAfter(f.id, since) }.getOrDefault(emptyList()).filter { it.from != me && it.at > since }
                 if (newMsgs.isNotEmpty()) {
                     val text = newMsgs.takeLast(3).joinToString("\n") { m -> m.text.ifBlank { "🎵 ${m.song?.title ?: "Şarkı"}" } }
                     out += InboxItem("msg-${newMsgs.last().id}", name, text, "chat:$other")

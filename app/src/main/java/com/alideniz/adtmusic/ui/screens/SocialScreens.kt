@@ -181,7 +181,7 @@ fun FriendsScreen() {
     val fresh by produceState<Map<String, Profile>>(emptyMap(), state) {
         val ok = state as? Load.Ok ?: return@produceState
         while (true) {
-            delay(30_000)
+            delay(60_000)
             val ids = ok.data.filter { it.f.accepted }.map { it.f.other(myUid) }
             value = coroutineScope { ids.map { id -> async { runCatching { app.social.profile(id, fresh = true) }.getOrNull() } }.awaitAll() }
                 .filterNotNull().associateBy { it.uid }
@@ -414,7 +414,7 @@ fun FriendScreen(friendUid: String) {
         while (true) {
             live = runCatching { app.social.readLive(pair) }.getOrNull()?.takeIf { it.alive }
             invite = runCatching { app.social.readInvite(pair) }.getOrNull()
-            delay(4000)
+            delay(8000)
         }
     }
 
