@@ -27,16 +27,20 @@ data class Bio(
 class Wiki(private val context: Context, private val client: OkHttpClient) {
 
     // "bio2": eski sürümlerin "bulunamadı" önbelleği atlanır
-    private val dir by lazy { File(context.cacheDir, "bio3").apply { mkdirs() } }
+    private val dir by lazy { File(context.cacheDir, "bio4").apply { mkdirs() } }
     private val memory = HashMap<String, Bio?>()
 
-    private val musicTr = listOf("şarkıcı", "müzisyen", "grup", "rapçi", "besteci", "albüm", "şarkı", "müzik", "söz yazarı", "prodüktör")
+    // "grub" de var: Türkçede "grup" ek alınca "grubu/grubudur" olur (ör. "Adamlar … Türk rock grubudur")
+    private val musicTr = listOf(
+        "şarkıcı", "müzisyen", "grup", "grub", "rapçi", "rap", "besteci", "albüm", "şarkı", "müzik", "söz yazarı",
+        "prodüktör", "rock", "pop", "orkestra", "solist", "vokal", "gitarist", "türkü", "arabesk", "hip hop", "dj", "sanatçı",
+    )
     private val musicEn = listOf("singer", "band", "rapper", "musician", "album", "song", "music", "producer", "dj", "songwriter", "duo")
 
     suspend fun artist(name: String): Bio? = cached("artist:$name") {
         val q = quoteless(name.removeSuffix(" - Topic").trim())
         // 1) Doğrudan sayfa adı (en isabetli): "Adamlar (müzik grubu)", "Sezen Aksu", "Drake (musician)" …
-        val tr = listOf(q, "$q (şarkıcı)", "$q (müzik grubu)", "$q (grup)", "$q (rapçi)", "$q (müzisyen)")
+        val tr = listOf(q, "$q (grup)", "$q (müzik grubu)", "$q (şarkıcı)", "$q (rapçi)", "$q (müzisyen)", "$q (rock grubu)")
         val en = listOf("$q (singer)", "$q (band)", "$q (rapper)", "$q (musician)", q)
         tr.firstNotNullOfOrNull { summary("tr", it, musicTr) }
             ?: en.firstNotNullOfOrNull { summary("en", it, musicEn) }
