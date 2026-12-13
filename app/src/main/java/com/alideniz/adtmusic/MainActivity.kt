@@ -493,6 +493,7 @@ private fun AdtRoot(
                     arguments = listOf(navArgument("mode") { type = NavType.StringType; defaultValue = "login" }),
                 ) { e -> com.alideniz.adtmusic.ui.screens.AccountScreen(e.arguments?.getString("mode") ?: "login") }
                 composable(Routes.FRIENDS) { com.alideniz.adtmusic.ui.screens.FriendsScreen() }
+                composable(Routes.PROFILE) { com.alideniz.adtmusic.ui.screens.ProfileEditScreen() }
                 composable(Routes.FRIEND, arguments = listOf(navArgument("uid") { type = NavType.StringType })) { e ->
                     com.alideniz.adtmusic.ui.screens.FriendScreen(e.arguments?.getString("uid").orEmpty())
                 }
@@ -660,7 +661,7 @@ private fun tabOf(route: String?): String? = when (route) {
     Routes.HOME, Routes.SEARCH, Routes.LIBRARY -> route
     Routes.LIKED, Routes.DOWNLOADS, Routes.HISTORY, Routes.STATS, Routes.PLAYLIST,
     Routes.FOLLOWING, Routes.WRAPPED, Routes.EQUALIZER, Routes.MOMENTS, Routes.IMPORT, Routes.SMART,
-    Routes.BADGES, Routes.BLENDS, Routes.BLEND, Routes.FRIENDS, Routes.FRIEND, Routes.CHAT, Routes.SETTINGS, Routes.ACCOUNT -> Routes.LIBRARY
+    Routes.BADGES, Routes.BLENDS, Routes.BLEND, Routes.FRIENDS, Routes.PROFILE, Routes.FRIEND, Routes.CHAT, Routes.SETTINGS, Routes.ACCOUNT -> Routes.LIBRARY
     Routes.MIX -> Routes.HOME
     else -> null
 }

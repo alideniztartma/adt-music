@@ -1,5 +1,8 @@
 package com.alideniz.adtmusic.data.cloud
 
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.util.Base64
@@ -257,6 +260,20 @@ class Social(private val app: AppContainer) {
         if (u.isBlank()) return null
         val owner = api.get(t(), "usernames/$u")?.str("uid") ?: return null
         return profile(owner, fresh = true)
+    }
+
+    /**
+     * Sosyal medyadaki gibi kullanıcı arama: yazılanla başlayan kullanıcı adları (en fazla 10).
+     * Kurallar henüz yayınlanmadıysa ya da sorgu başarısızsa tam eşleşmeye düşer.
+     */
+    suspend fun searchUsers(raw: String): List<Profile> = coroutineScope {
+        val u = cleanUsername(raw.trim().removePrefix("@"))
+        if (u.isEmpty()) return@coroutineScope emptyList()
+        val me = uid()
+        val uids = runCatching { api.prefixIds(t(), "usernames", u, 10).mapNotNull { it.str("uid") } }
+            .getOrElse { listOfNotNull(api.get(t(), "usernames/$u")?.str("uid")) }
+            .distinct().filter { it != me }
+        uids.map { async { runCatching { profile(it) }.getOrNull() } }.awaitAll().filterNotNull()
     }
 
     /** Hesap silinirken: profil ve kullanıcı adı. */

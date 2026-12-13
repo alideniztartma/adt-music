@@ -150,26 +150,13 @@ fun FriendsScreen() {
     var reload by remember { mutableIntStateOf(0) }
     var query by rememberSaveable { mutableStateOf("") }
     var busy by remember { mutableStateOf(false) }
-    var err by remember { mutableStateOf<String?>(null) }
+    var searchTry by remember { mutableIntStateOf(0) }
 
     if (!app.account.available || user == null) {
         NeedAccount("Arkadaşlar", "Arkadaş eklemek, şarkı önermek ve birlikte dinlemek için hesap gerekiyor.")
         return
     }
     val myUid = user!!.uid
-
-    val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
-        if (uri == null) return@rememberLauncherForActivityResult
-        scope.launch {
-            runCatching {
-                val bmp = withContext(Dispatchers.IO) {
-                    val opts = BitmapFactory.Options().apply { inSampleSize = 4 }
-                    context.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, opts) }
-                } ?: error("Fotoğraf okunamadı")
-                app.social.setAvatar(bmp)
-            }.onSuccess { app.toast("Profil resmin güncellendi") }.onFailure { app.toast(cloudMessage(it)) }
-        }
-    }
 
     val state by produceState<Load<List<FriendRow>>>(Load.Loading, reload, myUid) {
         value = runCatching {
@@ -181,15 +168,25 @@ fun FriendsScreen() {
         }.fold({ Load.Ok(it) }, { Load.Err(cloudMessage(it)) })
     }
 
-    fun add() {
-        if (busy || query.isBlank()) return
-        busy = true; err = null
+    // Arama: yazdıkça (kısa bir bekleme ile) kullanıcı adlarını getir
+    var results by remember { mutableStateOf<Load<List<Profile>>?>(null) }
+    LaunchedEffect(query, searchTry) {
+        if (query.isBlank()) { results = null; return@LaunchedEffect }
+        results = Load.Loading
+        delay(300)
+        results = runCatching { app.social.searchUsers(query) }.fold({ Load.Ok(it) }, { Load.Err(cloudMessage(it)) })
+    }
+    // Kişiyle aramızdaki arkadaşlık (varsa) — arama sonucundaki düğme buna göre
+    val relation: Map<String, Friendship> = (state as? Load.Ok)?.data?.associate { it.f.other(myUid) to it.f }.orEmpty()
+
+    fun add(p: Profile) {
+        if (busy) return
+        busy = true
         scope.launch {
             runCatching {
-                val p = app.social.findByUsername(query) ?: error("@${Social.cleanUsername(query.removePrefix("@"))} adında biri yok.")
                 val f = app.social.addFriend(p)
                 if (f.accepted) "${p.display} artık arkadaşın" else "${p.display} kişisine istek gönderildi"
-            }.onSuccess { query = ""; app.toast(it); reload++ }.onFailure { err = cloudMessage(it) }
+            }.onSuccess { app.toast(it); reload++ }.onFailure { app.toast(cloudMessage(it)) }
             busy = false
         }
     }
@@ -199,60 +196,57 @@ fun FriendsScreen() {
             ScreenHeader("Arkadaşlar", "Şarkı öner, anı paylaş, birlikte dinle", onBack = { ui.back() }) {
                 IconBtn(AdtIcons.Refresh, "Yenile", { reload++ })
             }
-            // Profilim
-            Row(Modifier.padding(horizontal = 20.dp), verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.press(label = "Profil resmini değiştir") {
-                    picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
-                }) {
-                    UserAvatar(me?.display ?: user!!.name, me?.avatar, 72.dp)
-                    Box(
-                        Modifier.align(Alignment.BottomEnd).size(24.dp).clip(CircleShape).background(c.accent).border(2.dp, c.paper, CircleShape),
-                        contentAlignment = Alignment.Center,
-                    ) { AdtIcon(AdtIcons.Edit, null, tint = c.onAccent, size = 12.dp) }
+            // Arama çubuğu
+            TextInput(
+                query, { query = it.take(30) }, "Kullanıcı ara", Modifier.padding(horizontal = 20.dp),
+                style = AdtTheme.type.bodyStrong,
+                leading = { AdtIcon(AdtIcons.Search, null, tint = c.muted, size = 20.dp) },
+                trailing = if (query.isNotEmpty()) ({ IconBtn(AdtIcons.Close, "Aramayı temizle", { query = "" }, tint = c.muted, size = 40.dp, iconSize = 18.dp) }) else null,
+            )
+            Spacer(Modifier.height(18.dp))
+        }
+        if (query.isNotBlank()) {
+            when (val r = results) {
+                null, Load.Loading -> item { LoadingBlock() }
+                is Load.Err -> item { MessageBlock("Arama yapılamadı", r.message, icon = AdtIcons.Offline, action = "Tekrar dene", onAction = { searchTry++ }) }
+                is Load.Ok -> {
+                    if (r.data.isEmpty()) item {
+                        Txt("\"${query.removePrefix("@")}\" ile başlayan bir kullanıcı adı bulunamadı.", AdtTheme.type.body, color = c.muted, modifier = Modifier.padding(20.dp))
+                    }
+                    items(r.data, key = { "s" + it.uid }) { p ->
+                        val f = relation[p.uid]
+                        PersonRow(p, "@${p.username}", onClick = if (f?.accepted == true) ({ ui.navigate(Routes.friend(p.uid)) }) else null) {
+                            when {
+                                f == null -> Btn(if (busy) "…" else "Ekle", { add(p) }, height = 38.dp, style = BtnStyle.ACCENT)
+                                f.accepted -> Txt("ARKADAŞIN", AdtTheme.type.label, color = c.muted, modifier = Modifier.padding(8.dp))
+                                f.from == myUid -> Txt("İSTEK GİTTİ", AdtTheme.type.label, color = c.muted, modifier = Modifier.padding(8.dp))
+                                else -> Btn("Kabul et", { add(p) }, height = 38.dp, style = BtnStyle.ACCENT)
+                            }
+                        }
+                    }
                 }
-                Spacer(Modifier.width(16.dp))
+            }
+            item { Spacer(Modifier.height(LocalBottomInset.current + 24.dp)) }
+            return@LazyColumn
+        }
+        item {
+            // Profilim: tek dokunuşla düzenleme ekranı
+            Row(
+                Modifier.fillMaxWidth().press(label = "Profilini düzenle") { ui.navigate(Routes.PROFILE) }.padding(horizontal = 20.dp, vertical = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                UserAvatar(me?.display ?: user!!.name, me?.avatar, 56.dp)
+                Spacer(Modifier.width(14.dp))
                 Column(Modifier.weight(1f)) {
-                    Txt(me?.display ?: user!!.name, AdtTheme.type.headline, maxLines = 1)
-                    Txt(
-                        me?.let { "@${it.username}" } ?: "…", AdtTheme.type.bodyStrong, color = c.accent,
-                        modifier = Modifier.press(label = "Kullanıcı adını değiştir") {
-                            ui.show(SheetSpec.Input("Kullanıcı adın", me?.username.orEmpty(), "Kaydet", placeholder = "en az 3 harf: a-z, 0-9, _ .") { new ->
-                                app.appScope.launch {
-                                    runCatching { app.social.setUsername(new) }
-                                        .onSuccess { app.toast("Artık @${it.username}") }
-                                        .onFailure { app.toast(cloudMessage(it)) }
-                                }
-                            })
-                        },
-                    )
+                    Txt(me?.display ?: user!!.name, AdtTheme.type.title, maxLines = 1)
+                    Txt(me?.let { "@${it.username}" } ?: "…", AdtTheme.type.caption, color = c.muted, maxLines = 1)
                 }
-                IconBtn(AdtIcons.Share, "Beni ekle linkini paylaş", {
-                    me?.let { shareText(context, "ADT Music", "ADT Music'te beni arkadaş olarak ekle: @${it.username}\n(Kütüphane → Arkadaşlar → kullanıcı adını yaz)") }
+                Btn("Düzenle", { ui.navigate(Routes.PROFILE) }, height = 38.dp, style = BtnStyle.OUTLINE)
+                IconBtn(AdtIcons.Share, "Kullanıcı adını paylaş", {
+                    me?.let { shareText(context, "ADT Music", "ADT Music'te beni arkadaş olarak ekle: @${it.username}\n(Kütüphane → Arkadaşlar → arama çubuğuna yaz)") }
                 })
             }
-            if (me?.avatar != null) {
-                Txt(
-                    "RESMİ KALDIR", AdtTheme.type.label, color = c.muted,
-                    modifier = Modifier.padding(start = 20.dp, top = 6.dp).press(label = "Profil resmini kaldır") {
-                        app.appScope.launch { runCatching { app.social.setAvatar(null) }.onFailure { app.toast(cloudMessage(it)) } }
-                    }.padding(vertical = 6.dp),
-                )
-            }
-            Spacer(Modifier.height(20.dp))
-            Column(Modifier.padding(horizontal = 20.dp)) {
-                Txt("ARKADAŞ EKLE", AdtTheme.type.label, color = c.muted)
-                Spacer(Modifier.height(8.dp))
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    TextInput(
-                        query, { query = it.trim() }, "@kullaniciadi", Modifier.weight(1f),
-                        style = AdtTheme.type.bodyStrong, onSubmit = { add() },
-                    )
-                    Spacer(Modifier.width(10.dp))
-                    Btn(if (busy) "…" else "Ekle", { add() }, height = 56.dp, style = BtnStyle.ACCENT)
-                }
-                err?.let { Spacer(Modifier.height(8.dp)); Txt(it, AdtTheme.type.bodyStrong, color = c.accent) }
-            }
-            Spacer(Modifier.height(22.dp))
+            Spacer(Modifier.height(16.dp))
         }
         when (val s = state) {
             Load.Loading -> item { LoadingBlock() }
@@ -277,7 +271,7 @@ fun FriendsScreen() {
                 }
                 item { SectionTitle("Arkadaşların"); Spacer(Modifier.height(6.dp)); Line(color = c.ink) }
                 if (friends.isEmpty()) item {
-                    Txt("Henüz arkadaşın yok. Kullanıcı adıyla ekle ya da kendi kullanıcı adını paylaş.", AdtTheme.type.body, color = c.muted, modifier = Modifier.padding(20.dp))
+                    Txt("Henüz arkadaşın yok. Yukarıdaki arama çubuğuna arkadaşının kullanıcı adını yaz ya da kendininkini paylaş.", AdtTheme.type.body, color = c.muted, modifier = Modifier.padding(20.dp))
                 }
                 items(friends, key = { "f" + it.f.id }) { r ->
                     PersonRow(r.p, listOfNotNull("@${r.p?.username ?: "…"}", r.p?.presence?.ifBlank { null }).joinToString(" · "), onClick = { ui.navigate(Routes.friend(r.f.other(myUid))) }) {
@@ -1051,5 +1045,115 @@ private fun ChatBubble(m: com.alideniz.adtmusic.data.cloud.ChatMessage, mine: Bo
                 )
             }
         }
+    }
+}
+
+
+// ================================================================== profil düzenleme
+
+/** Profil resmi, ad ve kullanıcı adı tek yerde; "Kaydet" ile hepsi birlikte kaydedilir. */
+@Composable
+fun ProfileEditScreen() {
+    val context = LocalContext.current
+    val app = context.container
+    val ui = LocalAppUi.current
+    val c = AdtTheme.colors
+    val scope = rememberCoroutineScope()
+    val user by app.account.user.collectAsState()
+    val me by app.social.me.collectAsState()
+
+    if (!app.account.available || user == null) {
+        NeedAccount("Profil", "Profil resmi ve kullanıcı adı için hesap gerekiyor.")
+        return
+    }
+    LaunchedEffect(Unit) { if (app.social.me.value == null) runCatching { app.social.ensureProfile() } }
+
+    val startName = user!!.name.ifBlank { me?.name.orEmpty() }
+    var name by rememberSaveable(startName) { mutableStateOf(startName) }
+    var username by rememberSaveable(me?.username) { mutableStateOf(me?.username.orEmpty()) }
+    var saving by remember { mutableStateOf(false) }
+    var photoBusy by remember { mutableStateOf(false) }
+    var err by remember { mutableStateOf<String?>(null) }
+
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        photoBusy = true
+        scope.launch {
+            runCatching {
+                val bmp = withContext(Dispatchers.IO) {
+                    val opts = BitmapFactory.Options().apply { inSampleSize = 4 }
+                    context.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, opts) }
+                } ?: error("Fotoğraf okunamadı")
+                app.social.setAvatar(bmp)
+            }.onSuccess { app.toast("Profil resmin güncellendi") }.onFailure { app.toast(cloudMessage(it)) }
+            photoBusy = false
+        }
+    }
+    fun pick() = picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+
+    val cleanU = Social.cleanUsername(username.removePrefix("@"))
+    val changed = name.trim() != startName.trim() || (me != null && cleanU != me!!.username)
+
+    fun save() {
+        if (saving) return
+        err = null
+        if (name.isBlank()) { err = "Adın boş olamaz."; return }
+        if (cleanU.length < 3) { err = "Kullanıcı adı en az 3 karakter olmalı (harf, rakam, _ ya da .)."; return }
+        saving = true
+        scope.launch {
+            runCatching {
+                if (name.trim() != startName.trim()) app.account.rename(name)
+                if (me != null && cleanU != me!!.username) app.social.setUsername(cleanU)
+            }.onSuccess { app.toast("Profilin kaydedildi"); ui.back() }.onFailure { err = cloudMessage(it) }
+            saving = false
+        }
+    }
+
+    Column(Modifier.fillMaxSize().verticalScroll(androidx.compose.foundation.rememberScrollState())) {
+        ScreenHeader("Profili düzenle", "Arkadaşların seni böyle görür", onBack = { ui.back() })
+        Spacer(Modifier.height(8.dp))
+        // Büyük profil resmi: dokununca fotoğraf seç
+        Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+            Box(Modifier.press(label = "Profil resmini değiştir") { pick() }) {
+                UserAvatar(name.ifBlank { me?.display ?: "?" }, me?.avatar, 112.dp)
+                Box(
+                    Modifier.align(Alignment.BottomEnd).size(34.dp).clip(CircleShape).background(c.accent).border(3.dp, c.paper, CircleShape),
+                    contentAlignment = Alignment.Center,
+                ) { AdtIcon(AdtIcons.Edit, null, tint = c.onAccent, size = 16.dp) }
+            }
+            Spacer(Modifier.height(12.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Btn(if (photoBusy) "…" else "Fotoğraf seç", { pick() }, height = 40.dp, style = BtnStyle.OUTLINE)
+                if (me?.avatar != null) Btn("Kaldır", {
+                    app.appScope.launch { runCatching { app.social.setAvatar(null) }.onFailure { app.toast(cloudMessage(it)) } }
+                }, height = 40.dp, style = BtnStyle.OUTLINE)
+            }
+        }
+        Spacer(Modifier.height(28.dp))
+        Column(Modifier.padding(horizontal = 20.dp)) {
+            Txt("AD", AdtTheme.type.label, color = c.muted)
+            Spacer(Modifier.height(8.dp))
+            TextInput(name, { name = it.take(24) }, "Adın", style = AdtTheme.type.bodyStrong)
+            Spacer(Modifier.height(20.dp))
+            Txt("KULLANICI ADI", AdtTheme.type.label, color = c.muted)
+            Spacer(Modifier.height(8.dp))
+            TextInput(
+                username, { username = Social.cleanUsername(it.removePrefix("@")) }, "kullaniciadi",
+                style = AdtTheme.type.bodyStrong,
+                leading = { Txt("@", AdtTheme.type.bodyStrong, color = c.muted) },
+                keyboardType = androidx.compose.ui.text.input.KeyboardType.Ascii,
+            )
+            Spacer(Modifier.height(6.dp))
+            Txt("Arkadaşların seni bununla arar. Küçük harf, rakam, _ ve . kullanabilirsin.", AdtTheme.type.caption, color = c.muted)
+            err?.let { Spacer(Modifier.height(12.dp)); Txt(it, AdtTheme.type.bodyStrong, color = c.accent) }
+            Spacer(Modifier.height(24.dp))
+            Btn(if (saving) "Kaydediliyor…" else "Kaydet", { save() }, Modifier.fillMaxWidth(), style = if (changed) BtnStyle.ACCENT else BtnStyle.OUTLINE)
+            Spacer(Modifier.height(14.dp))
+            Txt(
+                "E-posta, şifre ve hesap silme: Ayarlar → Hesap", AdtTheme.type.caption, color = c.muted,
+                modifier = Modifier.press(label = "Hesap ayarları") { ui.navigate(Routes.account()) }.padding(vertical = 8.dp),
+            )
+        }
+        Spacer(Modifier.height(LocalBottomInset.current + 32.dp))
     }
 }

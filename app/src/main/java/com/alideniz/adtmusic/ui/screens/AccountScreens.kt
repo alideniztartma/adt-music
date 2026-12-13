@@ -266,7 +266,10 @@ private fun ProfileView(user: FirebaseApi.Session) {
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
         ScreenHeader("Hesabın", null, onBack = { ui.back() })
-        Row(Modifier.padding(horizontal = 20.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(
+            Modifier.fillMaxWidth().press(label = "Profili düzenle") { ui.navigate(Routes.PROFILE) }.padding(horizontal = 20.dp, vertical = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
             val prof by app.social.me.collectAsState()
             UserAvatar(displayName, prof?.avatar, 64.dp)
             Spacer(Modifier.width(16.dp))
@@ -274,16 +277,9 @@ private fun ProfileView(user: FirebaseApi.Session) {
                 Txt(displayName, AdtTheme.type.headline, maxLines = 1)
                 Txt(user.email, AdtTheme.type.caption, color = c.muted, maxLines = 1)
             }
-            IconBtn(AdtIcons.Edit, "Adını değiştir", {
-                ui.show(SheetSpec.Input("Adın", displayName, "Kaydet") { new ->
-                    app.appScope.launch {
-                        runCatching { app.account.rename(new) }
-                            .onSuccess { app.toast("Adın güncellendi") }
-                            .onFailure { app.toast(cloudMessage(it)) }
-                    }
-                })
-            })
         }
+        Spacer(Modifier.height(14.dp))
+        Btn("Profili düzenle", { ui.navigate(Routes.PROFILE) }, Modifier.padding(horizontal = 20.dp).fillMaxWidth(), icon = AdtIcons.Edit, style = BtnStyle.OUTLINE)
         Spacer(Modifier.height(22.dp))
         Line(color = c.ink)
 
@@ -307,14 +303,14 @@ private fun ProfileView(user: FirebaseApi.Session) {
         }
         Line()
         Row(
-            Modifier.fillMaxWidth().press(label = "Profil ve arkadaşlar") { ui.navigate(Routes.FRIENDS) }.padding(horizontal = 20.dp, vertical = 16.dp),
+            Modifier.fillMaxWidth().press(label = "Arkadaşlar") { ui.navigate(Routes.FRIENDS) }.padding(horizontal = 20.dp, vertical = 16.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             AdtIcon(AdtIcons.Following, null, size = 22.dp)
             Spacer(Modifier.width(16.dp))
             Column(Modifier.weight(1f)) {
-                Txt("Profil ve arkadaşlar", AdtTheme.type.bodyStrong)
-                Txt("Profil resmi, kullanıcı adı, arkadaş ekle", AdtTheme.type.caption, color = c.muted)
+                Txt("Arkadaşlar", AdtTheme.type.bodyStrong)
+                Txt("Arkadaş ara ve ekle, istekler, sohbet", AdtTheme.type.caption, color = c.muted)
             }
             AdtIcon(AdtIcons.ChevronRight, null, tint = c.faint, size = 18.dp)
         }
