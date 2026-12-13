@@ -38,6 +38,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -100,6 +101,39 @@ import java.util.Locale
 import kotlin.math.roundToInt
 
 private val REACTIONS = listOf("❤️", "😂", "😮", "😢", "🔥", "👍")
+
+/** Sohbet teması (Instagram'daki gibi; iki taraf da aynısını görür). Renkler null ise uygulamanın kendi renkleri. */
+private data class ChatTheme(
+    val id: String,
+    val label: String,
+    val bg: Pair<Color, Color>? = null,
+    val mine: Pair<Color, Color>? = null,
+    val mineText: Color? = null,
+    val theirs: Color? = null,
+    val theirsText: Color? = null,
+    val onBg: Color? = null,
+)
+
+private val THEMES = listOf(
+    ChatTheme("varsayilan", "Varsayılan"),
+    ChatTheme("gece", "Gece", Color(0xFF0B1026) to Color(0xFF1F2A5C), Color(0xFF6A5CFF) to Color(0xFF3D8BFF), Color.White, Color(0xFF262F5E), Color.White, Color(0xB3FFFFFF)),
+    ChatTheme("gunbatimi", "Gün batımı", Color(0xFFFFE6C9) to Color(0xFFFFC4D6), Color(0xFFFF7A59) to Color(0xFFE8457C), Color.White, Color.White, Color(0xFF2A1A1F), Color(0xFF7A4A55)),
+    ChatTheme("okyanus", "Okyanus", Color(0xFF03263A) to Color(0xFF07697F), Color(0xFF00C2D1) to Color(0xFF1E88E5), Color.White, Color(0xFF0F4257), Color.White, Color(0xB3FFFFFF)),
+    ChatTheme("orman", "Orman", Color(0xFFE8F3E3) to Color(0xFFCDE5C3), Color(0xFF34A065) to Color(0xFF1F6B45), Color.White, Color.White, Color(0xFF14301F), Color(0xFF3D5A45)),
+    ChatTheme("lavanta", "Lavanta", Color(0xFFF3ECFF) to Color(0xFFE2D2FF), Color(0xFF9B5CFF) to Color(0xFFD15CFF), Color.White, Color.White, Color(0xFF2B1B40), Color(0xFF5E4A7A)),
+    ChatTheme("kiraz", "Kiraz", Color(0xFF2A0A12) to Color(0xFF52112A), Color(0xFFFF3B6B) to Color(0xFFFF7A9C), Color.White, Color(0xFF41172A), Color.White, Color(0xB3FFFFFF)),
+    ChatTheme("mono", "Siyah beyaz", Color(0xFF101010) to Color(0xFF101010), Color(0xFFF2F2F2) to Color(0xFFDADADA), Color.Black, Color(0xFF2A2A2A), Color.White, Color(0x99FFFFFF)),
+)
+
+private fun themeOf(id: String?) = THEMES.firstOrNull { it.id == id } ?: THEMES.first()
+
+/** Temanın o anki (yumuşak geçişli) renkleri. */
+private data class ChatColors(
+    val bgTop: Color, val bgBottom: Color,
+    val mineTop: Color, val mineBottom: Color, val mineText: Color,
+    val theirs: Color, val theirsText: Color, val onBg: Color,
+    val themed: Boolean,
+)
 private const val HEART = "❤️"
 
 /** Sohbet listesindeki satır: gün ayırıcı ya da mesaj (gruplama bilgisiyle). */
@@ -170,6 +204,27 @@ fun ChatScreen(friendUid: String) {
     val openedAt = remember { CloudClock.now() }
     val tipPrefs = remember { app.context.getSharedPreferences("adt_chat_tip", android.content.Context.MODE_PRIVATE) }
     var showTip by remember { mutableStateOf(!tipPrefs.getBoolean("seen", false)) }
+    val themePrefs = remember { app.context.getSharedPreferences("adt_chat_theme", android.content.Context.MODE_PRIVATE) }
+    var themeId by remember { mutableStateOf(themePrefs.getString(pair, null)) }
+    var themePicker by remember { mutableStateOf(false) }
+    val theme = themeOf(themeId)
+    val anim = tween<Color>(450)
+    val cc = ChatColors(
+        bgTop = androidx.compose.animation.animateColorAsState(theme.bg?.first ?: c.paper, anim, label = "bgT").value,
+        bgBottom = androidx.compose.animation.animateColorAsState(theme.bg?.second ?: c.paper, anim, label = "bgB").value,
+        mineTop = androidx.compose.animation.animateColorAsState(theme.mine?.first ?: c.accent, anim, label = "mT").value,
+        mineBottom = androidx.compose.animation.animateColorAsState(theme.mine?.second ?: c.accent, anim, label = "mB").value,
+        mineText = androidx.compose.animation.animateColorAsState(theme.mineText ?: c.onAccent, anim, label = "mX").value,
+        theirs = androidx.compose.animation.animateColorAsState(theme.theirs ?: c.surface, anim, label = "tB").value,
+        theirsText = androidx.compose.animation.animateColorAsState(theme.theirsText ?: c.ink, anim, label = "tX").value,
+        onBg = androidx.compose.animation.animateColorAsState(theme.onBg ?: c.muted, anim, label = "oB").value,
+        themed = theme.bg != null,
+    )
+    fun applyTheme(id: String?) {
+        if (id == null || id == themeId) return
+        themeId = id
+        themePrefs.edit().putString(pair, id).apply()
+    }
 
     val friend by produceState<Profile?>(null, friendUid) {
         while (true) {
@@ -195,6 +250,7 @@ fun ChatScreen(friendUid: String) {
                     .onSuccess { new -> msgs = new; error = null; pending = pending.filter { p -> new.none { it.from == p.from && it.text == p.text && it.at >= p.at - 60_000 } } }
                     .onFailure { if (msgs == null) error = cloudMessage(it) }
                 runCatching { app.social.seenBy(pair, friendUid) }.onSuccess { friendSeen = it }
+                runCatching { app.social.chatTheme(pair) }.onSuccess { applyTheme(it) }
             } else {
                 val lastAt = cur.lastOrNull()?.at ?: 0L
                 runCatching { app.social.messagesAfter(pair, lastAt - 120_000) }.onSuccess { new ->
@@ -207,6 +263,8 @@ fun ChatScreen(friendUid: String) {
                     }
                     // Arkadaşın yeni bir şey yazdıysa "görüldü" bilgisini de tazele
                     if (added.any { it.from == myUid } || tick % 3 == 0) runCatching { app.social.seenBy(pair, friendUid) }.onSuccess { friendSeen = it }
+                    // Arkadaşın temayı değiştirdiyse hemen uygula
+                    if (added.any { it.sys }) runCatching { app.social.chatTheme(pair) }.onSuccess { applyTheme(it) }
                 }
             }
             // Gördüm: arkadaşın son mesajının zamanını yaz (değişmediyse yazmaz)
@@ -284,8 +342,55 @@ fun ChatScreen(friendUid: String) {
                     }
                 }
             }
+            IconBtn(AdtIcons.Palette, "Sohbet teması", { themePicker = !themePicker }, tint = if (themePicker) c.accent else c.ink)
         }
         Line(color = c.ink)
+
+        // ---- tema seçici
+        AnimatedVisibility(themePicker, enter = expandVertically() + fadeIn(), exit = shrinkVertically() + fadeOut()) {
+            Column(Modifier.fillMaxWidth().background(c.paper).padding(vertical = 12.dp)) {
+                Txt("SOHBET TEMASI · ikiniz de görürsünüz", AdtTheme.type.label, color = c.muted, modifier = Modifier.padding(horizontal = 16.dp))
+                Spacer(Modifier.height(10.dp))
+                androidx.compose.foundation.lazy.LazyRow(
+                    contentPadding = PaddingValues(horizontal = 16.dp),
+                    horizontalArrangement = Arrangement.spacedBy(14.dp),
+                ) {
+                    items(THEMES.size) { i ->
+                        val t = THEMES[i]
+                        val selected = t.id == theme.id
+                        val ring by androidx.compose.animation.core.animateDpAsState(if (selected) 3.dp else 0.dp, label = "ring")
+                        Column(
+                            Modifier.press(label = t.label) {
+                                if (t.id != theme.id) {
+                                    applyTheme(t.id)
+                                    scope.launch {
+                                        runCatching { app.social.setChatTheme(pair, t.id, t.label) }
+                                            .onSuccess { poke++ }
+                                            .onFailure { app.toast(cloudMessage(it)) }
+                                    }
+                                }
+                                themePicker = false
+                            },
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                        ) {
+                            Box(
+                                Modifier.size(54.dp).clip(CircleShape)
+                                    .background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(t.bg?.first ?: c.surface, t.bg?.second ?: c.surface)))
+                                    .border(ring, c.ink, CircleShape),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Box(
+                                    Modifier.size(26.dp).clip(CircleShape)
+                                        .background(androidx.compose.ui.graphics.Brush.linearGradient(listOf(t.mine?.first ?: c.accent, t.mine?.second ?: c.accent)))
+                                )
+                            }
+                            Spacer(Modifier.height(6.dp))
+                            Txt(t.label, AdtTheme.type.caption, color = if (selected) c.ink else c.muted, maxLines = 1)
+                        }
+                    }
+                }
+            }
+        }
 
         // ---- ipucu (bir kez)
         AnimatedVisibility(showTip, enter = expandVertically() + fadeIn(), exit = shrinkVertically() + fadeOut()) {
@@ -305,26 +410,37 @@ fun ChatScreen(friendUid: String) {
         }
 
         // ---- mesajlar
-        Box(Modifier.weight(1f).fillMaxWidth()) {
+        Box(
+            Modifier.weight(1f).fillMaxWidth()
+                .background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(cc.bgTop, cc.bgBottom))),
+        ) {
             val l = msgs
             when {
                 l == null && error != null -> MessageBlock("Açılamadı", error!!, icon = AdtIcons.Offline)
                 l == null -> LoadingBlock()
                 all.isEmpty() -> MessageBlock("Henüz mesaj yok", "İlk mesajı sen at. Çalan şarkıyı da 🎵 ile gönderebilirsin.", icon = AdtIcons.Comment)
                 else -> {
-                    val lastMine = all.lastOrNull()?.takeIf { it.from == myUid }
+                    val lastMine = all.lastOrNull { !it.sys }?.takeIf { it.from == myUid }
                     LazyColumn(Modifier.fillMaxSize(), state = listState, contentPadding = PaddingValues(vertical = 10.dp)) {
                         itemsIndexed(rows, key = { _, r -> r.key }) { _, r ->
                             when (r) {
                                 is ChatRow.Day -> Box(Modifier.fillMaxWidth().padding(vertical = 12.dp), contentAlignment = Alignment.Center) {
-                                    Txt(r.label.uppercase(Locale("tr")), AdtTheme.type.label, color = c.muted)
+                                    Txt(r.label.uppercase(Locale("tr")), AdtTheme.type.label, color = cc.onBg)
                                 }
-                                is ChatRow.Msg -> {
+                                is ChatRow.Msg -> if (r.m.sys) {
+                                    // Sistem satırı: "Ali sohbet temasını … yaptı"
+                                    Box(Modifier.fillMaxWidth().padding(vertical = 8.dp, horizontal = 24.dp), contentAlignment = Alignment.Center) {
+                                        Txt(
+                                            (if (r.m.from == myUid) "Sen " else "$friendName ") + r.m.text.replaceFirstChar { it.lowercase() },
+                                            AdtTheme.type.caption, color = cc.onBg, maxLines = 2,
+                                        )
+                                    }
+                                } else {
                                     val m = r.m
                                     val mine = m.from == myUid
                                     val isPending = m.id.startsWith("tmp-")
                                     ChatBubble(
-                                        m = m, mine = mine, myUid = myUid, friendName = friendName, friend = friend,
+                                        m = m, mine = mine, myUid = myUid, friendName = friendName, friend = friend, cc = cc,
                                         top = r.top, bottom = r.bottom, pending = isPending,
                                         animateIn = m.at > openedAt - 3_000,
                                         menuOpen = menuFor == m.id,
@@ -370,7 +486,7 @@ fun ChatScreen(friendUid: String) {
                                         }
                                         AnimatedContent(status, label = "seen", transitionSpec = { fadeIn(tween(220)) togetherWith fadeOut(tween(120)) }) { st ->
                                             Box(Modifier.fillMaxWidth().padding(end = 18.dp, top = 2.dp), contentAlignment = Alignment.CenterEnd) {
-                                                Txt(st, AdtTheme.type.caption, color = c.muted)
+                                                Txt(st, AdtTheme.type.caption, color = cc.onBg)
                                             }
                                         }
                                     }
@@ -418,12 +534,13 @@ fun ChatScreen(friendUid: String) {
                 transitionSpec = { (scaleIn(spring(dampingRatio = 0.55f)) + fadeIn()) togetherWith (scaleOut() + fadeOut()) },
             ) { isEmpty ->
                 Box(
-                    Modifier.size(48.dp).clip(CircleShape).background(if (isEmpty) Color.Transparent else c.accent)
+                    Modifier.size(48.dp).clip(CircleShape)
+                        .background(androidx.compose.ui.graphics.Brush.linearGradient(if (isEmpty) listOf(Color.Transparent, Color.Transparent) else listOf(cc.mineTop, cc.mineBottom)))
                         .press(label = if (isEmpty) "Kalp gönder" else "Gönder") { if (isEmpty) send(HEART) else send() },
                     contentAlignment = Alignment.Center,
                 ) {
                     if (isEmpty) BasicText(HEART, style = AdtTheme.type.title.copy(fontSize = 24.sp))
-                    else AdtIcon(AdtIcons.Send, null, tint = c.onAccent, size = 20.dp)
+                    else AdtIcon(AdtIcons.Send, null, tint = cc.mineText, size = 20.dp)
                 }
             }
         }
@@ -437,6 +554,7 @@ private fun ChatBubble(
     myUid: String,
     friendName: String,
     friend: Profile?,
+    cc: ChatColors,
     top: Boolean,
     bottom: Boolean,
     pending: Boolean,
@@ -521,7 +639,7 @@ private fun ChatBubble(
                 // Kaydırınca beliren yanıt simgesi
                 val p = (drag.value / trigger).coerceIn(0f, 1f)
                 if (p > 0f) AdtIcon(
-                    AdtIcons.Reply, null, tint = if (p >= 1f) c.accent else c.muted, size = 22.dp,
+                    AdtIcons.Reply, null, tint = if (p >= 1f) cc.mineTop else cc.onBg, size = 22.dp,
                     modifier = Modifier.graphicsLayer { alpha = p; scaleX = 0.6f + 0.4f * p; scaleY = 0.6f + 0.4f * p },
                 )
                 Box(
@@ -558,11 +676,15 @@ private fun ChatBubble(
                     contentAlignment = Alignment.Center,
                 ) {
                     val bg = when {
-                        big -> Color.Transparent
-                        mine -> c.accent
-                        else -> c.surface
+                        big -> androidx.compose.ui.graphics.Brush.linearGradient(listOf(Color.Transparent, Color.Transparent))
+                        mine -> androidx.compose.ui.graphics.Brush.verticalGradient(listOf(cc.mineTop, cc.mineBottom))
+                        else -> androidx.compose.ui.graphics.Brush.linearGradient(listOf(cc.theirs, cc.theirs))
                     }
-                    val fg = if (mine && !big) c.onAccent else c.ink
+                    val fg = when {
+                        big -> if (cc.themed) cc.theirsText else c.ink
+                        mine -> cc.mineText
+                        else -> cc.theirsText
+                    }
                     Column(
                         Modifier
                             .widthIn(max = 290.dp)
@@ -630,9 +752,9 @@ private fun ChatBubble(
                 modifier = Modifier.offset(y = (-6).dp).padding(start = if (mine) 0.dp else 40.dp, end = if (mine) 8.dp else 0.dp),
             ) { lbl ->
                 Box(
-                    Modifier.clip(CircleShape).background(c.surface).border(2.dp, c.paper, CircleShape)
+                    Modifier.clip(CircleShape).background(cc.theirs).border(2.dp, cc.bgBottom, CircleShape)
                         .press(label = "İfadeler") { onMenu(!menuOpen) }.padding(horizontal = 8.dp, vertical = 3.dp),
-                ) { BasicText(lbl, style = AdtTheme.type.caption.copy(color = c.ink, fontSize = 14.sp)) }
+                ) { BasicText(lbl, style = AdtTheme.type.caption.copy(color = cc.theirsText, fontSize = 14.sp)) }
             }
         }
 
