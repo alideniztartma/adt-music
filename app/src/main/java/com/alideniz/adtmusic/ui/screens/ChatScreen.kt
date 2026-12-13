@@ -245,16 +245,18 @@ fun ChatScreen(friendUid: String) {
         var tick = 0
         var activeTick = 0
         while (true) {
+            // Uygulama arka plandayken Firestore'a hiç sorma
+            if (!app.social.foreground && msgs != null) { delay(4000); continue }
             val cur = msgs
-            if (cur == null || tick % 10 == 0) {
-                runCatching { app.social.messages(pair) }
+            if (cur == null || tick % 20 == 0) {
+                runCatching { app.social.messages(pair, 30) }
                     .onSuccess { new -> msgs = new; error = null; pending = pending.filter { p -> new.none { it.from == p.from && it.text == p.text && it.at >= p.at - 60_000 } } }
                     .onFailure { if (msgs == null) error = cloudMessage(it) }
                 runCatching { app.social.seenBy(pair, friendUid) }.onSuccess { friendSeen = it }
                 runCatching { app.social.chatTheme(pair) }.onSuccess { applyTheme(it) }
             } else {
                 val lastAt = cur.lastOrNull()?.at ?: 0L
-                runCatching { app.social.messagesAfter(pair, lastAt - 120_000) }.onSuccess { new ->
+                runCatching { app.social.messagesAfter(pair, lastAt - 15_000) }.onSuccess { new ->
                     val byId = new.associateBy { it.id }
                     val known = cur.map { it.id }.toHashSet()
                     val added = new.filter { it.id !in known }
@@ -264,7 +266,7 @@ fun ChatScreen(friendUid: String) {
                         msgs = (merged + added).sortedBy { it.at }
                     }
                     // Arkadaşın yeni bir şey yazdıysa "görüldü" bilgisini de tazele
-                    if (added.any { it.from == myUid } || tick % 3 == 0) runCatching { app.social.seenBy(pair, friendUid) }.onSuccess { friendSeen = it }
+                    if (added.any { it.from == myUid } || tick % 6 == 0) runCatching { app.social.seenBy(pair, friendUid) }.onSuccess { friendSeen = it }
                     // Arkadaşın temayı değiştirdiyse hemen uygula
                     if (added.any { it.sys }) runCatching { app.social.chatTheme(pair) }.onSuccess { applyTheme(it) }
                 }
