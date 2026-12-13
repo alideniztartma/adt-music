@@ -26,18 +26,47 @@ data class Bio(
  */
 class Wiki(private val context: Context, private val client: OkHttpClient) {
 
-    private val dir by lazy { File(context.cacheDir, "bio").apply { mkdirs() } }
+    // "bio2": eski sürümlerin "bulunamadı" önbelleği atlanır
+    private val dir by lazy { File(context.cacheDir, "bio2").apply { mkdirs() } }
     private val memory = HashMap<String, Bio?>()
 
     private val musicTr = listOf("şarkıcı", "müzisyen", "grup", "rapçi", "besteci", "albüm", "şarkı", "müzik", "söz yazarı", "prodüktör")
     private val musicEn = listOf("singer", "band", "rapper", "musician", "album", "song", "music", "producer", "dj", "songwriter", "duo")
 
     suspend fun artist(name: String): Bio? = cached("artist:$name") {
-        val q = quoteless(name)
-        search("tr", "intitle:\"$q\"", name, musicTr, null)
-            ?.takeIf { it.text.length >= 120 }
-            ?: search("en", "intitle:\"$q\"", name, musicEn, null)
-            ?: search("tr", "$q şarkıcı", name, musicTr, null)
+        val q = quoteless(name.removeSuffix(" - Topic").trim())
+        // 1) Doğrudan sayfa adı (en isabetli): "Adamlar (müzik grubu)", "Sezen Aksu", "Drake (musician)" …
+        val tr = listOf(q, "$q (şarkıcı)", "$q (müzik grubu)", "$q (grup)", "$q (rapçi)", "$q (müzisyen)")
+        val en = listOf("$q (singer)", "$q (band)", "$q (rapper)", "$q (musician)", q)
+        tr.firstNotNullOfOrNull { summary("tr", it, musicTr) }
+            ?: en.firstNotNullOfOrNull { summary("en", it, musicEn) }
+            // 2) Arama (eski yöntem)
+            ?: search("tr", "intitle:\"$q\"", q, musicTr, null)
+            ?: search("en", "intitle:\"$q\"", q, musicEn, null)
+            ?: search("tr", "$q şarkıcı", q, musicTr, null)
+    }
+
+    /** Vikipedi özet servisi: tek sayfa; anlam ayrımı ya da müzikle ilgisizse null. */
+    private suspend fun summary(lang: String, title: String, keywords: List<String>): Bio? = withContext(Dispatchers.IO) {
+        val url = "https://$lang.wikipedia.org/api/rest_v1/page/summary/" + java.net.URLEncoder.encode(title.replace(' ', '_'), "UTF-8").replace("+", "%20")
+        val req = Request.Builder().url(url).header("User-Agent", "ADTMusic/1.4 (Android; kişisel kullanım)").build()
+        val body = client.newCall(req).execute().use {
+            if (it.code == 404) return@withContext null
+            if (!it.isSuccessful) throw java.io.IOException("HTTP ${it.code}")
+            it.body?.string()
+        } ?: return@withContext null
+        val o = JSONObject(body)
+        if (o.optString("type") != "standard") return@withContext null
+        val extract = o.optString("extract").trim()
+        val about = norm(o.optString("description") + " " + extract.take(400))
+        if (extract.length < 40 || keywords.none { about.contains(norm(it)) }) return@withContext null
+        Bio(
+            title = o.optString("title"),
+            text = extract.replace(Regex("\\s*\\([^()]*\\d{4}[^()]*\\)"), ""),
+            url = o.optJSONObject("content_urls")?.optJSONObject("desktop")?.optString("page") ?: "https://$lang.wikipedia.org/wiki/${title.replace(' ', '_')}",
+            image = o.optJSONObject("thumbnail")?.optString("source"),
+            lang = lang,
+        )
     }
 
     suspend fun album(title: String, artist: String): Bio? = cached("album:$artist:$title") {
@@ -53,7 +82,9 @@ class Wiki(private val context: Context, private val client: OkHttpClient) {
     private suspend fun cached(key: String, load: suspend () -> Bio?): Bio? {
         synchronized(memory) { if (memory.containsKey(key)) return memory[key] }
         val file = File(dir, key.lowercase(Locale.ROOT).hashCode().toString() + ".json")
-        if (file.exists() && System.currentTimeMillis() - file.lastModified() < 14 * 86_400_000L) {
+        // Bulunan bio 14 gün, "bulunamadı" 3 gün saklanır
+        val age = System.currentTimeMillis() - file.lastModified()
+        if (file.exists() && (age < 3 * 86_400_000L || (age < 14 * 86_400_000L && file.length() > 4))) {
             val bio = runCatching { fromJson(JSONObject(file.readText())) }.getOrNull()
             synchronized(memory) { memory[key] = bio }
             return bio

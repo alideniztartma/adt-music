@@ -237,7 +237,9 @@ fun ArtistScreen(name: String, thumb: String?) {
                 Txt("SANATÇI", AdtTheme.type.label, color = c.accent)
                 Spacer(Modifier.height(4.dp))
                 Txt(name, AdtTheme.type.hero, maxLines = 3)
-                Spacer(Modifier.height(14.dp))
+                Spacer(Modifier.height(8.dp))
+                ArtistBioShort(name)
+                Spacer(Modifier.height(10.dp))
                 FollowButton(name, art)
             }
             Spacer(Modifier.height(18.dp))
@@ -257,9 +259,7 @@ fun ArtistScreen(name: String, thumb: String?) {
                         Btn("Radyo", { d.songs.firstOrNull()?.let { app.player.playRadio(it) } }, icon = AdtIcons.Radio, style = BtnStyle.ACCENT)
                         Btn("Karıştır", { app.player.play(d.songs, shuffle = true) }, icon = AdtIcons.Shuffle, style = BtnStyle.OUTLINE)
                     }
-                    Spacer(Modifier.height(20.dp))
-                    ArtistBio(name)
-                    Spacer(Modifier.height(28.dp))
+                    Spacer(Modifier.height(24.dp))
                     SectionTitle(
                         "Popüler",
                         action = if (d.songs.size > 6) (if (showAll) "Daha az" else "Tümü") else null,
