@@ -27,7 +27,7 @@ data class Bio(
 class Wiki(private val context: Context, private val client: OkHttpClient) {
 
     // "bio2": eski sürümlerin "bulunamadı" önbelleği atlanır
-    private val dir by lazy { File(context.cacheDir, "bio2").apply { mkdirs() } }
+    private val dir by lazy { File(context.cacheDir, "bio3").apply { mkdirs() } }
     private val memory = HashMap<String, Bio?>()
 
     private val musicTr = listOf("şarkıcı", "müzisyen", "grup", "rapçi", "besteci", "albüm", "şarkı", "müzik", "söz yazarı", "prodüktör")
@@ -49,7 +49,7 @@ class Wiki(private val context: Context, private val client: OkHttpClient) {
     /** Vikipedi özet servisi: tek sayfa; anlam ayrımı ya da müzikle ilgisizse null. */
     private suspend fun summary(lang: String, title: String, keywords: List<String>): Bio? = withContext(Dispatchers.IO) {
         val url = "https://$lang.wikipedia.org/api/rest_v1/page/summary/" + java.net.URLEncoder.encode(title.replace(' ', '_'), "UTF-8").replace("+", "%20")
-        val req = Request.Builder().url(url).header("User-Agent", "ADTMusic/1.4 (Android; kişisel kullanım)").build()
+        val req = Request.Builder().url(url).header("User-Agent", "ADTMusic/1.4 (Android; personal use)").build()
         val body = client.newCall(req).execute().use {
             if (it.code == 404) return@withContext null
             if (!it.isSuccessful) throw java.io.IOException("HTTP ${it.code}")
@@ -121,7 +121,7 @@ class Wiki(private val context: Context, private val client: OkHttpClient) {
             .addQueryParameter("redirects", "1")
             .build()
         val req = Request.Builder().url(url)
-            .header("User-Agent", "ADTMusic/1.4 (Android; kişisel kullanım)")
+            .header("User-Agent", "ADTMusic/1.4 (Android; personal use)")
             .build()
         // Sunucu hatası "biyografi yok" sayılmasın (14 gün önbelleğe yazılmasın): hata fırlat
         val body = client.newCall(req).execute().use {
