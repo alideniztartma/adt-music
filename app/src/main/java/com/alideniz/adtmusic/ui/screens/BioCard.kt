@@ -41,11 +41,9 @@ fun ArtistBio(name: String, modifier: Modifier = Modifier) {
 
 /** Sanatçı sayfasının başında kısa bio: 3 satır, dokununca tamamı; bulunamazsa hiç yer kaplamaz. */
 @Composable
-fun ArtistBioShort(name: String, modifier: Modifier = Modifier) {
-    val app = LocalContext.current.container
+fun ArtistBioShort(name: String, bio: Bio?, modifier: Modifier = Modifier) {
     val context = LocalContext.current
     val c = AdtTheme.colors
-    val bio by produceState<Bio?>(null, name) { value = app.wiki.artist(name) }
     var expanded by remember(name) { mutableStateOf(false) }
     androidx.compose.animation.AnimatedVisibility(bio != null, enter = androidx.compose.animation.fadeIn() + androidx.compose.animation.expandVertically()) {
         val b = bio ?: return@AnimatedVisibility

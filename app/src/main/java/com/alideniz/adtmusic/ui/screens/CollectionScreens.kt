@@ -224,21 +224,46 @@ fun ArtistScreen(name: String, thumb: String?) {
     val likedIds by app.likedIds.collectAsState()
     val downloads by app.downloads.states.collectAsState()
     val liked = remember(likedIds) { likedIds.toSet() }
+    val bio by produceState<com.alideniz.adtmusic.data.Bio?>(null, name) { value = app.wiki.artist(name) }
 
     LazyColumn(Modifier.fillMaxSize()) {
         item {
-            Row(Modifier.statusBarsPadding().padding(horizontal = 8.dp, vertical = 4.dp)) {
-                IconBtn(AdtIcons.Back, "Geri", { ui.back() })
+            val art = (state as? Load.Ok<ArtistDetail>)?.data?.let { it.thumbnail ?: it.songs.firstOrNull()?.thumbnail } ?: thumb
+            // Büyük kapak: Vikipedi'deki fotoğraf (yoksa YouTube görseli büyük boyutta), alta doğru arka plana kaybolur
+            val hero = bio?.image ?: art?.let { hiRes(it) }
+            Box(Modifier.fillMaxWidth().height(440.dp).background(c.surface)) {
+                if (hero != null) {
+                    coil.compose.AsyncImage(
+                        model = coil.request.ImageRequest.Builder(LocalContext.current).data(hero).crossfade(400).build(),
+                        contentDescription = name,
+                        contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+                        alignment = Alignment.TopCenter,
+                        modifier = Modifier.matchParentSize(),
+                    )
+                }
+                Box(
+                    Modifier.matchParentSize().background(
+                        androidx.compose.ui.graphics.Brush.verticalGradient(
+                            0f to androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.45f),
+                            0.22f to androidx.compose.ui.graphics.Color.Transparent,
+                            0.55f to androidx.compose.ui.graphics.Color.Transparent,
+                            0.82f to c.paper.copy(alpha = 0.75f),
+                            1f to c.paper,
+                        )
+                    )
+                )
+                Row(Modifier.statusBarsPadding().padding(horizontal = 8.dp, vertical = 4.dp)) {
+                    IconBtn(AdtIcons.Back, "Geri", { ui.back() }, tint = androidx.compose.ui.graphics.Color.White)
+                }
+                Column(Modifier.align(Alignment.BottomStart).padding(horizontal = 20.dp)) {
+                    Txt("SANATÇI", AdtTheme.type.label, color = c.accent)
+                    Spacer(Modifier.height(4.dp))
+                    Txt(name, AdtTheme.type.hero, maxLines = 2)
+                }
             }
             Column(Modifier.padding(horizontal = 20.dp)) {
-                val art = (state as? Load.Ok<ArtistDetail>)?.data?.let { it.thumbnail ?: it.songs.firstOrNull()?.thumbnail } ?: thumb
-                Cover(art, Modifier.size(150.dp), shape = CircleShape)
-                Spacer(Modifier.height(18.dp))
-                Txt("SANATÇI", AdtTheme.type.label, color = c.accent)
-                Spacer(Modifier.height(4.dp))
-                Txt(name, AdtTheme.type.hero, maxLines = 3)
-                Spacer(Modifier.height(8.dp))
-                ArtistBioShort(name)
+                Spacer(Modifier.height(10.dp))
+                ArtistBioShort(name, bio)
                 Spacer(Modifier.height(10.dp))
                 FollowButton(name, art)
             }
@@ -558,3 +583,9 @@ fun FollowButton(name: String, thumbnail: String?) {
         )
     }
 }
+
+
+/** YouTube/Google görsel adresini büyük boyuta çevirir (ör. =w120-h120 → =w1080-h1080). */
+private fun hiRes(url: String): String =
+    if (url.contains("googleusercontent.com") || url.contains("ggpht.com")) url.replace(Regex("=w\\d+-h\\d+"), "=w1080-h1080").replace(Regex("=s\\d+"), "=s1080")
+    else url
