@@ -364,7 +364,8 @@ class FirebaseApi(private val http: OkHttpClient) {
         "CREDENTIAL_TOO_OLD_LOGIN_AGAIN" -> "Güvenlik için yeniden giriş yapıp tekrar dene."
         "PERMISSION_DENIED" -> "Bu işlem için iznin yok."
         "ALREADY_EXISTS" -> "Bu kayıt zaten var."
+        "RESOURCE_EXHAUSTED" -> "Sunucunun günlük ücretsiz kotası doldu. Biraz sonra tekrar dene."
         "FAILED_PRECONDITION", "ABORTED" -> "Aynı anda başka bir değişiklik oldu, tekrar dene."
-        else -> if (status >= 500) "Sunucuya ulaşılamadı, sonra tekrar dene." else "İşlem başarısız ($status)."
+        else -> if (status == 429) "Sunucu şu an yoğun ya da günlük kota doldu. Biraz sonra tekrar dene." else if (status >= 500) "Sunucuya ulaşılamadı, sonra tekrar dene." else "İşlem başarısız ($status)."
     }
 }

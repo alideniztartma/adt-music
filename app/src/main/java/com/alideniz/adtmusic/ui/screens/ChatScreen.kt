@@ -243,6 +243,7 @@ fun ChatScreen(friendUid: String) {
     // Okuma tasarrufu: ilk açılışta ve 30 sn'de bir son 60 mesaj (ifadeler, silinenler, görüldü), arada yalnızca yeniler
     LaunchedEffect(pair, poke) {
         var tick = 0
+        var activeTick = 0
         while (true) {
             val cur = msgs
             if (cur == null || tick % 10 == 0) {
@@ -259,6 +260,7 @@ fun ChatScreen(friendUid: String) {
                     val added = new.filter { it.id !in known }
                     val merged = cur.map { old -> byId[old.id]?.takeIf { it.reactions != old.reactions } ?: old }
                     if (added.isNotEmpty() || merged.indices.any { merged[it] !== cur[it] }) {
+                        activeTick = tick
                         msgs = (merged + added).sortedBy { it.at }
                     }
                     // Arkadaşın yeni bir şey yazdıysa "görüldü" bilgisini de tazele
@@ -273,7 +275,8 @@ fun ChatScreen(friendUid: String) {
                 runCatching { app.social.markSeen(pair, last.at) }
             }
             tick++
-            delay(3000)
+            // Sessizleşince seyrek sor (Firestore okuma kotasını korur)
+            delay(if (tick - activeTick < 10) 3000 else if (tick - activeTick < 40) 6000 else 12000)
         }
     }
 
