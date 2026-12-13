@@ -72,7 +72,7 @@ object FriendInbox {
             while (true) {
                 // Uygulama arka plandayken bu döngü durur; WorkManager ~15 dk'da bir bakar (pil)
                 if (app.social.foreground) runCatching { check(ctx.applicationContext) }
-                delay(45_000)
+                delay(120_000)
             }
         }
     }

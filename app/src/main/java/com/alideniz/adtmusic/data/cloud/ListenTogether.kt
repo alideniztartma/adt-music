@@ -125,7 +125,7 @@ class ListenTogether(private val app: AppContainer) {
                     misses = 0
                     apply(live, rtt / 2)
                 }
-                delay(1200)
+                delay(2000)
             }
         }
     }
