@@ -232,8 +232,10 @@ fun ArtistScreen(name: String, thumb: String?) {
             // Büyük kapak: Vikipedi'deki fotoğraf (yoksa YouTube görseli büyük boyutta), alta doğru arka plana kaybolur
             // Vikipedi görseli yüklenemezse (ör. sunucu reddederse) YouTube görseline geç
             var wikiFailed by remember(bio?.image) { mutableStateOf(false) }
-            val wikiImg = bio?.image?.takeIf { !wikiFailed }
-            val hero = wikiImg ?: art?.let { hiRes(it) }
+            // Sırası: sanatçının YouTube fotoğrafı (hızlı) → Vikipedi fotoğrafı → şarkı kapağı
+            val ytPhoto = (state as? Load.Ok<ArtistDetail>)?.data?.thumbnail ?: thumb
+            val wikiImg = if (ytPhoto == null) bio?.image?.takeIf { !wikiFailed } else null
+            val hero = ytPhoto?.let { hiRes(it) } ?: wikiImg ?: art?.let { hiRes(it) }
             Box(Modifier.fillMaxWidth().height(440.dp).background(c.surface)) {
                 if (hero != null) {
                     coil.compose.AsyncImage(
