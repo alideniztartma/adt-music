@@ -68,7 +68,7 @@ class Wiki(private val context: Context, private val client: OkHttpClient) {
             title = o.optString("title"),
             text = extract.replace(Regex("\\s*\\([^()]*\\d{4}[^()]*\\)"), ""),
             url = o.optJSONObject("content_urls")?.optJSONObject("desktop")?.optString("page") ?: "https://$lang.wikipedia.org/wiki/${title.replace(' ', '_')}",
-            image = o.optJSONObject("thumbnail")?.optString("source"),
+            image = bigImage(o),
             lang = lang,
         )
     }
@@ -120,7 +120,7 @@ class Wiki(private val context: Context, private val client: OkHttpClient) {
             .addQueryParameter("explaintext", "1")
             .addQueryParameter("exsentences", "8")
             .addQueryParameter("piprop", "thumbnail")
-            .addQueryParameter("pithumbsize", "600")
+            .addQueryParameter("pithumbsize", "1000")
             .addQueryParameter("inprop", "url")
             .addQueryParameter("redirects", "1")
             .build()
@@ -162,6 +162,14 @@ class Wiki(private val context: Context, private val client: OkHttpClient) {
 
     /** "Albüm Adı (Deluxe Edition)" → "Albüm Adı" */
     private fun cleanAlbum(s: String) = s.replace(Regex("\\s*[\\(\\[][^\\)\\]]*(deluxe|edition|remaster|version|expanded|bonus)[^\\)\\]]*[\\)\\]]", RegexOption.IGNORE_CASE), "").trim()
+
+    /** Sanatçı sayfası kapağı için büyük görsel: küçük orijinal olduğu gibi, büyükse ~1000 px küçük resmi. */
+    private fun bigImage(o: JSONObject): String? {
+        val orig = o.optJSONObject("originalimage")
+        val thumb = o.optJSONObject("thumbnail")?.optString("source")?.ifBlank { null }
+        if (orig != null && orig.optInt("width") in 1..1200) return orig.optString("source").ifBlank { thumb }
+        return thumb?.replace(Regex("/\\d+px-"), "/1000px-") ?: orig?.optString("source")
+    }
 
     private fun norm(s: String): String {
         val n = Normalizer.normalize(s.lowercase(Locale("tr")), Normalizer.Form.NFD)
