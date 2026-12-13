@@ -105,6 +105,7 @@ object Routes {
     const val BLENDS = "blends"
     const val BLEND = "blend/{code}"
     const val FRIENDS = "friends"
+    const val PROFILE = "profile"
     const val FRIEND = "friend/{uid}"
     fun friend(uid: String) = "friend/$uid"
     const val CHAT = "chat/{uid}"

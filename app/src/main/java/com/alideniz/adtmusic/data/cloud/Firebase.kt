@@ -206,6 +206,32 @@ class FirebaseApi(private val http: OkHttpClient) {
         return (0 until arr.length()).mapNotNull { arr.getJSONObject(it).optJSONObject("document")?.let(::parseDoc) }
     }
 
+    /** Kimliği [prefix] ile başlayan üst düzey [collection] belgeleri (alfabetik, en fazla [limit]). */
+    suspend fun prefixIds(token: String, collection: String, prefix: String, limit: Int): List<Doc> {
+        val base = "projects/$projectId/databases/(default)/documents/$collection/"
+        fun bound(op: String, v: String) = JSONObject().put(
+            "fieldFilter", JSONObject()
+                .put("field", JSONObject().put("fieldPath", "__name__"))
+                .put("op", op)
+                .put("value", JSONObject().put("referenceValue", base + v))
+        )
+        val q = JSONObject().put(
+            "structuredQuery", JSONObject()
+                .put("from", JSONArray().put(JSONObject().put("collectionId", collection)))
+                .put(
+                    "where", JSONObject().put(
+                        "compositeFilter", JSONObject().put("op", "AND").put(
+                            "filters", JSONArray().put(bound("GREATER_THAN_OR_EQUAL", prefix)).put(bound("LESS_THAN", prefix + "\uf8ff"))
+                        )
+                    )
+                )
+                .put("orderBy", JSONArray().put(JSONObject().put("field", JSONObject().put("fieldPath", "__name__")).put("direction", "ASCENDING")))
+                .put("limit", limit)
+        )
+        val arr = requestArray("$docsBase:runQuery", q, token)
+        return (0 until arr.length()).mapNotNull { arr.getJSONObject(it).optJSONObject("document")?.let(::parseDoc) }
+    }
+
     /** [field] > [after] olan belgeler, eskiden yeniye (en fazla [limit]). */
     suspend fun after(token: String, parentPath: String, collection: String, field: String, after: Long, limit: Int): List<Doc> {
         val q = JSONObject().put(
