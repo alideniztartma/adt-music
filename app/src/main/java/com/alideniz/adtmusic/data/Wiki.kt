@@ -167,7 +167,7 @@ class Wiki(private val context: Context, private val client: OkHttpClient) {
     /** Wikimedia yalnızca standart küçük resim genişliklerini veriyor (diğerleri 429). */
     private companion object {
         const val MIN_W = 800
-    private val STEPS = intArrayOf(250, 330, 500, 960, 1280, 1920)
+        val STEPS = intArrayOf(250, 330, 500, 960, 1280, 1920)
     }
 
     /** Sanatçı sayfası kapağı: orijinalden büyük olmayan en yüksek standart boyutta küçük resim. */
