@@ -165,8 +165,10 @@ class Wiki(private val context: Context, private val client: OkHttpClient) {
     private fun cleanAlbum(s: String) = s.replace(Regex("\\s*[\\(\\[][^\\)\\]]*(deluxe|edition|remaster|version|expanded|bonus)[^\\)\\]]*[\\)\\]]", RegexOption.IGNORE_CASE), "").trim()
 
     /** Wikimedia yalnızca standart küçük resim genişliklerini veriyor (diğerleri 429). */
-    private const val MIN_W = 800
+    private companion object {
+        const val MIN_W = 800
     private val STEPS = intArrayOf(250, 330, 500, 960, 1280, 1920)
+    }
 
     /** Sanatçı sayfası kapağı: orijinalden büyük olmayan en yüksek standart boyutta küçük resim. */
     private fun bigImage(o: JSONObject): String? {
