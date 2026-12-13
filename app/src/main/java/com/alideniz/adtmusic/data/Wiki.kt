@@ -2,6 +2,8 @@ package com.alideniz.adtmusic.data
 
 import android.content.Context
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.withContext
 import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.OkHttpClient
@@ -42,8 +44,15 @@ class Wiki(private val context: Context, private val client: OkHttpClient) {
         // 1) Doğrudan sayfa adı (en isabetli): "Adamlar (müzik grubu)", "Sezen Aksu", "Drake (musician)" …
         val tr = listOf(q, "$q (grup)", "$q (müzik grubu)", "$q (şarkıcı)", "$q (rapçi)", "$q (müzisyen)", "$q (rock grubu)")
         val en = listOf("$q (singer)", "$q (band)", "$q (rapper)", "$q (musician)", q)
-        tr.firstNotNullOfOrNull { summary("tr", it, musicTr) }
-            ?: en.firstNotNullOfOrNull { summary("en", it, musicEn) }
+        // Hepsi aynı anda sorulur (404'ler art arda beklenmesin); öncelik sırası korunur
+        val fast = coroutineScope {
+            val jobs = tr.map { t -> async { runCatching { summary("tr", t, musicTr) } } } +
+                en.map { t -> async { runCatching { summary("en", t, musicEn) } } }
+            val results = jobs.map { it.await() }
+            results.firstNotNullOfOrNull { it.getOrNull() }
+                ?: results.firstOrNull { it.isFailure }?.let { throw it.exceptionOrNull()!! }
+        }
+        fast
             // 2) Arama (eski yöntem)
             ?: search("tr", "intitle:\"$q\"", q, musicTr, null)
             ?: search("en", "intitle:\"$q\"", q, musicEn, null)
