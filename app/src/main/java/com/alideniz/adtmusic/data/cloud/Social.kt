@@ -28,11 +28,11 @@ data class Profile(
     val top: List<String> = emptyList(),
 ) {
     val display: String get() = name.ifBlank { "@$username" }
-    /** Son 2 dakikada uygulamayı açık tuttuysa çevrimiçi sayılır. */
-    val online: Boolean get() = active && lastSeen > 0 && CloudClock.now() - lastSeen < 120_000
+    /** Son 2 dakikada uygulamayı açık tuttuysa çevrimiçi sayılır. Kendi durumunu gizleyen başkasınınkini de göremez. */
+    val online: Boolean get() = PresenceVisibility.enabled && active && lastSeen > 0 && CloudClock.now() - lastSeen < 120_000
     /** "Çevrimiçi" / "5 dk önce çevrimiçiydi" / "dün" … */
     val presence: String get() {
-        if (lastSeen <= 0) return ""
+        if (!PresenceVisibility.enabled || lastSeen <= 0) return ""
         if (online) return "Çevrimiçi"
         val m = (CloudClock.now() - lastSeen) / 60_000
         return when {
@@ -91,6 +91,8 @@ data class ChatMessage(
     val at: Long,
     /** uid → ifade (❤️, 😂 …) */
     val reactions: Map<String, String> = emptyMap(),
+    /** Sistem satırı (ör. tema değişti) — balon değil, ortada küçük yazı */
+    val sys: Boolean = false,
     /** Yanıtlanan mesaj (Instagram'daki gibi alıntı) */
     val replyId: String? = null,
     val replyText: String = "",
@@ -118,7 +120,27 @@ data class LiveState(
  * Arkadaşlık, öneriler, ortak anılar, birlikte dinleme ve Mixtape ortak listesi.
  * Hepsi Firestore'da; sunucu yok. Kurallar: firestore.rules.
  */
+/** "Etkinlik durumunu göster" kapalıysa başkalarının durumu da gösterilmez (Instagram'daki gibi karşılıklı). */
+object PresenceVisibility {
+    @Volatile var enabled: Boolean = true
+}
+
 class Social(private val app: AppContainer) {
+
+    private val activityPrefs by lazy { app.context.getSharedPreferences("adt_activity", android.content.Context.MODE_PRIVATE) }
+    /** Etkinlik durumu (çevrimiçi / son görülme) paylaşılsın mı */
+    var showActivity: Boolean
+        get() = activityPrefs.getBoolean("show", true).also { PresenceVisibility.enabled = it }
+        set(v) { activityPrefs.edit().putBoolean("show", v).apply(); PresenceVisibility.enabled = v }
+
+    // ---- sohbet teması: friends/{pair}/live/theme → { id, by, at } (iki taraf da aynı temayı görür)
+    suspend fun chatTheme(pair: String): String? = api.get(t(), "friends/$pair/live/theme")?.str("id")?.ifBlank { null }
+
+    suspend fun setChatTheme(pair: String, id: String, label: String) {
+        api.set(t(), "friends/$pair/live/theme", mapOf("id" to id, "by" to uid(), "at" to CloudClock.now()))
+        // Sohbette kısa bir bilgi satırı olarak görünür
+        api.add(t(), "friends/$pair/msgs", mapOf("from" to uid(), "text" to "Sohbet temasını “$label” yaptı", "sys" to true, "at" to CloudClock.now()))
+    }
 
     private val account get() = app.account
     private val api get() = account.api
@@ -621,6 +643,7 @@ class Social(private val app: AppContainer) {
     private fun FirebaseApi.Doc.toChat() = ChatMessage(
         id, str("from"), str("text"), song(), long("at"),
         map("reactions").mapValues { it.value as? String ?: "" }.filterValues { it.isNotEmpty() },
+        sys = fields["sys"] == true,
         replyId = str("replyId").ifBlank { null }, replyText = str("replyText"), replyFrom = str("replyFrom"),
     )
 
@@ -698,7 +721,9 @@ class Social(private val app: AppContainer) {
         if (!account.signedIn) return
         val me = uid()
         if (_me.value == null) runCatching { ensureProfile() }
-        api.update(t(), "profiles/$me", mapOf("lastSeen" to CloudClock.now(), "active" to active))
+        // Durumunu gizlediysen hiçbir iz bırakma
+        if (!showActivity) api.update(t(), "profiles/$me", mapOf("lastSeen" to 0L, "active" to false))
+        else api.update(t(), "profiles/$me", mapOf("lastSeen" to CloudClock.now(), "active" to active))
     }
 
     @Volatile var foreground = false
@@ -707,6 +732,7 @@ class Social(private val app: AppContainer) {
     fun startPresence() {
         if (presenceStarted) return
         presenceStarted = true
+        showActivity // tercihi oku (PresenceVisibility)
         app.appScope.launch {
             while (true) {
                 if (foreground) {

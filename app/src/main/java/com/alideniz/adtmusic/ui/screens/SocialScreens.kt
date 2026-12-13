@@ -53,6 +53,7 @@ import androidx.compose.ui.unit.dp
 import com.alideniz.adtmusic.container
 import com.alideniz.adtmusic.data.cloud.Friendship
 import com.alideniz.adtmusic.data.cloud.LiveState
+import com.alideniz.adtmusic.data.cloud.PresenceVisibility
 import com.alideniz.adtmusic.data.cloud.Profile
 import com.alideniz.adtmusic.data.cloud.SharedItem
 import com.alideniz.adtmusic.data.cloud.Social
@@ -176,6 +177,17 @@ fun FriendsScreen() {
         delay(300)
         results = runCatching { app.social.searchUsers(query) }.fold({ Load.Ok(it) }, { Load.Err(cloudMessage(it)) })
     }
+    // Çevrimiçi durumları 30 sn'de bir tazele (liste yeniden yüklenmeden)
+    val fresh by produceState<Map<String, Profile>>(emptyMap(), state) {
+        val ok = state as? Load.Ok ?: return@produceState
+        while (true) {
+            delay(30_000)
+            val ids = ok.data.filter { it.f.accepted }.map { it.f.other(myUid) }
+            value = coroutineScope { ids.map { id -> async { runCatching { app.social.profile(id, fresh = true) }.getOrNull() } }.awaitAll() }
+                .filterNotNull().associateBy { it.uid }
+        }
+    }
+
     // Kişiyle aramızdaki arkadaşlık (varsa) — arama sonucundaki düğme buna göre
     val relation: Map<String, Friendship> = (state as? Load.Ok)?.data?.associate { it.f.other(myUid) to it.f }.orEmpty()
 
@@ -258,7 +270,33 @@ fun FriendsScreen() {
             is Load.Ok -> {
                 val incoming = s.data.filter { !it.f.accepted && it.f.from != myUid }
                 val sent = s.data.filter { !it.f.accepted && it.f.from == myUid }
+                // Önce çevrimiçi olanlar, sonra en son görülene göre
                 val friends = s.data.filter { it.f.accepted }
+                    .map { r -> fresh[r.f.other(myUid)]?.let { r.copy(p = it) } ?: r }
+                    .sortedWith(compareByDescending<FriendRow> { it.p?.online == true }.thenByDescending { if (PresenceVisibility.enabled) it.p?.lastSeen ?: 0L else 0L })
+                val activeNow = friends.filter { it.p?.online == true }
+                if (activeNow.isNotEmpty()) {
+                    item {
+                        Txt("ŞU AN AKTİF", AdtTheme.type.label, color = androidx.compose.ui.graphics.Color(0xFF18B36B), modifier = Modifier.padding(horizontal = 20.dp))
+                        Spacer(Modifier.height(10.dp))
+                        androidx.compose.foundation.lazy.LazyRow(
+                            contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 20.dp),
+                            horizontalArrangement = Arrangement.spacedBy(16.dp),
+                        ) {
+                            items(activeNow, key = { "a" + it.f.id }) { r ->
+                                Column(
+                                    Modifier.width(64.dp).press(label = "${r.p?.display} ile sohbet") { ui.navigate(Routes.chat(r.f.other(myUid))) },
+                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                ) {
+                                    UserAvatar(r.p?.display ?: "?", r.p?.avatar, 56.dp, online = true)
+                                    Spacer(Modifier.height(4.dp))
+                                    Txt(r.p?.display ?: "…", AdtTheme.type.caption, maxLines = 1)
+                                }
+                            }
+                        }
+                        Spacer(Modifier.height(18.dp))
+                    }
+                }
                 if (incoming.isNotEmpty()) {
                     item { SectionTitle("İstekler"); Spacer(Modifier.height(6.dp)); Line(color = c.ink) }
                     items(incoming, key = { "in" + it.f.id }) { r ->
@@ -278,7 +316,12 @@ fun FriendsScreen() {
                     Txt("Henüz arkadaşın yok. Yukarıdaki arama çubuğuna arkadaşının kullanıcı adını yaz ya da kendininkini paylaş.", AdtTheme.type.body, color = c.muted, modifier = Modifier.padding(20.dp))
                 }
                 items(friends, key = { "f" + it.f.id }) { r ->
-                    PersonRow(r.p, listOfNotNull("@${r.p?.username ?: "…"}", r.p?.presence?.ifBlank { null }).joinToString(" · "), onClick = { ui.navigate(Routes.friend(r.f.other(myUid))) }) {
+                    PersonRow(
+                        r.p,
+                        r.p?.presence?.ifBlank { null } ?: "@${r.p?.username ?: "…"}",
+                        onClick = { ui.navigate(Routes.friend(r.f.other(myUid))) },
+                        subtitleColor = if (r.p?.online == true) androidx.compose.ui.graphics.Color(0xFF18B36B) else null,
+                    ) {
                         IconBtn(AdtIcons.Comment, "Mesaj", { ui.navigate(Routes.chat(r.f.other(myUid))) }, tint = c.accent, size = 40.dp, iconSize = 20.dp)
                     }
                 }
@@ -299,7 +342,7 @@ fun FriendsScreen() {
 }
 
 @Composable
-private fun PersonRow(p: Profile?, subtitle: String, onClick: (() -> Unit)? = null, trailing: @Composable () -> Unit) {
+private fun PersonRow(p: Profile?, subtitle: String, onClick: (() -> Unit)? = null, subtitleColor: androidx.compose.ui.graphics.Color? = null, trailing: @Composable () -> Unit) {
     val c = AdtTheme.colors
     Column {
         Row(
@@ -312,7 +355,7 @@ private fun PersonRow(p: Profile?, subtitle: String, onClick: (() -> Unit)? = nu
             Spacer(Modifier.width(14.dp))
             Column(Modifier.weight(1f)) {
                 Txt(p?.display ?: "Bilinmeyen", AdtTheme.type.title, maxLines = 1)
-                Txt(subtitle, AdtTheme.type.caption, color = c.muted, maxLines = 1)
+                Txt(subtitle, AdtTheme.type.caption, color = subtitleColor ?: c.muted, maxLines = 1)
             }
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) { trailing() }
         }
@@ -886,6 +929,7 @@ fun ProfileEditScreen() {
         runCatching { app.social.updateTopArtists(force = true) }
     }
     var showTop by remember { mutableStateOf(app.social.showTop) }
+    var showActivity by remember { mutableStateOf(app.social.showActivity) }
 
     val startName = user!!.name.ifBlank { me?.name.orEmpty() }
     var name by rememberSaveable(startName) { mutableStateOf(startName) }
@@ -974,6 +1018,22 @@ fun ProfileEditScreen() {
                     showTop = v
                     app.social.showTop = v
                     app.appScope.launch { runCatching { app.social.updateTopArtists(force = true) }.onFailure { app.toast(cloudMessage(it)) } }
+                })
+            }
+            Spacer(Modifier.height(18.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Txt("Etkinlik durumu", AdtTheme.type.bodyStrong)
+                    Txt(
+                        if (showActivity) "Arkadaşların çevrimiçi olduğunu ve son görülmeni görür"
+                        else "Kapalı: kimse durumunu görmez, sen de başkalarınınkini göremezsin",
+                        AdtTheme.type.caption, color = c.muted,
+                    )
+                }
+                com.alideniz.adtmusic.ui.components.Toggle(showActivity, { v ->
+                    showActivity = v
+                    app.social.showActivity = v
+                    app.appScope.launch { runCatching { app.social.touchPresence() } }
                 })
             }
         }
