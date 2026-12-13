@@ -53,7 +53,7 @@ class Wiki(private val context: Context, private val client: OkHttpClient) {
     /** Vikipedi özet servisi: tek sayfa; anlam ayrımı ya da müzikle ilgisizse null. */
     private suspend fun summary(lang: String, title: String, keywords: List<String>): Bio? = withContext(Dispatchers.IO) {
         val url = "https://$lang.wikipedia.org/api/rest_v1/page/summary/" + java.net.URLEncoder.encode(title.replace(' ', '_'), "UTF-8").replace("+", "%20")
-        val req = Request.Builder().url(url).header("User-Agent", "ADTMusic/1.4 (Android; personal use)").build()
+        val req = Request.Builder().url(url).header("User-Agent", "ADTMusic/1.4 (https://github.com/alideniztartma/adt-music; Android)").build()
         val body = client.newCall(req).execute().use {
             if (it.code == 404) return@withContext null
             if (!it.isSuccessful) throw java.io.IOException("HTTP ${it.code}")
@@ -120,12 +120,12 @@ class Wiki(private val context: Context, private val client: OkHttpClient) {
             .addQueryParameter("explaintext", "1")
             .addQueryParameter("exsentences", "8")
             .addQueryParameter("piprop", "thumbnail")
-            .addQueryParameter("pithumbsize", "1000")
+            .addQueryParameter("pithumbsize", "960")
             .addQueryParameter("inprop", "url")
             .addQueryParameter("redirects", "1")
             .build()
         val req = Request.Builder().url(url)
-            .header("User-Agent", "ADTMusic/1.4 (Android; personal use)")
+            .header("User-Agent", "ADTMusic/1.4 (https://github.com/alideniztartma/adt-music; Android)")
             .build()
         // Sunucu hatası "biyografi yok" sayılmasın (14 gün önbelleğe yazılmasın): hata fırlat
         val body = client.newCall(req).execute().use {
@@ -163,12 +163,19 @@ class Wiki(private val context: Context, private val client: OkHttpClient) {
     /** "Albüm Adı (Deluxe Edition)" → "Albüm Adı" */
     private fun cleanAlbum(s: String) = s.replace(Regex("\\s*[\\(\\[][^\\)\\]]*(deluxe|edition|remaster|version|expanded|bonus)[^\\)\\]]*[\\)\\]]", RegexOption.IGNORE_CASE), "").trim()
 
-    /** Sanatçı sayfası kapağı için büyük görsel: küçük orijinal olduğu gibi, büyükse ~1000 px küçük resmi. */
+    /** Wikimedia yalnızca standart küçük resim genişliklerini veriyor (diğerleri 429). */
+    private val STEPS = intArrayOf(250, 330, 500, 960, 1280, 1920)
+
+    /** Sanatçı sayfası kapağı: orijinalden büyük olmayan en yüksek standart boyutta küçük resim. */
     private fun bigImage(o: JSONObject): String? {
         val orig = o.optJSONObject("originalimage")
         val thumb = o.optJSONObject("thumbnail")?.optString("source")?.ifBlank { null }
-        if (orig != null && orig.optInt("width") in 1..1200) return orig.optString("source").ifBlank { thumb }
-        return thumb?.replace(Regex("/\\d+px-"), "/1000px-") ?: orig?.optString("source")
+        val ow = orig?.optInt("width") ?: 0
+        val want = if (ow > 0) STEPS.lastOrNull { it <= minOf(ow, 1920) } else 1280
+        if (thumb != null && thumb.contains("/thumb/") && want != null) {
+            return thumb.replace(Regex("/\\d+px-"), "/${want}px-")
+        }
+        return orig?.optString("source")?.ifBlank { null } ?: thumb
     }
 
     private fun norm(s: String): String {
