@@ -27,7 +27,7 @@ data class Bio(
 class Wiki(private val context: Context, private val client: OkHttpClient) {
 
     // "bio2": eski sürümlerin "bulunamadı" önbelleği atlanır
-    private val dir by lazy { File(context.cacheDir, "bio4").apply { mkdirs() } }
+    private val dir by lazy { File(context.cacheDir, "bio5").apply { mkdirs() } }
     private val memory = HashMap<String, Bio?>()
 
     // "grub" de var: Türkçede "grup" ek alınca "grubu/grubudur" olur (ör. "Adamlar … Türk rock grubudur")
@@ -119,7 +119,7 @@ class Wiki(private val context: Context, private val client: OkHttpClient) {
             .addQueryParameter("exintro", "1")
             .addQueryParameter("explaintext", "1")
             .addQueryParameter("exsentences", "8")
-            .addQueryParameter("piprop", "thumbnail")
+            .addQueryParameter("piprop", "thumbnail|original")
             .addQueryParameter("pithumbsize", "960")
             .addQueryParameter("inprop", "url")
             .addQueryParameter("redirects", "1")
@@ -153,7 +153,8 @@ class Wiki(private val context: Context, private val client: OkHttpClient) {
             title = page.optString("title"),
             text = extract.replace(Regex("\\s*\\([^()]*\\d{4}[^()]*\\)"), "").replace(Regex("\n{2,}"), "\n\n"),
             url = page.optString("fullurl"),
-            image = page.optJSONObject("thumbnail")?.optString("source"),
+            image = page.optJSONObject("original")?.takeIf { it.optInt("width") >= MIN_W }
+                ?.let { o -> page.optJSONObject("thumbnail")?.optString("source")?.replace(Regex("/\\d+px-"), "/${STEPS.lastOrNull { it <= minOf(o.optInt("width"), 1920) } ?: 960}px-") },
             lang = lang,
         )
     }
@@ -164,6 +165,7 @@ class Wiki(private val context: Context, private val client: OkHttpClient) {
     private fun cleanAlbum(s: String) = s.replace(Regex("\\s*[\\(\\[][^\\)\\]]*(deluxe|edition|remaster|version|expanded|bonus)[^\\)\\]]*[\\)\\]]", RegexOption.IGNORE_CASE), "").trim()
 
     /** Wikimedia yalnızca standart küçük resim genişliklerini veriyor (diğerleri 429). */
+    private const val MIN_W = 800
     private val STEPS = intArrayOf(250, 330, 500, 960, 1280, 1920)
 
     /** Sanatçı sayfası kapağı: orijinalden büyük olmayan en yüksek standart boyutta küçük resim. */
@@ -171,6 +173,7 @@ class Wiki(private val context: Context, private val client: OkHttpClient) {
         val orig = o.optJSONObject("originalimage")
         val thumb = o.optJSONObject("thumbnail")?.optString("source")?.ifBlank { null }
         val ow = orig?.optInt("width") ?: 0
+        if (ow < MIN_W) return null // düşük çözünürlüklü fotoğraf bulanık görünür: YouTube görseli kullanılsın
         val want = if (ow > 0) STEPS.lastOrNull { it <= minOf(ow, 1920) } else 1280
         if (thumb != null && thumb.contains("/thumb/") && want != null) {
             return thumb.replace(Regex("/\\d+px-"), "/${want}px-")
