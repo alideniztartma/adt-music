@@ -230,11 +230,18 @@ fun ArtistScreen(name: String, thumb: String?) {
         item {
             val art = (state as? Load.Ok<ArtistDetail>)?.data?.let { it.thumbnail ?: it.songs.firstOrNull()?.thumbnail } ?: thumb
             // Büyük kapak: Vikipedi'deki fotoğraf (yoksa YouTube görseli büyük boyutta), alta doğru arka plana kaybolur
-            val hero = bio?.image ?: art?.let { hiRes(it) }
+            // Vikipedi görseli yüklenemezse (ör. sunucu reddederse) YouTube görseline geç
+            var wikiFailed by remember(bio?.image) { mutableStateOf(false) }
+            val wikiImg = bio?.image?.takeIf { !wikiFailed }
+            val hero = wikiImg ?: art?.let { hiRes(it) }
             Box(Modifier.fillMaxWidth().height(440.dp).background(c.surface)) {
                 if (hero != null) {
                     coil.compose.AsyncImage(
-                        model = coil.request.ImageRequest.Builder(LocalContext.current).data(hero).crossfade(400).build(),
+                        model = coil.request.ImageRequest.Builder(LocalContext.current).data(hero).crossfade(400)
+                            // Wikimedia, tanıtıcı User-Agent olmadan görsel vermiyor
+                            .apply { if (hero == wikiImg) addHeader("User-Agent", "ADTMusic/1.4 (Android; personal use)") }
+                            .build(),
+                        onError = { if (hero == wikiImg) wikiFailed = true },
                         contentDescription = name,
                         contentScale = androidx.compose.ui.layout.ContentScale.Crop,
                         alignment = Alignment.TopCenter,
