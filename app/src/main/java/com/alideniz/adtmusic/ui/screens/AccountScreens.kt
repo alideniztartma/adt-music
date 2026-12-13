@@ -451,7 +451,9 @@ fun BlendsScreen() {
                                         if (busy) return@press
                                         busy = true; error = null
                                         scope.launch {
-                                            runCatching { app.blends.create() }
+                                            // Bekleyen bir davetin varsa onu tekrar gönder; her dokunuşta yeni boş Mixtape açılmasın
+                                            val pending = (state as? Load.Ok)?.data?.firstOrNull { !it.full && it.owner == user?.uid }
+                                            runCatching { pending ?: app.blends.create() }
                                                 .onSuccess {
                                                     shareText(context, "ADT Music Mixtape daveti", Blends.inviteText(it.code, user?.name.orEmpty()))
                                                     reload++
@@ -489,12 +491,17 @@ fun BlendsScreen() {
                 when (val s = state) {
                     Load.Loading -> item { LoadingBlock() }
                     is Load.Err -> item { MessageBlock("Yüklenemedi", s.message, icon = AdtIcons.Offline, action = "Tekrar dene", onAction = { reload++ }) }
-                    is Load.Ok -> if (s.data.isEmpty()) item {
-                        Txt(
-                            "Henüz Mixtape'in yok. Yukarıdan bir arkadaşını davet et.", AdtTheme.type.body, color = c.muted,
-                            modifier = Modifier.padding(20.dp),
-                        )
-                    } else items(s.data, key = { it.code }) { b -> BlendRow(b, user?.uid.orEmpty()) }
+                    is Load.Ok -> {
+                        // Yalnızca arkadaşın katıldığı (iki kişilik) Mixtape'ler; bekleyen davetler listede görünmez
+                        val ready = s.data.filter { it.full }
+                        if (ready.isEmpty()) item {
+                            Txt(
+                                if (s.data.isNotEmpty()) "Davetin gönderildi. Arkadaşın linke dokununca Mixtape'iniz burada görünür."
+                                else "Henüz Mixtape'in yok. Yukarıdan bir arkadaşını davet et.",
+                                AdtTheme.type.body, color = c.muted, modifier = Modifier.padding(20.dp),
+                            )
+                        } else items(ready, key = { it.code }) { b -> BlendRow(b, user?.uid.orEmpty()) }
+                    }
                 }
             }
         }
