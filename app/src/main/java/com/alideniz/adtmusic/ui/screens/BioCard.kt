@@ -39,6 +39,37 @@ fun ArtistBio(name: String, modifier: Modifier = Modifier) {
     bio?.let { BioCard(it, "HAKKINDA", modifier) }
 }
 
+/** Sanatçı sayfasının başında kısa bio: 3 satır, dokununca tamamı; bulunamazsa hiç yer kaplamaz. */
+@Composable
+fun ArtistBioShort(name: String, modifier: Modifier = Modifier) {
+    val app = LocalContext.current.container
+    val context = LocalContext.current
+    val c = AdtTheme.colors
+    val bio by produceState<Bio?>(null, name) { value = app.wiki.artist(name) }
+    var expanded by remember(name) { mutableStateOf(false) }
+    androidx.compose.animation.AnimatedVisibility(bio != null, enter = androidx.compose.animation.fadeIn() + androidx.compose.animation.expandVertically()) {
+        val b = bio ?: return@AnimatedVisibility
+        Column(
+            modifier.fillMaxWidth()
+                .press(label = if (expanded) "Daralt" else "Devamını oku") { expanded = !expanded }
+                .animateContentSize(spring(dampingRatio = 0.9f, stiffness = 500f))
+                .padding(vertical = 4.dp),
+        ) {
+            Txt(b.text, AdtTheme.type.body, color = c.muted, maxLines = if (expanded) Int.MAX_VALUE else 3)
+            Spacer(Modifier.height(6.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Txt(if (expanded) "DAHA AZ" else "DEVAMI", AdtTheme.type.label, color = c.ink, modifier = Modifier.weight(1f))
+                Txt(
+                    if (b.lang == "tr") "VİKİPEDİ ↗" else "WIKIPEDIA ↗", AdtTheme.type.label, color = c.faint,
+                    modifier = Modifier.press(label = "Vikipedi'de aç") {
+                        runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(b.url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+                    }.padding(vertical = 4.dp),
+                )
+            }
+        }
+    }
+}
+
 /** Albüm hakkında bilgi; bulunamazsa hiçbir şey göstermez. */
 @Composable
 fun AlbumBio(title: String, artist: String, modifier: Modifier = Modifier) {
