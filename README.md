@@ -44,7 +44,9 @@
 - Yedekleme / geri yükleme — bütün veriler yalnızca senin cihazında
 
 Yalnızca Android'de: bildirim ve kilit ekranı kontrolleri, Android Auto, ses görselleştirici, Bluetooth ile otomatik çalma.<br/>
-Masaüstü kısayolları: **Esc** geri · **Ctrl+Boşluk** çal/duraklat · **Ctrl+←/→** önceki/sonraki · medya tuşları.
+Masaüstü sürümü kendi arayüzüyle gelir: kenar çubuğu, alt oynatıcı çubuğu, sağda Sıra/Sözler paneli ve iki sütunlu "Şimdi çalıyor" ekranı. Hesapla giriş yapınca dinleme geçmişi telefonla masaüstü arasında senkron olur.
+
+Masaüstü kısayolları: **Ctrl+K** ara · **Esc** geri · **Ctrl+Boşluk** çal/duraklat · **Ctrl+←/→** önceki/sonraki · **Ctrl+↑/↓** ses · **Ctrl+L** sözler · **F11** tam ekran oynatıcı · **Alt+←** geri · medya tuşları.
 
 ## Kendin derle
 

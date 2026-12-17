@@ -2,7 +2,7 @@ name: Masaüstü derle (Windows + Linux)
 
 on:
   push:
-    branches: [ main, master, masaustu ]
+    branches: [ main, master, masaustu, masaustu-v2 ]
     paths: [ 'desktop/**', '.github/workflows/desktop.yml' ]
   workflow_dispatch:
 
@@ -58,6 +58,9 @@ jobs:
         run: sudo apt-get update && sudo apt-get install -y rpm
 
       - name: Derle ve paketle
+        env:
+          FIREBASE_API_KEY: ${{ secrets.FIREBASE_API_KEY }}
+          FIREBASE_PROJECT_ID: ${{ secrets.FIREBASE_PROJECT_ID }}
         run: |
           chmod +x gradlew
           ./gradlew ${{ matrix.tasks }} --stacktrace

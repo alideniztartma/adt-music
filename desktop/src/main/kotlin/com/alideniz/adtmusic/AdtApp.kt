@@ -51,6 +51,12 @@ class AppContainer(val context: Context) {
         .retryOnConnectionFailure(true)
         .build()
 
+    /** İsteğe bağlı hesap (Firebase, sunucusuz) ve arkadaşla ortak liste (Blend). */
+    val account = com.alideniz.adtmusic.data.cloud.Account(context, this)
+    val blends = com.alideniz.adtmusic.data.cloud.Blends(context, this)
+    val social = com.alideniz.adtmusic.data.cloud.Social(this)
+    val listen = com.alideniz.adtmusic.data.cloud.ListenTogether(this)
+
     val database: AdtDatabase = AdtDatabase.create(context)
     val dao = database.dao()
 

@@ -88,6 +88,7 @@ import com.alideniz.adtmusic.ui.components.Cover
 import com.alideniz.adtmusic.ui.components.DownloadButton
 import com.alideniz.adtmusic.ui.components.IconBtn
 import com.alideniz.adtmusic.ui.components.LoadingBlock
+import com.alideniz.adtmusic.ui.components.PlayingBars
 import com.alideniz.adtmusic.ui.components.SeekBar
 import com.alideniz.adtmusic.ui.components.Txt
 import com.alideniz.adtmusic.ui.components.press
@@ -103,11 +104,20 @@ import kotlin.math.abs
 fun PlayerScreen() {
     val app = LocalContext.current.container
     val playerStyle by app.settings.playerStyle.flow.collectAsState()
-    if (playerStyle == "apple") {
-        ApplePlayerScreen()
-        return
+    Box(Modifier.fillMaxSize()) {
+        when (playerStyle) {
+            "apple" -> ApplePlayerScreen()
+            "vinyl" -> VinylPlayerScreen()
+            "cassette" -> CassettePlayerScreen()
+            "glass" -> GlassPlayerScreen()
+            "neon" -> NeonPlayerScreen()
+            "ipod" -> IpodPlayerScreen()
+            "brutal" -> BrutalPlayerScreen()
+            else -> MinimalPlayerScreen()
+        }
+        // Ayardaki parçacık efekti (kar, yıldız…) her oynatıcının üstünde süzülür
+        ParticleLayer()
     }
-    MinimalPlayerScreen()
 }
 
 @Composable
@@ -145,7 +155,10 @@ private fun MinimalPlayerScreen() {
         tween(700), label = "bg",
     )
     val heartScale = remember { Animatable(1f) }
+    var heartFirst by remember(song.id) { mutableStateOf(true) }
     LaunchedEffect(liked) {
+        // Oynatıcı açılınca (zaten beğenilmişse) kalp zıplamasın; yalnızca beğenilince
+        if (heartFirst) { heartFirst = false; return@LaunchedEffect }
         if (liked) {
             heartScale.animateTo(1.35f, spring(dampingRatio = 0.5f, stiffness = 800f))
             heartScale.animateTo(1f, spring(dampingRatio = 0.4f, stiffness = 300f))
@@ -367,7 +380,7 @@ private fun MinimalPlayerScreen() {
                 IconBtn(AdtIcons.Queue, "Sıra", { ui.show(SheetSpec.Queue) }, iconSize = 20.dp, size = 40.dp)
                 DownloadButton(dl, {
                     when (dl?.state) {
-                        DlState.DONE -> app.toast("Bu şarkı indirildi ✓")
+                        DlState.DONE -> app.toast("Bu şarkı indirildi")
                         DlState.DOWNLOADING, DlState.QUEUED -> app.toast("İndiriliyor… %${((dl?.progress ?: 0f) * 100).toInt()}")
                         else -> { app.downloads.download(song); app.toast("İndirme başladı") }
                     }
@@ -476,10 +489,12 @@ private fun SwipeCover(song: Song, state: PlayerUiState, modifier: Modifier = Mo
                 }
                 .pointerInput(song.id) {
                     detectTapGestures(onDoubleTap = {
+                        val already = song.id in app.likedIds.value
                         scope.launch {
                             app.dao.ensureSong(song)
                             app.dao.setLiked(song.id, System.currentTimeMillis())
                         }
+                        if (!already) app.toast("Beğenilenlere eklendi")
                         heart++
                     })
                 },
@@ -611,7 +626,7 @@ fun LyricsPane(song: Song, progress: Progress, modifier: Modifier = Modifier, an
     val lyrics by produceState<Load<Lyrics?>>(Load.Loading, song.id, reload) {
         value = Load.Loading
         value = runCatching { app.lyrics.lyricsFor(song) }
-            .fold({ Load.Ok(it) }, { Load.Err(it.message ?: "") })
+            .fold({ Load.Ok(it) }, { Load.Err(com.alideniz.adtmusic.util.friendlyError(it)) })
     }
 
     Box(modifier.fillMaxWidth()) {
@@ -621,7 +636,7 @@ fun LyricsPane(song: Song, progress: Progress, modifier: Modifier = Modifier, an
             is Load.Ok -> {
                 val data = l.data
                 when {
-                    data == null -> LyricsMessage("Söz bulunamadı", "Bu şarkının sözleri LRCLIB'de yok.") {
+                    data == null -> LyricsMessage("Söz bulunamadı", "Bu şarkı için henüz söz yok. Bir süre sonra tekrar bakılır.") {
                         app.appScope.launch { app.lyrics.clearFor(song.id); reload++ }
                     }
                     !data.synced -> Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
@@ -909,11 +924,19 @@ fun MiniPlayer(modifier: Modifier = Modifier) {
                     },
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Cover(song.thumbnail, Modifier.size(46.dp))
+                Box(contentAlignment = Alignment.Center) {
+                    Cover(song.thumbnail, Modifier.size(46.dp))
+                    // İlk çalmada / ararken yükleniyor olduğu görülsün
+                    if (state.isBuffering) {
+                        Box(Modifier.size(46.dp).background(Color.Black.copy(alpha = 0.45f)), contentAlignment = Alignment.Center) {
+                            PlayingBars(Color.White, true)
+                        }
+                    }
+                }
                 Spacer(Modifier.width(12.dp))
                 Column(Modifier.weight(1f)) {
                     Txt(song.title, AdtTheme.type.bodyStrong, maxLines = 1)
-                    Txt(song.artist, AdtTheme.type.caption, color = c.muted, maxLines = 1)
+                    Txt(if (state.isBuffering) "Yükleniyor…" else song.artist, AdtTheme.type.caption, color = c.muted, maxLines = 1)
                 }
             }
             Box(

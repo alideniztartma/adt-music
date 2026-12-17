@@ -9,8 +9,8 @@ plugins {
 }
 
 val runNumber = System.getenv("GITHUB_RUN_NUMBER") ?: "0"
-// MSI güncellemesi için sürüm her derlemede artmalı: 1.5.<derleme no>
-val appVersion = "1.5.$runNumber"
+// MSI güncellemesi için sürüm her derlemede artmalı: 1.7.<derleme no>
+val appVersion = "1.7.$runNumber"
 
 kotlin {
     compilerOptions {
@@ -102,11 +102,15 @@ val genBuildInfo by tasks.registering {
     val build = System.getenv("GITHUB_RUN_NUMBER") ?: "0"
     inputs.property("build", build)
     inputs.property("version", appVersion)
+    // Hesap (Firebase): CI'da GitHub Secrets'tan, yerelde ~/.gradle/gradle.properties'ten gelir (Android ile aynı anahtarlar)
+    val fbKey = System.getenv("FIREBASE_API_KEY")?.ifBlank { null } ?: (findProperty("adt.firebase.apiKey") as String?) ?: ""
+    val fbProject = System.getenv("FIREBASE_PROJECT_ID")?.ifBlank { null } ?: (findProperty("adt.firebase.projectId") as String?) ?: ""
+    inputs.property("fb", fbKey + "/" + fbProject)
     outputs.dir(out)
     doLast {
         val f = out.get().file("build-info.properties").asFile
         f.parentFile.mkdirs()
-        f.writeText("version=$appVersion\ncode=10\nbuild=$build\n")
+        f.writeText("version=$appVersion\ncode=10\nbuild=$build\nfirebaseApiKey=$fbKey\nfirebaseProjectId=$fbProject\n")
     }
 }
 sourceSets["main"].resources.srcDir(genBuildInfo)

@@ -196,6 +196,14 @@ class YouTubeRepository(
     suspend fun artist(name: String, thumbnail: String?): ArtistDetail = coroutineScope {
         val songs = async { searchSongs(name, 40) }
         val albums = async { searchCollections(name, SearchFilter.ALBUMS) }
+        // Sanatçının kendi YouTube Music fotoğrafı (kanal görseli): şarkılarla aynı anda gelir
+        val photo = async {
+            runCatching {
+                val key = name.lowercase().filter { it.isLetterOrDigit() }
+                search(name, SearchFilter.ARTISTS).items.filterIsInstance<SearchItem.ArtistItem>()
+                    .firstOrNull { it.ref.name.lowercase().filter { c -> c.isLetterOrDigit() } == key }?.ref?.thumbnail
+            }.getOrNull()
+        }
         val lower = name.lowercase()
         val s = songs.await()
         val own = s.filter { it.artist.lowercase().contains(lower) }
@@ -203,7 +211,7 @@ class YouTubeRepository(
         val ownAlbums = a.filter { it.subtitle.lowercase().contains(lower) }
         ArtistDetail(
             name = name,
-            thumbnail = thumbnail,
+            thumbnail = photo.await() ?: thumbnail,
             songs = own.ifEmpty { s },
             albums = ownAlbums.ifEmpty { a }.take(12),
         )

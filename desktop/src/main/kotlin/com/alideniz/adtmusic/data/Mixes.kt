@@ -27,12 +27,16 @@ class Mixes(private val dao: AdtDao, private val youtube: YouTubeRepository) {
         return "${c.get(Calendar.YEAR)}-${c.get(Calendar.DAY_OF_YEAR)}"
     }
 
-    private fun daySeed(): Long = dayKey().hashCode().toLong()
+    /** "Yeniden karıştır" her basışta farklı bir liste versin diye tohuma eklenir. */
+    @Volatile private var salt = 0
+
+    private fun daySeed(): Long = (dayKey().hashCode() + salt * 7919).toLong()
 
     // ------------------------------------------------------------ karışımlar
 
     suspend fun mix(kind: String, refresh: Boolean = false): List<Song> {
-        val key = "$kind-${dayKey()}"
+        if (refresh) salt++
+        val key = "$kind-${dayKey()}-$salt"
         if (!refresh) cache[key]?.let { return it }
         val songs = withContext(Dispatchers.IO) {
             when (kind) {

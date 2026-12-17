@@ -232,6 +232,8 @@ class PlaybackService : MediaLibraryService() {
                         val now = System.currentTimeMillis()
                         c.dao.markPlayed(song.id, now)
                         c.dao.insertHistory(HistoryEntity(songId = song.id, playedAt = now))
+                        // Hesap açıksa dinleme öbür cihaza da geçsin (en fazla 2 dakikada bir eşitlenir)
+                        if (c.account.signedIn) c.appScope.launch { c.account.autoSync() }
                     }
                 }
             }

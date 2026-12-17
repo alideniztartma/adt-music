@@ -103,7 +103,7 @@ class HomeViewModel(private val app: AppContainer) : ViewModel() {
                     error = "YouTube Music'e ulaşılamadı."
                 }
             }.onFailure {
-                error = it.message ?: "Bağlantı hatası"
+                error = com.alideniz.adtmusic.util.friendlyError(it)
             }
             loading = false
         }
@@ -125,8 +125,10 @@ fun HomeScreen() {
     val incognito by app.settings.pauseHistory.flow.collectAsState()
     val guard by app.guard.state.collectAsState()
     val insights by androidx.compose.runtime.produceState<Pair<com.alideniz.adtmusic.data.Streak, com.alideniz.adtmusic.data.Weekly>?>(null, totalPlays) {
-        val rows = app.dao.historySince(System.currentTimeMillis() - 400L * 86_400_000L)
-        value = com.alideniz.adtmusic.data.Insights.streak(rows) to com.alideniz.adtmusic.data.Insights.weekly(rows)
+        value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+            val rows = app.dao.historySince(System.currentTimeMillis() - 400L * 86_400_000L)
+            com.alideniz.adtmusic.data.Insights.streak(rows) to com.alideniz.adtmusic.data.Insights.weekly(rows)
+        }
     }
     val recent by remember { app.dao.recentSongs(12) }.collectAsState(initial = emptyList())
     val player by app.player.state.collectAsState()
@@ -135,12 +137,12 @@ fun HomeScreen() {
 
     LazyColumn(Modifier.fillMaxSize().statusBarsPadding()) {
         item {
+            // Masaüstü: logo ve ayarlar kenar çubuğunda; burada yalnızca gizli mod etiketi ve yenile
             Row(
-                Modifier.fillMaxWidth().padding(start = 20.dp, end = 8.dp, top = 12.dp),
+                Modifier.fillMaxWidth().padding(start = 20.dp, end = 12.dp, top = 18.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Wordmark()
-                Spacer(Modifier.width(12.dp))
+                Txt("${greeting()}.", AdtTheme.type.display, modifier = Modifier.weight(1f))
                 if (incognito) {
                     Row(
                         Modifier
@@ -156,10 +158,9 @@ fun HomeScreen() {
                         Spacer(Modifier.width(6.dp))
                         Txt("GİZLİ", AdtTheme.type.label, color = c.paper)
                     }
+                    Spacer(Modifier.width(8.dp))
                 }
-                Spacer(Modifier.weight(1f))
                 IconBtn(AdtIcons.Refresh, "Yenile", { vm.load() })
-                IconBtn(AdtIcons.Settings, "Ayarlar", { ui.navigate(Routes.SETTINGS) })
             }
             if (guard.limited) {
                 Row(
@@ -172,7 +173,7 @@ fun HomeScreen() {
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Column(Modifier.weight(1f)) {
-                        Txt("YouTube kısa süreliğine sınırladı", AdtTheme.type.bodyStrong, color = c.onAccent)
+                        Txt("Müzik servisi geçici olarak yavaşladı", AdtTheme.type.bodyStrong, color = c.onAccent)
                         Txt(
                             "Birkaç dakika içinde kendiliğinden düzelir. İndirilenler çalmaya devam eder.",
                             AdtTheme.type.caption, color = c.onAccent.copy(alpha = 0.85f),
@@ -180,31 +181,11 @@ fun HomeScreen() {
                     }
                 }
             }
-            Box(Modifier.padding(horizontal = 20.dp).padding(top = 18.dp, bottom = 6.dp)) {
-                Txt("${greeting()}.", AdtTheme.type.display)
-            }
             Txt(
                 "Bugün ne dinlemek istersin?", AdtTheme.type.body, color = c.muted,
-                modifier = Modifier.padding(horizontal = 20.dp),
+                modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp),
             )
-            Spacer(Modifier.height(16.dp))
-            // ---- arama çubuğu (Ara sekmesine götürür)
-            Row(
-                Modifier
-                    .padding(horizontal = 20.dp)
-                    .fillMaxWidth()
-                    .height(52.dp)
-                    .clip(AdtTheme.shape)
-                    .background(c.surface)
-                    .press(label = "Ara") { ui.navigate(Routes.SEARCH) }
-                    .padding(horizontal = 16.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                AdtIcon(AdtIcons.Search, null, size = 20.dp)
-                Spacer(Modifier.width(12.dp))
-                Txt("Şarkı, sanatçı, albüm ara", AdtTheme.type.bodyStrong, color = c.faint, modifier = Modifier.weight(1f), maxLines = 1)
-            }
-            Spacer(Modifier.height(16.dp))
+            Spacer(Modifier.height(18.dp))
             LazyRow(
                 contentPadding = PaddingValues(horizontal = 20.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -258,7 +239,7 @@ fun HomeScreen() {
 
         when {
             feed == null && vm.loading -> item { LoadingBlock() }
-            feed == null && vm.error != null -> item {
+            (feed == null || (feed.quickPicks.isEmpty() && feed.trending.isEmpty() && feed.featured.isEmpty() && feed.newReleases.isEmpty())) && vm.error != null -> item {
                 MessageBlock(
                     "Bağlantı kurulamadı",
                     "İnternetini kontrol et. İndirdiğin şarkılar Kütüphane'de çevrimdışı çalar.",
@@ -464,5 +445,5 @@ fun ScreenHeader(
 /** Basılabilir metin bağlantısı. */
 @Composable
 fun TextLink(text: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    Txt(text.uppercase(), AdtTheme.type.label, modifier = modifier.press(label = text, onClick = onClick).padding(8.dp))
+    Txt(text.uppercase(java.util.Locale("tr")), AdtTheme.type.label, modifier = modifier.press(label = text, onClick = onClick).padding(8.dp))
 }

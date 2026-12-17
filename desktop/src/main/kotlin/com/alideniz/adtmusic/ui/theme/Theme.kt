@@ -52,7 +52,7 @@ fun lightAdtColors(accent: Color = AdtOrange) = AdtColors(
     faint = Color(0xFF8A877F),
     line = Color(0xFFD6D2CA),
     accent = accent,
-    onAccent = if (accent.luminance() > 0.42f) Color(0xFF111111) else Color(0xFFF4F2EE),
+    onAccent = if (accent.luminance() > 0.18f) Color(0xFF111111) else Color(0xFFF4F2EE), // okunabilirlik (WCAG kontrastı)
     isDark = false,
 )
 
@@ -64,7 +64,7 @@ fun darkAdtColors(accent: Color = AdtOrange, pureBlack: Boolean = false) = AdtCo
     faint = Color(0xFF6E6C67),
     line = Color(0xFF2C2C2C),
     accent = accent,
-    onAccent = if (accent.luminance() > 0.42f) Color(0xFF111111) else Color(0xFFF4F2EE),
+    onAccent = if (accent.luminance() > 0.18f) Color(0xFF111111) else Color(0xFFF4F2EE), // okunabilirlik (WCAG kontrastı)
     isDark = true,
 )
 

@@ -207,6 +207,8 @@ class PlayerConnection(private val context: Context, private val scope: Coroutin
                     val now = System.currentTimeMillis()
                     c.dao.markPlayed(song.id, now)
                     c.dao.insertHistory(HistoryEntity(songId = song.id, playedAt = now))
+                    // Hesap açıksa dinleme öbür cihaza da geçsin (en fazla 2 dakikada bir eşitlenir)
+                    if (c.account.signedIn) c.appScope.launch { c.account.autoSync() }
                 }
             }
         }
@@ -433,6 +435,16 @@ class PlayerConnection(private val context: Context, private val scope: Coroutin
         engine.pause()
         refresh()
     }
+
+    /** Duraklatılmışsa çalmaya devam eder (birlikte dinleme eşitlemesi). */
+    fun resume() {
+        if (!ensure() || queue.isEmpty()) return
+        if (playing && playWhenReady) return
+        togglePlay()
+    }
+
+    /** Anlık çalma konumu (ms). Motor hazır değilse 0. */
+    fun positionMs(): Long = if (::engine.isInitialized) engine.time.coerceAtLeast(0) else 0L
 
     fun next() {
         if (!ensure() || queue.isEmpty()) return

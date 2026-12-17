@@ -368,7 +368,7 @@ private fun personalityOf(discovery: Float, night: Float, focus: Float, avgSessi
     }
     val traits = listOf(
         Trait("Keşif · Sadakat", if (k) "Kâşif" else "Sadık", "Farklı şarkı oranı: %${(discovery * 100).toInt()}", discovery.coerceIn(0f, 1f)),
-        Trait("Gündüz · Gece", if (g) "Gece" else "Gündüz", "20:00 sonrası: %${(night * 100).toInt()}", night.coerceIn(0f, 1f)),
+        Trait("Gündüz · Gece", if (g) "Gece" else "Gündüz", "20:00–05:00 arası: %${(night * 100).toInt()}", night.coerceIn(0f, 1f)),
         Trait("Odak · Çeşitlilik", if (c) "Çeşitli" else "Odaklı", "1 numaralı sanatçının payı: %${(focus * 100).toInt()}", (1f - focus).coerceIn(0f, 1f)),
         Trait("Anlık · Maraton", if (m) "Maratoncu" else "Anlık", "Ortalama oturum: ${avgSession.toInt()} dk", (avgSession / 60f).coerceIn(0f, 1f)),
     )
@@ -376,7 +376,7 @@ private fun personalityOf(discovery: Float, night: Float, focus: Float, avgSessi
         if (k) "Hep yeni bir şey arıyorsun" else "Sevdiğini bulunca bırakmıyorsun",
         if (g) "en iyi anların şehir uyurken geliyor" else "müzik gün ışığında yanında",
         if (c) "kulağın tek bir sanatçıya sığmıyor" else "favori sanatçın senin için ayrı bir yerde",
-        if (m) "bir başladın mı uzun uzun dinliyorsun." else "kısa ama sık molalarla dinliyorsun.",
+        if (m) "bir başlayınca uzun uzun dinliyorsun." else "kısa ama sık molalarla dinliyorsun.",
     )
     val text = "${parts[0]}, ${parts[1]}; ${parts[2]} ve ${parts[3]}"
     return Personality(code, PERSONALITY_NAMES[code] ?: "Müzik Ruhu", text, traits)

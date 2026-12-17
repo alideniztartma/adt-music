@@ -127,6 +127,7 @@ class Account(context: Context, private val app: AppContainer) {
         app.listen.stop(silent = true)
         app.social.clear()
         save(null)
+        HistorySync.reset(app)
     }
 
     /** Hesabı ve buluttaki tüm verisini siler. Yerel kütüphane cihazda kalır. */
@@ -188,6 +189,8 @@ class Account(context: Context, private val app: AppContainer) {
                     )
                     prefs.edit().putString("last_hash", hash).apply()
                 }
+                // Dinleme geçmişi (telefon ↔ masaüstü): kütüphaneden ayrı belgede
+                runCatching { HistorySync.sync(app, api, uid) { token() } }
                 val now = System.currentTimeMillis()
                 prefs.edit().putLong("last_sync", now).apply()
                 _lastSync.value = now

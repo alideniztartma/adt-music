@@ -131,7 +131,7 @@ fun MixScreen(kind: String, smart: Boolean) {
         value = Load.Loading
         value = runCatching {
             if (smart) app.mixes.smart(kind) else app.mixes.mix(kind, refresh = reload > 0)
-        }.fold({ Load.Ok(it) }, { Load.Err(it.message ?: "") })
+        }.fold({ Load.Ok(it) }, { Load.Err(com.alideniz.adtmusic.util.friendlyError(it)) })
     }
     when (val s = state) {
         Load.Loading -> Column(Modifier.fillMaxSize()) {
@@ -199,13 +199,15 @@ fun ImportScreen() {
                                 }
                             }.awaitAll()
                         }.filterNotNull().distinctBy { it.id }
-                        app.dao.createPlaylistWith(name.ifBlank { "Spotify listesi" }, matched, url)
+                        app.dao.playlistsOnce().firstOrNull { it.sourceUrl == url }?.id
+                            ?: app.dao.createPlaylistWith(name.ifBlank { "Spotify listesi" }, matched, url)
                     }
                     YouTubeRepository.playlistIdOf(url) != null -> {
                         val list = YouTubeRepository.playlistIdOf(url)
                         val d = app.youtube.collection("https://www.youtube.com/playlist?list=$list")
                         st = st.copy(title = d.title, total = d.songs.size, done = d.songs.size, found = d.songs.size)
-                        app.dao.createPlaylistWith(d.title.ifBlank { "YouTube listesi" }, d.songs, url)
+                        app.dao.playlistsOnce().firstOrNull { it.sourceUrl == url }?.id
+                            ?: app.dao.createPlaylistWith(d.title.ifBlank { "YouTube listesi" }, d.songs, url)
                     }
                     else -> error("Spotify ya da YouTube çalma listesi bağlantısı yapıştır.")
                 }
@@ -255,7 +257,7 @@ fun ImportScreen() {
             Txt(
                 "• Spotify: Listede ⋯ → Paylaş → Bağlantıyı kopyala. Liste herkese açık olmalı. Her şarkı YouTube Music'te aranıp eşleştirilir (en fazla 100 şarkı).\n" +
                     "• YouTube / YouTube Music: Listenin bağlantısını yapıştır, şarkılar doğrudan aktarılır.\n" +
-                    "• Hesap bilgisi istenmez; hiçbir veri dışarı gönderilmez.",
+                    "• Hesap bilgisi istenmez. Eşleştirme için yalnızca şarkı adları YouTube Music'te aranır.\n• Aynı listeyi ikinci kez aktarırsan yeni kopya oluşmaz, mevcut listen açılır.",
                 AdtTheme.type.body, color = c.muted,
             )
         }

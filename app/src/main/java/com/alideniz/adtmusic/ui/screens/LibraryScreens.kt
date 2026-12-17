@@ -354,7 +354,7 @@ fun HistoryScreen() {
         extra = {
             IconBtn(AdtIcons.Trash, "Geçmişi temizle", {
                 ui.show(SheetSpec.Confirm("Geçmiş temizlensin mi?", "Dinleme geçmişin ve istatistiklerin silinecek.", "Temizle") {
-                    app.appScope.launch { app.dao.clearHistoryAndStats() }
+                    app.appScope.launch { app.dao.clearHistoryAndStats(); com.alideniz.adtmusic.data.cloud.HistorySync.markCleared(app) }
                 })
             })
         },

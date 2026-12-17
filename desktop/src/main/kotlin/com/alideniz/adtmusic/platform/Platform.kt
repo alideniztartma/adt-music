@@ -49,6 +49,7 @@ class Context private constructor() {
     }
 
     companion object {
+        const val MODE_PRIVATE = 0
         val instance: Context by lazy { Context() }
     }
 }

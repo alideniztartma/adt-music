@@ -104,7 +104,7 @@ fun WeeklyCard(w: Weekly, onClick: () -> Unit) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {
-            Txt("BU HAFTA", AdtTheme.type.label, color = c.accent)
+            Txt("SON 7 GÜN", AdtTheme.type.label, color = c.accent)
             Spacer(Modifier.height(4.dp))
             Row(verticalAlignment = Alignment.Bottom) {
                 Txt("${w.minutes}", AdtTheme.type.display)
@@ -113,7 +113,7 @@ fun WeeklyCard(w: Weekly, onClick: () -> Unit) {
             }
             Txt(
                 listOfNotNull(
-                    diff?.let { if (it >= 0) "geçen haftadan %$it fazla ↑" else "geçen haftadan %${-it} az ↓" },
+                    diff?.let { when { it > 0 -> "geçen haftadan %$it fazla ↑"; it < 0 -> "geçen haftadan %${-it} az ↓"; else -> "geçen haftayla aynı" } },
                     "${w.distinctSongs} şarkı",
                 ).joinToString(" · "),
                 AdtTheme.type.caption, color = c.muted,
@@ -135,9 +135,10 @@ fun BadgesScreen() {
     val ui = LocalAppUi.current
     val c = AdtTheme.colors
     val data by produceState<Pair<Streak, List<Badge>>?>(null) {
-        val rows = app.dao.historySince(0)
         val done = app.downloads.states.value.count { it.value.state == DlState.DONE }
-        value = Insights.streak(rows) to Insights.badges(app.dao, done)
+        value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+            Insights.streak(app.dao.historySince(0)) to Insights.badges(app.dao, done)
+        }
         app.checkBadges(announce = false)
     }
     LazyColumn(Modifier.fillMaxSize()) {
@@ -220,141 +221,5 @@ private fun BadgeCard(b: Badge, modifier: Modifier) {
         }
         Spacer(Modifier.height(4.dp))
         Txt(if (b.unlocked) "Kazanıldı ✓" else "${minOf(b.value, b.goal)} / ${b.goal}", AdtTheme.type.caption, color = if (b.unlocked) c.accent else c.faint)
-    }
-}
-
-// ------------------------------------------------------------------ Mixtape (arkadaşla eşleşme)
-
-private fun qrBitmap(text: String, size: Int = 640, dark: Int, light: Int): java.awt.image.BufferedImage {
-    val hints = mapOf(EncodeHintType.MARGIN to 1)
-    val matrix = QRCodeWriter().encode(text, BarcodeFormat.QR_CODE, size, size, hints)
-    val bmp = java.awt.image.BufferedImage(size, size, java.awt.image.BufferedImage.TYPE_INT_ARGB)
-    for (x in 0 until size) for (y in 0 until size) bmp.setRGB(x, y, if (matrix[x, y]) dark else light)
-    return bmp
-}
-
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-fun TasteScreen() {
-    val context = LocalContext.current
-    val app = context.container
-    val ui = LocalAppUi.current
-    val c = AdtTheme.colors
-    var name by remember { mutableStateOf(app.settings.profileName.value) }
-    var friendCode by remember { mutableStateOf("") }
-    var result by remember { mutableStateOf<Compatibility?>(null) }
-    var error by remember { mutableStateOf<String?>(null) }
-    val myCode by produceState<String?>(null, name) {
-        value = withContext(Dispatchers.Default) { Insights.encode(Insights.myProfile(app.dao, name.ifBlank { "ADT dinleyicisi" })) }
-    }
-    val inkArgb = c.ink.copy(alpha = 1f).toArgb()
-    val paperArgb = c.paper.copy(alpha = 1f).toArgb()
-    val qr by produceState<java.awt.image.BufferedImage?>(null, myCode, c.isDark) {
-        val code = myCode ?: return@produceState
-        value = withContext(Dispatchers.Default) { runCatching { qrBitmap(code, 640, inkArgb, paperArgb) }.getOrNull() }
-    }
-
-    LazyColumn(Modifier.fillMaxSize()) {
-        item {
-            ScreenHeader("Mixtape", "Mixtape'ini arkadaşınla takas et, uyumunuzu gör", onBack = { ui.back() })
-            Column(Modifier.padding(horizontal = 20.dp)) {
-                Txt("SENİN MIXTAPE'İN", AdtTheme.type.label, color = c.muted)
-                Spacer(Modifier.height(8.dp))
-                TextInput(
-                    value = name,
-                    onValueChange = { name = it.take(24); app.settings.profileName.set(name) },
-                    placeholder = "Adın (kartta görünür)",
-                    style = AdtTheme.type.bodyStrong,
-                )
-                Spacer(Modifier.height(12.dp))
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Box(Modifier.size(150.dp).clip(AdtTheme.shape).background(c.surface), contentAlignment = Alignment.Center) {
-                        val b = qr
-                        if (b != null) Image(b.toComposeImageBitmap(), "Mixtape QR kodu", Modifier.fillMaxSize().padding(6.dp))
-                        else LoadingBlock()
-                    }
-                    Spacer(Modifier.width(14.dp))
-                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Txt("Mixtape kodunu arkadaşına gönder ya da QR'ı göster. O da kendi kodunu sana yollasın.", AdtTheme.type.caption, color = c.muted)
-                        Btn("Paylaş", { myCode?.let { shareText(context, "ADT Music mixtape'im", "ADT Music'te mixtape'lerimizi karşılaştıralım! Kodum:\n\n$it") } }, Modifier.fillMaxWidth(), icon = AdtIcons.Share, style = BtnStyle.INK, height = 42.dp)
-                        Btn("Kopyala", {
-                            myCode?.let {
-                                com.alideniz.adtmusic.platform.copyToClipboard(it)
-                                app.toast("Kod kopyalandı")
-                            }
-                        }, Modifier.fillMaxWidth(), style = BtnStyle.OUTLINE, height = 42.dp)
-                    }
-                }
-                Spacer(Modifier.height(24.dp))
-                Line()
-                Spacer(Modifier.height(16.dp))
-                Txt("ARKADAŞININ MIXTAPE'İ", AdtTheme.type.label, color = c.muted)
-                Spacer(Modifier.height(8.dp))
-                TextInput(
-                    value = friendCode,
-                    onValueChange = { friendCode = it; error = null },
-                    placeholder = "MIX1:… kodunu yapıştır",
-                    style = AdtTheme.type.bodyStrong,
-                )
-                Spacer(Modifier.height(10.dp))
-                Btn("Mixtape'leri karşılaştır", {
-                    val friend = Insights.decode(friendCode)
-                    if (friend == null) { error = "Kod okunamadı. Tamamını kopyaladığından emin ol."; return@Btn }
-                    val code = myCode ?: return@Btn
-                    val me = Insights.decode(code) ?: return@Btn
-                    result = Insights.compare(me, friend)
-                }, Modifier.fillMaxWidth(), icon = AdtIcons.Cassette, style = BtnStyle.ACCENT)
-                error?.let { Spacer(Modifier.height(8.dp)); Txt(it, AdtTheme.type.bodyStrong, color = c.accent) }
-            }
-        }
-        result?.let { r ->
-            item {
-                Spacer(Modifier.height(24.dp))
-                Column(
-                    Modifier
-                        .padding(horizontal = 20.dp)
-                        .fillMaxWidth()
-                        .clip(AdtTheme.shape)
-                        .background(c.accent)
-                        .padding(22.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                ) {
-                    Txt("SEN × ${r.friendName.uppercase()}", AdtTheme.type.label, color = c.onAccent)
-                    Txt("%${r.percent}", AdtTheme.type.hero.copy(fontSize = 84.sp, lineHeight = 84.sp), color = c.onAccent)
-                    Txt(r.label, AdtTheme.type.headline, color = c.onAccent, align = TextAlign.Center)
-                }
-                if (r.commonArtists.isNotEmpty()) {
-                    Spacer(Modifier.height(20.dp))
-                    SectionTitle("Ortak sanatçılar")
-                    Spacer(Modifier.height(10.dp))
-                    FlowRow(Modifier.padding(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        r.commonArtists.forEach { a ->
-                            Box(
-                                Modifier.clip(CircleShape).background(c.surface).press(label = a) { ui.navigate(Routes.artist(a, null)) }.padding(horizontal = 14.dp, vertical = 8.dp)
-                            ) { Txt(a, AdtTheme.type.bodyStrong) }
-                        }
-                    }
-                }
-                if (r.commonSongs.isNotEmpty()) {
-                    Spacer(Modifier.height(20.dp))
-                    SectionTitle("İkinizin de sevdiği şarkılar")
-                    Spacer(Modifier.height(4.dp))
-                }
-            }
-            itemsIndexed(r.commonSongs, key = { i, s -> "c$i-${s.id}" }) { i, s ->
-                SongRow(s, { app.player.play(r.commonSongs, i) }, { ui.show(SheetSpec.SongOptions(s)) })
-            }
-            if (r.suggestions.isNotEmpty()) {
-                item {
-                    Spacer(Modifier.height(20.dp))
-                    SectionTitle("${r.friendName} dinliyor, sen henüz değil", action = "Hepsini çal", onAction = { app.player.play(r.suggestions) })
-                    Spacer(Modifier.height(4.dp))
-                }
-                itemsIndexed(r.suggestions, key = { i, s -> "g$i-${s.id}" }) { i, s ->
-                    SongRow(s, { app.player.play(r.suggestions, i) }, { ui.show(SheetSpec.SongOptions(s)) })
-                }
-            }
-        }
-        item { Spacer(Modifier.height(LocalBottomInset.current + 24.dp)) }
     }
 }

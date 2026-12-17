@@ -1,5 +1,11 @@
 package com.alideniz.adtmusic.ui.components
 
+import androidx.compose.ui.draw.clip
+
+import androidx.compose.ui.draw.shadow
+
+import androidx.compose.foundation.layout.widthIn
+
 import com.alideniz.adtmusic.platform.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
@@ -84,28 +90,27 @@ fun SheetHost(ui: AppUi) {
                 .clickable(remember { MutableInteractionSource() }, indication = null) { ui.dismiss() }
         )
     }
-    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
+    // Masaüstü: alt panel yerine ekranın ortasında açılan pencere
+    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
         AnimatedVisibility(
             visible,
-            enter = slideInVertically { it } + fadeIn(),
-            exit = slideOutVertically { it } + fadeOut(),
+            enter = androidx.compose.animation.scaleIn(androidx.compose.animation.core.spring(dampingRatio = 0.85f, stiffness = 700f), initialScale = 0.94f) + fadeIn(),
+            exit = androidx.compose.animation.scaleOut(targetScale = 0.96f) + fadeOut(),
         ) {
             @OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
-            val maxH = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.height.toDp() } * 0.88f
+            val maxH = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.height.toDp() } * 0.86f
             Column(
                 Modifier
-                    .fillMaxWidth()
+                    .widthIn(max = 560.dp)
+                    .fillMaxWidth(0.92f)
                     .heightIn(max = maxH)
+                    .shadow(32.dp, AdtTheme.shape)
+                    .clip(AdtTheme.shape)
                     .background(c.paper)
-                    .border(1.dp, c.ink)
+                    .border(1.dp, c.line, AdtTheme.shape)
                     .clickable(remember { MutableInteractionSource() }, indication = null) {}
-                    .navigationBarsPadding()
-                    .imePadding()
-                    .padding(top = 10.dp, bottom = 12.dp)
+                    .padding(top = 14.dp, bottom = 14.dp)
             ) {
-                Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                    Box(Modifier.width(36.dp).height(4.dp).background(c.ink))
-                }
                 Spacer(Modifier.height(10.dp))
                 when (val s = last) {
                     is SheetSpec.SongOptions -> SongOptionsContent(s, ui)
@@ -123,6 +128,7 @@ fun SheetHost(ui: AppUi) {
                     is SheetSpec.Comments -> com.alideniz.adtmusic.ui.screens.CommentsContent(s, ui)
                     is SheetSpec.SongInfo -> com.alideniz.adtmusic.ui.screens.SongInfoContent(s, ui)
                     is SheetSpec.LyricCard -> com.alideniz.adtmusic.ui.screens.LyricCardContent(s, ui)
+                    is SheetSpec.Recommend -> com.alideniz.adtmusic.ui.screens.RecommendContent(s, ui)
                     null -> Unit
                 }
             }
@@ -189,8 +195,10 @@ private fun SongOptionsContent(spec: SheetSpec.SongOptions, ui: AppUi) {
         )
         SheetItem(AdtIcons.PlaylistAdd, "Çalma listesine ekle", { ui.show(SheetSpec.AddToPlaylist(listOf(song))) })
         when (dl?.state) {
-            DlState.DONE -> SheetItem(AdtIcons.Trash, "İndirmeyi sil", { app.downloads.remove(song.id); ui.dismiss() })
-            DlState.DOWNLOADING, DlState.QUEUED -> SheetItem(AdtIcons.Close, "İndiriliyor %${((dl?.progress ?: 0f) * 100).toInt()} · iptal et", { app.downloads.remove(song.id); ui.dismiss() })
+            DlState.DONE -> SheetItem(AdtIcons.Trash, "İndirmeyi sil", {
+                ui.show(SheetSpec.Confirm("İndirme silinsin mi?", "\"${song.title}\" cihazdan silinir; çevrimdışı dinlenemez.", "Sil") { app.downloads.remove(song.id) })
+            })
+            DlState.DOWNLOADING, DlState.QUEUED -> SheetItem(AdtIcons.Close, "İndiriliyor… %${((dl?.progress ?: 0f) * 100).toInt()} · İptal et", { app.downloads.remove(song.id); ui.dismiss() })
             else -> SheetItem(AdtIcons.Download, "İndir", {
                 app.downloads.download(song)
                 app.toast("İndirme başladı")
@@ -212,6 +220,7 @@ private fun SongOptionsContent(spec: SheetSpec.SongOptions, ui: AppUi) {
         SheetItem(AdtIcons.Info, "Şarkı hakkında", { ui.show(SheetSpec.SongInfo(song)) })
         SheetItem(AdtIcons.Comment, "Yorumlar", { ui.show(SheetSpec.Comments(song)) })
         SheetItem(AdtIcons.Share, "Paylaş", { shareSong(context, song); ui.dismiss() })
+        if (app.account.available) SheetItem(AdtIcons.Following, "Arkadaşına öner", { ui.show(SheetSpec.Recommend(song)) })
     }
 }
 
@@ -222,13 +231,13 @@ private fun AddToPlaylistContent(spec: SheetSpec.AddToPlaylist, ui: AppUi) {
     val scope = rememberCoroutineScope()
     val playlists by remember { app.dao.playlists() }.collectAsState(initial = emptyList<PlaylistSummary>())
 
-    SheetTitle("Listeye ekle")
+    SheetTitle("Çalma listesine ekle")
     SheetItem(AdtIcons.Plus, "Yeni çalma listesi", {
         ui.show(
             SheetSpec.Input("Yeni çalma listesi", "", "Oluştur") { name ->
                 // Panel değişince bu bileşenin scope'u iptal olur; uygulama scope'unu kullan.
                 app.appScope.launch {
-                    app.dao.createPlaylistWith(name.ifBlank { "Yeni liste" }, spec.songs, null)
+                    app.dao.createPlaylistWith(name.ifBlank { "Yeni çalma listesi" }, spec.songs, null)
                     app.toast("\"$name\" oluşturuldu")
                 }
             }
@@ -446,7 +455,9 @@ private fun QueueContent(ui: AppUi) {
         IconBtn(AdtIcons.Shuffle, "Karıştır", { app.player.toggleShuffle() }, tint = if (state.shuffle) c.accent else c.ink)
         Txt(
             "TEMİZLE", AdtTheme.type.label,
-            modifier = Modifier.press(label = "Sırayı temizle") { app.player.clearUpcoming() }.padding(8.dp),
+            modifier = Modifier.press(label = "Sırayı temizle") {
+                ui.show(SheetSpec.Confirm("Sıra temizlensin mi?", "Çalan şarkıdan sonraki ${(state.queue.size - state.index - 1).coerceAtLeast(0)} şarkı sıradan çıkar.", "Temizle") { app.player.clearUpcoming() })
+            }.padding(horizontal = 8.dp, vertical = 14.dp),
         )
     }
     Line(Modifier.padding(top = 6.dp))
@@ -526,12 +537,13 @@ private fun InputContent(spec: SheetSpec.Input, ui: AppUi) {
         TextInput(
             value = text,
             onValueChange = { text = it },
-            placeholder = "Ad yaz",
+            placeholder = spec.placeholder,
             focusRequester = focus,
-            onSubmit = { spec.onConfirm(text.trim()); ui.dismiss() },
+            password = spec.password,
+            onSubmit = { spec.onConfirm(if (spec.password) text else text.trim()); ui.dismiss() },
         )
         Spacer(Modifier.height(14.dp))
-        Btn(spec.confirm, { spec.onConfirm(text.trim()); ui.dismiss() }, Modifier.fillMaxWidth(), style = BtnStyle.INK)
+        Btn(spec.confirm, { spec.onConfirm(if (spec.password) text else text.trim()); ui.dismiss() }, Modifier.fillMaxWidth(), style = BtnStyle.INK)
     }
 }
 
@@ -543,6 +555,6 @@ private fun ConfirmContent(spec: SheetSpec.Confirm, ui: AppUi) {
     Spacer(Modifier.height(18.dp))
     Row(Modifier.padding(horizontal = 24.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         Btn("Vazgeç", { ui.dismiss() }, Modifier.weight(1f), style = BtnStyle.OUTLINE)
-        Btn(spec.confirm, { spec.onConfirm(); ui.dismiss() }, Modifier.weight(1f), style = BtnStyle.ACCENT)
+        Btn(spec.confirm, { ui.dismiss(); spec.onConfirm() }, Modifier.weight(1f), style = BtnStyle.ACCENT)
     }
 }

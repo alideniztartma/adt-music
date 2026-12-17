@@ -39,6 +39,9 @@ adt.firebase.projectId=...
 - **Hesap:** E-posta + şifre. Kütüphane (beğeniler, listeler, takip edilen sanatçılar, anılar) sıkıştırılıp
   `users/{uid}/data/library` belgesine yazılır. Her eşitlemede bulut ve cihaz birleştirilir, hiçbir şey silinmez.
   Misafirken biriken veriler hesap açılınca hesaba taşınır.
+- **Dinleme geçmişi:** `users/{uid}/data/history` belgesinde en yeni 4000 dinleme (sıkıştırılmış). Telefon ve masaüstü
+  aynı hesapla giriş yapınca geçmiş, istatistikler ve Wrapped iki cihazda da aynı olur. Bir cihazda geçmiş temizlenirse
+  öbüründe de o ana kadarki dinlemeler silinir.
 - **Mixtape (Blend):** `blends/{KOD}` belgesi (en fazla 2 üye). Her üye `blends/{KOD}/taste/{uid}` içine kendi zevk özetini
   (en çok dinlediği 25 şarkı + 15 sanatçı) yazar. Liste iki telefonda da aynı kuralla ve aynı günlük tohumla
   hesaplanır, yani ikisi de aynı listeyi görür. Davet linki: `adtmusic://blend/KOD`.

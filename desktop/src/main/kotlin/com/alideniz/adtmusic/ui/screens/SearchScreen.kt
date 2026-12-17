@@ -142,6 +142,7 @@ class SearchViewModel(private val app: AppContainer) : ViewModel() {
         error = null
         results = emptyList()
         cursor = null
+        correction = null
         val q = submitted
         val f = filter
         val gen = ++generation
@@ -155,7 +156,7 @@ class SearchViewModel(private val app: AppContainer) : ViewModel() {
                 }
                 .onFailure {
                     // İptal edilen eski arama yeni aramanın üstüne hata yazmasın
-                    if (gen == generation && it !is kotlinx.coroutines.CancellationException) error = it.message ?: "Arama başarısız"
+                    if (gen == generation && it !is kotlinx.coroutines.CancellationException) error = com.alideniz.adtmusic.util.friendlyError(it)
                 }
             if (gen == generation) loading = false
         }
@@ -169,11 +170,19 @@ class SearchViewModel(private val app: AppContainer) : ViewModel() {
         val gen = generation
         viewModelScope.launch {
             runCatching { app.youtube.searchMore(cur, f) }
+                .onFailure { if (it !is kotlinx.coroutines.CancellationException) app.toast("Daha fazla sonuç yüklenemedi") }
                 .onSuccess { page ->
                     // Bu arada yeni bir arama başladıysa eski sayfayı ekleme
                     if (gen != generation) return@onSuccess
                     val existing = results
-                    results = existing + page.items
+                    // Sayfalar arasında aynı sonuç iki kez gelmesin
+                    results = (existing + page.items).distinctBy { item ->
+                        when (item) {
+                            is com.alideniz.adtmusic.data.SearchItem.SongItem -> "s:" + item.song.id
+                            is com.alideniz.adtmusic.data.SearchItem.CollectionItem -> "c:" + item.ref.url
+                            is com.alideniz.adtmusic.data.SearchItem.ArtistItem -> "a:" + item.ref.url
+                        }
+                    }
                     cursor = page.cursor
                 }
             loadingMore = false
@@ -266,7 +275,7 @@ fun SearchScreen() {
 
         when {
             typing -> {
-                items(vm.suggestions, key = { "sg-$it" }) { s ->
+                items(vm.suggestions.distinct(), key = { "sg-$it" }) { s ->
                     Row(
                         Modifier
                             .fillMaxWidth()
@@ -349,7 +358,11 @@ fun SearchScreen() {
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             Txt("SON ARAMALAR", AdtTheme.type.label, color = c.muted, modifier = Modifier.weight(1f))
-                            TextLink("Temizle", { scope.launch { app.dao.clearSearches() } })
+                            TextLink("Temizle", {
+                                ui.show(SheetSpec.Confirm("Arama geçmişi silinsin mi?", "Son aramaların silinecek.", "Sil") {
+                                    app.appScope.launch { app.dao.clearSearches() }
+                                })
+                            })
                         }
                     }
                     items(history, key = { "h-$it" }) { h ->

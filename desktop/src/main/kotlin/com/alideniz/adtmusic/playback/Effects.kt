@@ -37,11 +37,15 @@ class AudioEffects(private val settings: Settings) {
         val saved = settings.eqBands.value.split(",").mapNotNull { it.trim().toIntOrNull() }
         _levels.value = if (saved.size == _bands.value.size) saved else List(_bands.value.size) { 0 }
         apply()
+        pendingPreset?.let { pendingPreset = null; applyPreset(it) }
     }
 
     fun release() {
         engine = null
     }
+
+    /** Ekolayzer henüz bağlanmadan seçilen ön ayar; bağlanınca uygulanır. */
+    private var pendingPreset: String? = null
 
     private fun apply() {
         val e = engine ?: return
@@ -105,6 +109,7 @@ class AudioEffects(private val settings: Settings) {
         val bands = _bands.value
         if (bands.isEmpty()) {
             settings.eqPreset.set(name)
+            pendingPreset = name
             return
         }
         // Ön ayar 5 noktadan oluşur; cihazdaki bant sayısına göre ara değer bulunur.
@@ -142,6 +147,11 @@ class AudioEffects(private val settings: Settings) {
 }
 
 /** Uyku zamanlayıcısı: belirli bir süre sonra ya da şarkı bitince durdurur. */
+/** Uyku zamanlayıcısı sesi kısarken geçiş (crossfade) döngüsü sese dokunmasın. */
+object SleepFade {
+    @Volatile var active = false
+}
+
 class SleepTimer(private val scope: CoroutineScope) {
 
     /** Kalan süre (ms). null = kapalı, -1 = şarkı bitince. */

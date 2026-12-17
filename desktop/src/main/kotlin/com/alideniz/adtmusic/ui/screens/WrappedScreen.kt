@@ -110,6 +110,9 @@ import kotlin.math.sin
 private val Ink = Color(0xFF111111)
 private val Cream = Color(0xFFF4F2EE)
 
+/** Hikâye saatinin hızı: 1 = eski hız. Bütün sayfa animasyonları ve süreleri buna göre ölçeklenir. */
+private const val WRAPPED_SPEED = 1.3f
+
 /** [seconds]: sayfanın ekranda kalma süresi · [anim]: giriş animasyonlarının bittiği an. */
 private enum class Slide(val seconds: Float, val anim: Float) {
     INTRO(5f, 3.0f), MINUTES(7.5f, 5.2f), CALENDAR(7.5f, 4.2f), QUIZ(Float.MAX_VALUE, 2.6f),
@@ -214,7 +217,7 @@ fun WrappedScreen() {
                 val moments = app.dao.momentsOnce().count { it.moment.createdAt >= since }
                 computeWrapped(app.dao.historySince(0), period, liked, moments)
             }
-        }.fold({ Load.Ok(it) }, { Load.Err(it.message ?: "") })
+        }.fold({ Load.Ok(it) }, { Load.Err(com.alideniz.adtmusic.util.friendlyError(it)) })
     }
 
     Box(Modifier.fillMaxSize().background(Ink)) {
@@ -232,8 +235,23 @@ fun WrappedScreen() {
                         )
                     }
                 } else key(w) {
+                    // Açılış: kart gibi büyüyerek ve yuvarlak köşeleri açılarak gelir (çat diye değil)
+                    val intro = remember { androidx.compose.animation.core.Animatable(0f) }
+                    LaunchedEffect(Unit) {
+                        intro.animateTo(1f, tween(560, easing = androidx.compose.animation.core.CubicBezierEasing(0.2f, 0f, 0f, 1f)))
+                    }
                     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        Box(Modifier.fillMaxHeight().widthIn(max = 520.dp).clip(RoundedCornerShape(0.dp))) { StoryPlayer(w) }
+                    Box(
+                        Modifier.fillMaxHeight().widthIn(max = 520.dp).graphicsLayer {
+                            val p = intro.value
+                            alpha = (p * 1.6f).coerceAtMost(1f)
+                            scaleX = 0.84f + 0.16f * p
+                            scaleY = 0.84f + 0.16f * p
+                            translationY = (1f - p) * 90f
+                            shape = androidx.compose.foundation.shape.RoundedCornerShape(((1f - p) * 36f).dp)
+                            clip = p < 1f
+                        }
+                    ) { StoryPlayer(w) }
                     }
                 }
             }
@@ -279,6 +297,10 @@ private fun StoryPlayer(w: WrappedData) {
     var quizAnswer by remember { mutableStateOf<String?>(null) }
     var quizAt by remember { mutableFloatStateOf(0f) }
     var sound by remember { mutableStateOf(false) }
+    var listMade by remember(w) { mutableStateOf(false) }
+    // Wrapped'tan açılan müzik ekran kapanınca dursun
+    val soundNow by androidx.compose.runtime.rememberUpdatedState(sound)
+    androidx.compose.runtime.DisposableEffect(Unit) { onDispose { if (soundNow) app.player.pause() } }
 
     val current = pager.currentPage
     val moving = pager.isScrollInProgress
@@ -309,7 +331,7 @@ private fun StoryPlayer(w: WrappedData) {
         var last = withFrameNanos { it }
         while (isActive) {
             val now = withFrameNanos { it }
-            elapsed += (now - last) / 1_000_000_000f
+            elapsed += (now - last) / 1_000_000_000f * WRAPPED_SPEED
             last = now
             val s = slides[current]
             val limit = if (s == Slide.QUIZ) (if (quizAnswer != null) quizAt + 3.5f else Float.MAX_VALUE) else s.seconds
@@ -317,6 +339,9 @@ private fun StoryPlayer(w: WrappedData) {
                 scope.launch { pager.animateScrollToPage(current + 1) }
                 break
             }
+            // Son slaytta ya da cevap bekleyen quizde animasyonlar bitince saati durdur (boşuna her kare çizilmesin, pil)
+            if (current == slides.lastIndex && elapsed >= minOf(limit, s.anim + 1f)) break
+            if (s == Slide.QUIZ && quizAnswer == null && elapsed >= s.anim + 1f) break
         }
     }
 
@@ -436,15 +461,20 @@ private fun StoryPlayer(w: WrappedData) {
                 }
             }
             if (onSummary) {
-                Pill("Liste yap", AdtIcons.PlaylistAdd) {
+                Pill(if (listMade) "Liste hazır" else "Liste yap", AdtIcons.PlaylistAdd) {
+                    if (listMade) { app.toast("Bu liste zaten kütüphanende"); return@Pill }
+                    listMade = true
                     scope.launch {
+                        if (app.dao.playlistsOnce().any { it.name == "ADT Wrapped ${w.title}" }) {
+                            app.toast("Bu liste zaten kütüphanende"); return@launch
+                        }
                         runCatching {
                             app.dao.createPlaylistWith(
                                 "ADT Wrapped ${w.title}", w.playlistSongs, null,
                                 "${w.title} döneminde en çok dinlediğin şarkılar",
                             )
                         }.onSuccess { app.toast("\"ADT Wrapped ${w.title}\" listesi oluşturuldu") }
-                            .onFailure { app.toast("Liste oluşturulamadı") }
+                            .onFailure { listMade = false; app.toast("Liste oluşturulamadı") }
                     }
                 }
                 Pill("Baştan", AdtIcons.Refresh) {
@@ -492,7 +522,7 @@ private fun SlideFrame(
                 .padding(start = 26.dp, end = 26.dp, top = 84.dp, bottom = 84.dp),
         ) {
             Txt(
-                "ADT WRAPPED · ${w.title.uppercase()}", AdtTheme.type.label,
+                "ADT WRAPPED · ${w.title.uppercase(java.util.Locale("tr"))}", AdtTheme.type.label,
                 color = pal.fg.copy(alpha = 0.7f), modifier = Modifier.enter(t, 0f, dy = 10.dp),
             )
             Spacer(Modifier.height(14.dp))
@@ -603,7 +633,7 @@ private fun heroStyle(size: Int): TextStyle = AdtTheme.type.hero.merge(big(size)
 @Composable
 private fun ColumnScope.IntroSlide(w: WrappedData, t: Float, fg: Color) {
     Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.Center) {
-        val lines = listOf("Senin", w.title, "müziğin.")
+        val lines = if (w.title == "Tüm zamanlar" || w.title == "Bugüne kadar") listOf("Bugüne", "kadarki", "müziğin.") else listOf("Senin", w.title, "müziğin.")
         lines.forEachIndexed { i, line ->
             Txt(
                 line, heroStyle(if (line.length > 9) 54 else 76), color = fg, maxLines = 2,
@@ -781,7 +811,7 @@ private fun ColumnScope.QuizSlide(
         if (answer != null) {
             val ok = answer == correct
             Txt(
-                if (ok) "Bildin! Kendini iyi tanıyorsun." else "Yakındı! Doğru cevap: $correct",
+                if (ok) "Bildin! Kendini iyi tanıyorsun." else "Bu sefer olmadı. Doğru cevap: $correct",
                 AdtTheme.type.headline, color = fg, modifier = Modifier.enter(t, answeredAt + 0.2f, from = 0.7f),
             )
         } else {
@@ -1001,7 +1031,7 @@ private fun ColumnScope.ClockSlide(w: WrappedData, t: Float, fg: Color, pal: Pal
         in 0..4, 23 -> "Gece kuşusun"
         in 5..10 -> "Erken kalkansın"
         in 11..16 -> "Gündüz enerjisi"
-        else -> "Akşamların insanısın"
+        else -> "Akşam insanısın"
     }
     Txt(head, AdtTheme.type.display.merge(big(38)), color = fg, modifier = Modifier.enter(t, 0.1f))
     Txt("En çok ${"%02d".format(peak)}:00 civarında dinliyorsun.", AdtTheme.type.body, color = fg.copy(alpha = 0.8f), modifier = Modifier.enter(t, 0.3f))
@@ -1136,7 +1166,7 @@ private fun ColumnScope.HabitsSlide(w: WrappedData, t: Float, fg: Color, pal: Pa
     }
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         if (w.completion >= 0) {
-            Tile(0, "%${(w.completion * t.at(0.8f, 1.2f)).toInt()}", "şarkıyı sonuna kadar dinledin", Modifier.weight(1f), ring = w.completion / 100f)
+            Tile(0, "%${(w.completion * t.at(0.8f, 1.2f)).toInt()}", "şarkıyı neredeyse sonuna kadar dinledin", Modifier.weight(1f), ring = w.completion / 100f)
         } else Tile(0, fmt(w.sessions), "dinleme seansı", Modifier.weight(1f))
         Tile(1, fmt(countUp(w.skips.toLong(), t, 0.8f, 1f)), "kez şarkı atladın", Modifier.weight(1f))
     }
@@ -1149,7 +1179,7 @@ private fun ColumnScope.HabitsSlide(w: WrappedData, t: Float, fg: Color, pal: Pa
     if (w.moments > 0) {
         Spacer(Modifier.height(18.dp))
         Txt(
-            "Bir de ${w.moments} şarkıya anı bıraktın. Onlar hep burada.",
+            "Bir de ${w.moments} anı bıraktın. Onlar hep burada.",
             AdtTheme.type.title, color = fg, modifier = Modifier.enter(t, 2.0f),
         )
     }

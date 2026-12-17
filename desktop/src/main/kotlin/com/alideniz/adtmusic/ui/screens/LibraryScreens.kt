@@ -78,7 +78,7 @@ fun LibraryScreen() {
     fun newPlaylist() = ui.show(
         SheetSpec.Input("Yeni çalma listesi", "", "Oluştur") { name ->
             scope.launch {
-                val id = app.dao.createPlaylistWith(name.ifBlank { "Yeni liste" }, emptyList(), null)
+                val id = app.dao.createPlaylistWith(name.ifBlank { "Yeni çalma listesi" }, emptyList(), null)
                 ui.navigate(Routes.playlist(id))
             }
         }
@@ -165,11 +165,8 @@ fun LibraryScreen() {
             LibraryRow(AdtIcons.Following, "Takip ettiğin sanatçılar", followed.size.toString()) { ui.navigate(Routes.FOLLOWING) }
             LibraryRow(AdtIcons.Moment, "Anıların", momentCount.toString()) { ui.navigate(Routes.MOMENTS) }
             LibraryRow(AdtIcons.Wrapped, "ADT Wrapped", "") { ui.navigate(Routes.WRAPPED) }
-            LibraryRow(AdtIcons.Badge, "Rozetler", "") { ui.navigate(Routes.BADGES) }
-            LibraryRow(AdtIcons.Cassette, "Mixtape · arkadaşınla takas et", "") { ui.navigate(Routes.TASTE) }
-            LibraryRow(AdtIcons.Import, "Spotify / YouTube listesi aktar", "") { ui.navigate(Routes.IMPORT) }
-            LibraryRow(AdtIcons.Stats, "Dinleme istatistiklerin", "") { ui.navigate(Routes.STATS) }
-            LibraryRow(AdtIcons.Equalizer, "Ekolayzer", "") { ui.navigate(Routes.EQUALIZER) }
+            LibraryRow(AdtIcons.Account, "Arkadaşlar", "") { ui.navigate(Routes.FRIENDS) }
+            LibraryRow(AdtIcons.Cassette, "Mixtape (ortak liste)", "") { ui.navigate(Routes.BLENDS) }
             Spacer(Modifier.height(28.dp))
             SmartShelf()
         }
@@ -260,7 +257,7 @@ fun SongListScreen(
                     val header = g(shown[j])
                     if (j == 0 || g(shown[j - 1]) != header) {
                         Txt(
-                            header.uppercase(), AdtTheme.type.label, color = c.muted,
+                            header.uppercase(java.util.Locale("tr")), AdtTheme.type.label, color = c.muted,
                             modifier = Modifier.padding(start = 20.dp, top = 18.dp, bottom = 6.dp),
                         )
                     }
@@ -329,7 +326,7 @@ fun DownloadsScreen() {
         emptyIcon = AdtIcons.Download,
         extra = {
             IconBtn(AdtIcons.Trash, "Tümünü sil", {
-                ui.show(SheetSpec.Confirm("İndirmeler silinsin mi?", "İndirilen tüm şarkılar cihazdan kaldırılacak.", "Tümünü sil") {
+                ui.show(SheetSpec.Confirm("İndirmeler silinsin mi?", "İndirilen tüm şarkılar cihazdan silinecek.", "Tümünü sil") {
                     app.downloads.removeAll()
                 })
             })
@@ -357,7 +354,7 @@ fun HistoryScreen() {
         extra = {
             IconBtn(AdtIcons.Trash, "Geçmişi temizle", {
                 ui.show(SheetSpec.Confirm("Geçmiş temizlensin mi?", "Dinleme geçmişin ve istatistiklerin silinecek.", "Temizle") {
-                    scope.launch { app.dao.clearHistory() }
+                    app.appScope.launch { app.dao.clearHistoryAndStats(); com.alideniz.adtmusic.data.cloud.HistorySync.markCleared(app) }
                 })
             })
         },
@@ -456,7 +453,7 @@ private fun BigNumber(value: String, label: String, modifier: Modifier = Modifie
     val c = AdtTheme.colors
     Column(modifier.background(c.surface).padding(14.dp)) {
         Txt(value, AdtTheme.type.title, maxLines = 1)
-        Txt(label.uppercase(), AdtTheme.type.label, color = c.muted, maxLines = 1)
+        Txt(label.uppercase(java.util.Locale("tr")), AdtTheme.type.label, color = c.muted, maxLines = 1)
     }
 }
 

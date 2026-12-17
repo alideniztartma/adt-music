@@ -31,10 +31,13 @@ sealed interface SheetSpec {
         val hasCustom: Boolean,
     ) : SheetSpec
     data class LyricCard(val song: Song, val line: String) : SheetSpec
+    data class Recommend(val song: Song) : SheetSpec
     data class Input(
         val title: String,
         val initial: String,
         val confirm: String,
+        val placeholder: String = "Ad yaz",
+        val password: Boolean = false,
         val onConfirm: (String) -> Unit,
     ) : SheetSpec
     data class Confirm(
@@ -97,9 +100,21 @@ object Routes {
     const val FOLLOWING = "following"
     const val MOMENTS = "moments"
     const val BADGES = "badges"
-    const val TASTE = "taste"
     const val IMPORT = "import"
+    const val ACCOUNT = "account?mode={mode}"
+    const val BLENDS = "blends"
+    const val BLEND = "blend/{code}"
+    const val FRIENDS = "friends"
+    const val PROFILE = "profile"
+    const val FRIEND = "friend/{uid}"
+    fun friend(uid: String) = "friend/$uid"
+    const val CHAT = "chat/{uid}"
+    fun chat(uid: String) = "chat/$uid"
     const val MIX = "mix/{kind}"
+
+    /** [mode]: "login" ya da "signup" */
+    fun account(mode: String = "login") = "account?mode=$mode"
+    fun blend(code: String) = "blend/$code"
     const val SMART = "smart/{kind}"
 
     fun mix(kind: String) = "mix/$kind"

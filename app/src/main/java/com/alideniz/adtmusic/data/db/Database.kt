@@ -135,6 +135,9 @@ data class HistoryRow(
 
 data class ArtistStat(val artist: String, val plays: Int)
 
+/** Eşitleme için tek bir dinleme: şarkı, başlama anı ve dinlenen süre. */
+data class SyncedPlay(val song: Song, val playedAt: Long, val listenedMs: Long)
+
 // ---------------------------------------------------------------------- DAO
 
 @Dao
@@ -221,6 +224,55 @@ abstract class AdtDao {
 
     @Query("SELECT COUNT(DISTINCT songId) FROM history")
     abstract fun distinctSongs(): Flow<Int>
+
+    // ---- dinleme geçmişi eşitleme (hesap: telefon ↔ masaüstü)
+    @Query("SELECT s.*, h.playedAt AS playedAt, h.listenedMs AS listenedMs FROM history h INNER JOIN songs s ON s.id = h.songId ORDER BY h.playedAt DESC LIMIT :limit")
+    abstract suspend fun historyForSync(limit: Int): List<HistoryRow>
+
+    @Query("SELECT * FROM history WHERE songId = :songId AND playedAt = :playedAt LIMIT 1")
+    abstract suspend fun historyEntry(songId: String, playedAt: Long): HistoryEntity?
+
+    @Query("UPDATE history SET listenedMs = :ms WHERE id = :id")
+    abstract suspend fun setListened(id: Long, ms: Long)
+
+    @Query("UPDATE songs SET playCount = playCount + 1, lastPlayedAt = MAX(IFNULL(lastPlayedAt, 0), :at), totalPlayMs = totalPlayMs + :ms WHERE id = :id")
+    abstract suspend fun countSyncedPlay(id: String, at: Long, ms: Long)
+
+    @Query("DELETE FROM history WHERE playedAt <= :t")
+    abstract suspend fun deleteHistoryUpTo(t: Long)
+
+    /** Dinlenme sayısı, süresi ve son dinlenme zamanını kalan geçmişten yeniden hesaplar. */
+    @Query("UPDATE songs SET playCount = (SELECT COUNT(*) FROM history h WHERE h.songId = songs.id), totalPlayMs = (SELECT IFNULL(SUM(CASE WHEN h.listenedMs > 0 THEN h.listenedMs ELSE 0 END), 0) FROM history h WHERE h.songId = songs.id), lastPlayedAt = (SELECT MAX(h.playedAt) FROM history h WHERE h.songId = songs.id)")
+    abstract suspend fun recomputePlayStats()
+
+    /**
+     * Başka cihazdan gelen dinlemeleri ekler. Aynı dinleme (şarkı + başlama anı) iki kez eklenmez;
+     * varsa yalnızca dinlenen süre büyütülür. Eklenen dinleme sayısını döner.
+     */
+    @Transaction
+    open suspend fun mergeSyncedHistory(items: List<SyncedPlay>): Int {
+        var added = 0
+        for (p in items) {
+            val existing = historyEntry(p.song.id, p.playedAt)
+            if (existing == null) {
+                ensureSong(p.song)
+                insertHistory(HistoryEntity(songId = p.song.id, playedAt = p.playedAt, listenedMs = p.listenedMs))
+                countSyncedPlay(p.song.id, p.playedAt, p.listenedMs.coerceAtLeast(0))
+                added++
+            } else if (p.listenedMs > existing.listenedMs) {
+                setListened(existing.id, p.listenedMs)
+                addPlayTime(p.song.id, p.listenedMs - existing.listenedMs.coerceAtLeast(0))
+            }
+        }
+        return added
+    }
+
+    /** Başka cihazda geçmiş temizlendiyse: o ana kadarki dinlemeleri burada da siler. */
+    @Transaction
+    open suspend fun applyHistoryClear(upTo: Long) {
+        deleteHistoryUpTo(upTo)
+        recomputePlayStats()
+    }
 
     // ---- çalma listeleri
     @Query(

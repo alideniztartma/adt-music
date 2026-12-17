@@ -296,7 +296,11 @@ fun MomentsScreen() {
             }
             if (shown.isEmpty()) {
                 item {
-                    MessageBlock(
+                    if (filter != null && moments.isNotEmpty()) MessageBlock(
+                        "Bu duyguda anı yok",
+                        "Başka bir duygu seç ya da \"Hepsi\"ne dokun.",
+                        icon = AdtIcons.Moment,
+                    ) else MessageBlock(
                         "Henüz anı yok",
                         "Şarkı çalarken oynatıcıdaki ✦ düğmesine dokun: o saniyeye bir his ve not bırak.",
                         icon = AdtIcons.Moment,
@@ -379,7 +383,7 @@ private fun MomentMap() {
                     .sortedByDescending { it.second }
                     .take(3)
                 MonthEntry(
-                    label = labelFmt.format(keyFmt.parse(key) ?: Date()).replaceFirstChar { it.uppercase() },
+                    label = labelFmt.format(keyFmt.parse(key) ?: Date()).replaceFirstChar { it.uppercase(java.util.Locale("tr")) },
                     songs = top,
                     moments = momentsByMonth[key]?.size ?: 0,
                     minutes = list.sumOf { it.listenedMs.coerceAtLeast(0) } / 60_000,

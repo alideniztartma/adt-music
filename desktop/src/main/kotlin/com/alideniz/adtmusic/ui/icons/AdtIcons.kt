@@ -57,6 +57,8 @@ object AdtIcons {
     val Back = stroke("back", "M15 5l-7 7 7 7")
     val ChevronDown = stroke("down", "M6 9l6 6 6-6")
     val ChevronRight = stroke("right", "M9 5l7 7-7 7")
+    val Send = stroke("send", "M21 3L10 14", "M21 3l-7 18-4-7-7-4z")
+    val Reply = stroke("reply", "M9 14L4 9l5-5", "M4 9h10a6 6 0 0 1 6 6v4")
     val Search = stroke("search", "M18 11a7 7 0 1 1-14 0a7 7 0 1 1 14 0z", "M20 20l-4-4")
     val Home = stroke("home", "M3 10.5L12 3l9 7.5V21h-6v-6H9v6H3z")
     val Library = stroke("library", "M4 4v16", "M9 4v16", "M14 4l6 16")
@@ -99,6 +101,9 @@ object AdtIcons {
         ),
     )
     val Artist = stroke("artist", "M12 4a4 4 0 1 1 0 8a4 4 0 1 1 0-8z", "M4 21a8 8 0 0 1 16 0")
+    /** İç içe iki daire: iki zevkin karışımı (Blend). */
+    val Blend = stroke("blend", "M9 5.5a6.5 6.5 0 1 1 0 13a6.5 6.5 0 1 1 0-13z", "M15 5.5a6.5 6.5 0 1 1 0 13a6.5 6.5 0 1 1 0-13z")
+    val Account = stroke("account", "M12 3a9 9 0 1 1 0 18a9 9 0 1 1 0-18z", "M12 7.5a3 3 0 1 1 0 6a3 3 0 1 1 0-6z", "M6.5 18.2a6.5 6.5 0 0 1 11 0")
     val Album = stroke("album", "M12 3a9 9 0 1 1 0 18a9 9 0 1 1 0-18z", "M12 10a2 2 0 1 1 0 4a2 2 0 1 1 0-4z")
     val Radio = stroke(
         "radio", "M4.9 19.1a10 10 0 0 1 0-14.2", "M19.1 4.9a10 10 0 0 1 0 14.2",

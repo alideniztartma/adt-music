@@ -1,5 +1,7 @@
 package com.alideniz.adtmusic.ui.screens
 
+import coil3.network.httpHeaders
+import coil3.request.crossfade
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -129,7 +131,7 @@ fun CollectionScreen(url: String, kind: CollectionKind) {
     val state by produceState<Load<CollectionDetail>>(Load.Loading, url, reload) {
         value = Load.Loading
         value = runCatching { app.youtube.collection(url) }
-            .fold({ Load.Ok(it) }, { Load.Err(it.message ?: "Yüklenemedi") })
+            .fold({ Load.Ok(it) }, { Load.Err(com.alideniz.adtmusic.util.friendlyError(it)) })
     }
     val player by app.player.state.collectAsState()
     val likedIds by app.likedIds.collectAsState()
@@ -175,8 +177,10 @@ fun CollectionScreen(url: String, kind: CollectionKind) {
                         })
                         IconBtn(AdtIcons.PlaylistAdd, "Kütüphaneye kaydet", {
                             scope.launch {
-                                val id = app.dao.createPlaylistWith(d.title, d.songs, d.url)
-                                app.toast("Kütüphaneye kaydedildi")
+                                // Aynı liste ikinci kez kaydedilmesin: varsa ona git
+                                val existing = app.dao.playlistsOnce().firstOrNull { it.sourceUrl == d.url }
+                                val id = existing?.id ?: app.dao.createPlaylistWith(d.title, d.songs, d.url)
+                                app.toast(if (existing != null) "Bu liste zaten kütüphanende" else "Kütüphaneye kaydedildi")
                                 ui.navigate(Routes.playlist(id))
                             }
                         })
@@ -216,26 +220,61 @@ fun ArtistScreen(name: String, thumb: String?) {
     val state by produceState<Load<ArtistDetail>>(Load.Loading, name, reload) {
         value = Load.Loading
         value = runCatching { app.youtube.artist(name, thumb) }
-            .fold({ Load.Ok(it) }, { Load.Err(it.message ?: "Yüklenemedi") })
+            .fold({ Load.Ok(it) }, { Load.Err(com.alideniz.adtmusic.util.friendlyError(it)) })
     }
     val player by app.player.state.collectAsState()
     val likedIds by app.likedIds.collectAsState()
     val downloads by app.downloads.states.collectAsState()
     val liked = remember(likedIds) { likedIds.toSet() }
+    val bio by produceState<com.alideniz.adtmusic.data.Bio?>(null, name) { value = app.wiki.artist(name) }
 
     LazyColumn(Modifier.fillMaxSize()) {
         item {
-            Row(Modifier.statusBarsPadding().padding(horizontal = 8.dp, vertical = 4.dp)) {
-                IconBtn(AdtIcons.Back, "Geri", { ui.back() })
+            val art = (state as? Load.Ok<ArtistDetail>)?.data?.let { it.thumbnail ?: it.songs.firstOrNull()?.thumbnail } ?: thumb
+            // Büyük kapak: Vikipedi'deki fotoğraf (yoksa YouTube görseli büyük boyutta), alta doğru arka plana kaybolur
+            // Vikipedi görseli yüklenemezse (ör. sunucu reddederse) YouTube görseline geç
+            var wikiFailed by remember(bio?.image) { mutableStateOf(false) }
+            // Sırası: sanatçının YouTube fotoğrafı (hızlı) → Vikipedi fotoğrafı → şarkı kapağı
+            val ytPhoto = (state as? Load.Ok<ArtistDetail>)?.data?.thumbnail ?: thumb
+            val wikiImg = if (ytPhoto == null) bio?.image?.takeIf { !wikiFailed } else null
+            val hero = ytPhoto?.let { hiRes(it) } ?: wikiImg ?: art?.let { hiRes(it) }
+            Box(Modifier.fillMaxWidth().height(440.dp).background(c.surface)) {
+                if (hero != null) {
+                    coil3.compose.AsyncImage(
+                        model = coil3.request.ImageRequest.Builder(coil3.compose.LocalPlatformContext.current).data(hero).crossfade(400)
+                            .apply { if (hero == wikiImg) httpHeaders(coil3.network.NetworkHeaders.Builder().set("User-Agent", "ADTMusic/1.7 (https://github.com/alideniztartma/adt-music; desktop)").build()) }
+                            .build(),
+                        onError = { if (hero == wikiImg) wikiFailed = true },
+                        contentDescription = name,
+                        contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+                        alignment = Alignment.TopCenter,
+                        modifier = Modifier.matchParentSize(),
+                    )
+                }
+                Box(
+                    Modifier.matchParentSize().background(
+                        androidx.compose.ui.graphics.Brush.verticalGradient(
+                            0f to androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.45f),
+                            0.22f to androidx.compose.ui.graphics.Color.Transparent,
+                            0.55f to androidx.compose.ui.graphics.Color.Transparent,
+                            0.82f to c.paper.copy(alpha = 0.75f),
+                            1f to c.paper,
+                        )
+                    )
+                )
+                Row(Modifier.statusBarsPadding().padding(horizontal = 8.dp, vertical = 4.dp)) {
+                    IconBtn(AdtIcons.Back, "Geri", { ui.back() }, tint = androidx.compose.ui.graphics.Color.White)
+                }
+                Column(Modifier.align(Alignment.BottomStart).padding(horizontal = 20.dp)) {
+                    Txt("SANATÇI", AdtTheme.type.label, color = c.accent)
+                    Spacer(Modifier.height(4.dp))
+                    Txt(name, AdtTheme.type.hero, maxLines = 2)
+                }
             }
             Column(Modifier.padding(horizontal = 20.dp)) {
-                val art = (state as? Load.Ok<ArtistDetail>)?.data?.let { it.thumbnail ?: it.songs.firstOrNull()?.thumbnail } ?: thumb
-                Cover(art, Modifier.size(150.dp), shape = CircleShape)
-                Spacer(Modifier.height(18.dp))
-                Txt("SANATÇI", AdtTheme.type.label, color = c.accent)
-                Spacer(Modifier.height(4.dp))
-                Txt(name, AdtTheme.type.hero, maxLines = 3)
-                Spacer(Modifier.height(14.dp))
+                Spacer(Modifier.height(10.dp))
+                ArtistBioShort(name, bio)
+                Spacer(Modifier.height(10.dp))
                 FollowButton(name, art)
             }
             Spacer(Modifier.height(18.dp))
@@ -255,9 +294,7 @@ fun ArtistScreen(name: String, thumb: String?) {
                         Btn("Radyo", { d.songs.firstOrNull()?.let { app.player.playRadio(it) } }, icon = AdtIcons.Radio, style = BtnStyle.ACCENT)
                         Btn("Karıştır", { app.player.play(d.songs, shuffle = true) }, icon = AdtIcons.Shuffle, style = BtnStyle.OUTLINE)
                     }
-                    Spacer(Modifier.height(20.dp))
-                    ArtistBio(name)
-                    Spacer(Modifier.height(28.dp))
+                    Spacer(Modifier.height(24.dp))
                     SectionTitle(
                         "Popüler",
                         action = if (d.songs.size > 6) (if (showAll) "Daha az" else "Tümü") else null,
@@ -307,7 +344,7 @@ fun MoodScreen(label: String, query: String) {
                 app.youtube.searchSongs(query, 40) to
                     app.youtube.searchCollections(query, SearchFilter.PLAYLISTS).take(10)
             }
-        }.fold({ Load.Ok(it) }, { Load.Err(it.message ?: "Yüklenemedi") })
+        }.fold({ Load.Ok(it) }, { Load.Err(com.alideniz.adtmusic.util.friendlyError(it)) })
     }
     val player by app.player.state.collectAsState()
     val likedIds by app.likedIds.collectAsState()
@@ -397,7 +434,7 @@ fun LocalPlaylistScreen(id: Long) {
                 })
                 IconBtn(AdtIcons.Trash, "Listeyi sil", {
                     ui.show(SheetSpec.Confirm("Liste silinsin mi?", "\"$name\" kalıcı olarak silinecek. Şarkılar beğenilerinde ve indirmelerinde kalır.", "Sil") {
-                        scope.launch { app.dao.deletePlaylist(id) }
+                        app.appScope.launch { app.dao.deletePlaylist(id) } // ekran kapansa da silme yarıda kalmasın
                         ui.back()
                     })
                 })
@@ -556,3 +593,9 @@ fun FollowButton(name: String, thumbnail: String?) {
         )
     }
 }
+
+
+/** YouTube/Google görsel adresini büyük boyuta çevirir (ör. =w120-h120 → =w1080-h1080). */
+private fun hiRes(url: String): String =
+    if (url.contains("googleusercontent.com") || url.contains("ggpht.com")) url.replace(Regex("=w\\d+-h\\d+"), "=w1080-h1080").replace(Regex("=s\\d+"), "=s1080")
+    else url

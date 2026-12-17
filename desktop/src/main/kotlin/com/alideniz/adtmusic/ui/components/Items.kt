@@ -36,6 +36,7 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -45,6 +46,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.setProgress
+import androidx.compose.ui.semantics.progressBarRangeInfo
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
@@ -272,6 +277,9 @@ fun ArtistRow(ref: ArtistRef, onClick: () -> Unit) {
 }
 
 /** İnce, sürüklenebilir ilerleme çubuğu. */
+/** Arkadaş yorumlarının saniyeleri (0..1 oranı olarak); ilerleme çubuğunda küçük noktalar. */
+val LocalSeekMarkers = androidx.compose.runtime.compositionLocalOf<List<Float>> { emptyList() }
+
 @Composable
 fun SeekBar(
     fraction: Float,
@@ -284,13 +292,29 @@ fun SeekBar(
 ) {
     var dragging by remember { mutableStateOf(false) }
     var dragFraction by remember { mutableFloatStateOf(0f) }
-    val seek by rememberUpdatedState(onSeek)
+    // Sarma sonrası oynatıcı yeni konuma gelene kadar çubuk eski yere zıplamasın
+    var pending by remember { mutableStateOf<Float?>(null) }
+    var pendingAt by remember { mutableStateOf(0L) }
+    val seekRaw by rememberUpdatedState(onSeek)
+    val seek: (Float) -> Unit = { f -> pending = f; pendingAt = System.currentTimeMillis(); seekRaw(f) }
     val dragChange by rememberUpdatedState(onDragChange)
-    val shown = if (dragging) dragFraction else fraction
+    // Oynatıcı hedefe ulaşınca ya da 1,5 sn geçince bekleyen konumu bırak (çizim sırasında değil, efektte)
+    LaunchedEffect(fraction, pending) {
+        val p = pending ?: return@LaunchedEffect
+        if (kotlin.math.abs(fraction - p) < 0.02f) { pending = null; return@LaunchedEffect }
+        kotlinx.coroutines.delay((1500 - (System.currentTimeMillis() - pendingAt)).coerceAtLeast(0))
+        if (pending == p) pending = null
+    }
+    val shown = if (dragging) dragFraction else pending ?: fraction
     BoxWithConstraints(
         modifier
             .fillMaxWidth()
             .height(28.dp)
+            .semantics {
+                contentDescription = "Şarkı konumu"
+                progressBarRangeInfo = androidx.compose.ui.semantics.ProgressBarRangeInfo(shown.coerceIn(0f, 1f), 0f..1f)
+                setProgress { v -> seek(v.coerceIn(0f, 1f)); true }
+            }
             .pointerInput(Unit) {
                 detectTapGestures { offset -> seek((offset.x / size.width).coerceIn(0f, 1f)) }
             }
@@ -320,8 +344,12 @@ fun SeekBar(
         Box(Modifier.fillMaxWidth().height(trackH).background(trackColor))
         Box(Modifier.fillMaxWidth(bufferedFraction.coerceIn(0f, 1f)).height(trackH).background(trackColor.copy(alpha = 1f).compositeDarker()))
         Box(Modifier.fillMaxWidth(shown.coerceIn(0f, 1f)).height(trackH).background(color))
-        val thumb = if (dragging) 18.dp else 12.dp
         val density = LocalDensity.current
+        LocalSeekMarkers.current.forEach { f ->
+            val mx = with(density) { (w.toPx() * f.coerceIn(0f, 1f)).toDp() } - 3.dp
+            Box(Modifier.offset(x = mx, y = (-9).dp).size(6.dp).clip(androidx.compose.foundation.shape.CircleShape).background(AdtTheme.colors.accent))
+        }
+        val thumb = if (dragging) 18.dp else 12.dp
         val x = with(density) { (w.toPx() * shown.coerceIn(0f, 1f)).toDp() } - thumb / 2
         Box(Modifier.offset(x = x).size(thumb).background(color))
     }
@@ -399,6 +427,9 @@ fun TextInput(
     focusRequester: FocusRequester? = null,
     leading: (@Composable () -> Unit)? = null,
     trailing: (@Composable () -> Unit)? = null,
+    /** Şifre alanı: yazılanı nokta olarak gösterir. */
+    password: Boolean = false,
+    keyboardType: androidx.compose.ui.text.input.KeyboardType = androidx.compose.ui.text.input.KeyboardType.Text,
 ) {
     val c = AdtTheme.colors
     Row(
@@ -421,7 +452,13 @@ fun TextInput(
                 singleLine = true,
                 textStyle = style.copy(color = c.ink),
                 cursorBrush = SolidColor(c.accent),
-                keyboardOptions = KeyboardOptions(imeAction = if (onSubmit != null) ImeAction.Search else ImeAction.Done),
+                keyboardOptions = KeyboardOptions(
+                    imeAction = if (onSubmit != null) ImeAction.Search else ImeAction.Done,
+                    keyboardType = if (password) androidx.compose.ui.text.input.KeyboardType.Password else keyboardType,
+                    autoCorrectEnabled = !password && keyboardType == androidx.compose.ui.text.input.KeyboardType.Text,
+                ),
+                visualTransformation = if (password) androidx.compose.ui.text.input.PasswordVisualTransformation()
+                else androidx.compose.ui.text.input.VisualTransformation.None,
                 keyboardActions = KeyboardActions(onSearch = { onSubmit?.invoke() }, onDone = { onSubmit?.invoke() }),
                 modifier = Modifier
                     .fillMaxWidth()
@@ -436,7 +473,7 @@ fun TextInput(
 fun Avatar(text: String, modifier: Modifier = Modifier, size: Dp = 40.dp) {
     val c = AdtTheme.colors
     Box(modifier.size(size).clip(CircleShape).background(c.ink), contentAlignment = Alignment.Center) {
-        Txt(text.take(2).uppercase(), AdtTheme.type.label, color = c.paper)
+        Txt(text.take(2).uppercase(java.util.Locale("tr")), AdtTheme.type.label, color = c.paper)
     }
 }
 

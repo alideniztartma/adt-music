@@ -5,6 +5,7 @@ import com.alideniz.adtmusic.data.Settings
 import com.alideniz.adtmusic.data.Song
 import com.alideniz.adtmusic.data.db.AdtDao
 import com.alideniz.adtmusic.platform.Context
+import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
