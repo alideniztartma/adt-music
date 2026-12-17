@@ -42,7 +42,7 @@ jobs:
         run: |
           VLC=3.0.21
           curl -fsSL -o vlc.zip "https://download.videolan.org/pub/videolan/vlc/$VLC/win64/vlc-$VLC-win64.zip"
-          unzip -q vlc.zip
+          7z x -y vlc.zip > /dev/null
           mkdir -p app-resources/windows/vlc
           cp vlc-$VLC/libvlc.dll vlc-$VLC/libvlccore.dll app-resources/windows/vlc/
           cp -r vlc-$VLC/plugins app-resources/windows/vlc/
