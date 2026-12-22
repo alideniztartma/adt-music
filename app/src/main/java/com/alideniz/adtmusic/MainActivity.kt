@@ -573,7 +573,6 @@ private fun AdtRoot(
 
             // ---- alt bölüm: mini oynatıcı + sekmeler
             Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth()) {
-                MessageHost()
                 AnimatedVisibility(
                     visible = hasSong,
                     enter = expandVertically(spring(stiffness = Spring.StiffnessMediumLow)) + fadeIn(),
@@ -633,6 +632,13 @@ private fun AdtRoot(
             // Geri tuşu önce açık paneli, sonra oynatıcıyı kapatır (sonra eklenen işleyici önceliklidir).
             BackHandler(enabled = ui.playerExpanded) { ui.playerExpanded = false }
             SheetHost(ui)
+            // Bildirimler en üstte: tam ekran oynatıcı ya da panel açıkken de görünür (o zaman yukarıda)
+            val covered = ui.playerExpanded || ui.sheet != null
+            MessageHost(
+                fromTop = covered,
+                modifier = if (covered) Modifier.align(Alignment.TopCenter).statusBarsPadding()
+                else Modifier.align(Alignment.BottomCenter).padding(bottom = bottomInset),
+            )
 
             // İlk açılış: hesap aç / giriş yap / misafir devam et (bir kez)
             var showWelcome by remember {
@@ -717,7 +723,7 @@ private fun BottomTabs(currentRoute: String?, labels: Boolean, onSelect: (String
 
 /** Kısa bildirimler (ör. "Sıraya eklendi"). */
 @Composable
-private fun MessageHost() {
+private fun MessageHost(fromTop: Boolean, modifier: Modifier = Modifier) {
     val app = LocalContext.current.container
     val c = AdtTheme.colors
     var message by remember { mutableStateOf<UiMessage?>(null) }
@@ -732,8 +738,9 @@ private fun MessageHost() {
     }
     AnimatedVisibility(
         visible = message != null,
-        enter = slideInVertically(spring(dampingRatio = 0.7f, stiffness = 500f)) { it } + fadeIn(),
-        exit = slideOutVertically(tween(200)) { it / 2 } + fadeOut(tween(200)),
+        modifier = modifier,
+        enter = slideInVertically(spring(dampingRatio = 0.7f, stiffness = 500f)) { if (fromTop) -it else it } + fadeIn(),
+        exit = slideOutVertically(tween(200)) { if (fromTop) -it / 2 else it / 2 } + fadeOut(tween(200)),
     ) {
         var last by remember { mutableStateOf<UiMessage?>(null) }
         message?.let { last = it }

@@ -111,6 +111,7 @@ class AppContainer(val context: Context) {
     val youtube = YouTubeRepository(com.alideniz.adtmusic.data.FastResolver(settings), guard)
     val lyrics = LyricsRepository(httpClient, dao)
     val mixes = com.alideniz.adtmusic.data.Mixes(dao, youtube)
+    val homeCache = com.alideniz.adtmusic.data.HomeCache(java.io.File(context.filesDir, "home_feed.json"))
     val updater = com.alideniz.adtmusic.data.Updater(context, httpClient, settings)
     val wiki = com.alideniz.adtmusic.data.Wiki(context, httpClient)
 

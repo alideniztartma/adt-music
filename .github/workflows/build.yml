@@ -40,6 +40,23 @@ jobs:
           name: ADT-Music-apk
           path: app/build/outputs/apk/release/*.apk
 
+      # Ekranların görüntüsünü örnek veriyle üretir ve ci-shots dalına koyar (yalnızca PR'da; derlemeyi düşürmez).
+      - name: Ekran görüntüleri
+        id: shots
+        if: github.event_name == 'pull_request'
+        continue-on-error: true
+        run: ./gradlew testReleaseUnitTest -Pshots --tests '*ScreenshotTest*' --continue
+
+      - name: Görüntüleri ci-shots dalına koy
+        if: github.event_name == 'pull_request' && always()
+        continue-on-error: true
+        run: |
+          mkdir -p /tmp/shots && cp -r app/build/shots/. /tmp/shots/ 2>/dev/null || true
+          mkdir -p /tmp/shots/rapor && cp app/build/test-results/testReleaseUnitTest/*ScreenshotTest*.xml /tmp/shots/rapor/ 2>/dev/null || true
+          cd /tmp/shots && git init -q -b ci-shots && git add -A
+          git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm "Ekran görüntüleri: ${{ github.event.pull_request.head.sha }}"
+          git push -qf "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" ci-shots
+
       - name: Sürüm olarak yayınla
         if: github.event_name != 'pull_request'
         uses: softprops/action-gh-release@v2
