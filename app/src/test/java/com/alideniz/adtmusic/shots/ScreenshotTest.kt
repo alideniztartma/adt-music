@@ -1,11 +1,11 @@
 package com.alideniz.adtmusic.shots
 
+import android.content.ComponentName
 import android.content.Intent
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
-import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.performClick
 import androidx.media3.common.Player
@@ -18,6 +18,7 @@ import com.alideniz.adtmusic.data.HomeCache
 import com.alideniz.adtmusic.data.db.HistoryEntity
 import com.alideniz.adtmusic.data.db.LyricsEntity
 import com.alideniz.adtmusic.data.db.SearchHistoryEntity
+import com.alideniz.adtmusic.playback.PlaybackService
 import com.alideniz.adtmusic.playback.PlayerUiState
 import com.alideniz.adtmusic.playback.Progress
 import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
@@ -52,7 +53,11 @@ class ScreenshotTest {
     @Before fun prepare() {
         Samples.blockNetwork()
         app.account.onboarded = true
-        shadowOf(ApplicationProvider.getApplicationContext<AdtApp>()).grantPermissions(android.Manifest.permission.POST_NOTIFICATIONS)
+        shadowOf(ApplicationProvider.getApplicationContext<AdtApp>()).apply {
+            grantPermissions(android.Manifest.permission.POST_NOTIFICATIONS)
+            // Çalma servisi taklit ortamda bağlanamaz; durum showForTest ile verilir
+            declareComponentUnbindable(ComponentName(ApplicationProvider.getApplicationContext<AdtApp>(), PlaybackService::class.java))
+        }
         val s = Samples.songs
         runBlocking {
             s.forEachIndexed { i, song ->
