@@ -35,7 +35,9 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.FloatState
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.State
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -60,6 +62,12 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.progressBarRangeInfo
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.setProgress
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
@@ -96,13 +104,16 @@ class PlayerBits(
     val ui: AppUi,
     val scope: CoroutineScope,
     val state: PlayerUiState,
-    val progress: Progress,
+    private val progressState: State<Progress>,
     val song: Song,
     val liked: Boolean,
     val sleepOn: Boolean,
 ) {
     val soundChanged: Boolean get() = abs(state.speed - 1f) > 0.001f || abs(state.semitones) > 0.05f
-    val upNext: Song? get() = state.queue.getOrNull(state.index + 1)
+    val upNext: Song? get() = state.upNext
+    /** Saniyede birkaç kez değişir: yalnızca gösteren küçük bileşenin içinde okunmalı. */
+    val progress: Progress get() = progressState.value
+    val progressSource: State<Progress> get() = progressState
 
     fun toggleLike() {
         val wasLiked = liked
@@ -119,7 +130,7 @@ fun rememberPlayerBits(): PlayerBits? {
     val ui = LocalAppUi.current
     val scope = rememberCoroutineScope()
     val state by app.player.state.collectAsState()
-    val progress by app.player.progress.collectAsState()
+    val progress = app.player.progress.collectAsState()
     val likedIds by app.likedIds.collectAsState()
     val sleep by app.sleepTimer.remaining.collectAsState()
     val song = state.current ?: return null
@@ -307,8 +318,8 @@ fun StyleSeek(
     val phase = if (style == "wave" && playing && !AdtTheme.reduceMotion) {
         rememberInfiniteTransition(label = "wave").animateFloat(
             0f, (2 * PI).toFloat(), infiniteRepeatable(tween(1400, easing = LinearEasing)), label = "waveP",
-        ).value
-    } else 0f
+        )
+    } else null
     val amp by animateFloatAsState(if (playing) 1f else 0.15f, tween(400), label = "waveAmp")
     val h = when (style) { "thick" -> 30.dp; "pill" -> 34.dp; "wave" -> 30.dp; else -> 26.dp }
     Column(modifier) {
@@ -316,6 +327,12 @@ fun StyleSeek(
             Modifier
                 .fillMaxWidth()
                 .height(h)
+                .semantics {
+                    contentDescription = "Şarkı konumu"
+                    stateDescription = formatMs(progress.position)
+                    progressBarRangeInfo = ProgressBarRangeInfo(fraction.coerceIn(0f, 1f), 0f..1f)
+                    setProgress { v -> bits.app.player.seekTo((v.coerceIn(0f, 1f) * progress.duration).toLong()); true }
+                }
                 .pointerInput(progress.duration) {
                     detectTapGestures { pos ->
                         if (progress.duration > 0) bits.app.player.seekTo((pos.x / size.width * progress.duration).toLong())
@@ -364,18 +381,19 @@ fun StyleSeek(
                 }
                 "wave" -> {
                     val path = Path()
+                    val ph = phase?.value ?: 0f
                     val a = 5.dp.toPx() * amp
                     val k = (2 * PI / 28.dp.toPx()).toFloat()
                     var px = 0f
                     path.moveTo(0f, cy)
                     while (px <= x) {
-                        path.lineTo(px, cy + a * sin(px * k - phase))
+                        path.lineTo(px, cy + a * sin(px * k - ph))
                         px += 2f
                     }
                     drawLine(track, Offset(x, cy), Offset(w, cy), 3.dp.toPx(), StrokeCap.Round)
                     if (glow) drawPath(path, glowColor, style = Stroke(9.dp.toPx(), cap = StrokeCap.Round))
                     drawPath(path, fg, style = Stroke(3.5.dp.toPx(), cap = StrokeCap.Round))
-                    drawCircle(fg, if (dragging) 9.dp.toPx() else 6.dp.toPx(), Offset(x, cy + a * sin(x * k - phase)))
+                    drawCircle(fg, if (dragging) 9.dp.toPx() else 6.dp.toPx(), Offset(x, cy + a * sin(x * k - ph)))
                 }
                 else -> {
                     val th = if (dragging) 5.dp.toPx() else 3.dp.toPx()
@@ -474,7 +492,7 @@ fun StyleLike(bits: PlayerBits, fg: Color, accent: Color, iconSize: Dp = 26.dp, 
                 .press(label = if (bits.liked) "Beğenmekten vazgeç" else "Beğen") { bits.toggleLike() },
             contentAlignment = Alignment.Center,
         ) {
-            AdtIcon(if (bits.liked) AdtIcons.HeartFilled else AdtIcons.Heart, null, tint = if (bits.liked) accent else fg, size = iconSize)
+            AdtIcon(if (bits.liked) AdtIcons.HeartFilled else AdtIcons.Heart, if (bits.liked) "Beğenildi" else "Beğen", tint = if (bits.liked) accent else fg, size = iconSize)
         }
     }
 }
@@ -548,17 +566,18 @@ private fun androidx.compose.ui.graphics.GraphicsLayerScope.incoming(kind: Strin
 /**
  * Çalarken ilerleyen, duraklayınca duran açı (derece). Plak ve kaset makaraları
  * duraklatınca olduğu yerde kalsın diye sonsuz animasyon yerine kare kare sayılır.
+ * Değer, çizim ya da graphicsLayer içinde okunmalı; bileşende okunursa ekran her karede yeniden kurulur.
  */
 @Composable
-fun rememberSpin(playing: Boolean, degreesPerSecond: Float): Float {
-    var angle by remember { mutableFloatStateOf(0f) }
+fun rememberSpin(playing: Boolean, degreesPerSecond: Float): FloatState {
+    val angle = remember { mutableFloatStateOf(0f) }
     val reduce = AdtTheme.reduceMotion
     LaunchedEffect(playing, degreesPerSecond, reduce) {
         if (!playing || reduce) return@LaunchedEffect
         var last = withFrameMillis { it }
         while (true) {
             val now = withFrameMillis { it }
-            angle = (angle + (now - last) / 1000f * degreesPerSecond) % 360f
+            angle.floatValue = (angle.floatValue + (now - last) / 1000f * degreesPerSecond) % 360f
             last = now
         }
     }
@@ -576,16 +595,16 @@ fun backgroundMotionFactor(): Float {
 
 /** 0..1 arasında sürekli dönen zaman (arka plan animasyonları için). */
 @Composable
-fun rememberLoopTime(periodMs: Int, running: Boolean = true): Float {
+fun rememberLoopTime(periodMs: Int, running: Boolean = true): FloatState {
     val f = backgroundMotionFactor()
-    var t by remember { mutableFloatStateOf(0f) }
+    val t = remember { mutableFloatStateOf(0f) }
     // Duraklatılınca olduğu yerde donar (her kare çizim yapılmasın, pil)
     LaunchedEffect(f, periodMs, running) {
         if (f == 0f || !running) return@LaunchedEffect
         var last = withFrameMillis { it }
         while (true) {
             val now = withFrameMillis { it }
-            t = (t + (now - last) * f / periodMs) % 1f
+            t.floatValue = (t.floatValue + (now - last) * f / periodMs) % 1f
             last = now
         }
     }
@@ -603,10 +622,10 @@ fun ParticleLayer(modifier: Modifier = Modifier) {
     val app = LocalContext.current.container
     val effect by app.settings.particleEffect.flow.collectAsState()
     val amount by app.settings.particleAmount.flow.collectAsState()
-    val playing by app.player.state.collectAsState()
+    val playing = app.player.state.collectAsState()
     if (effect == "off" || AdtTheme.reduceMotion) return
     // Müzik duraklatılınca efekt de durur (pil)
-    if (playing.isPlaying) ParticleCanvas(effect, amount, modifier)
+    if (playing.value.isPlaying) ParticleCanvas(effect, amount, modifier)
 }
 
 /** Ayarlardaki küçük önizleme için. */

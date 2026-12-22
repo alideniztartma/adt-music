@@ -23,6 +23,7 @@ class LyricsRepository(
     private val dao: AdtDao,
 ) {
 
+    /** Söz yoksa null. Bağlantı sorununda hata atar. */
     suspend fun lyricsFor(song: Song): Lyrics? = withContext(Dispatchers.IO) {
         dao.lyrics(song.id)?.let { cached ->
             // "Söz bulunamadı" sonucu 7 gün sonra yeniden denensin (sonradan eklenmiş olabilir)
@@ -30,10 +31,8 @@ class LyricsRepository(
                 System.currentTimeMillis() - cached.fetchedAt > 7 * 86_400_000L
             if (!emptyAndOld) return@withContext cached.toLyrics()
         }
-        // Ağ / sunucu hatasında kaydetme: sonraki açılışta yeniden denensin
-        val fetched = try { fetch(song) } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) {
-            return@withContext null
-        }
+        // Ağ / sunucu hatası fırlatılır: "söz yok" diye kaydedilmez, arayüz de "bulunamadı" demez
+        val fetched = fetch(song)
         dao.saveLyrics(
             LyricsEntity(
                 songId = song.id,

@@ -48,6 +48,13 @@ object Lrc {
         return found
     }
 
+    /**
+     * Satırın söylenme süresi: sonraki satıra kadar olan süre, ama araya giren çalgı bölümü sayılmaz.
+     * Yoksa kısa bir satırın dolgusu 20 saniye boyunca sürünerek ilerler.
+     */
+    fun singMs(text: String, untilNext: Long): Long =
+        minOf(untilNext, 1_200L + text.length * 110L).coerceAtLeast(1)
+
     // ------------------------------------------------------------ başlık temizleme
 
     private const val EXTRA =

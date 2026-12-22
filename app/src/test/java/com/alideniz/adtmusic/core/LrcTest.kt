@@ -32,6 +32,13 @@ class LrcTest {
         assertEquals(-1, Lrc.indexAt(longArrayOf(), 5))
     }
 
+    @Test fun satirSuresi() {
+        assertEquals(2_000L, Lrc.singMs("Bir satır söz burada", 2_000))
+        assertEquals(1_640L, Lrc.singMs("Haydi", 1_640))
+        assertEquals(1_750L, Lrc.singMs("Haydi", 20_000)) // araya çalgı girmiş
+        assertEquals(1L, Lrc.singMs("", 0))
+    }
+
     @Test fun baslikTemizleme() {
         assertEquals("Dudu", Lrc.cleanTitle("Tarkan - Dudu (Official Video)", "Tarkan"))
         assertEquals("Bohemian Rhapsody", Lrc.cleanTitle("Bohemian Rhapsody - Remastered 2011", "Queen"))

@@ -78,6 +78,16 @@ import androidx.palette.graphics.Palette
 import coil.imageLoader
 import coil.request.ImageRequest
 import coil.request.SuccessResult
+import androidx.compose.runtime.State
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.withFrameMillis
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.progressBarRangeInfo
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.setProgress
+import androidx.compose.ui.semantics.stateDescription
+import com.alideniz.adtmusic.core.Lrc
 import com.alideniz.adtmusic.container
 import com.alideniz.adtmusic.playback.PlayerUiState
 import com.alideniz.adtmusic.playback.Progress
@@ -143,7 +153,7 @@ private object CoverColors {
  * [scrim] üstüne çekilen karartma/aydınlatma katmanıdır.
  */
 @Composable
-fun MeshBackground(url: String?, scrim: Color, modifier: Modifier = Modifier) {
+fun MeshBackground(url: String?, scrim: Color, modifier: Modifier = Modifier, running: Boolean = true) {
     val context = LocalContext.current
     val colors by produceState<IntArray?>(null, url) {
         value = runCatching { CoverColors.of(context, url) }.getOrNull() ?: value
@@ -154,14 +164,20 @@ fun MeshBackground(url: String?, scrim: Color, modifier: Modifier = Modifier) {
     val c1 by animateColorAsState(Color(cs[1]), tween(900), label = "m1")
     val c2 by animateColorAsState(Color(cs[2]), tween(900), label = "m2")
     val c3 by animateColorAsState(Color(cs[3]), tween(900), label = "m3")
-    val still = AdtTheme.reduceMotion
-    val t = if (still) null else rememberInfiniteTransition(label = "mesh").animateFloat(
-        0f, (2 * Math.PI).toFloat(),
-        infiniteRepeatable(tween(26_000, easing = LinearEasing), RepeatMode.Restart),
-        label = "meshT",
-    )
+    // Çok yavaş bir hareket: tam ekran renk geçişini saniyede 120 kez çizmek pili boşuna yorar.
+    // ~30 kare yeter; müzik durunca zemin de olduğu yerde durur.
+    val t = remember { mutableFloatStateOf(0.8f) }
+    val factor = backgroundMotionFactor()
+    LaunchedEffect(running, factor) {
+        if (!running || factor == 0f) return@LaunchedEffect
+        val step = (2 * Math.PI / 26_000 * 33 * factor).toFloat()
+        while (true) {
+            delay(33)
+            withFrameMillis { t.floatValue = (t.floatValue + step) % (4 * Math.PI).toFloat() }
+        }
+    }
     Canvas(modifier.fillMaxSize()) {
-        val a = t?.value ?: 0.8f
+        val a = t.floatValue
         val w = size.width
         val h = size.height
         val r = maxOf(w, h) * 0.75f
@@ -201,7 +217,8 @@ fun ApplePlayerScreen() {
     val app = LocalContext.current.container
     val ui = LocalAppUi.current
     val state by app.player.state.collectAsState()
-    val progress by app.player.progress.collectAsState()
+    // Saniyede 5 kez değişir: burada okunmaz, gösteren parçalara kaynak olarak verilir
+    val progress = app.player.progress.collectAsState()
     val song = state.current ?: return
     val likedIds by app.likedIds.collectAsState()
     val sleep by app.sleepTimer.remaining.collectAsState()
@@ -239,7 +256,7 @@ fun ApplePlayerScreen() {
                     )
                 }
         ) {
-            MeshBackground(song.thumbnail, Color.Black.copy(alpha = 0.32f))
+            MeshBackground(song.thumbnail, Color.Black.copy(alpha = 0.32f), running = state.isPlaying)
             Column(
                 Modifier
                     .fillMaxSize()
@@ -372,7 +389,7 @@ fun ApplePlayerScreen() {
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     AppleControl(AdtIcons.Previous, "Önceki", 38.dp) { app.player.previous() }
-                    AppleControl(null, if (state.isPlaying) "Duraklat" else "Çal", 54.dp, playing = state.isPlaying) { app.player.togglePlay() }
+                    AppleControl(null, if (state.active) "Duraklat" else "Çal", 54.dp, playing = state.active) { app.player.togglePlay() }
                     AppleControl(
                         AdtIcons.Next, "Sonraki", 38.dp,
                         enabled = state.hasNext || state.repeatMode != Player.REPEAT_MODE_OFF,
@@ -479,8 +496,11 @@ private fun AppleCover(song: Song, state: PlayerUiState, fraction: Float, modifi
 @Composable
 private fun LikeCircle(liked: Boolean, onClick: () -> Unit) {
     val scale = remember { Animatable(1f) }
+    var before by remember { mutableStateOf(liked) }
     LaunchedEffect(liked) {
-        if (liked) {
+        val fresh = liked && !before
+        before = liked
+        if (fresh) {
             scale.animateTo(1.3f, spring(dampingRatio = 0.5f, stiffness = 800f))
             scale.animateTo(1f, spring(dampingRatio = 0.4f, stiffness = 300f))
         }
@@ -494,7 +514,7 @@ private fun LikeCircle(liked: Boolean, onClick: () -> Unit) {
             .press(label = if (liked) "Beğenmekten vazgeç" else "Beğen", onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
-        AdtIcon(if (liked) AdtIcons.HeartFilled else AdtIcons.Heart, null, tint = Color.White, size = 19.dp)
+        AdtIcon(if (liked) AdtIcons.HeartFilled else AdtIcons.Heart, if (liked) "Beğenildi" else "Beğen", tint = Color.White, size = 19.dp)
     }
 }
 
@@ -546,7 +566,8 @@ private fun AppleControl(
 
 /** İnce, sürüklerken kalınlaşan ilerleme çubuğu. */
 @Composable
-private fun AppleSeek(progress: Progress, onSeek: (Long) -> Unit) {
+private fun AppleSeek(source: State<Progress>, onSeek: (Long) -> Unit) {
+    val progress = source.value
     var dragging by remember { mutableStateOf(false) }
     var dragFraction by remember { mutableFloatStateOf(0f) }
     val fraction = if (dragging) dragFraction else progress.fraction
@@ -557,6 +578,12 @@ private fun AppleSeek(progress: Progress, onSeek: (Long) -> Unit) {
             Modifier
                 .fillMaxWidth()
                 .height(28.dp)
+                .semantics {
+                    contentDescription = "Şarkı konumu"
+                    stateDescription = formatMs(progress.position)
+                    progressBarRangeInfo = ProgressBarRangeInfo(fraction.coerceIn(0f, 1f), 0f..1f)
+                    setProgress { v -> onSeek((v.coerceIn(0f, 1f) * progress.duration).toLong()); true }
+                }
                 .pointerInput(progress.duration) {
                     detectTapGestures { pos ->
                         if (progress.duration > 0) onSeek(((pos.x / size.width).coerceIn(0f, 1f) * progress.duration).toLong())
@@ -648,7 +675,7 @@ private fun AppleVolume() {
 
 /** Kapak altında, çalan söz satırı ve sıradaki satır. Dokununca sözler açılır. */
 @Composable
-fun LyricLinePreview(song: Song, progress: Progress, onOpen: () -> Unit) {
+fun LyricLinePreview(song: Song, progress: State<Progress>, onOpen: () -> Unit) {
     val app = LocalContext.current.container
     val c = AdtTheme.colors
     val lyrics by produceState<com.alideniz.adtmusic.data.Lyrics?>(null, song.id) {
@@ -657,7 +684,9 @@ fun LyricLinePreview(song: Song, progress: Progress, onOpen: () -> Unit) {
     }
     val l = lyrics ?: return
     if (!l.synced || l.lines.isEmpty()) return
-    val idx = l.lines.indexOfLast { it.timeMs <= progress.position + 250 }
+    val times = remember(l) { LongArray(l.lines.size) { l.lines[it].timeMs } }
+    // Yalnızca satır değişince yeniden kurulur
+    val idx by remember(l) { derivedStateOf { Lrc.indexAt(times, progress.value.position + 250) } }
     val current = l.lines.getOrNull(idx)?.text?.ifBlank { "♪" } ?: "♪"
     val next = l.lines.getOrNull(idx + 1)?.text?.ifBlank { "♪" }
     Column(
