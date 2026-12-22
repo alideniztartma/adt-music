@@ -1,5 +1,7 @@
 package com.alideniz.adtmusic.core
 
+import kotlin.random.Random
+
 /**
  * Karıştırma açıkken sıranın gerçek çalma düzeni. [order]: çalınış sırasına göre, öğelerin sıradaki yerleri.
  */
@@ -18,6 +20,20 @@ object PlayOrder {
         val pos = rest.indexOf(current)
         return (rest.take(pos + 1) + inserted.filter { it in order } + rest.drop(pos + 1)).toIntArray()
     }
+
+    /** Karıştırma düzeni: çalan şarkı başta, kalanlar rastgele. Böylece listenin tamamı çalınır. */
+    fun shuffledFrom(size: Int, current: Int, random: Random = Random.Default): IntArray {
+        val rest = (0 until size).filter { it != current }.shuffled(random)
+        return (if (current in 0 until size) listOf(current) + rest else rest).toIntArray()
+    }
+
+    /** [at] yerine [count] öğe eklendi: eskilerin numarası kayar, yeniler düzenin sonuna (kendi içinde karışık) gelir. */
+    fun inserted(order: IntArray, at: Int, count: Int, random: Random = Random.Default): IntArray =
+        order.map { if (it >= at) it + count else it }.toIntArray() + (at until at + count).shuffled(random).toIntArray()
+
+    /** [from] (dahil) – [to] (hariç) arası öğeler çıkarıldı. */
+    fun removed(order: IntArray, from: Int, to: Int): IntArray =
+        order.filter { it < from || it >= to }.map { if (it >= to) it - (to - from) else it }.toIntArray()
 
     /** Listede [from] konumundaki öğeyi [to] konumuna taşır (sürükle-bırak). */
     fun <T> moved(list: List<T>, from: Int, to: Int): List<T> {

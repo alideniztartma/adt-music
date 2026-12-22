@@ -15,6 +15,24 @@ class PlayOrderTest {
         assertTrue(PlayOrder.isValid(PlayOrder.placeNext(order, 2, 3, 1), 6))
     }
 
+    @Test fun karistirincaListeninTamamiCalinir() {
+        // Eski hata: çalan şarkı düzenin ortasına düşüyor, ondan önce kalanlar hiç çalınmıyordu
+        repeat(50) { seed ->
+            val o = PlayOrder.shuffledFrom(20, 7, kotlin.random.Random(seed))
+            assertEquals(7, o.first())
+            assertTrue(PlayOrder.isValid(o, 20))
+        }
+        assertTrue(PlayOrder.isValid(PlayOrder.shuffledFrom(5, -1), 5))
+    }
+
+    @Test fun karisikSirayaEklemeVeCikarma() {
+        val o = PlayOrder.inserted(intArrayOf(2, 0, 1), at = 1, count = 2)
+        assertArrayEquals(intArrayOf(4, 0, 3), o.copyOf(3))
+        assertEquals(setOf(1, 2), o.drop(3).toSet())
+        assertArrayEquals(intArrayOf(2, 0, 1), PlayOrder.removed(o, 1, 3))
+        assertTrue(PlayOrder.isValid(PlayOrder.inserted(intArrayOf(), 0, 9), 9))
+    }
+
     @Test fun gecersizDuzen() {
         assertFalse(PlayOrder.isValid(intArrayOf(0, 1, 1), 3))
         assertFalse(PlayOrder.isValid(intArrayOf(0, 1), 3))

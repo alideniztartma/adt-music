@@ -9,6 +9,7 @@ package com.alideniz.adtmusic.core
  */
 object LibraryMerge {
 
+    /** trustRemovals = false: karşı taraf silmeleri taşımayan eski bir sürüm; onda eksik olan silinmiş sayılmaz. */
     data class Result<K>(
         /** Birleşmiş küme. */
         val keep: Set<K>,
@@ -20,13 +21,13 @@ object LibraryMerge {
         val remoteOutdated: Boolean,
     )
 
-    fun <K> sets(base: Set<K>?, local: Set<K>, remote: Set<K>): Result<K> {
+    fun <K> sets(base: Set<K>?, local: Set<K>, remote: Set<K>, trustRemovals: Boolean = true): Result<K> {
         val union = local + remote
         if (base == null) return Result(union, remote - local, emptySet(), union != remote)
         val removedRemotely = (base intersect local) - remote
         val removedLocally = (base intersect remote) - local
         // Güvenlik: buluttan birden çok şey kaybolmuşsa (bozuk/boş belge) toplu silme yapma
-        val trusted = !suspicious(base.size, removedRemotely.size)
+        val trusted = trustRemovals && !suspicious(base.size, removedRemotely.size)
         val gone = removedLocally + if (trusted) removedRemotely else emptySet()
         val keep = union - gone
         return Result(
@@ -44,8 +45,8 @@ object LibraryMerge {
      * Sıralı liste (çalma listesindeki şarkılar): bu cihazın sırası korunur,
      * öbür cihazda eklenenler sona gelir, orada silinenler çıkar.
      */
-    fun <K> ordered(base: List<K>?, local: List<K>, remote: List<K>): List<K> {
-        val r = sets(base?.toSet(), local.toSet(), remote.toSet())
+    fun <K> ordered(base: List<K>?, local: List<K>, remote: List<K>, trustRemovals: Boolean = true): List<K> {
+        val r = sets(base?.toSet(), local.toSet(), remote.toSet(), trustRemovals)
         // Yalnızca öbür cihaz sırayı değiştirdiyse onun sırasını al
         val localUntouched = base != null && base == local
         val lead = if (localUntouched) remote else local

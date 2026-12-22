@@ -21,6 +21,13 @@ object StreamUrl {
 
     fun length(url: String): Long = param(url, "clen")?.toLongOrNull() ?: 0L
 
+    /** Aynı imzalı adres mi? (Kodlama farkı ve sona eklenen parametreler önemsenmez.) */
+    fun sameAddress(a: String, b: String): Boolean {
+        if (a == b) return true
+        val session = param(a, "ei") ?: return false
+        return session == param(b, "ei") && itag(a) == itag(b) && param(a, "id") == param(b, "id")
+    }
+
     fun expiresAtMs(url: String): Long? = param(url, "expire")?.toLongOrNull()?.times(1000)
 }
 

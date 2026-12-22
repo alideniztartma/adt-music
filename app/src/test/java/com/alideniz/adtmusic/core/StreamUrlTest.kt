@@ -28,6 +28,12 @@ class StreamUrlTest {
         assertEquals(0, StreamUrl.itag("https://a.b/c?xitag=5"))
     }
 
+    @Test fun ayniAdres() {
+        assertTrue(StreamUrl.sameAddress(url, url.replace("&cpn=zz", "&cpn=yy")))
+        assertFalse(StreamUrl.sameAddress(url, url.replace("itag=251", "itag=140")))
+        assertFalse(StreamUrl.sameAddress("https://a/1", "https://a/2"))
+    }
+
     @Test fun farkliKalitelerKarismaz() {
         val opus = StreamFormat(251, 3_821_123)
         assertTrue(opus.compatibleWith(StreamFormat.of(url)))

@@ -126,11 +126,11 @@ class Account(context: Context, private val app: AppContainer) {
     fun signOut() {
         app.listen.stop(silent = true)
         app.social.clear()
+        uid?.let { LibrarySync.forget(app, it) }
         save(null)
         HistorySync.reset(app)
     }
 
-    /** Hesabı ve buluttaki tüm verisini siler. Yerel kütüphane cihazda kalır. */
     /**
      * Hesabı ve buluttaki tüm verisini siler. Firebase silme için taze giriş istediğinden önce
      * şifreyle yeniden giriş yapılır; şifre yanlışsa hiçbir şey silinmez. Yerel kütüphane cihazda kalır.
@@ -144,6 +144,7 @@ class Account(context: Context, private val app: AppContainer) {
         runCatching { app.blends.leaveAll() }
         runCatching { app.social.deleteProfile() }
         runCatching { api.delete(token(), "users/$uid/data/library") }
+        runCatching { api.delete(token(), "users/$uid/data/history") }
         runCatching { api.delete(token(), "users/$uid") }
         try {
             api.deleteAccount(token())
@@ -163,9 +164,9 @@ class Account(context: Context, private val app: AppContainer) {
     // ------------------------------------------------------------ kütüphane eşitleme
 
     /**
-     * Bulut ↔ cihaz eşitleme: önce buluttaki kütüphane cihazdakiyle birleştirilir
-     * (hiçbir şey silinmez, aynı öğe çoğalmaz), sonra birleşmiş hâli buluta yazılır.
-     * Böylece telefon ve başka cihaz birbirinin verisini ezmez.
+     * Bulut ↔ cihaz eşitleme: önce buluttaki kütüphane cihazdakiyle birleştirilir (bkz. [LibrarySync]),
+     * sonra değişiklik varsa birleşmiş hâli buluta yazılır. Telefon ve başka cihaz birbirinin verisini
+     * ezmez; bir cihazda silinen öbüründen geri gelmez.
      */
     suspend fun sync(pullFirst: Boolean = true, force: Boolean = false) {
         if (!available || !signedIn) return
@@ -174,21 +175,19 @@ class Account(context: Context, private val app: AppContainer) {
             try {
                 val uid = uid ?: return
                 val path = "users/$uid/data/library"
+                var write = true
                 if (pullFirst) {
-                    api.get(token(), path)?.let { doc ->
-                        val text = unzip(doc.str("gz"))
-                        if (text.isNotBlank()) Backup.import(app, text)
-                    }
+                    val text = api.get(token(), path)?.let { unzip(it.str("gz")) }.orEmpty()
+                    if (text.isNotBlank()) write = LibrarySync.merge(app, uid, text)
                 }
                 val json = Backup.export(app, pretty = false)
-                val hash = json.hashCode().toString()
-                if (force || prefs.getString("last_hash", null) != hash) {
+                if (force || write) {
                     api.set(
                         token(), path,
                         mapOf("gz" to zip(json), "updatedAt" to System.currentTimeMillis(), "app" to "ADT Music"),
                     )
-                    prefs.edit().putString("last_hash", hash).apply()
                 }
+                LibrarySync.remember(app, uid, json)
                 // Dinleme geçmişi (telefon ↔ masaüstü): kütüphaneden ayrı belgede
                 runCatching { HistorySync.sync(app, api, uid) { token() } }
                 val now = System.currentTimeMillis()

@@ -44,6 +44,16 @@ class LibraryMergeTest {
         assertEquals(emptySet<String>(), LibraryMerge.sets(setOf("a", "b"), setOf("a", "b"), emptySet()).keep)
     }
 
+    @Test fun eskiSurumunEksigiSilmeSayilmaz() {
+        val base = listOf("a", "b", "c")
+        // Eski masaüstü, telefonda listeye eklenen "c"yi hiç almamıştı
+        assertEquals(base, LibraryMerge.ordered(base, base, listOf("a", "b"), trustRemovals = false).sorted())
+        val r = LibraryMerge.sets(setOf("a", "b"), setOf("a", "b"), setOf("a"), trustRemovals = false)
+        assertTrue(r.removeLocal.isEmpty())
+        // Ama bu cihazda silinen yine silinir
+        assertEquals(setOf("a"), LibraryMerge.sets(setOf("a", "b"), setOf("a"), setOf("a", "b"), trustRemovals = false).keep)
+    }
+
     @Test fun listeSarkilari() {
         val base = listOf("a", "b", "c")
         assertEquals(listOf("c", "a", "d"), LibraryMerge.ordered(base, listOf("c", "a", "b"), listOf("a", "c", "d")))
