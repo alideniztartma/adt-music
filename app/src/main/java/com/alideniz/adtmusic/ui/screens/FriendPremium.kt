@@ -148,7 +148,8 @@ fun FriendHero(
 
 @Composable
 private fun Ringed(size: Dp, ring: Color, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
-    Box(modifier.size(size + 8.dp).clip(CircleShape).background(ring).padding(4.dp), contentAlignment = Alignment.Center) { content() }
+    // Halka yalnızca zemin olarak çizilir (kırpma yok): avatarın köşesindeki çevrimiçi noktası kesilmesin
+    Box(modifier.size(size + 8.dp).background(ring, CircleShape).padding(4.dp), contentAlignment = Alignment.Center) { content() }
 }
 
 /** Beyaz yuvarlak içinde atan gül kalp. */
