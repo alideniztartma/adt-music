@@ -109,11 +109,28 @@ class Push(private val app: AppContainer) {
     }
 
     @Volatile private var started = false
+    /** Şu an açık dinleme bağlantısı (yeniden bağlanmak için kesilebilir). */
+    @Volatile private var current: okhttp3.Call? = null
+    @Volatile private var quickRetry = false
+
+    /** Bağlantıyı hemen yenile (ağ geri geldiğinde ya da servis açıldığında). */
+    fun reconnect() {
+        quickRetry = true
+        current?.cancel()
+    }
 
     /** Uygulama süreci ayaktayken kendi kanalımı dinler (bir kez başlar). */
     fun start() {
         if (started) return
         started = true
+        // İnternet geri gelince beklemeden yeniden bağlan
+        app.appScope.launch {
+            var wasOnline = app.network.online.value
+            app.network.online.collect { on ->
+                if (on && !wasOnline) reconnect()
+                wasOnline = on
+            }
+        }
         app.appScope.launch {
             var backoff = 5_000L
             var since: String? = null
@@ -125,6 +142,7 @@ class Push(private val app: AppContainer) {
                 runCatching { listen(topic, since) { id -> since = id } }
                 // Uzun süre bağlı kaldıysa hemen yeniden bağlan; sık kopuyorsa giderek seyrek dene
                 backoff = if (System.currentTimeMillis() - opened > 60_000) 3_000L else (backoff * 2).coerceAtMost(120_000L)
+                if (quickRetry) { quickRetry = false; backoff = 1_000L }
                 delay(backoff)
             }
         }
@@ -134,7 +152,9 @@ class Push(private val app: AppContainer) {
         // Kopukken kaçanlar: son alınan mesajdan beri (ya da son 1 dk)
         val url = "$SERVER/$topic/json?since=${since ?: "1m"}"
         val req = Request.Builder().url(url).build()
-        stream.newCall(req).execute().use { r ->
+        val call = stream.newCall(req)
+        current = call
+        call.execute().use { r ->
             if (!r.isSuccessful) error("ntfy ${r.code}")
             val src = r.body?.source() ?: return@use
             while (true) {
@@ -154,7 +174,14 @@ class Push(private val app: AppContainer) {
 
     private var lastInbox = 0L
 
+    private val wake by lazy {
+        app.context.getSystemService(android.os.PowerManager::class.java)
+            ?.newWakeLock(android.os.PowerManager.PARTIAL_WAKE_LOCK, "adt:push")?.apply { setReferenceCounted(false) }
+    }
+
     private fun handle(kind: String) {
+        // Telefon uyurken sinyal geldiyse, bildirimi gösterecek kadar (en fazla 20 sn) uyanık kal
+        runCatching { wake?.acquire(20_000) }
         when (kind) {
             LIVE -> app.listen.wake()
             INBOX -> {

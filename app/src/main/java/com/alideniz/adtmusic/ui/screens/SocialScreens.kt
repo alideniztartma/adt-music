@@ -384,6 +384,7 @@ fun FriendScreen(friendUid: String) {
     val user by app.account.user.collectAsState()
     val me by app.social.me.collectAsState()
     val session by app.listen.session.collectAsState()
+    val lovedSet by app.listen.loved.collectAsState()
     val player by app.player.state.collectAsState()
     var reload by remember { mutableIntStateOf(0) }
     var live by remember { mutableStateOf<LiveState?>(null) }
@@ -449,6 +450,12 @@ fun FriendScreen(friendUid: String) {
             LazyColumn(Modifier.fillMaxSize()) {
                 item {
                     ScreenHeader(name, d.p?.let { listOfNotNull("@${it.username}", it.presence.ifBlank { null }).joinToString(" · ") }, onBack = { ui.back() }) {
+                        // Sevgilim işareti (yalnızca bu telefonda): başlıkta küçük kalp
+                        val isLoved = friendUid in lovedSet
+                        IconBtn(if (isLoved) AdtIcons.HeartFilled else AdtIcons.Heart, if (isLoved) "Sevgilim işaretini kaldır" else "Sevgilim olarak işaretle", {
+                            app.listen.setLoved(friendUid, !isLoved)
+                            app.toast(if (!isLoved) "♥ $name sevgilin olarak işaretlendi. Birlikte dinlerken Love teması açılır." else "Sevgilim işareti kaldırıldı")
+                        }, tint = if (isLoved) c.accent else c.ink)
                         IconBtn(AdtIcons.Comment, "Mesaj", { ui.navigate(Routes.chat(friendUid)) })
                         IconBtn(AdtIcons.Refresh, "Yenile", { reload++ })
                     }
@@ -472,7 +479,7 @@ fun FriendScreen(friendUid: String) {
                                 "joined" -> "$name katıldı · birlikte dinliyorsunuz" to "Sen şarkı seçiyorsun, aynısı onda da çalıyor."
                                 "declined" -> "$name davetini reddetti" to "Bitir'e basıp sonra yeniden davet edebilirsin."
                                 "left" -> "$name ayrıldı" to "Bitir'e basıp yeniden davet edebilirsin."
-                                else -> "Davet gönderildi · bekleniyor" to "${name.yonelme()} bildirim gider: uygulaması açıksa ya da müzik dinliyorsa birkaç saniyede, tamamen kapalıysa en geç ~15 dk'da. \"Katıl\" deyince burada \"katıldı\" yazar."
+                                else -> "Davet gönderildi · bekleniyor" to "${name.yonelme()} bildirim gider: uygulaması açıksa ya da müzik dinliyorsa birkaç saniyede, tamamen kapalıysa en geç ~15 dk'da (onun Ayarlar'ında \"Davetler her zaman anında\" açıksa yine birkaç saniyede). \"Katıl\" deyince burada \"katıldı\" yazar."
                             }
                             ListenStatusCard(title, sub, ses.guest == "joined", primary = "Bitir" to { app.listen.stop() }) {
                                 if (ses.guest == "joined") Row(verticalAlignment = Alignment.CenterVertically) {
@@ -563,7 +570,7 @@ fun FriendScreen(friendUid: String) {
                         }
                     }
                     if (!inSession) Txt(
-                        "Birlikte dinle: sen şarkı seçersin, ${name.tamlayan()} telefonunda da aynısı neredeyse aynı anda çalar; küçük kaymalar duyulmadan kapanır, hız ve ton da aynı olur. Davet bildirimi, uygulaması açıksa ya da müzik dinliyorsa birkaç saniyede gider; tamamen kapalıysa en geç ~15 dk sürebilir. Katılınca burada \"katıldı\" yazar.",
+                        "Birlikte dinle: sen şarkı seçersin, ${name.tamlayan()} telefonunda da aynısı neredeyse aynı anda çalar; küçük kaymalar duyulmadan kapanır, hız ve ton da aynı olur. Davet bildirimi, uygulaması açıksa ya da müzik dinliyorsa birkaç saniyede gider; tamamen kapalıysa en geç ~15 dk sürebilir (onun Ayarlar'ında \"Davetler her zaman anında\" açıksa yine birkaç saniye). Katılınca burada \"katıldı\" yazar.",
                         AdtTheme.type.caption, color = c.muted, modifier = Modifier.padding(horizontal = 20.dp, vertical = 10.dp),
                     )
                     Spacer(Modifier.height(14.dp))

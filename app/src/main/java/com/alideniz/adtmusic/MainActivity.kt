@@ -240,6 +240,8 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         container.social.foreground = true
+        // "Bildirimler her zaman anında" açıksa servis çalışsın (ön plandayken başlatılabilir)
+        com.alideniz.adtmusic.data.cloud.InstantService.sync(this)
         if (container.account.signedIn) container.appScope.launch { runCatching { container.social.touchPresence() } }
         applyRefreshRate(wantHighRefresh)
     }
@@ -355,6 +357,7 @@ private fun AdtRoot(
             "daily" -> ui.navigate(Routes.mix("daily"))
             "weekly" -> ui.navigate(Routes.STATS)
             "friends" -> ui.navigate(Routes.FRIENDS)
+            "settings" -> ui.navigate(Routes.SETTINGS)
             else -> when {
                 sc.startsWith("friend:") -> ui.navigate(Routes.friend(sc.removePrefix("friend:")))
                 sc.startsWith("chat:") -> ui.navigate(Routes.chat(sc.removePrefix("chat:")))

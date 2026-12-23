@@ -37,6 +37,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -383,7 +384,7 @@ fun SettingsScreen() {
         val loveAuto by s.loveAuto.flow.collectAsState()
         SwitchRow(
             "Sevgilinle dinlerken Love",
-            "Arkadaş sayfasında \"Sevgilim\" diye işaretlediğin kişiyle birlikte dinlerken uygulama Love temasına geçer, bitince geri döner.",
+            "Arkadaş sayfasında üstteki kalple sevgilin olarak işaretlediğin kişiyle birlikte dinlerken uygulama Love temasına geçer, bitince geri döner.",
             loveAuto,
         ) { s.loveAuto.set(it) }
         SwitchRow("Saf siyah (AMOLED)", "Koyu temada tam siyah zemin; OLED ekranda pil tasarrufu.", pureBlack) { s.pureBlack.set(it) }
@@ -638,6 +639,32 @@ fun SettingsScreen() {
         Group("Bildirimler")
         SwitchRow("Yeni çıkanlar", "Takip ettiğin sanatçılar yeni şarkı paylaşınca haber verir.", releaseNotify) { s.releaseNotifications.set(it) }
         SwitchRow("Haftalık özet", "Pazar akşamları haftanın dinleme özetini gönderir.", weeklyNotify) { s.weeklyNotification.set(it) }
+        if (app.account.available) {
+            val instant by s.instantAlways.flow.collectAsState()
+            var batteryOk by remember { mutableStateOf(com.alideniz.adtmusic.data.cloud.InstantService.batteryFree(context)) }
+            LaunchedEffect(instant) {
+                while (instant) {
+                    batteryOk = com.alideniz.adtmusic.data.cloud.InstantService.batteryFree(context)
+                    kotlinx.coroutines.delay(1500)
+                }
+            }
+            SwitchRow(
+                "Davetler her zaman anında",
+                "Müzik çalmıyorken ve uygulama kapalıyken de arkadaş davetleri birkaç saniyede gelir. Bildirim çubuğunda sessiz bir \"açık\" bildirimi durur, pil kullanımı biraz artar. Kapalıyken: uygulama açıksa ya da müzik çalıyorsa anında, değilse en geç ~15 dk.",
+                instant,
+            ) { on ->
+                if (on && !app.account.signedIn) { app.toast("Önce giriş yap"); return@SwitchRow }
+                s.instantAlways.set(on)
+                com.alideniz.adtmusic.data.cloud.InstantService.sync(context)
+                if (on && !com.alideniz.adtmusic.data.cloud.InstantService.batteryFree(context)) {
+                    com.alideniz.adtmusic.data.cloud.InstantService.askBattery(context)
+                }
+            }
+            if (instant && !batteryOk) NavRow(
+                "Pil kısıtlamasını kaldır",
+                "Telefon uyurken bağlantının kesilmemesi için gerekli. Sistem bir kez soracak, \"İzin ver\"e dokun.",
+            ) { com.alideniz.adtmusic.data.cloud.InstantService.askBattery(context) }
+        }
 
         // ------------------------------------------------------------ güncelleme
         Group("Güncelleme")

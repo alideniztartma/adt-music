@@ -162,8 +162,8 @@ fun togetherText(ms: Long): String {
 // ================================================================== arkadaş sayfası: Love bölümü
 
 /**
- * Arkadaş sayfasında: "Sevgilim" işareti (yalnızca bu telefonda) ve sevgiliyse "Bizim şarkımız" +
- * birlikte dinlenen süre. Bizim şarkımız iki tarafta da aynı görünür.
+ * Arkadaş sayfasında, sevgilim olarak işaretliyse (başlıktaki kalp): "Bizim şarkımız" + birlikte dinlenen süre.
+ * Bizim şarkımız iki tarafta da aynı görünür.
  */
 @Composable
 fun LoveSection(pair: String, friendUid: String, name: String, onListenTogether: () -> Unit) {
@@ -179,28 +179,6 @@ fun LoveSection(pair: String, friendUid: String, name: String, onListenTogether:
         value = if (isLoved) runCatching { app.social.ourSong(pair) }.getOrNull() else null
     }
 
-    // İşaret satırı
-    Row(
-        Modifier.padding(horizontal = 20.dp).padding(bottom = 12.dp).fillMaxWidth().clip(AdtTheme.shape)
-            .border(1.dp, if (isLoved) c.accent else c.line, AdtTheme.shape)
-            .press(label = "Sevgilim") {
-                app.listen.setLoved(friendUid, !isLoved)
-                app.toast(if (!isLoved) "♥ $name sevgilin olarak işaretlendi. Birlikte dinlerken Love teması açılır." else "İşaret kaldırıldı")
-            }
-            .padding(horizontal = 14.dp, vertical = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        AdtIcon(if (isLoved) AdtIcons.HeartFilled else AdtIcons.Heart, null, tint = if (isLoved) c.accent else c.muted, size = 20.dp)
-        Spacer(Modifier.width(12.dp))
-        Column(Modifier.weight(1f)) {
-            Txt(if (isLoved) "Sevgilin" else "Sevgilim olarak işaretle", AdtTheme.type.bodyStrong)
-            Txt(
-                if (isLoved) "Birlikte dinlerken Love teması açılır. Kaldırmak için dokun."
-                else "Birlikte dinlerken Love teması, kalpler ve \"bizim şarkımız\". Sadece bu telefonda saklanır.",
-                AdtTheme.type.caption, color = c.muted,
-            )
-        }
-    }
     if (!isLoved) return
 
     // Bizim şarkımız

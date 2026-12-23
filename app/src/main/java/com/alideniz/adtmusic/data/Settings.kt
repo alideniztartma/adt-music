@@ -46,6 +46,8 @@ class Settings(context: Context) {
     val theme = Pref("theme", "system")
     /** Sevgilim olarak işaretlenen arkadaşla birlikte dinlerken Love teması kendiliğinden açılsın */
     val loveAuto = Pref("love_auto", true)
+    /** Müzik çalmıyorken ve uygulama kapalıyken de davetler anında gelsin (küçük bir ön plan servisiyle) */
+    val instantAlways = Pref("instant_always", false)
     val dynamicColor = Pref("dynamic_color", true)
     /** "high", "normal" veya "low" */
     val audioQuality = Pref("audio_quality", "high")
