@@ -379,7 +379,13 @@ fun SettingsScreen() {
 
         // ------------------------------------------------------------ görünüm
         Group("Görünüm")
-        Choice("Tema", listOf("system" to "Sistem", "light" to "Açık", "dark" to "Koyu"), theme) { s.theme.set(it) }
+        Choice("Tema", listOf("system" to "Sistem", "light" to "Açık", "dark" to "Koyu", "love" to "Love"), theme) { s.theme.set(it) }
+        val loveAuto by s.loveAuto.flow.collectAsState()
+        SwitchRow(
+            "Sevgilinle dinlerken Love",
+            "Arkadaş sayfasında \"Sevgilim\" diye işaretlediğin kişiyle birlikte dinlerken uygulama Love temasına geçer, bitince geri döner.",
+            loveAuto,
+        ) { s.loveAuto.set(it) }
         SwitchRow("Saf siyah (AMOLED)", "Koyu temada tam siyah zemin; OLED ekranda pil tasarrufu.", pureBlack) { s.pureBlack.set(it) }
         SwitchRow("Renkleri kapaktan al", "Vurgu rengi çalan şarkının kapağına göre değişir.", dynamic) { s.dynamicColor.set(it) }
         Column(Modifier.padding(horizontal = 20.dp, vertical = 14.dp)) {

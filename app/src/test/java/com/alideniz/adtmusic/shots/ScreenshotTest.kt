@@ -153,6 +153,17 @@ class ScreenshotTest {
     @Test fun lyrics() { app.settings.playerStyle.set("minimal"); playing(); shot("19-sozler", openPlayer = true) { tap("Sözler") } }
     @Test fun queue() { playing(shuffle = true); shot("20-sira", openPlayer = true) { tap("Sıra") } }
 
+    // ------------------------------------------------------------ Love teması
+
+    private fun love() = app.settings.theme.set("love")
+
+    @Test fun homeLove() { love(); playing(); shot("40-ana-sayfa-love") }
+    @Test fun settingsLove() { love(); shot("41-ayarlar-love") { tap("Ayarlar") } }
+    @Test fun playerLove() { love(); player("minimal", "42-oynatici-love") }
+
+    @Test @Config(sdk = [34], qualifiers = "w393dp-h852dp-night-xhdpi")
+    fun homeLoveNight() { love(); playing(); shot("43-ana-sayfa-love-gece") }
+
     // ------------------------------------------------------------ zor durumlar
 
     @Test @Config(sdk = [34], qualifiers = "w360dp-h640dp-xhdpi", fontScale = 1.3f)

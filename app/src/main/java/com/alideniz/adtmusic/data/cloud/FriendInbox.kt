@@ -30,7 +30,8 @@ import java.util.concurrent.TimeUnit
 /**
  * Arkadaş bildirimleri (sunucusuz): Firestore'daki davetlere, önerilere, anılara ve
  * arkadaşlık isteklerine bakar, yenileri telefona bildirim olarak düşer.
- * Uygulama açıkken 45 sn'de bir, kapalıyken WorkManager ile ~15 dk'da bir.
+ * Anlık: arkadaş davet/öneri gönderince Push (ntfy.sh) sinyali gelir, hemen bakılır (uygulama açıkken
+ * ya da müzik çalarken). Yedek olarak uygulama açıkken 2 dk'da bir, kapalıyken WorkManager ile ~15 dk'da bir.
  */
 object FriendInbox {
 
