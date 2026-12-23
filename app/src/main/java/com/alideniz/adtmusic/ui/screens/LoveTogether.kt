@@ -116,13 +116,13 @@ fun LoveHeartsOverlay(modifier: Modifier = Modifier) {
                 else -> 1f
             }.coerceIn(0f, 1f)
             val grow = 0.55f + 0.45f * (t * 6f).coerceAtMost(1f)
-            drawHeart(Offset(x, y), h.size.dp.toPx() * grow, (if (h.mine) mineColor else HeartRed).copy(alpha = alpha))
+            drawLoveHeart(Offset(x, y), h.size.dp.toPx() * grow, (if (h.mine) mineColor else HeartRed).copy(alpha = alpha))
         }
     }
 }
 
 /** Kalp şekli: [s] yaklaşık yarım genişlik. */
-fun DrawScope.drawHeart(center: Offset, s: Float, color: Color) {
+private fun DrawScope.drawLoveHeart(center: Offset, s: Float, color: Color) {
     val p = Path().apply {
         moveTo(center.x, center.y + s * 0.9f)
         cubicTo(center.x - s * 1.25f, center.y + s * 0.05f, center.x - s * 0.95f, center.y - s * 1.05f, center.x, center.y - s * 0.4f)
