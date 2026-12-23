@@ -181,54 +181,27 @@ fun LoveSection(pair: String, friendUid: String, name: String, onListenTogether:
 
     if (!isLoved) return
 
-    // Bizim şarkımız
-    Column(
-        Modifier.padding(horizontal = 20.dp).padding(bottom = 14.dp).fillMaxWidth().clip(AdtTheme.shape)
-            .background(LoveGradient).padding(16.dp)
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            AdtIcon(AdtIcons.HeartFilled, null, tint = Color.White, size = 16.dp)
-            Spacer(Modifier.width(8.dp))
-            Txt("BİZİM ŞARKIMIZ", AdtTheme.type.label, color = Color.White)
-        }
-        Spacer(Modifier.height(10.dp))
-        val o = ours
-        if (o != null) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Cover(o.song.thumbnail, Modifier.size(56.dp).clip(AdtTheme.shape))
-                Spacer(Modifier.width(12.dp))
-                Column(Modifier.weight(1f)) {
-                    Txt(o.song.title, AdtTheme.type.title, color = Color.White, maxLines = 2)
-                    Txt(o.song.artist, AdtTheme.type.caption, color = Color.White.copy(alpha = 0.85f), maxLines = 1)
-                }
-            }
-        } else {
-            Txt("Henüz seçilmedi. Bir şarkı çalarken aşağıdan \"Bunu yap\"a dokun; $name da görür.", AdtTheme.type.caption, color = Color.White.copy(alpha = 0.9f))
-        }
-        Spacer(Modifier.height(12.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            if (o != null) LoveChip("Birlikte dinle", filled = true) {
-                app.player.playAt(o.song, 0)
-                onListenTogether()
-            }
-            val cur = player.current
-            if (cur != null && cur.id != o?.song?.id) LoveChip(if (busy) "…" else "Çalanı bunu yap", filled = o == null) {
-                if (busy) return@LoveChip
+    val o = ours
+    val cur = player.current
+    OurSongCard(
+        song = o?.song,
+        spinning = o != null && cur?.id == o.song.id && player.isPlaying,
+        togetherMs = app.listen.togetherMs(pair),
+        onListen = if (o != null) ({ app.player.playAt(o.song, 0); onListenTogether() }) else null,
+        setLabel = if (busy) "…" else if (o == null) "Çalanı seç" else "Çalanla değiştir",
+        onSet = if (cur != null && cur.id != o?.song?.id) ({
+            if (!busy) {
                 busy = true
                 scope.launch {
                     runCatching { app.social.setOurSong(pair, cur) }
-                        .onSuccess { app.toast("♥ Bizim şarkımız: ${cur.title}"); reload++ }
+                        .onSuccess { reload++ }
                         .onFailure { app.toast(cloudMessage(it)) }
                     busy = false
                 }
             }
-        }
-        val tg = app.listen.togetherMs(pair)
-        if (tg > 0) {
-            Spacer(Modifier.height(10.dp))
-            Txt("Bugüne kadar birlikte ${togetherText(tg)} dinlediniz", AdtTheme.type.caption, color = Color.White.copy(alpha = 0.9f))
-        }
-    }
+        }) else null,
+        modifier = Modifier.padding(bottom = 14.dp),
+    )
 }
 
 @Composable
@@ -249,7 +222,7 @@ fun SyncFineTune(onDark: Boolean = true) {
     val app = LocalContext.current.container
     val c = AdtTheme.colors
     var v by remember { mutableLongStateOf(app.listen.fineTuneMs) }
-    val fg = if (onDark) c.paper else c.ink
+    val fg = if (onDark) Color(0xFFF4F2EE) else c.ink
     Row(verticalAlignment = Alignment.CenterVertically) {
         Txt("Senkron ince ayar", AdtTheme.type.caption, color = fg.copy(alpha = 0.75f), modifier = Modifier.weight(1f))
         Txt("−", AdtTheme.type.title, color = fg, modifier = Modifier.press(label = "Geri al") { v = (v - 50).coerceAtLeast(-400); app.listen.fineTuneMs = v }.padding(horizontal = 12.dp, vertical = 4.dp))
