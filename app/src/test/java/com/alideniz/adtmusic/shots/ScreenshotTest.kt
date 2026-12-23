@@ -90,7 +90,7 @@ class ScreenshotTest {
     }
 
     /** Uygulamayı açar, [steps] ile gezinir ve görüntüyü alır. */
-    private fun shot(name: String, openPlayer: Boolean = false, shortcut: String? = null, steps: () -> Unit = {}) {
+    private fun shot(name: String, openPlayer: Boolean = false, shortcut: String? = null, after: Int = 14, steps: () -> Unit = {}) {
         val intent = Intent(ApplicationProvider.getApplicationContext(), MainActivity::class.java)
             .putExtra(MainActivity.EXTRA_OPEN_PLAYER, openPlayer)
         shortcut?.let { intent.putExtra("shortcut", it) }
@@ -98,7 +98,7 @@ class ScreenshotTest {
         ActivityScenario.launch<MainActivity>(intent).use {
             settle()
             steps()
-            settle()
+            settle(after)
             rule.onAllNodes(isRoot()).onFirst().captureRoboImage(
                 File("build/shots/$name.png").path,
                 roborazziOptions = RoborazziOptions(recordOptions = RoborazziOptions.RecordOptions(resizeScale = 0.6)),
@@ -107,8 +107,8 @@ class ScreenshotTest {
     }
 
     /** Veritabanı ve kapaklar gerçek iş parçacıklarında yüklenir: sahte saat ilerlerken onlara da vakit ver. */
-    private fun settle() {
-        repeat(14) {
+    private fun settle(rounds: Int = 14) {
+        repeat(rounds) {
             rule.mainClock.advanceTimeBy(120)
             shadowOf(android.os.Looper.getMainLooper()).idle()
             Thread.sleep(35)
@@ -172,6 +172,24 @@ class ScreenshotTest {
     @Test fun homeLove() { love(); playing(); shot("40-ana-sayfa-love") }
     @Test fun settingsLove() { love(); shot("41-ayarlar-love") { tap("Ayarlar") } }
     @Test fun playerLove() { love(); player("minimal", "42-oynatici-love") }
+
+    // Love'da beğenince ekranın ortasından kalpler fışkırır (patlamanın ortası yakalanır)
+    @Test fun libraryLoveHearts() {
+        love(); playing()
+        shot("44-kutuphane-love-kalp", after = 5) {
+            tap("Kütüphane")
+            settle()
+            Thread.sleep(1_600) // açılıştaki ilk okuma beğeni sayılmasın
+            runBlocking { app.dao.setLiked(Samples.songs[1].id, System.currentTimeMillis()) }
+            repeat(3) { shadowOf(android.os.Looper.getMainLooper()).idle(); Thread.sleep(60) }
+        }
+    }
+
+    // Çok liste varken ilk 4'ü görünür, gerisi "Tümünü gör" ile açılır
+    @Test fun libraryManyPlaylists() {
+        runBlocking { listOf("Sabah", "Spor", "Gece", "Yağmurlu günler", "Eski favoriler").forEach { app.dao.createPlaylistWith(it, Samples.songs.take(3), null) } }
+        shot("45-kutuphane-cok-liste") { tap("Kütüphane") }
+    }
 
     @Test @Config(sdk = [34], qualifiers = "w393dp-h852dp-night-xhdpi")
     fun homeLoveNight() { love(); playing(); shot("43-ana-sayfa-love-gece") }
