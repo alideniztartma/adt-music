@@ -1,7 +1,7 @@
 package com.alideniz.adtmusic.ui.screens
 
 import android.os.Build
-import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -9,10 +9,6 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.scaleIn
-import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -133,11 +129,13 @@ fun FriendHero(
                 }
                 // İki avatarın kesiştiği yerde kalp
                 Box(Modifier.offset(x = (-10).dp, y = 30.dp).size(40.dp).onGloballyPositioned { onBadgePlaced(it.boundsInRoot().center) }, contentAlignment = Alignment.Center) {
-                    AnimatedVisibility(
-                        visible = loved && showBadge,
-                        enter = scaleIn(spring(dampingRatio = 0.35f, stiffness = 420f), initialScale = 0.2f) + fadeIn(tween(120)),
-                        exit = scaleOut(tween(180), targetScale = 0.3f) + fadeOut(tween(180)),
-                    ) { HeartBadge(40.dp) }
+                    // Yerine oturunca yaylanarak büyür (biraz taşıp geri gelir)
+                    val shown by animateFloatAsState(
+                        if (loved && showBadge) 1f else 0f,
+                        if (loved && showBadge) spring(dampingRatio = 0.35f, stiffness = 420f) else tween(180),
+                        label = "badge",
+                    )
+                    if (shown > 0.01f) Box(Modifier.graphicsLayer { scaleX = shown; scaleY = shown; alpha = shown.coerceIn(0f, 1f) }) { HeartBadge(40.dp) }
                 }
             }
             Spacer(Modifier.height(16.dp))
@@ -346,16 +344,16 @@ private fun Pill(text: String, filled: Boolean, onClick: () -> Unit) {
 
 /** Ortasında kapak olan siyah plak; [spinning] ise döner. */
 @Composable
-private fun Vinyl(cover: String?, spinning: Boolean, size: Dp) {
+private fun Vinyl(cover: String?, spinning: Boolean, dim: Dp) {
     val rot = if (spinning) rememberInfiniteTransition(label = "vinyl")
         .animateFloat(0f, 360f, infiniteRepeatable(tween(6_000, easing = LinearEasing)), label = "vinylR") else null
-    Box(Modifier.size(size).graphicsLayer { rotationZ = rot?.value ?: 0f }, contentAlignment = Alignment.Center) {
+    Box(Modifier.size(dim).graphicsLayer { rotationZ = rot?.value ?: 0f }, contentAlignment = Alignment.Center) {
         Canvas(Modifier.matchParentSize()) {
             drawCircle(Color(0xFF0C0C0C))
             for (i in 1..5) drawCircle(Color.White.copy(alpha = 0.06f), size.minDimension / 2 * (0.55f + i * 0.08f), style = Stroke(width = 1f))
             drawCircle(Brush.linearGradient(listOf(Color.White.copy(alpha = 0.18f), Color.Transparent), Offset.Zero, Offset(size.width, size.height)))
         }
-        Cover(cover, Modifier.size(size * 0.46f), shape = CircleShape)
+        Cover(cover, Modifier.size(dim * 0.46f), shape = CircleShape)
         Box(Modifier.size(6.dp).clip(CircleShape).background(Color(0xFF0C0C0C)))
     }
 }
