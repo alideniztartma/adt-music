@@ -44,7 +44,8 @@ class LoveScreenshotTest {
 
     @Composable
     private fun Page(love: Boolean, loved: Boolean, showBadge: Boolean = true, burst: Float? = null) {
-        AdtTheme(themeMode = "light", accent = AdtOrange, love = love) {
+        // Animasyonlar kapalı: sonsuz animasyonlar (ışık, plak, kalp atışı) görüntü almayı bekletmesin
+        AdtTheme(themeMode = "light", accent = AdtOrange, love = love, reduceMotion = true) {
             val c = AdtTheme.colors
             val d = LocalDensity.current
             Box(Modifier.fillMaxSize().background(c.paper)) {
