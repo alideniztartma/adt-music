@@ -124,8 +124,9 @@ fun FriendHero(
             val av = 92.dp
             Box(contentAlignment = Alignment.Center) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Ringed(av, if (loved) Color.White.copy(alpha = 0.85f) else c.paper) { UserAvatar(name, friendAvatar, av, online = online) }
-                    Ringed(av, if (loved) Color.White.copy(alpha = 0.85f) else c.paper, Modifier.offset(x = (-20).dp)) { UserAvatar(myName, myAvatar, av) }
+                    // Ben solda, arkadaş sağda (üstte çizilir: çevrimiçi noktası örtülmesin)
+                    Ringed(av, if (loved) Color.White.copy(alpha = 0.85f) else c.paper) { UserAvatar(myName, myAvatar, av) }
+                    Ringed(av, if (loved) Color.White.copy(alpha = 0.85f) else c.paper, Modifier.offset(x = (-20).dp)) { UserAvatar(name, friendAvatar, av, online = online) }
                 }
                 // İki avatarın kesiştiği yerde kalp
                 Box(Modifier.offset(x = (-10).dp, y = 30.dp).size(40.dp).onGloballyPositioned { onBadgePlaced(it.boundsInRoot().center) }, contentAlignment = Alignment.Center) {
