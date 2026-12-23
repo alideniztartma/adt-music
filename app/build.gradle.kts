@@ -13,8 +13,8 @@ android {
         applicationId = "com.alideniz.adtmusic"
         minSdk = 26
         targetSdk = 35
-        versionCode = 13
-        versionName = "1.8.0"
+        versionCode = 14
+        versionName = "1.9.0"
         // GitHub Actions derleme numarası: uygulama içi güncelleme bununla karşılaştırır.
         buildConfigField("int", "BUILD_NUMBER", System.getenv("GITHUB_RUN_NUMBER") ?: "0")
         // Hesap ve Blend için Firebase (sunucu yok). GitHub Secrets ya da gradle.properties'ten gelir;

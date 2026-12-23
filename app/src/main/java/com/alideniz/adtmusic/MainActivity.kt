@@ -137,6 +137,10 @@ class MainActivity : ComponentActivity() {
             val fontScale by settings.fontScale.flow.collectAsState()
             val reduceMotion by settings.reduceMotion.flow.collectAsState()
             val frameRate by settings.frameRate.flow.collectAsState()
+            // Love: elle seçildiyse ya da "Sevgilim" ile birlikte dinlerken (ayar açıksa)
+            val loveAuto by settings.loveAuto.flow.collectAsState()
+            val loveSession by container.listen.loveActive.collectAsState()
+            val love = themeMode == "love" || (loveAuto && loveSession)
             // Yalnızca kapak değişince: oynatıcının her durum değişikliği bütün uygulamayı yeniden kurmasın
             val coverUrl by remember { container.player.state.map { it.current?.thumbnail }.distinctUntilChanged() }
                 .collectAsState(container.player.state.value.current?.thumbnail)
@@ -167,6 +171,7 @@ class MainActivity : ComponentActivity() {
                 },
                 fontScale = fontScale,
                 reduceMotion = reduceMotion,
+                love = love,
             ) {
                 AdtRoot(
                     pendingLink = pendingLink,
@@ -628,6 +633,9 @@ private fun AdtRoot(
                     Modifier.align(Alignment.BottomCenter).padding(bottom = bottomInset + 6.dp)
                 )
             }
+
+            // Birlikte dinlerken gönderilen/gelen kalpler (dokunmaları engellemez)
+            com.alideniz.adtmusic.ui.screens.LoveHeartsOverlay()
 
             // Geri tuşu önce açık paneli, sonra oynatıcıyı kapatır (sonra eklenen işleyici önceliklidir).
             BackHandler(enabled = ui.playerExpanded) { ui.playerExpanded = false }

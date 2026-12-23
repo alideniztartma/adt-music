@@ -1,14 +1,24 @@
 package com.alideniz.adtmusic.data.cloud
 
+import android.content.Context
 import androidx.compose.runtime.Immutable
 import com.alideniz.adtmusic.AppContainer
+import com.alideniz.adtmusic.core.SyncMath
+import com.alideniz.adtmusic.playback.PlayerUiState
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.math.abs
 
 /**
@@ -25,42 +35,131 @@ data class LiveSession(
 )
 
 /**
- * Birlikte dinleme (sunucusuz):
- * - Dinleten, çaldığı şarkıyı ve konumunu her değişiklikte (ve 10 sn'de bir) Firestore'a yazar.
- * - Dinleyen, 3 sn'de bir okur: şarkı farklıysa o şarkıyı açar, 2,5 sn'den fazla kaymışsa sarar,
- *   durdur/oynat durumunu eşitler. 45 sn haber gelmezse oturum biter.
+ * Birlikte dinleme (sunucusuz, ücretsiz):
+ * - Dinleten, şarkı/durdur/sar değişikliğini anında Firestore'a yazar (eskiden 0,7 sn'lik yoklamayla)
+ *   ve arkadaşının uygulamasına "şimdi bak" sinyali yollar (Push, ntfy.sh). 8 sn'de bir de "buradayım" yazar.
+ * - Dinleyen sinyali alınca hemen okur; sinyal gelmezse değişiklikten sonra 0,7 sn'de, sakinken 1,5 sn'de bir bakar.
+ * - Saatler sunucuya göre milisaniye hassasiyetle eşitlenir (CloudClock). Küçük kaymalar hız %4'e kadar
+ *   oynatılarak duyulmadan kapanır, yalnızca büyük kaymada sarılır (SyncMath). Yükleme payı ölçülerek öğrenilir.
+ * - Kalp: iki taraf da kalp gönderebilir, karşı tarafta ekranda kalpler uçar.
  */
 class ListenTogether(private val app: AppContainer) {
 
     private val _session = MutableStateFlow<LiveSession?>(null)
     val session: StateFlow<LiveSession?> = _session.asStateFlow()
 
+    private val prefs by lazy { app.context.getSharedPreferences("adt_listen", Context.MODE_PRIVATE) }
+
+    // ------------------------------------------------------------ sevgili (yalnızca bu telefonda)
+
+    private val _loved = MutableStateFlow(prefs.getStringSet("loved", emptySet())?.toSet() ?: emptySet())
+    /** "Sevgilim" diye işaretlenen arkadaşlar (uid). Sadece bu cihazda saklanır. */
+    val loved: StateFlow<Set<String>> = _loved.asStateFlow()
+
+    fun setLoved(friendUid: String, on: Boolean) {
+        val next = if (on) _loved.value + friendUid else _loved.value - friendUid
+        _loved.value = next
+        prefs.edit().putStringSet("loved", next).apply()
+    }
+
+    /** Şu an sevgiliyle birlikte dinleniyor mu (Love teması kendiliğinden açılsın diye). */
+    val loveActive: StateFlow<Boolean> = combine(_session, _loved) { s, l -> s != null && s.friendUid in l }
+        .stateIn(app.appScope, SharingStarted.Eagerly, false)
+
+    // ------------------------------------------------------------ kalpler
+
+    /** Ekranda uçacak kalp: true = benden, false = arkadaştan. */
+    private val _hearts = MutableSharedFlow<Boolean>(extraBufferCapacity = 24)
+    val hearts: SharedFlow<Boolean> = _hearts.asSharedFlow()
+
+    @Volatile private var myHearts = 0
+    /** Arkadaşın gönderdiği kalp sayısı (-1: henüz bilinmiyor; ilk okumada eskiler uçmasın). */
+    @Volatile private var friendHearts = -1
+
+    private fun seeFriendHearts(n: Int) {
+        val prev = friendHearts
+        friendHearts = n
+        if (prev < 0 || n <= prev) return
+        repeat((n - prev).coerceAtMost(6)) { _hearts.tryEmit(false) }
+    }
+
+    /** Arkadaşa kalp gönder (oturum varken). */
+    fun sendHeart() {
+        val s = _session.value ?: return
+        myHearts++
+        _hearts.tryEmit(true)
+        if (s.hosting) {
+            wake() // dinleten döngüsü kalp sayısını hemen yazar
+        } else {
+            val n = myHearts
+            app.appScope.launch { runCatching { app.social.writeGuest(s.pair, "joined", n) } }
+            app.push.ping(s.pair, s.friendUid, Push.LIVE, minGapMs = 4_000)
+        }
+    }
+
+    // ------------------------------------------------------------ birlikte geçen süre (yalnızca bu cihazda)
+
+    fun togetherMs(pair: String): Long = prefs.getLong("tg_$pair", 0L)
+    private fun addTogether(pair: String, ms: Long) {
+        if (ms <= 0 || ms > 10_000) return
+        prefs.edit().putLong("tg_$pair", togetherMs(pair) + ms).apply()
+    }
+
+    // ------------------------------------------------------------ ince ayar
+
+    /**
+     * Senkron ince ayarı (ms, -400..400). Bluetooth kulaklık gibi ses gecikmesi farklarında elle düzeltme:
+     * artı = sende biraz daha ileriden çalar.
+     */
+    var fineTuneMs: Long
+        get() = prefs.getLong("fine_ms", 0L)
+        set(v) { prefs.edit().putLong("fine_ms", v.coerceIn(-400L, 400L)).apply() }
+
+    // ------------------------------------------------------------ uyandırma
+
+    private val wakes = MutableStateFlow(0)
+
+    /** Push sinyali geldi ya da bir şey değişti: döngü beklemeyi kesip hemen baksın. */
+    fun wake() { wakes.value++ }
+
     private var job: Job? = null
     /** Önceki oturumun kapanışı (yeni oturum bunun bitmesini bekler; eski silme yeni belgeyi silmesin). */
     private var ending: Job? = null
 
+    private fun sigOf(st: PlayerUiState) = "${st.current?.id}|${st.isPlaying}|${st.speed}|${st.semitones}"
+
     fun startHosting(pair: String, friendUid: String, friendName: String) {
         stop(silent = true)
         val me = app.account.uid ?: return
+        myHearts = 0
+        friendHearts = -1
         _session.value = LiveSession(pair, friendUid, friendName, hosting = true)
         val startedAt = CloudClock.now()
         job = app.appScope.launch {
             ending?.join()
             runCatching { app.social.clearGuest(pair) }
+            runCatching { app.push.publish(listOf(pair)) }
             var lastSig = ""
+            var lastHearts = -1
             var lastWrite = 0L
             var lastPos = 0L
             var lastPlaying = false
-            var tick = 0
+            var lastJumps = app.player.jumps.value
+            var lastGuestRead = 0L
+            var lastTick = System.currentTimeMillis()
+            var woke = false
             while (isActive) {
-                // Arkadaş katıldı mı / reddetti mi / ayrıldı mı? (~4,5 sn'de bir)
-                if (tick++ % 6 == 0) {
+                val now = System.currentTimeMillis() // yerel süre ölçümü (sunucu saati düzeltmesinden etkilenmesin)
+                // Arkadaş katıldı mı / reddetti mi / ayrıldı mı / kalp yolladı mı? (~2,8 sn'de bir ya da sinyal gelince)
+                if (woke || now - lastGuestRead > 2_800) {
+                    lastGuestRead = now
                     val g = runCatching { app.social.readGuest(pair) }.getOrNull()
                     val status = when {
-                        g == null || g.second < startedAt -> "waiting"
-                        g.first == "joined" && CloudClock.now() - g.second > 60_000 -> "left" // kalp atışı kesildi
-                        else -> g.first
+                        g == null || g.at < startedAt -> "waiting"
+                        g.status == "joined" && CloudClock.now() - g.at > 60_000 -> "left" // kalp atışı kesildi
+                        else -> g.status
                     }
+                    if (g != null && g.at >= startedAt) seeFriendHearts(g.hearts) else if (friendHearts < 0) friendHearts = 0
                     val cur = _session.value
                     if (cur != null && cur.hosting && cur.guest != status) {
                         _session.value = cur.copy(guest = status)
@@ -72,60 +171,107 @@ class ListenTogether(private val app: AppContainer) {
                     }
                 }
                 val st = app.player.state.value
+                if (_session.value?.guest == "joined" && st.isPlaying) addTogether(pair, now - lastTick)
+                lastTick = now
                 val pos = app.player.positionMs()
-                val sig = "${st.current?.id}|${st.isPlaying}|${st.speed}|${st.semitones}"
-                val now = System.currentTimeMillis() // yerel süre ölçümü (sunucu saati düzeltmesinden etkilenmesin)
-                // Sarma (seek) algıla: konum beklenenden 1 sn'den fazla saptıysa hemen yaz
+                val sig = sigOf(st)
+                val jumps = app.player.jumps.value
+                // Sarma (seek) algıla: oynatıcı sıçrama bildirdiyse ya da konum beklenenden 1 sn'den fazla saptıysa
                 val expected = if (lastPlaying) lastPos + ((now - lastWrite) * st.speed).toLong() else lastPos
                 // Tamponlanırken konum durur; bunu her an "sarma" sanıp sürekli yazmasın (en sık 2,5 sn'de bir)
-                val jumped = kotlin.math.abs(pos - expected) > 1000 && now - lastWrite > 2500
-                if (sig != lastSig || jumped || now - lastWrite > 8_000) {
+                val drifted = abs(pos - expected) > 1000 && now - lastWrite > 2500
+                val jumped = jumps != lastJumps
+                val important = sig != lastSig || jumped
+                if (important || drifted || myHearts != lastHearts || now - lastWrite > 8_000) {
                     // Konum ve zaman aynı anda alınır; yazmanın sürdüğü süre yanlışlıkla "sarma" sanılmaz
                     val at = CloudClock.now()
                     val localAt = System.currentTimeMillis()
                     val p = app.player.positionMs()
+                    val hearts = myHearts
+                    val heartChanged = hearts != lastHearts && lastHearts >= 0
                     runCatching {
-                        app.social.writeLive(pair, LiveState(me, st.current, p, st.isPlaying, at, st.speed, st.semitones))
-                    }.onSuccess { lastWrite = localAt; lastSig = sig; lastPos = p; lastPlaying = st.isPlaying }
+                        app.social.writeLive(pair, LiveState(me, st.current, p, st.isPlaying, at, st.speed, st.semitones, hearts))
+                    }.onSuccess {
+                        lastWrite = localAt; lastSig = sig; lastPos = p; lastPlaying = st.isPlaying
+                        lastJumps = jumps; lastHearts = hearts
+                        // Arkadaş katıldıysa: "şimdi bak" sinyali (beklemeden okusun)
+                        if ((important || drifted || heartChanged) && _session.value?.guest == "joined") {
+                            app.push.ping(pair, friendUid, Push.LIVE, minGapMs = if (heartChanged && !important) 4_000 else 1_500)
+                        }
+                    }
                 }
-                delay(700)
+                // Bir şey değişene (şarkı, durdur/oynat, sarma, kalp, sinyal) ya da 0,7 sn geçene kadar bekle
+                val w0 = wakes.value
+                val sig0 = sigOf(app.player.state.value)
+                val j0 = app.player.jumps.value
+                withTimeoutOrNull(700) {
+                    combine(app.player.state, app.player.jumps, wakes) { s, j, w -> sigOf(s) != sig0 || j != j0 || w != w0 }
+                        .first { it }
+                }
+                woke = wakes.value != w0
             }
         }
     }
 
     fun join(pair: String, friendUid: String, friendName: String) {
         stop(silent = true)
+        myHearts = 0
+        friendHearts = -1
+        learn = Learn.NONE
         _session.value = LiveSession(pair, friendUid, friendName, hosting = false, guest = "joined")
-        // Kendi hız/ton ayarımı sakla; oturum bitince geri koy
+        // Kendi hız/ton ayarımı sakla; oturum bitince geri koy (oturumda kalıcı ayara hiç yazılmaz)
         val st0 = app.player.state.value
         savedSpeed = st0.speed to st0.semitones
         job = app.appScope.launch {
-            runCatching { app.social.writeGuest(pair, "joined") }
+            runCatching { app.social.writeGuest(pair, "joined", 0) }
+            runCatching { app.push.publish(listOf(pair)) }
+            // Dinletene "katıldım" sinyali: beklemeden görsün
+            app.push.ping(pair, friendUid, Push.LIVE)
             var misses = 0
-            var netErrors = 0
+            var lastOk = System.currentTimeMillis()
             var beat = System.currentTimeMillis()
-            var rtt = 300L
+            var fastUntil = System.currentTimeMillis() + 10_000
+            var lastSong: String? = null
+            var lastPlaying: Boolean? = null
+            var lastTick = System.currentTimeMillis()
             while (isActive) {
-                if (System.currentTimeMillis() - beat > 20_000) {
-                    beat = System.currentTimeMillis()
-                    runCatching { app.social.writeGuest(pair, "joined") } // dinletene "hâlâ buradayım"
+                val now = System.currentTimeMillis()
+                if (now - beat > 20_000) {
+                    beat = now
+                    val n = myHearts
+                    runCatching { app.social.writeGuest(pair, "joined", n) } // dinletene "hâlâ buradayım"
                 }
-                val t0 = System.nanoTime()
                 val res = runCatching { app.social.readLive(pair) }
-                rtt = (rtt * 3 + (System.nanoTime() - t0) / 1_000_000) / 4
                 val live = res.getOrNull()
+                var loading = false
                 if (res.isFailure) {
-                    // İnternet anlık koptu: oturumu bitirme, ~30 sn bekle
-                    if (++netErrors >= 25) { endAsGuest("Bağlantı koptu, birlikte dinleme bitti"); break }
+                    // İnternet anlık koptu: oturumu bitirme; 45 sn boyunca hiç okunamazsa bitir
+                    if (now - lastOk > 45_000) { endAsGuest("Bağlantı koptu, birlikte dinleme bitti"); break }
                 } else if (live == null || !live.alive) {
-                    netErrors = 0
+                    lastOk = now
                     if (++misses >= 4) { endAsGuest("$friendName dinletmeyi bitirdi ya da bağlantısı koptu"); break }
                 } else {
-                    netErrors = 0
+                    lastOk = now
                     misses = 0
-                    apply(live, rtt / 2)
+                    seeFriendHearts(live.hearts)
+                    // Şarkı ya da durdur/oynat değiştiyse bir süre sık bak (geçiş akıcı olsun)
+                    if (live.song?.id != lastSong || live.playing != lastPlaying) fastUntil = now + 8_000
+                    // Dinleten yeni şarkıyı yüklüyor (henüz çalmıyor): biz de yükleyelim, çalmaya başlayınca hemen görelim
+                    loading = !live.playing && now < fastUntil
+                    lastSong = live.song?.id
+                    lastPlaying = live.playing
+                    apply(live)
+                    if (app.player.state.value.isPlaying) addTogether(pair, now - lastTick)
                 }
-                delay(2000)
+                lastTick = now
+                val wait = when {
+                    loading -> 450L
+                    now < fastUntil -> 700L
+                    else -> 1_500L
+                }
+                // Push sinyali gelirse beklemeyi kes
+                val w0 = wakes.value
+                withTimeoutOrNull(wait) { wakes.first { it != w0 } }
             }
         }
     }
@@ -144,32 +290,61 @@ class ListenTogether(private val app: AppContainer) {
         savedSpeed = null
     }
 
-    private var lastSeek = 0L
-    private var savedSpeed: Pair<Float, Float>? = null
+    private enum class Learn { NONE, LOAD, SEEK }
 
-    /** [latency]: okumanın yolda geçen tahmini süresi; hedef konuma eklenir. */
-    private fun apply(live: LiveState, latency: Long) {
+    private var lastSeek = 0L
+    private var lastPlayAtId: String? = null
+    private var savedSpeed: Pair<Float, Float>? = null
+    private var learn = Learn.NONE
+    /** Yeni şarkı açılırken ne kadar ileriden başlatılsın (ölçerek öğrenilir, bu cihaza özel). */
+    private var loadLead: Long
+        get() = prefs.getLong("load_lead", 700L)
+        set(v) { prefs.edit().putLong("load_lead", v).apply() }
+    /** Sararken ne kadar ileri hedeflensin (ölçerek öğrenilir). */
+    private var seekLead = 200L
+
+    private fun apply(live: LiveState) {
         val song = live.song ?: return
         val st = app.player.state.value
-        // Yükleme payı: yeni şarkı açılırken ~0,8 sn ileriden başlat
-        val target = live.expectedPosition() + if (live.playing) (latency * live.speed).toLong() else 0
-        // Hız ve ton: dinletenle birebir aynı (ritim de aynı hızda)
-        if (abs(st.speed - live.speed) > 0.001f || abs(st.semitones - live.semitones) > 0.01f) {
-            app.player.setSpeedAndPitch(live.speed, live.semitones)
-        }
         val now = System.currentTimeMillis()
-        when {
-            st.current?.id != song.id -> {
-                app.player.playAt(song, target + if (live.playing) 800 else 0)
-                if (!live.playing) app.player.pause() // dinleten duraklatmışsa yeni şarkı çalmasın
-                lastSeek = now
-                return
-            }
-            // 0,8 sn'den fazla kaydıysa sar (sarmadan hemen sonra tamponlanırken tekrar sarma)
-            abs(app.player.positionMs() - target) > 800 && now - lastSeek > 2500 -> { app.player.seekTo(target); lastSeek = now }
+        val target = live.expectedPosition() + fineTuneMs
+        if (st.current?.id != song.id) {
+            // Az önce bu şarkıyı açtıysak oynatıcının durumu henüz gelmemiş olabilir: baştan yükletme
+            if (lastPlayAtId == song.id && now - lastSeek < 3_000) return
+            lastPlayAtId = song.id
+            app.player.setSyncRate(live.speed, live.semitones)
+            app.player.playAt(song, (target + if (live.playing) loadLead else 0).coerceAtLeast(0))
+            if (!live.playing) app.player.pause() // dinleten duraklatmışsa (ya da yüklüyorsa) yeni şarkı çalmasın
+            lastSeek = now
+            learn = if (live.playing) Learn.LOAD else Learn.NONE
+            return
         }
-        if (live.playing && !st.isPlaying && st.current?.id == song.id) app.player.resume()
-        if (!live.playing && st.isPlaying) app.player.pause()
+        if (live.playing && !st.playWhenReady) {
+            app.player.resume()
+            // Duraklatılmış (önceden yüklenmiş) şarkı çalmaya başlıyor: ilk ölçüm yine sarma payını öğretsin
+            learn = Learn.SEEK
+            lastSeek = now
+        }
+        if (!live.playing && st.playWhenReady) app.player.pause()
+
+        val drift = app.player.positionMs() - target
+        // Sarmadan/yüklemeden sonraki ilk düzgün ölçüm: payı öğren (bir sonraki sefer daha isabetli olsun)
+        if (learn != Learn.NONE && live.playing && st.isPlaying && !st.isBuffering && now - lastSeek > 1_200) {
+            if (abs(drift) < 4_000) {
+                if (learn == Learn.LOAD) loadLead = SyncMath.learnLead(loadLead, drift, 0, 3_000)
+                else seekLead = SyncMath.learnLead(seekLead, drift, 0, 1_500)
+            }
+            learn = Learn.NONE
+        }
+        when (val fix = SyncMath.decide(drift, live.playing, st.isBuffering, now - lastSeek)) {
+            SyncMath.Fix.Seek -> {
+                app.player.setSyncRate(live.speed, live.semitones)
+                app.player.seekTo((target + if (live.playing) seekLead else 0).coerceAtLeast(0))
+                lastSeek = now
+                learn = if (live.playing) Learn.SEEK else Learn.NONE
+            }
+            is SyncMath.Fix.Nudge -> app.player.setSyncRate(live.speed, live.semitones, fix.factor)
+        }
     }
 
     /** Daveti reddet: dinletenin ekranında "reddetti" görünür, davet bir daha çıkmaz. */
@@ -186,6 +361,7 @@ class ListenTogether(private val app: AppContainer) {
         if (s != null && s.hosting) ending = app.appScope.launch { runCatching { app.social.endLive(s.pair) } }
         if (s != null && !s.hosting) {
             app.appScope.launch { runCatching { app.social.writeGuest(s.pair, "left") } }
+            app.push.ping(s.pair, s.friendUid, Push.LIVE, minGapMs = 0)
             app.social.dismissInvite(s.pair)
             restoreSpeed()
         }

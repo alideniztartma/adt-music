@@ -42,7 +42,10 @@ class Settings(context: Context) {
     }
 
     /** "system", "light" veya "dark" */
+    /** "system", "light", "dark" ya da "love" (Love: gece/gündüz sisteme uyar) */
     val theme = Pref("theme", "system")
+    /** Sevgilim olarak işaretlenen arkadaşla birlikte dinlerken Love teması kendiliğinden açılsın */
+    val loveAuto = Pref("love_auto", true)
     val dynamicColor = Pref("dynamic_color", true)
     /** "high", "normal" veya "low" */
     val audioQuality = Pref("audio_quality", "high")

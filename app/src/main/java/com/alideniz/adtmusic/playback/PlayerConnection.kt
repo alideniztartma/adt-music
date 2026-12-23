@@ -77,12 +77,19 @@ class PlayerConnection(private val context: Context, private val scope: Coroutin
     private val _progress = MutableStateFlow(Progress())
     val progress: StateFlow<Progress> = _progress.asStateFlow()
 
+    /** Konum sıçradıkça (sarma, şarkı geçişi) artar: birlikte dinlemede dinleten bunu anında yayar. */
+    private val _jumps = MutableStateFlow(0)
+    val jumps: StateFlow<Int> = _jumps.asStateFlow()
+
     private val listener = object : Player.Listener {
         override fun onEvents(player: Player, events: Player.Events) {
             refresh(events.containsAny(Player.EVENT_TIMELINE_CHANGED, Player.EVENT_SHUFFLE_MODE_ENABLED_CHANGED))
-            if (events.contains(Player.EVENT_POSITION_DISCONTINUITY)) tick()
+            if (events.contains(Player.EVENT_POSITION_DISCONTINUITY)) { tick(); _jumps.value++ }
         }
     }
+
+    /** Birlikte dinlemede kaymayı yumuşakça kapatmak için hıza uygulanan geçici çarpan (1 = yok). */
+    @Volatile private var syncFactor = 1f
 
     private var progressLoop = false
 
@@ -183,7 +190,8 @@ class PlayerConnection(private val context: Context, private val scope: Coroutin
             repeatMode = c.repeatMode,
             hasNext = c.hasNextMediaItem(),
             hasPrevious = c.hasPreviousMediaItem() || c.currentPosition > 3000,
-            speed = c.playbackParameters.speed,
+            // Birlikte dinlerken yapılan küçük senkron düzeltmesi hız göstergesinde görünmesin
+            speed = c.playbackParameters.speed / syncFactor,
             pitch = c.playbackParameters.pitch,
             playWhenReady = c.playWhenReady,
             order = orderCache,
@@ -338,9 +346,26 @@ class PlayerConnection(private val context: Context, private val scope: Coroutin
     /** Tonu yarım ton cinsinden değiştirir; hız olduğu gibi kalır. */
     fun setSemitones(semitones: Float) = setSpeedAndPitch(_state.value.speed, semitones)
 
+    /**
+     * Birlikte dinleme için: hızı ve tonu kalıcı ayarlara yazmadan uygular. [nudge], kaymayı
+     * duyulmadan kapatmak için hıza eklenen küçük çarpandır (ör. 1,03 = %3 hızlı). Ton değişmez.
+     */
+    fun setSyncRate(speed: Float, semitones: Float, nudge: Float = 1f) = withController {
+        val sp = speed.coerceIn(0.25f, 3f)
+        val n = nudge.coerceIn(0.9f, 1.1f)
+        val want = PlaybackParameters((sp * n).coerceIn(0.25f, 3.3f), pitchOf(semitones.coerceIn(-12f, 12f)))
+        syncFactor = n
+        if (it.playbackParameters != want) {
+            it.playbackParameters = want
+        } else {
+            refresh(false)
+        }
+    }
+
     fun setSpeedAndPitch(speed: Float, semitones: Float) = withController {
         val sp = speed.coerceIn(0.25f, 3f)
         val st = semitones.coerceIn(-12f, 12f)
+        syncFactor = 1f
         it.playbackParameters = PlaybackParameters(sp, pitchOf(st))
         val settings = context.container.settings
         settings.playbackSpeed.set(sp)
