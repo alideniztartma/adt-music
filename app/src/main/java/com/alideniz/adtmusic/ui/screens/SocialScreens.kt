@@ -472,7 +472,7 @@ fun FriendScreen(friendUid: String) {
                                 "joined" -> "$name katıldı · birlikte dinliyorsunuz" to "Sen şarkı seçiyorsun, aynısı onda da çalıyor."
                                 "declined" -> "$name davetini reddetti" to "Bitir'e basıp sonra yeniden davet edebilirsin."
                                 "left" -> "$name ayrıldı" to "Bitir'e basıp yeniden davet edebilirsin."
-                                else -> "Davet gönderildi · bekleniyor" to "${name.yonelme()} bildirim gider: uygulaması açıksa ya da müzik dinliyorsa birkaç saniyede, tamamen kapalıysa en geç ~15 dk'da. \"Katıl\" deyince burada \"katıldı\" yazar."
+                                else -> "Davet gönderildi · bekleniyor" to "${name.yonelme()} bildirim gider: uygulaması açıksa ya da müzik dinliyorsa birkaç saniyede, tamamen kapalıysa en geç ~15 dk'da (onun Ayarlar'ında \"Davetler her zaman anında\" açıksa yine birkaç saniyede). \"Katıl\" deyince burada \"katıldı\" yazar."
                             }
                             ListenStatusCard(title, sub, ses.guest == "joined", primary = "Bitir" to { app.listen.stop() }) {
                                 if (ses.guest == "joined") Row(verticalAlignment = Alignment.CenterVertically) {
@@ -563,7 +563,7 @@ fun FriendScreen(friendUid: String) {
                         }
                     }
                     if (!inSession) Txt(
-                        "Birlikte dinle: sen şarkı seçersin, ${name.tamlayan()} telefonunda da aynısı neredeyse aynı anda çalar; küçük kaymalar duyulmadan kapanır, hız ve ton da aynı olur. Davet bildirimi, uygulaması açıksa ya da müzik dinliyorsa birkaç saniyede gider; tamamen kapalıysa en geç ~15 dk sürebilir. Katılınca burada \"katıldı\" yazar.",
+                        "Birlikte dinle: sen şarkı seçersin, ${name.tamlayan()} telefonunda da aynısı neredeyse aynı anda çalar; küçük kaymalar duyulmadan kapanır, hız ve ton da aynı olur. Davet bildirimi, uygulaması açıksa ya da müzik dinliyorsa birkaç saniyede gider; tamamen kapalıysa en geç ~15 dk sürebilir (onun Ayarlar'ında \"Davetler her zaman anında\" açıksa yine birkaç saniye). Katılınca burada \"katıldı\" yazar.",
                         AdtTheme.type.caption, color = c.muted, modifier = Modifier.padding(horizontal = 20.dp, vertical = 10.dp),
                     )
                     Spacer(Modifier.height(14.dp))
