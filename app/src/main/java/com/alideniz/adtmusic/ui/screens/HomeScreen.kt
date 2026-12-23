@@ -203,7 +203,7 @@ fun HomeScreen() {
                         .padding(horizontal = 20.dp, vertical = 8.dp)
                         .fillMaxWidth()
                         .background(c.accent)
-                        .press(label = "Bağlantı ayrıntıları") { ui.navigate(Routes.SETTINGS) }
+                        .press(label = "Bağlantı ayrıntıları") { SettingsSection.next = "calma"; ui.navigate(Routes.SETTINGS) }
                         .padding(horizontal = 14.dp, vertical = 10.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {

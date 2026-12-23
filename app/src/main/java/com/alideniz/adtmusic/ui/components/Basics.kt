@@ -76,10 +76,10 @@ fun Txt(
     )
 }
 
-/** Dokunma titreşimi açık mı (Ayarlar → Akıcılık). */
+/** Dokunma titreşimi açık mı (Ayarlar → Animasyon ve akıcılık). */
 val LocalHapticsEnabled = androidx.compose.runtime.staticCompositionLocalOf { true }
 
-/** Düğmeye basınca animasyon: "shrink", "bounce", "pulse" ya da "none" (Ayarlar → Animasyonlar). */
+/** Düğmeye basınca animasyon: "shrink", "bounce", "pulse" ya da "none" (Ayarlar → Animasyon ve akıcılık). */
 val LocalPressStyle = androidx.compose.runtime.staticCompositionLocalOf { "shrink" }
 
 /** Basınca hafifçe küçülen, dalga efekti olmayan tıklama. */

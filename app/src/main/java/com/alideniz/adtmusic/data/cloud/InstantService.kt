@@ -90,14 +90,14 @@ class InstantService : Service() {
             )
         }
         val open = PendingIntent.getActivity(
-            this, ID, Intent(this, MainActivity::class.java).putExtra("shortcut", "settings")
+            this, ID, Intent(this, MainActivity::class.java).putExtra("shortcut", "settings:bildirimler")
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
         return NotificationCompat.Builder(this, CHANNEL)
             .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle("Anlık bildirimler açık")
-            .setContentText("Arkadaş davetleri uygulama kapalıyken de hemen gelir. Ayarlar'dan kapatabilirsin.")
+            .setContentText("Arkadaş davetleri uygulama kapalıyken de hemen gelir. Ayarlar > Bildirimler'den kapatabilirsin.")
             .setContentIntent(open)
             .setOngoing(true)
             .setSilent(true)

@@ -133,6 +133,18 @@ class ScreenshotTest {
     @Test fun settingsDark() { dark(); shot("07-ayarlar-koyu") { tap("Ayarlar") } }
     @Test fun stats() { shot("08-istatistik", shortcut = "weekly") }
 
+    // Ayarlar kategorileri (doğrudan kategoriyle açılır)
+    private fun settingsAt(key: String, file: String, dark: Boolean = false) {
+        if (dark) dark()
+        com.alideniz.adtmusic.ui.screens.SettingsSection.next = key
+        shot(file) { tap("Ayarlar") }
+    }
+    @Test fun settingsAppearance() = settingsAt("gorunum", "60-ayarlar-gorunum")
+    @Test fun settingsPlayer() = settingsAt("oynatici", "61-ayarlar-oynatici")
+    @Test fun settingsPlayback() = settingsAt("calma", "62-ayarlar-calma")
+    @Test fun settingsNotifications() = settingsAt("bildirimler", "63-ayarlar-bildirimler")
+    @Test fun settingsHubDark() { dark(); shot("64-ayarlar-koyu") { tap("Ayarlar") } }
+
     // ------------------------------------------------------------ oynatıcılar
 
     private fun player(style: String, file: String) {

@@ -357,10 +357,14 @@ private fun AdtRoot(
             "daily" -> ui.navigate(Routes.mix("daily"))
             "weekly" -> ui.navigate(Routes.STATS)
             "friends" -> ui.navigate(Routes.FRIENDS)
-            "settings" -> ui.navigate(Routes.SETTINGS)
             else -> when {
                 sc.startsWith("friend:") -> ui.navigate(Routes.friend(sc.removePrefix("friend:")))
                 sc.startsWith("chat:") -> ui.navigate(Routes.chat(sc.removePrefix("chat:")))
+                // "settings" ya da "settings:bildirimler": Ayarlar'ı (istenirse bir kategorisiyle) açar
+                sc == "settings" || sc.startsWith("settings:") -> {
+                    com.alideniz.adtmusic.ui.screens.SettingsSection.next = sc.substringAfter(":", "").ifBlank { null }
+                    ui.navigate(Routes.SETTINGS)
+                }
             }
         }
     }
@@ -780,7 +784,7 @@ private fun MessageHost(fromTop: Boolean, modifier: Modifier = Modifier) {
     }
 }
 
-/** Ekranın o anki yenileme hızı ve uygulamanın çizdiği kare sayısı (Ayarlar → Akıcılık). */
+/** Ekranın o anki yenileme hızı ve uygulamanın çizdiği kare sayısı (Ayarlar → Animasyon ve akıcılık). */
 @Composable
 private fun FpsOverlay(modifier: Modifier = Modifier) {
     val context = LocalContext.current
