@@ -1,0 +1,67 @@
+package com.alideniz.adtmusic.core
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Test
+
+class LrcTest {
+    @Test fun temelSatirlar() {
+        val l = Lrc.parse("[ar:Biri]\n[00:12.50]Merhaba\n[00:05]Önce\n[01:02.345] Son \n\nmetin")
+        assertEquals(listOf(5_000L, 12_500L, 62_345L), l.map { it.timeMs })
+        assertEquals(listOf("Önce", "Merhaba", "Son"), l.map { it.text })
+    }
+
+    @Test fun birSatirdaCokZaman() {
+        val l = Lrc.parse("[00:10.0][00:40.00]Nakarat")
+        assertEquals(listOf(10_000L, 40_000L), l.map { it.timeMs })
+        assertEquals("Nakarat", l[1].text)
+    }
+
+    @Test fun kaydirmaVeKelimeZamanlari() {
+        val l = Lrc.parse("[offset:+500]\n[00:10.00]<00:10.00>Bir <00:10.50>iki\n[00:00.20]baş")
+        assertEquals(listOf(0L, 9_500L), l.map { it.timeMs })
+        assertEquals("Bir iki", l[1].text)
+    }
+
+    @Test fun oAnkiSatir() {
+        val t = longArrayOf(1000, 2000, 2000, 5000)
+        assertEquals(-1, Lrc.indexAt(t, 999))
+        assertEquals(0, Lrc.indexAt(t, 1000))
+        assertEquals(2, Lrc.indexAt(t, 2000))
+        assertEquals(3, Lrc.indexAt(t, 99_000))
+        assertEquals(-1, Lrc.indexAt(longArrayOf(), 5))
+    }
+
+    @Test fun satirSuresi() {
+        assertEquals(2_000L, Lrc.singMs("Bir satır söz burada", 2_000))
+        assertEquals(1_640L, Lrc.singMs("Haydi", 1_640))
+        assertEquals(1_750L, Lrc.singMs("Haydi", 20_000)) // araya çalgı girmiş
+        assertEquals(1L, Lrc.singMs("", 0))
+    }
+
+    @Test fun baslikTemizleme() {
+        assertEquals("Dudu", Lrc.cleanTitle("Tarkan - Dudu (Official Video)", "Tarkan"))
+        assertEquals("Bohemian Rhapsody", Lrc.cleanTitle("Bohemian Rhapsody - Remastered 2011", "Queen"))
+        assertEquals("Hotel California", Lrc.cleanTitle("Hotel California - 2013 Remaster", "Eagles"))
+        assertEquals("Kuzu Kuzu", Lrc.cleanTitle("Kuzu Kuzu - Tarkan", "Tarkan"))
+        assertEquals("Geceler", Lrc.cleanTitle("Geceler (feat. Murda)", "Ezhel"))
+        assertEquals("Aya", Lrc.cleanTitle("Aya ft. Biri", "Murda"))
+        // Parantez şarkı adının parçasıysa kalır
+        assertEquals("Aşk (Bir Hayal)", Lrc.cleanTitle("Aşk (Bir Hayal)", "X"))
+        assertEquals("Editör", Lrc.cleanTitle("Biri - Editör", "Biri"))
+        assertEquals("(Live)", Lrc.cleanTitle("(Live)", "X"))
+    }
+
+    @Test fun suresiUymayanSenkronSozKullanilmaz() {
+        val c = listOf(
+            Lrc.Candidate(300.0, hasSynced = true, hasPlain = true),
+            Lrc.Candidate(214.0, hasSynced = true, hasPlain = false),
+            Lrc.Candidate(210.0, hasSynced = false, hasPlain = true),
+        )
+        assertEquals(1 to true, Lrc.choose(212, c))
+        // Yakın sürüm yoksa düz metin olarak göster
+        assertEquals(0 to false, Lrc.choose(212, c.take(1)))
+        assertNull(Lrc.choose(212, listOf(Lrc.Candidate(300.0, hasSynced = true, hasPlain = false))))
+        assertNull(Lrc.choose(212, emptyList()))
+    }
+}

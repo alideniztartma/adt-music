@@ -67,6 +67,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.navigation.NavGraph.Companion.findStartDestination
@@ -107,6 +110,8 @@ import com.alideniz.adtmusic.ui.theme.AdtOrange
 import com.alideniz.adtmusic.ui.theme.AdtTheme
 import com.alideniz.adtmusic.ui.theme.rememberCoverAccent
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
@@ -132,9 +137,11 @@ class MainActivity : ComponentActivity() {
             val fontScale by settings.fontScale.flow.collectAsState()
             val reduceMotion by settings.reduceMotion.flow.collectAsState()
             val frameRate by settings.frameRate.flow.collectAsState()
-            val playerState by container.player.state.collectAsState()
+            // Yalnızca kapak değişince: oynatıcının her durum değişikliği bütün uygulamayı yeniden kurmasın
+            val coverUrl by remember { container.player.state.map { it.current?.thumbnail }.distinctUntilChanged() }
+                .collectAsState(container.player.state.value.current?.thumbnail)
             val fixedAccent = Color(accentInt)
-            val coverAccent = rememberCoverAccent(playerState.current?.thumbnail, fallback = fixedAccent)
+            val coverAccent = rememberCoverAccent(coverUrl, fallback = fixedAccent)
             val dark = when (themeMode) {
                 "dark" -> true
                 "light" -> false
@@ -220,6 +227,11 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    override fun onStart() {
+        super.onStart()
+        container.player.uiVisible.value = true
+    }
+
     override fun onResume() {
         super.onResume()
         container.social.foreground = true
@@ -230,6 +242,7 @@ class MainActivity : ComponentActivity() {
     override fun onStop() {
         super.onStop()
         val app = container
+        app.player.uiVisible.value = false
         app.social.foreground = false
         if (!isChangingConfigurations && app.account.signedIn) app.appScope.launch { runCatching { app.social.touchPresence(active = false) } }
         runCatching { app.dataUsage.flush() }
@@ -297,8 +310,10 @@ private fun AdtRoot(
             backImpl = { nav.popBackStack() },
         )
     }
-    val playerState by app.player.state.collectAsState()
-    val hasSong = playerState.current != null
+    val playerFlow = app.player.state
+    val songId by remember { playerFlow.map { it.current?.id }.distinctUntilChanged() }.collectAsState(playerFlow.value.current?.id)
+    val isPlaying by remember { playerFlow.map { it.isPlaying }.distinctUntilChanged() }.collectAsState(playerFlow.value.isPlaying)
+    val hasSong = songId != null
     val backStack by nav.currentBackStackEntryAsState()
     val currentRoute = backStack?.destination?.route
     val keepOnLyrics by app.settings.keepScreenOnLyrics.flow.collectAsState()
@@ -350,6 +365,7 @@ private fun AdtRoot(
         // Arka plan işleri kapsül olsa da olmasa da başlasın
         com.alideniz.adtmusic.data.cloud.FriendInbox.startLoop(context)
         app.social.watchCurrentSong()
+        app.appScope.launch { app.downloads.resumePending() }
         app.social.startPresence()
         if (app.account.signedIn) app.appScope.launch {
             runCatching { app.social.ensureProfile() }
@@ -371,7 +387,7 @@ private fun AdtRoot(
     }
 
     // Sözler açıkken ekran kapanmasın
-    val keepScreenOn = keepOnLyrics && ui.playerExpanded && ui.lyricsMode && playerState.isPlaying
+    val keepScreenOn = keepOnLyrics && ui.playerExpanded && ui.lyricsMode && isPlaying
     DisposableEffect(keepScreenOn) {
         val window = (context as? Activity)?.window
         if (keepScreenOn) window?.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
@@ -557,7 +573,6 @@ private fun AdtRoot(
 
             // ---- alt bölüm: mini oynatıcı + sekmeler
             Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth()) {
-                MessageHost()
                 AnimatedVisibility(
                     visible = hasSong,
                     enter = expandVertically(spring(stiffness = Spring.StiffnessMediumLow)) + fadeIn(),
@@ -590,11 +605,12 @@ private fun AdtRoot(
             ) {
                 // Arkadaş yorumları: ilerleme çubuğunda noktalar + o saniyede baloncuk
                 val nowComments by app.social.nowComments.collectAsState()
-                val prog by app.player.progress.collectAsState()
-                val markers = remember(nowComments, prog.duration, playerState.current?.id) {
+                val durationMs by remember { app.player.progress.map { it.duration }.distinctUntilChanged() }
+                    .collectAsState(app.player.progress.value.duration)
+                val markers = remember(nowComments, durationMs, songId) {
                     val (id, list) = nowComments ?: return@remember emptyList<Float>()
-                    if (id != playerState.current?.id || prog.duration <= 0) emptyList()
-                    else list.filter { it.positionMs >= 0 }.map { it.positionMs.toFloat() / prog.duration }
+                    if (id != songId || durationMs <= 0) emptyList()
+                    else list.filter { it.positionMs >= 0 }.map { it.positionMs.toFloat() / durationMs }
                 }
                 androidx.compose.runtime.CompositionLocalProvider(com.alideniz.adtmusic.ui.components.LocalSeekMarkers provides markers) {
                     Box(Modifier.fillMaxSize()) {
@@ -616,6 +632,13 @@ private fun AdtRoot(
             // Geri tuşu önce açık paneli, sonra oynatıcıyı kapatır (sonra eklenen işleyici önceliklidir).
             BackHandler(enabled = ui.playerExpanded) { ui.playerExpanded = false }
             SheetHost(ui)
+            // Bildirimler en üstte: tam ekran oynatıcı ya da panel açıkken de görünür (o zaman yukarıda)
+            val covered = ui.playerExpanded || ui.sheet != null
+            MessageHost(
+                fromTop = covered,
+                modifier = if (covered) Modifier.align(Alignment.TopCenter).statusBarsPadding()
+                else Modifier.align(Alignment.BottomCenter).padding(bottom = bottomInset),
+            )
 
             // İlk açılış: hesap aç / giriş yap / misafir devam et (bir kez)
             var showWelcome by remember {
@@ -689,7 +712,7 @@ private fun BottomTabs(currentRoute: String?, labels: Boolean, onSelect: (String
                     AdtIcon(tab.icon, tab.label, tint = tint, size = if (labels) 22.dp else 26.dp)
                     if (labels) {
                         Spacer(Modifier.height(4.dp))
-                        Txt(tab.label.uppercase(), AdtTheme.type.label.copy(fontSize = AdtTheme.type.label.fontSize * 0.85f), color = tint)
+                        Txt(tab.label.uppercase(java.util.Locale("tr")), AdtTheme.type.label.copy(fontSize = AdtTheme.type.label.fontSize * 0.85f), color = tint)
                     }
                 }
             }
@@ -700,38 +723,48 @@ private fun BottomTabs(currentRoute: String?, labels: Boolean, onSelect: (String
 
 /** Kısa bildirimler (ör. "Sıraya eklendi"). */
 @Composable
-private fun MessageHost() {
+private fun MessageHost(fromTop: Boolean, modifier: Modifier = Modifier) {
     val app = LocalContext.current.container
     val c = AdtTheme.colors
-    var message by remember { mutableStateOf<String?>(null) }
+    var message by remember { mutableStateOf<UiMessage?>(null) }
     LaunchedEffect(Unit) {
-        app.messages.collect { m ->
-            message = m
-        }
+        app.messages.collect { m -> message = m }
     }
     LaunchedEffect(message) {
-        if (message != null) {
-            delay(2600)
-            message = null
-        }
+        val m = message ?: return@LaunchedEffect
+        // Uzun metin ve "Geri al" için okumaya / dokunmaya vakit kalsın
+        delay(if (m.action != null) 5_000L else 2_200L + m.text.length * 25L)
+        message = null
     }
     AnimatedVisibility(
         visible = message != null,
-        enter = slideInVertically(spring(dampingRatio = 0.7f, stiffness = 500f)) { it } + fadeIn(),
-        exit = slideOutVertically(tween(200)) { it / 2 } + fadeOut(tween(200)),
+        modifier = modifier,
+        enter = slideInVertically(spring(dampingRatio = 0.7f, stiffness = 500f)) { if (fromTop) -it else it } + fadeIn(),
+        exit = slideOutVertically(tween(200)) { if (fromTop) -it / 2 else it / 2 } + fadeOut(tween(200)),
     ) {
-        var last by remember { mutableStateOf("") }
+        var last by remember { mutableStateOf<UiMessage?>(null) }
         message?.let { last = it }
-        Box(
+        val shown = last ?: return@AnimatedVisibility
+        Row(
             Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 12.dp, vertical = 10.dp)
                 .clip(AdtTheme.shape)
                 .background(c.ink)
                 .press(label = "Kapat") { message = null }
-                .padding(horizontal = 16.dp, vertical = 14.dp),
+                .semantics { liveRegion = LiveRegionMode.Polite }
+                .padding(start = 16.dp),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
-            Txt(last, AdtTheme.type.bodyStrong, color = c.paper, maxLines = 2)
+            Txt(shown.text, AdtTheme.type.bodyStrong, color = c.paper, maxLines = 4, modifier = Modifier.weight(1f).padding(vertical = 14.dp))
+            if (shown.action != null) {
+                Txt(
+                    shown.action.uppercase(java.util.Locale("tr")), AdtTheme.type.label, color = c.accent,
+                    modifier = Modifier
+                        .press(label = shown.action) { message = null; shown.onAction?.invoke() }
+                        .padding(horizontal = 16.dp, vertical = 16.dp),
+                )
+            } else Spacer(Modifier.width(16.dp))
         }
     }
 }

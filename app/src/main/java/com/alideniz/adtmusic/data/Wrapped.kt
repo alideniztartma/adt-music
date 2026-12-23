@@ -180,8 +180,10 @@ fun computeWrapped(
     inPeriod.forEach { r ->
         val d = epochDay(r.playedAt)
         val i = (d - firstDay).toInt()
-        if (i in 0 until totalDays) perDay[i] += r.ms() / 60_000L
+        if (i in 0 until totalDays) perDay[i] += r.ms()
     }
+    // Yuvarlama en sonda: her dinlemeyi ayrı yuvarlamak günde birkaç dakikayı yok ediyordu
+    for (i in perDay.indices) perDay[i] = perDay[i] / 60_000L
     rows.forEach { playedDays += epochDay(it.playedAt) }
     var longest = 0
     var run = 0

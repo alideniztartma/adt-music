@@ -1,5 +1,6 @@
 package com.alideniz.adtmusic.data
 
+import com.alideniz.adtmusic.core.Lrc
 import com.alideniz.adtmusic.data.db.AdtDao
 import com.alideniz.adtmusic.data.db.LyricsEntity
 import kotlinx.coroutines.Dispatchers
@@ -22,6 +23,7 @@ class LyricsRepository(
     private val dao: AdtDao,
 ) {
 
+    /** Söz yoksa null. Bağlantı sorununda hata atar. */
     suspend fun lyricsFor(song: Song): Lyrics? = withContext(Dispatchers.IO) {
         dao.lyrics(song.id)?.let { cached ->
             // "Söz bulunamadı" sonucu 7 gün sonra yeniden denensin (sonradan eklenmiş olabilir)
@@ -29,10 +31,8 @@ class LyricsRepository(
                 System.currentTimeMillis() - cached.fetchedAt > 7 * 86_400_000L
             if (!emptyAndOld) return@withContext cached.toLyrics()
         }
-        // Ağ / sunucu hatasında kaydetme: sonraki açılışta yeniden denensin
-        val fetched = try { fetch(song) } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) {
-            return@withContext null
-        }
+        // Ağ / sunucu hatası fırlatılır: "söz yok" diye kaydedilmez, arayüz de "bulunamadı" demez
+        val fetched = fetch(song)
         dao.saveLyrics(
             LyricsEntity(
                 songId = song.id,
@@ -50,7 +50,7 @@ class LyricsRepository(
 
     private fun build(synced: String?, plain: String?): Lyrics? {
         if (!synced.isNullOrBlank()) {
-            val lines = parseLrc(synced)
+            val lines = Lrc.parse(synced).map { LyricLine(it.timeMs, it.text) }
             if (lines.isNotEmpty()) return Lyrics(lines, synced = true)
         }
         if (!plain.isNullOrBlank()) {
@@ -61,8 +61,8 @@ class LyricsRepository(
 
     /** (synced, plain) çiftini döndürür. */
     private fun fetch(song: Song): Pair<String?, String?>? {
-        val title = cleanTitle(song.title)
-        val artist = cleanArtist(song.artist)
+        val title = Lrc.cleanTitle(song.title, song.artist)
+        val artist = Lrc.cleanArtist(song.artist)
 
         // 1) Birebir eşleşme
         val getUrl = "https://lrclib.net/api/get".toHttpUrl().newBuilder()
@@ -82,17 +82,14 @@ class LyricsRepository(
             .build()
         val body = request(searchUrl.toString()) ?: return null
         val arr = JSONArray(body)
-        var best: JSONObject? = null
-        var bestScore = Double.MAX_VALUE
-        for (i in 0 until arr.length()) {
-            val o = arr.getJSONObject(i)
-            val dur = o.optDouble("duration", -1.0)
-            val diff = if (song.durationSec > 0 && dur > 0) kotlin.math.abs(dur - song.durationSec) else 30.0
-            val penalty = if (o.optStringOrNull("syncedLyrics") == null) 100.0 else 0.0
-            val score = diff + penalty
-            if (score < bestScore) { bestScore = score; best = o }
-        }
-        return best?.let { it.optStringOrNull("syncedLyrics") to it.optStringOrNull("plainLyrics") }
+        val list = (0 until arr.length()).map { arr.getJSONObject(it) }
+        val (index, trustSync) = Lrc.choose(
+            song.durationSec,
+            list.map { Lrc.Candidate(it.optDouble("duration", -1.0), it.optStringOrNull("syncedLyrics") != null, it.optStringOrNull("plainLyrics") != null) },
+        ) ?: return null
+        val best = list[index]
+        // Süresi tutmayan sürümün zamanları kayar: o durumda yalnızca düz metni kullan
+        return (if (trustSync) best.optStringOrNull("syncedLyrics") else null) to best.optStringOrNull("plainLyrics")
     }
 
     private fun request(url: String): String? {
@@ -109,45 +106,4 @@ class LyricsRepository(
 
     private fun JSONObject.optStringOrNull(key: String): String? =
         if (isNull(key)) null else optString(key).takeIf { it.isNotBlank() }
-
-    companion object {
-        private val TIME = Regex("\\[(\\d{1,2}):(\\d{2})(?:[.:](\\d{1,3}))?]")
-
-        fun parseLrc(lrc: String): List<LyricLine> {
-            val out = mutableListOf<LyricLine>()
-            lrc.lineSequence().forEach { raw ->
-                val matches = TIME.findAll(raw).toList()
-                if (matches.isEmpty()) return@forEach
-                val text = raw.substring(matches.last().range.last + 1).trim()
-                matches.forEach { m ->
-                    val min = m.groupValues[1].toLong()
-                    val sec = m.groupValues[2].toLong()
-                    val fracStr = m.groupValues[3]
-                    val frac = when (fracStr.length) {
-                        0 -> 0L
-                        1 -> fracStr.toLong() * 100
-                        2 -> fracStr.toLong() * 10
-                        else -> fracStr.take(3).toLong()
-                    }
-                    out += LyricLine(min * 60_000 + sec * 1000 + frac, text)
-                }
-            }
-            return out.sortedBy { it.timeMs }
-        }
-
-        private val NOISE = Regex(
-            "\\s*[(\\[](official|resmi|lyric|lyrics|audio|video|visualizer|music video|klip|hd|4k|remaster(ed)?|prod\\.?|ft\\.?|feat\\.?)[^)\\]]*[)\\]]",
-            RegexOption.IGNORE_CASE,
-        )
-
-        fun cleanTitle(title: String): String {
-            var t = title.replace(NOISE, "")
-            // "Sanatçı - Şarkı" biçimindeki video başlıklarında şarkı kısmını al
-            if (t.contains(" - ")) t = t.substringAfter(" - ")
-            return t.replace(Regex("\\s+(ft|feat)\\.?\\s.*$", RegexOption.IGNORE_CASE), "").trim()
-        }
-
-        fun cleanArtist(artist: String): String =
-            artist.removeSuffix(" - Topic").replace("VEVO", "").split(",", "&", " x ").first().trim()
-    }
 }

@@ -1,8 +1,11 @@
 package com.alideniz.adtmusic.data
 
+import com.alideniz.adtmusic.core.StreamFormat
+import com.alideniz.adtmusic.core.StreamUrl
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import org.schabi.newpipe.extractor.Image
 import org.schabi.newpipe.extractor.InfoItem
@@ -74,7 +77,9 @@ class YouTubeRepository(
 
     private val yt get() = ServiceList.YouTube
     private val streamCache = ConcurrentHashMap<String, Pair<StreamInfo, Long>>()
-    private val collectionCache = ConcurrentHashMap<String, CollectionDetail>()
+    private val collectionCache = ConcurrentHashMap<String, Pair<CollectionDetail, Long>>()
+    private val radioCache = ConcurrentHashMap<String, Pair<List<Song>, Long>>()
+    private val radioLocks = ConcurrentHashMap<String, kotlinx.coroutines.sync.Mutex>()
 
     // ---------------------------------------------------------------- arama
 
@@ -128,16 +133,29 @@ class YouTubeRepository(
 
     /** Bir şarkıdan başlayan sonsuz radyo (YouTube Music "Mix" listesi). */
     suspend fun radio(seedId: String): List<Song> = withContext(Dispatchers.IO) {
+        // Tek şarkı açılınca hem arayüz hem servis radyo ister: ikincisi ilkinin sonucunu kullansın
+        radioLocks.getOrPut(seedId) { kotlinx.coroutines.sync.Mutex() }.withLock {
+            radioCache[seedId]?.let { (l, at) -> if (System.currentTimeMillis() - at < RADIO_TTL) return@withLock l }
+            fetchRadio(seedId).also {
+                if (it.isNotEmpty()) {
+                    if (radioCache.size >= 40) { radioCache.clear(); radioLocks.clear() }
+                    radioCache[seedId] = it to System.currentTimeMillis()
+                }
+            }
+        }
+    }
+
+    private fun fetchRadio(seedId: String): List<Song> {
         val mix = runCatching {
             val url = "https://www.youtube.com/watch?v=$seedId&list=RDAMVM$seedId"
             PlaylistInfo.getInfo(yt, url).relatedItems.mapNotNull { it.toSong() }
         }.getOrDefault(emptyList())
         val songs = mix.ifEmpty {
             runCatching {
-                streamInfo(seedId).relatedItems.mapNotNull { (it as? StreamInfoItem)?.toSong() }
+                streamInfoBlocking(seedId).relatedItems.mapNotNull { (it as? StreamInfoItem)?.toSong() }
             }.getOrDefault(emptyList())
         }
-        songs.filter { it.id != seedId }.distinctBy { it.id }
+        return songs.filter { it.id != seedId }.distinctBy { it.id }
     }
 
     suspend fun home(seed: Song?, followed: List<String> = emptyList()): HomeFeed = coroutineScope {
@@ -170,7 +188,7 @@ class YouTubeRepository(
     // ------------------------------------------------------- albüm / liste
 
     suspend fun collection(url: String, maxSongs: Int = 300): CollectionDetail = withContext(Dispatchers.IO) {
-        collectionCache[url]?.let { return@withContext it }
+        collectionCache[url]?.let { (d, at) -> if (System.currentTimeMillis() - at < COLLECTION_TTL) return@withContext d }
         val info = PlaylistInfo.getInfo(yt, url)
         val songs = info.relatedItems.mapNotNull { it.toSong() }.toMutableList()
         var next = info.nextPage
@@ -190,7 +208,10 @@ class YouTubeRepository(
             thumbnail = bestThumb(info.thumbnails) ?: distinct.firstOrNull()?.thumbnail,
             songs = distinct,
             count = if (info.streamCount > 0) info.streamCount else distinct.size.toLong(),
-        ).also { collectionCache[url] = it }
+        ).also {
+            if (collectionCache.size >= 40) collectionCache.clear()
+            collectionCache[url] = it to System.currentTimeMillis()
+        }
     }
 
     suspend fun artist(name: String, thumbnail: String?): ArtistDetail = coroutineScope {
@@ -279,12 +300,13 @@ class YouTubeRepository(
     /**
      * Ses akışı adresini çözer. Bu fonksiyon oynatıcının yükleme iş parçacığından
      * çağrılır, bu yüzden engelleyici (blocking) çalışır.
+     * [prefer]: önbellekte yarım duran verinin biçimi; varsa aynı akış seçilir.
      */
-    fun resolveBlocking(id: String, quality: String): ResolvedStream {
+    fun resolveBlocking(id: String, quality: String, prefer: StreamFormat = StreamFormat.UNKNOWN): ResolvedStream {
         // 1) Hafif yol: tek istek, aynı oturum
         if (fast != null) {
             try {
-                val r = fast.resolve(id, quality)
+                val r = fast.resolve(id, quality, prefer)
                 if (r != null) {
                     guard.reportOk()
                     return r
@@ -292,7 +314,7 @@ class YouTubeRepository(
             } catch (e: YouTubeLimitedException) {
                 guard.reportLimited(e.message ?: "YouTube sınırladı")
                 throw e
-            } catch (e: IllegalStateException) {
+            } catch (e: UnplayableException) {
                 throw e
             } catch (e: Exception) {
                 if (StreamGuard.isLimit(e)) {
@@ -317,15 +339,15 @@ class YouTubeRepository(
         val candidates = info.audioStreams
             .filter { it.deliveryMethod == DeliveryMethod.PROGRESSIVE_HTTP && it.isUrl }
             .ifEmpty { info.audioStreams.filter { it.isUrl } }
-        val stream = pickStream(candidates, quality)
-            ?: throw IllegalStateException("Bu şarkı için ses akışı bulunamadı")
+        val same = if (prefer.known) candidates.firstOrNull { StreamFormat.of(it.content).compatibleWith(prefer) } else null
+        val stream = same ?: pickStream(candidates, quality)
+            ?: throw UnplayableException("Bu şarkı için ses akışı bulunamadı")
         val url = stream.content
-        val expire = Regex("[?&]expire=(\\d+)").find(url)?.groupValues?.get(1)?.toLongOrNull()
         return ResolvedStream(
             url = url,
             mimeType = stream.format?.mimeType,
             bitrate = stream.averageBitrate,
-            expiresAtMs = (expire?.times(1000)) ?: (System.currentTimeMillis() + 3 * 3600 * 1000L),
+            expiresAtMs = StreamUrl.expiresAtMs(url) ?: (System.currentTimeMillis() + 3 * 3600 * 1000L),
         )
     }
 
@@ -338,6 +360,12 @@ class YouTubeRepository(
         synchronized(lock) {
             streamCache[id]?.let { if (it.second > System.currentTimeMillis()) return it.first }
             val info = StreamInfo.getInfo(yt, "https://www.youtube.com/watch?v=$id")
+            // StreamInfo büyük bir nesne: uzun dinlemede bellekte birikmesin
+            if (streamCache.size >= 24) {
+                val now = System.currentTimeMillis()
+                streamCache.filterValues { it.second <= now }.keys.forEach { streamCache.remove(it) }
+                if (streamCache.size >= 24) streamCache.entries.minByOrNull { it.value.second }?.let { streamCache.remove(it.key) }
+            }
             streamCache[id] = info to (System.currentTimeMillis() + 3 * 60 * 60 * 1000L)
             return info
         }
@@ -409,6 +437,8 @@ class YouTubeRepository(
     }
 
     companion object {
+        private const val COLLECTION_TTL = 30 * 60_000L
+        private const val RADIO_TTL = 10 * 60_000L
         private val ID_REGEX = Regex("(?:v=|youtu\\.be/|/shorts/|/embed/|/live/)([A-Za-z0-9_-]{11})")
         private val LIST_REGEX = Regex("[?&]list=([A-Za-z0-9_-]+)")
 

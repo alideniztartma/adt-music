@@ -1,0 +1,178 @@
+package com.alideniz.adtmusic.shots
+
+import android.content.ComponentName
+import android.content.Intent
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.isRoot
+import androidx.compose.ui.test.junit4.createEmptyComposeRule
+import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.performClick
+import androidx.media3.common.Player
+import androidx.test.core.app.ActivityScenario
+import androidx.test.core.app.ApplicationProvider
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.alideniz.adtmusic.AdtApp
+import com.alideniz.adtmusic.MainActivity
+import com.alideniz.adtmusic.data.HomeCache
+import com.alideniz.adtmusic.data.db.HistoryEntity
+import com.alideniz.adtmusic.data.db.LyricsEntity
+import com.alideniz.adtmusic.data.db.SearchHistoryEntity
+import com.alideniz.adtmusic.playback.PlaybackService
+import com.alideniz.adtmusic.playback.PlayerUiState
+import com.alideniz.adtmusic.playback.Progress
+import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
+import com.github.takahirom.roborazzi.RoborazziOptions
+import com.github.takahirom.roborazzi.captureRoboImage
+import kotlinx.coroutines.runBlocking
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+import java.io.File
+
+/**
+ * Ana ekranların görüntüsünü örnek veriyle üretir (app/build/shots). Karşılaştırma yapmaz;
+ * taşma, hizasızlık ve kontrast sorunlarını gözle görmek içindir. CI'da: -Pshots
+ */
+@RunWith(AndroidJUnit4::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [34], qualifiers = "w393dp-h852dp-xhdpi")
+@OptIn(ExperimentalRoborazziApi::class)
+class ScreenshotTest {
+
+    @get:Rule val rule = createEmptyComposeRule()
+
+    private val app get() = ApplicationProvider.getApplicationContext<AdtApp>().container
+    private val now = System.currentTimeMillis()
+
+    @Before fun prepare() {
+        Samples.blockNetwork()
+        app.account.onboarded = true
+        shadowOf(ApplicationProvider.getApplicationContext<AdtApp>()).apply {
+            grantPermissions(android.Manifest.permission.POST_NOTIFICATIONS)
+            // Çalma servisi taklit ortamda bağlanamaz; durum showForTest ile verilir
+            declareComponentUnbindable(ComponentName(ApplicationProvider.getApplicationContext<AdtApp>(), PlaybackService::class.java))
+        }
+        val s = Samples.songs
+        runBlocking {
+            s.forEachIndexed { i, song ->
+                app.dao.ensureSong(song)
+                repeat(12 - i) { k ->
+                    val at = now - (i * 5 + k * 26L) * 3_600_000L
+                    app.dao.markPlayed(song.id, at)
+                    app.dao.insertHistory(HistoryEntity(songId = song.id, playedAt = at, listenedMs = song.durationSec * 1000))
+                    app.dao.addPlayTime(song.id, song.durationSec * 1000)
+                }
+                if (i % 3 == 0) app.dao.setLiked(song.id, now - i * 1000)
+            }
+            app.dao.createPlaylistWith("Yolda", s.take(6), null, "Uzun yol için")
+            app.dao.createPlaylistWith("Ders çalışırken", s.drop(5), null)
+            app.dao.saveSearch(SearchHistoryEntity("lale sokağı", now))
+            app.dao.saveLyrics(LyricsEntity(s[0].id, Samples.lrc, null, now))
+            app.homeCache.write(Samples.feed)
+        }
+    }
+
+    private fun playing(shuffle: Boolean = false) {
+        val s = Samples.songs
+        app.player.showForTest(
+            PlayerUiState(
+                connected = true, isPlaying = true, current = s[0], index = 0, queue = s, shuffle = shuffle,
+                repeatMode = Player.REPEAT_MODE_OFF, hasNext = true, hasPrevious = true, playWhenReady = true, order = s.indices.toList(),
+            ),
+            Progress(80_000, 212_000, 140_000),
+        )
+    }
+
+    /** Uygulamayı açar, [steps] ile gezinir ve görüntüyü alır. */
+    private fun shot(name: String, openPlayer: Boolean = false, shortcut: String? = null, steps: () -> Unit = {}) {
+        val intent = Intent(ApplicationProvider.getApplicationContext(), MainActivity::class.java)
+            .putExtra(MainActivity.EXTRA_OPEN_PLAYER, openPlayer)
+        shortcut?.let { intent.putExtra("shortcut", it) }
+        rule.mainClock.autoAdvance = false
+        ActivityScenario.launch<MainActivity>(intent).use {
+            settle()
+            steps()
+            settle()
+            rule.onAllNodes(isRoot()).onFirst().captureRoboImage(
+                File("build/shots/$name.png").path,
+                roborazziOptions = RoborazziOptions(recordOptions = RoborazziOptions.RecordOptions(resizeScale = 0.6)),
+            )
+        }
+    }
+
+    /** Veritabanı ve kapaklar gerçek iş parçacıklarında yüklenir: sahte saat ilerlerken onlara da vakit ver. */
+    private fun settle() {
+        repeat(14) {
+            rule.mainClock.advanceTimeBy(120)
+            shadowOf(android.os.Looper.getMainLooper()).idle()
+            Thread.sleep(35)
+        }
+    }
+
+    private fun tap(description: String) {
+        rule.onAllNodes(hasContentDescription(description) and hasClickAction(), useUnmergedTree = false).onFirst().performClick()
+    }
+
+    private fun dark() = app.settings.theme.set("dark")
+    private fun fixedColor() = app.settings.dynamicColor.set(false)
+
+    // ------------------------------------------------------------ ana ekranlar
+
+    @Test fun home() { playing(); shot("01-ana-sayfa") }
+    @Test fun homeDark() { dark(); playing(); shot("02-ana-sayfa-koyu") }
+    @Test fun search() { shot("03-ara", shortcut = "search") }
+    @Test fun library() { playing(); shot("04-kutuphane") { tap("Kütüphane") } }
+    @Test fun libraryDark() { dark(); fixedColor(); shot("05-kutuphane-koyu") { tap("Kütüphane") } }
+    @Test fun settings() { shot("06-ayarlar") { tap("Ayarlar") } }
+    @Test fun settingsDark() { dark(); shot("07-ayarlar-koyu") { tap("Ayarlar") } }
+    @Test fun stats() { shot("08-istatistik", shortcut = "weekly") }
+
+    // ------------------------------------------------------------ oynatıcılar
+
+    private fun player(style: String, file: String) {
+        app.settings.playerStyle.set(style)
+        playing()
+        shot(file, openPlayer = true)
+    }
+
+    @Test fun playerMinimal() = player("minimal", "10-oynatici-minimal")
+    @Test fun playerMinimalDark() { dark(); player("minimal", "11-oynatici-minimal-koyu") }
+    @Test fun playerApple() = player("apple", "12-oynatici-apple")
+    @Test fun playerVinyl() = player("vinyl", "13-oynatici-plak")
+    @Test fun playerCassette() = player("cassette", "14-oynatici-kaset")
+    @Test fun playerGlass() = player("glass", "15-oynatici-cam")
+    @Test fun playerNeon() = player("neon", "16-oynatici-neon")
+    @Test fun playerIpod() = player("ipod", "17-oynatici-ipod")
+    @Test fun playerBrutal() = player("brutal", "18-oynatici-brutalist")
+    @Test fun lyrics() { app.settings.playerStyle.set("minimal"); playing(); shot("19-sozler", openPlayer = true) { tap("Sözler") } }
+    @Test fun queue() { playing(shuffle = true); shot("20-sira", openPlayer = true) { tap("Sıra") } }
+
+    // ------------------------------------------------------------ zor durumlar
+
+    @Test @Config(sdk = [34], qualifiers = "w360dp-h640dp-xhdpi", fontScale = 1.3f)
+    fun smallBigTextHome() { playing(); shot("30-kucuk-ekran-buyuk-yazi-ana") }
+
+    @Test @Config(sdk = [34], qualifiers = "w360dp-h640dp-xhdpi", fontScale = 1.3f)
+    fun smallBigTextPlayer() = player("minimal", "31-kucuk-ekran-buyuk-yazi-oynatici")
+
+    @Test @Config(sdk = [34], qualifiers = "w360dp-h640dp-xhdpi", fontScale = 1.3f)
+    fun smallBigTextVinyl() = player("vinyl", "32-kucuk-ekran-buyuk-yazi-plak")
+
+    @Test @Config(sdk = [34], qualifiers = "w360dp-h640dp-xhdpi", fontScale = 1.3f)
+    fun smallBigTextIpod() = player("ipod", "33-kucuk-ekran-buyuk-yazi-ipod")
+
+    @Test @Config(sdk = [34], qualifiers = "w852dp-h393dp-land-xhdpi")
+    fun landscape() = player("minimal", "34-yatay-oynatici")
+
+    @Test @Config(sdk = [34], qualifiers = "w852dp-h393dp-land-xhdpi")
+    fun landscapeHome() { playing(); shot("35-yatay-ana") }
+
+    @Test @Config(sdk = [34], qualifiers = "w360dp-h640dp-xhdpi", fontScale = 1.3f)
+    fun smallBigTextLibrary() { shot("36-kucuk-ekran-buyuk-yazi-kutuphane") { tap("Kütüphane") } }
+}

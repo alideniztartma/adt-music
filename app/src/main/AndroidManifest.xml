@@ -203,6 +203,15 @@
             </intent-filter>
         </receiver>
 
+        <!-- Uygulama kapalıyken kulaklık tuşu / sistemin "devam et" kartı son sırayı sürdürür -->
+        <receiver
+            android:name=".playback.ResumeReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MEDIA_BUTTON" />
+            </intent-filter>
+        </receiver>
+
         <meta-data
             android:name="com.google.android.gms.car.application"
             android:resource="@xml/automotive_app_desc" />

@@ -44,9 +44,15 @@ class AdtApp : Application(), ImageLoaderFactory {
 
     override fun onCreate() {
         super.onCreate()
+        instance = this
         container = AppContainer(this)
         runCatching { com.alideniz.adtmusic.playback.Watcher.schedule(this) }
         runCatching { com.alideniz.adtmusic.data.cloud.FriendInbox.schedule(this) }
+    }
+
+    companion object {
+        lateinit var instance: AdtApp
+            private set
     }
 
     override fun newImageLoader(): ImageLoader = ImageLoader.Builder(this)
@@ -63,6 +69,9 @@ class AdtApp : Application(), ImageLoaderFactory {
         .build()
 }
 
+/** Altta beliren kısa bildirim; istenirse bir eylem düğmesiyle. */
+class UiMessage(val text: String, val action: String? = null, val onAction: (() -> Unit)? = null)
+
 /** Uygulama genelindeki tekil nesneler (basit, elle bağımlılık enjeksiyonu). */
 class AppContainer(val context: Context) {
 
@@ -70,6 +79,7 @@ class AppContainer(val context: Context) {
     private val mainHandler = Handler(Looper.getMainLooper())
 
     val settings = Settings(context)
+    val network = com.alideniz.adtmusic.util.NetworkMonitor(context, appScope)
 
     val httpClient: OkHttpClient = OkHttpClient.Builder()
         .connectTimeout(15, TimeUnit.SECONDS)
@@ -101,6 +111,7 @@ class AppContainer(val context: Context) {
     val youtube = YouTubeRepository(com.alideniz.adtmusic.data.FastResolver(settings), guard)
     val lyrics = LyricsRepository(httpClient, dao)
     val mixes = com.alideniz.adtmusic.data.Mixes(dao, youtube)
+    val homeCache = com.alideniz.adtmusic.data.HomeCache(java.io.File(context.filesDir, "home_feed.json"))
     val updater = com.alideniz.adtmusic.data.Updater(context, httpClient, settings)
     val wiki = com.alideniz.adtmusic.data.Wiki(context, httpClient)
 
@@ -114,9 +125,9 @@ class AppContainer(val context: Context) {
     val sleepTimer = SleepTimer(appScope)
     val player = PlayerConnection(context, appScope)
 
-    private val _messages = MutableSharedFlow<String>(extraBufferCapacity = 8)
+    private val _messages = MutableSharedFlow<UiMessage>(extraBufferCapacity = 8)
     /** Kullanıcıya gösterilecek kısa bildirimler (hata, "listeye eklendi" vb.). */
-    val messages: SharedFlow<String> = _messages.asSharedFlow()
+    val messages: SharedFlow<UiMessage> = _messages.asSharedFlow()
 
     /** Yeni kazanılan rozetleri bulur ve kutlar. */
     suspend fun checkBadges(announce: Boolean = true) {
@@ -138,7 +149,12 @@ class AppContainer(val context: Context) {
     }
 
     fun toast(message: String) {
-        mainHandler.post { _messages.tryEmit(message) }
+        mainHandler.post { _messages.tryEmit(UiMessage(message)) }
+    }
+
+    /** Geri alınabilir işlemler için: "Sıradan çıkarıldı · GERİ AL". */
+    fun toastUndo(message: String, undo: () -> Unit) {
+        mainHandler.post { _messages.tryEmit(UiMessage(message, "Geri al", undo)) }
     }
 
     init {

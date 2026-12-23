@@ -19,6 +19,9 @@ object Backup {
         put("thumbnail", thumbnail ?: ""); put("duration", durationSec); put("artistUrl", artistUrl ?: "")
     }
 
+    /** Yedekteki bir şarkı kaydı. */
+    fun songOf(o: JSONObject): Song = o.song()
+
     private fun JSONObject.song() = Song(
         id = getString("id"),
         title = optString("title"),
@@ -33,6 +36,7 @@ object Backup {
         val root = JSONObject()
         root.put("app", "ADT Music")
         root.put("version", 1)
+        root.put("merge", 2) // eşitleme: bu sürüm silmeleri de taşır (bkz. LibrarySync)
         root.put("createdAt", System.currentTimeMillis())
 
         root.put("liked", JSONArray().apply {

@@ -27,6 +27,7 @@ class Settings(context: Context) {
         }
 
         fun set(v: T) {
+            if (state.value == v) return // aynı değer: diske boşuna yazma
             prefs.edit().apply {
                 when (v) {
                     is Boolean -> putBoolean(key, v)
@@ -204,4 +205,9 @@ class Settings(context: Context) {
     val lastQueue = Pref("last_queue", "")
     val lastIndex = Pref("last_index", 0)
     val lastPosition = Pref("last_position", 0L)
+    val lastShuffle = Pref("last_shuffle", false)
+    /** Player.REPEAT_MODE_* */
+    val lastRepeat = Pref("last_repeat", 0)
+    /** Karıştırma açıkken çalma düzeni (virgülle ayrılmış yerler). */
+    val lastOrder = Pref("last_order", "")
 }

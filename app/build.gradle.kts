@@ -13,8 +13,8 @@ android {
         applicationId = "com.alideniz.adtmusic"
         minSdk = 26
         targetSdk = 35
-        versionCode = 12
-        versionName = "1.7.0"
+        versionCode = 13
+        versionName = "1.8.0"
         // GitHub Actions derleme numarası: uygulama içi güncelleme bununla karşılaştırır.
         buildConfigField("int", "BUILD_NUMBER", System.getenv("GITHUB_RUN_NUMBER") ?: "0")
         // Hesap ve Blend için Firebase (sunucu yok). GitHub Secrets ya da gradle.properties'ten gelir;
@@ -75,6 +75,15 @@ android {
     testOptions {
         // android.jar saplamaları test sırasında hata fırlatmasın (ör. Log)
         unitTests.isReturnDefaultValues = true
+        // Robolectric testleri (veritabanı, ekran görüntüleri) uygulamanın kaynaklarını kullanır
+        unitTests.isIncludeAndroidResources = true
+        unitTests.all {
+            it.maxHeapSize = "3g"
+            // Ekran görüntüleri yavaş: yalnızca -Pshots ile üretilir
+            if (!project.hasProperty("shots")) it.exclude("**/shots/**")
+            it.systemProperty("roborazzi.test.record", "true")
+            it.systemProperty("robolectric.pixelCopyRenderMode", "hardware")
+        }
     }
     lint {
         abortOnError = false
@@ -128,6 +137,15 @@ dependencies {
     // Birim testleri (CI'da her derlemede çalışır)
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.json:json:20240303")
+    testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.9.0")
+    // Android'siz çalışan Android testleri: veritabanı ve ekran görüntüleri
+    testImplementation("org.robolectric:robolectric:4.14.1")
+    testImplementation("androidx.test:core-ktx:1.6.1")
+    testImplementation("androidx.test.ext:junit-ktx:1.2.1")
+    testImplementation(composeBom)
+    testImplementation("androidx.compose.ui:ui-test-junit4")
+    testImplementation("io.github.takahirom.roborazzi:roborazzi:1.36.0")
+    testImplementation("io.github.takahirom.roborazzi:roborazzi-compose:1.36.0")
 
     // Yerel veritabanı
     val room = "2.6.1"

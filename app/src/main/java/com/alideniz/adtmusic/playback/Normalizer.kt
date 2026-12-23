@@ -5,16 +5,13 @@ package com.alideniz.adtmusic.playback
 import androidx.media3.common.C
 import androidx.media3.common.audio.AudioProcessor
 import androidx.media3.common.audio.BaseAudioProcessor
+import com.alideniz.adtmusic.core.Leveler
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
-import kotlin.math.sqrt
 
 /**
- * Ses dengeleme: şarkılar arasındaki ses seviyesi farkını yumuşakça eşitler.
- *
- * Kısa pencerelerde ortalama ses gücü (RMS) ölçülür, hedef seviyeye göre kazanç
- * hesaplanır. Kazanç ani değil yavaş değişir (sesin "pompalanmasını" önler) ve
- * bir sınırlayıcı kırpılmayı engeller. Kapalıyken ses olduğu gibi geçer.
+ * Ses dengeleme: şarkılar arasındaki ses seviyesi farkını eşitler (hesap: [Leveler]).
+ * Kapalıyken ses olduğu gibi geçer.
  */
 class Normalizer : BaseAudioProcessor() {
 
@@ -22,12 +19,26 @@ class Normalizer : BaseAudioProcessor() {
     var enabled: Boolean = false
 
     private var channels = 2
+    private var sampleRate = 48_000
+    private val leveler = Leveler()
     private var gain = 1f
-    private var envelope = TARGET_RMS
+    @Volatile private var trackChanged = false
+
+    /** Yeni şarkı başladı: ortalama ses yeniden ölçülür. */
+    fun newTrack() {
+        trackChanged = true
+    }
+
+    /** Geçişte ikinci oynatıcı aynı seviyeden sürsün. */
+    fun copyFrom(o: Normalizer) {
+        synchronized(leveler) { leveler.copyFrom(o.leveler) }
+        gain = o.gain
+    }
 
     override fun onConfigure(inputAudioFormat: AudioProcessor.AudioFormat): AudioProcessor.AudioFormat {
         if (inputAudioFormat.encoding != C.ENCODING_PCM_16BIT) return AudioProcessor.AudioFormat.NOT_SET
         channels = inputAudioFormat.channelCount.coerceAtLeast(1)
+        sampleRate = inputAudioFormat.sampleRate.coerceAtLeast(8_000)
         return inputAudioFormat
     }
 
@@ -42,58 +53,42 @@ class Normalizer : BaseAudioProcessor() {
             gain = 1f
             return
         }
-        val frames = remaining / (2 * channels)
+        val samples = remaining / 2
+        val frames = samples / channels
         val start = input.position()
 
-        // 1) Bu bloğun RMS değeri
+        // 1) Bloğun ortalama gücü ve en yüksek tepesi
         var sum = 0.0
-        for (i in 0 until frames * channels) {
-            val s = input.getShort(start + i * 2) / 32768f
-            sum += s * s
+        var peak = 0f
+        for (i in 0 until samples) {
+            val v = input.getShort(start + i * 2) / 32768f
+            sum += v * v
+            val a = if (v < 0) -v else v
+            if (a > peak) peak = a
         }
-        val rms = sqrt(sum / (frames * channels).coerceAtLeast(1)).toFloat()
-
-        // 2) Zarf: sessizlikte hedefi bozmamak için çok kısık blokları yok say
-        if (rms > SILENCE) {
-            val coef = if (rms > envelope) ATTACK else RELEASE
-            envelope += (rms - envelope) * coef
+        // 2) Hedef kazanç
+        val target = synchronized(leveler) {
+            if (trackChanged) { trackChanged = false; leveler.newTrack() }
+            leveler.update(sum / samples.coerceAtLeast(1), peak, frames.toDouble() / sampleRate)
         }
-        val targetGain = (TARGET_RMS / envelope.coerceAtLeast(1e-4f)).coerceIn(MIN_GAIN, MAX_GAIN)
-        val step = (targetGain - gain) / frames.coerceAtLeast(1)
-
-        // 3) Kazancı uygula + yumuşak sınırlayıcı
+        // 3) Kazancı blok boyunca kaydırarak uygula + yumuşak sınırlayıcı
+        val step = (target - gain) / frames.coerceAtLeast(1)
         var g = gain
+        var at = start
         for (f in 0 until frames) {
             g += step
             for (ch in 0 until channels) {
-                val idx = start + (f * channels + ch) * 2
-                var v = input.getShort(idx) / 32768f * g
-                // yumuşak kırpma (tanh benzeri)
-                if (v > 0.9f) v = 0.9f + (v - 0.9f) / (1f + (v - 0.9f) * 10f)
-                else if (v < -0.9f) v = -0.9f + (v + 0.9f) / (1f - (v + 0.9f) * 10f)
-                out.putShort((v.coerceIn(-1f, 1f) * 32767f).toInt().toShort())
+                out.putShort((Leveler.softClip(input.getShort(at) / 32768f * g) * 32767f).toInt().toShort())
+                at += 2
             }
         }
-        gain = g
+        gain = target
         input.position(input.limit())
         out.flip()
     }
 
-    override fun onFlush() {
-        // Şarkı değişince kazancı sıfırlamayız: geçiş daha doğal olur.
-    }
-
     override fun onReset() {
         gain = 1f
-        envelope = TARGET_RMS
-    }
-
-    companion object {
-        private const val TARGET_RMS = 0.12f   // ≈ -18 dBFS
-        private const val SILENCE = 0.005f
-        private const val ATTACK = 0.25f
-        private const val RELEASE = 0.04f
-        private const val MIN_GAIN = 0.35f
-        private const val MAX_GAIN = 3.0f
+        synchronized(leveler) { leveler.reset() }
     }
 }

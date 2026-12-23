@@ -21,12 +21,16 @@ import com.alideniz.adtmusic.data.Song
 import com.alideniz.adtmusic.data.db.AdtDao
 import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.isActive
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.util.concurrent.Executors
 
 enum class DlState { QUEUED, DOWNLOADING, DONE, FAILED }
@@ -36,7 +40,7 @@ data class DlInfo(val state: DlState, val progress: Float)
 /** İndirmeleri yönetir ve durumlarını arayüze akış olarak verir. */
 class DownloadTracker(
     private val context: Context,
-    media: MediaStack,
+    private val media: MediaStack,
     private val settings: Settings,
     private val dao: AdtDao,
     private val scope: CoroutineScope,
@@ -45,7 +49,7 @@ class DownloadTracker(
         context,
         media.databaseProvider,
         media.downloadCache,
-        media.upstreamFactory,
+        media.downloadUpstream,
         Executors.newFixedThreadPool(3),
     ).apply {
         maxParallelDownloads = 3
@@ -55,37 +59,75 @@ class DownloadTracker(
     private val _states = MutableStateFlow<Map<String, DlInfo>>(emptyMap())
     val states: StateFlow<Map<String, DlInfo>> = _states.asStateFlow()
 
+    private val loaded = MutableStateFlow(false)
+    /** Kayıtlı indirmeler okundu mu (açılışta arka planda okunur). */
+    val ready: StateFlow<Boolean> = loaded.asStateFlow()
+
     init {
-        runCatching {
-            manager.downloadIndex.getDownloads().use { cursor ->
-                val map = mutableMapOf<String, DlInfo>()
-                while (cursor.moveToNext()) {
-                    val d = cursor.download
-                    map[d.request.id] = d.toInfo()
-                }
-                _states.value = map
-            }
-        }
+        media.markedDone = { id -> _states.value[id]?.state == DlState.DONE }
         manager.addListener(object : DownloadManager.Listener {
             override fun onDownloadChanged(manager: DownloadManager, download: Download, finalException: Exception?) {
-                _states.value = _states.value + (download.request.id to download.toInfo())
+                _states.update { it + (download.request.id to download.toInfo()) }
+                watchProgress()
             }
 
             override fun onDownloadRemoved(manager: DownloadManager, download: Download) {
-                _states.value = _states.value - download.request.id
+                _states.update { it - download.request.id }
             }
         })
-        // İlerleme yüzdesi dinleyiciyle gelmediği için indirme sürerken düzenli yokla.
+        // Kayıtlar diskte: açılışı bekletmesin
         scope.launch {
-            while (isActive) {
-                delay(700)
-                val running = manager.currentDownloads
-                if (running.isNotEmpty()) {
-                    val updated = _states.value.toMutableMap()
-                    running.forEach { updated[it.request.id] = it.toInfo() }
-                    _states.value = updated
-                }
+            val saved = withContext(Dispatchers.IO) {
+                runCatching {
+                    manager.downloadIndex.getDownloads().use { cursor ->
+                        buildMap<String, DlInfo> { while (cursor.moveToNext()) cursor.download.let { put(it.request.id, it.toInfo()) } }
+                    }
+                }.getOrDefault(emptyMap())
             }
+            _states.update { saved + it }
+            loaded.value = true
+        }
+    }
+
+    private var progressJob: Job? = null
+
+    /** İlerleme yüzdesi dinleyiciyle gelmez: yalnızca indirme sürerken yoklanır. */
+    private fun watchProgress() {
+        if (progressJob?.isActive == true) return
+        progressJob = scope.launch {
+            while (manager.currentDownloads.isNotEmpty()) {
+                val running = manager.currentDownloads.associate { it.request.id to it.toInfo() }
+                _states.update { it + running }
+                delay(700)
+            }
+        }
+    }
+
+    /**
+     * Uygulama kapanınca yarım kalan indirmeleri sürdürür (Android süreci öldürdüyse kendiliğinden başlamazlar).
+     * Uygulama ekrandayken çağrılmalı.
+     */
+    suspend fun resumePending() {
+        ready.first { it }
+        val waiting = _states.value.any { it.value.state == DlState.QUEUED || it.value.state == DlState.DOWNLOADING }
+        if (waiting) command { DownloadService.start(context, AdtDownloadService::class.java) }
+    }
+
+    /** Başarısız olanları yeniden sıraya alır. */
+    fun retryFailed() {
+        val failed = _states.value.filterValues { it.state == DlState.FAILED }.keys.toList()
+        scope.launch { dao.songsByIds(failed).forEach { download(it.toSong()) } }
+    }
+
+    /**
+     * Arka plandayken Android servis başlatmaya izin vermeyebilir (ör. bildirimden beğenince otomatik indirme):
+     * uygulama çökmesin, iş doğrudan yöneticiye verilsin.
+     */
+    private fun command(fallback: () -> Unit = {}, viaService: () -> Unit) {
+        try {
+            viaService()
+        } catch (e: IllegalStateException) {
+            runCatching { manager.resumeDownloads(); fallback() }
         }
     }
 
@@ -105,7 +147,9 @@ class DownloadTracker(
                 .setCustomCacheKey(song.id)
                 .setData(song.title.toByteArray())
                 .build()
-            DownloadService.sendAddDownload(context, AdtDownloadService::class.java, request, false)
+            command({ manager.addDownload(request) }) {
+                DownloadService.sendAddDownload(context, AdtDownloadService::class.java, request, false)
+            }
             // Sözleri de önceden al: internetsiz dinlerken de görünsün (toplu indirmede sunucuyu boğmasın: en fazla 3 aynı anda)
             lyricsGate.withPermit {
                 try { context.container.lyrics.lyricsFor(song) }
@@ -115,21 +159,28 @@ class DownloadTracker(
         }
     }
 
-    fun downloadAll(songs: List<Song>) = songs.forEach { if (_states.value[it.id]?.state != DlState.DONE) download(it) }
+    fun downloadAll(songs: List<Song>) = songs.forEach {
+        val st = _states.value[it.id]?.state
+        if (st == null || st == DlState.FAILED) download(it)
+    }
 
     fun remove(id: String) {
-        DownloadService.sendRemoveDownload(context, AdtDownloadService::class.java, id, false)
+        command({ manager.removeDownload(id) }) {
+            DownloadService.sendRemoveDownload(context, AdtDownloadService::class.java, id, false)
+        }
     }
 
     fun removeAll() {
-        DownloadService.sendRemoveAllDownloads(context, AdtDownloadService::class.java, false)
+        command({ manager.removeAllDownloads() }) {
+            DownloadService.sendRemoveAllDownloads(context, AdtDownloadService::class.java, false)
+        }
     }
 
     fun setWifiOnly(wifiOnly: Boolean) {
         settings.downloadWifiOnly.set(wifiOnly)
-        DownloadService.sendSetRequirements(
-            context, AdtDownloadService::class.java, requirementsFor(wifiOnly), false,
-        )
+        command({ manager.requirements = requirementsFor(wifiOnly) }) {
+            DownloadService.sendSetRequirements(context, AdtDownloadService::class.java, requirementsFor(wifiOnly), false)
+        }
     }
 
     private fun requirementsFor(wifiOnly: Boolean) =

@@ -1,7 +1,7 @@
 package com.alideniz.adtmusic.ui.components
 
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
@@ -9,6 +9,7 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -35,6 +36,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shape
@@ -51,6 +54,9 @@ import coil.compose.AsyncImage
 import com.alideniz.adtmusic.ui.icons.AdtIcon
 import com.alideniz.adtmusic.ui.icons.AdtIcons
 import com.alideniz.adtmusic.ui.theme.AdtTheme
+import kotlin.math.PI
+import kotlin.math.abs
+import kotlin.math.sin
 
 @Composable
 fun Txt(
@@ -259,31 +265,24 @@ fun Cover(
     }
 }
 
-/** Çalmakta olan şarkıyı gösteren üç çubuklu küçük animasyon. */
+/** Çalmakta olan şarkıyı gösteren üç çubuklu küçük animasyon. Duraklayınca hiç kare çizilmez. */
 @Composable
 fun PlayingBars(color: Color, playing: Boolean, modifier: Modifier = Modifier) {
-    val transition = rememberInfiniteTransition(label = "bars")
-    val heights = listOf(0, 180, 360).map { delay ->
-        transition.animateFloat(
-            initialValue = 0.25f,
-            targetValue = 1f,
-            animationSpec = infiniteRepeatable(tween(520, delayMillis = delay, easing = FastOutSlowInEasing), RepeatMode.Reverse),
-            label = "bar$delay",
+    val phase = if (playing && !AdtTheme.reduceMotion) {
+        rememberInfiniteTransition(label = "bars").animateFloat(
+            0f, 1f, infiniteRepeatable(tween(1100, easing = LinearEasing)), label = "barsPhase",
         )
-    }
-    Row(modifier.size(18.dp), horizontalArrangement = Arrangement.spacedBy(3.dp), verticalAlignment = Alignment.Bottom) {
-        heights.forEach { h ->
-            Box(
-                Modifier
-                    .width(4.dp)
-                    .fillMaxHeightFraction(if (playing) h.value else 0.3f)
-                    .background(color)
-            )
+    } else null
+    // Değer yalnızca çizimde okunur: satır her karede yeniden kurulmaz
+    Canvas(modifier.size(18.dp)) {
+        val w = 4.dp.toPx()
+        val gap = 3.dp.toPx()
+        for (i in 0..2) {
+            val h = if (phase == null) 0.3f + 0.1f * i else 0.25f + 0.75f * abs(sin((phase.value + i * 0.19f) * PI)).toFloat()
+            drawRect(color, Offset(i * (w + gap), size.height * (1f - h)), Size(w, size.height * h))
         }
     }
 }
-
-private fun Modifier.fillMaxHeightFraction(f: Float) = this.then(Modifier.height((18 * f).dp))
 
 @Composable
 fun LoadingBlock(modifier: Modifier = Modifier) {
@@ -295,7 +294,7 @@ fun LoadingBlock(modifier: Modifier = Modifier) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         listOf(0, 150, 300).forEach { d ->
-            val a by transition.animateFloat(
+            val a = transition.animateFloat(
                 0.15f, 1f,
                 infiniteRepeatable(tween(450, delayMillis = d), RepeatMode.Reverse),
                 label = "dot$d",
@@ -304,7 +303,7 @@ fun LoadingBlock(modifier: Modifier = Modifier) {
                 Modifier
                     .padding(horizontal = 5.dp)
                     .size(10.dp)
-                    .graphicsLayer { alpha = a }
+                    .graphicsLayer { alpha = a.value }
                     .background(if (d == 150) c.accent else c.ink)
             )
         }

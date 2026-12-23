@@ -153,8 +153,6 @@ fun DownloadGlyph(info: DlInfo?, modifier: Modifier = Modifier, tint: Color = Ad
     val state = info?.state
     val target = info?.progress ?: 0f
     val progress by animateFloatAsState(target, tween(400), label = "dl")
-    val spin = rememberInfiniteTransition(label = "spin")
-    val angle by spin.animateFloat(0f, 360f, infiniteRepeatable(tween(900, easing = LinearEasing)), label = "angle")
     AnimatedContent(
         targetState = state == DlState.DONE,
         transitionSpec = { (scaleIn(spring(dampingRatio = 0.5f)) + fadeIn()) togetherWith fadeOut(tween(120)) },
@@ -168,14 +166,19 @@ fun DownloadGlyph(info: DlInfo?, modifier: Modifier = Modifier, tint: Color = Ad
                 }
                 state == DlState.DOWNLOADING || state == DlState.QUEUED -> {
                     val indeterminate = state == DlState.QUEUED || progress < 0.02f
+                    // Dönen halka yalnızca gerekirken çalışır (indirilmiş her satır boşuna kare istemesin)
+                    val angle = if (indeterminate) {
+                        rememberInfiniteTransition(label = "spin")
+                            .animateFloat(0f, 360f, infiniteRepeatable(tween(900, easing = LinearEasing)), label = "angle")
+                    } else null
                     Canvas(Modifier.fillMaxSize()) {
                         val stroke = (size.minDimension * 0.11f).coerceAtLeast(2f)
                         val inset = stroke / 2
                         val arcSize = androidx.compose.ui.geometry.Size(size.width - stroke, size.height - stroke)
                         val topLeft = androidx.compose.ui.geometry.Offset(inset, inset)
                         drawArc(c.line, 0f, 360f, false, topLeft, arcSize, style = Stroke(stroke))
-                        if (indeterminate) {
-                            drawArc(c.accent, angle, 90f, false, topLeft, arcSize, style = Stroke(stroke, cap = StrokeCap.Round))
+                        if (angle != null) {
+                            drawArc(c.accent, angle.value, 90f, false, topLeft, arcSize, style = Stroke(stroke, cap = StrokeCap.Round))
                         } else {
                             drawArc(c.accent, -90f, 360f * progress, false, topLeft, arcSize, style = Stroke(stroke, cap = StrokeCap.Round))
                         }

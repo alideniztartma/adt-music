@@ -52,6 +52,8 @@ import com.alideniz.adtmusic.ui.components.SongCard
 import com.alideniz.adtmusic.ui.components.SongRow
 import com.alideniz.adtmusic.ui.components.Txt
 import com.alideniz.adtmusic.ui.components.press
+import androidx.compose.ui.graphics.graphicsLayer
+import com.alideniz.adtmusic.data.HomeCache
 import com.alideniz.adtmusic.ui.icons.AdtIcon
 import com.alideniz.adtmusic.ui.icons.AdtIcons
 import com.alideniz.adtmusic.ui.theme.AdtTheme
@@ -84,30 +86,54 @@ class HomeViewModel(private val app: AppContainer) : ViewModel() {
         private set
 
     init {
-        load()
+        viewModelScope.launch {
+            // Son görülen ana sayfa hemen açılsın; yenisi arka planda gelsin
+            val saved = app.homeCache.read()
+            if (saved != null && feed == null) feed = saved.feed
+            val age = System.currentTimeMillis() - (saved?.at ?: 0L)
+            if (saved == null || age !in 0..FRESH_MS) load(byUser = false)
+        }
+        // Açılışta internet yoktu: bağlanınca kendiliğinden dolsun
+        viewModelScope.launch {
+            app.network.online.collect { online -> if (online && error != null) load(byUser = false) }
+        }
     }
 
-    fun load() {
+    fun load(byUser: Boolean = true) {
         if (loading) return
         loading = true
         error = null
         viewModelScope.launch {
-            runCatching {
+            val result = runCatching {
                 val seed = app.dao.lastPlayed()?.toSong()
                 val followed = app.dao.followedArtistsOnce().map { it.name }
                 app.youtube.home(seed, followed)
-            }.onSuccess {
-                feed = it
+            }
+            val fresh = result.getOrNull()
+            if (fresh != null && !HomeCache.isEmpty(fresh)) {
+                // Bir raf bu kez gelmediyse eskisi kalsın, sayfa birden boşalmasın
+                val old = feed
+                feed = if (old == null) fresh else fresh.copy(
+                    quickPicks = fresh.quickPicks.ifEmpty { old.quickPicks },
+                    quickPicksSeed = if (fresh.quickPicks.isEmpty()) old.quickPicksSeed else fresh.quickPicksSeed,
+                    trending = fresh.trending.ifEmpty { old.trending },
+                    featured = fresh.featured.ifEmpty { old.featured },
+                    newReleases = fresh.newReleases.ifEmpty { old.newReleases },
+                )
+                feed?.let { app.homeCache.write(it) }
                 // YouTube oynatıcı çözücüsünü ısıt: ilk şarkı anında açılsın.
-                (it.quickPicks.firstOrNull() ?: it.trending.firstOrNull())?.let { s -> app.media.warmUrl(s.id) }
-                if (it.trending.isEmpty() && it.quickPicks.isEmpty() && it.featured.isEmpty()) {
-                    error = "YouTube Music'e ulaşılamadı."
-                }
-            }.onFailure {
-                error = com.alideniz.adtmusic.util.friendlyError(it)
+                (fresh.quickPicks.firstOrNull() ?: fresh.trending.firstOrNull())?.let { s -> app.media.warmUrl(s.id) }
+            } else {
+                error = result.exceptionOrNull()?.let { com.alideniz.adtmusic.util.friendlyError(it) } ?: "YouTube Music'e ulaşılamadı."
+                if (byUser && feed != null) app.toast(if (app.network.online.value) "Yenilenemedi, biraz sonra tekrar dene" else "İnternet yok; son görülen sayfa gösteriliyor")
             }
             loading = false
         }
+    }
+
+    private companion object {
+        /** Bu kadar taze sayfa açılışta yeniden indirilmez (YouTube'a daha az istek). */
+        const val FRESH_MS = 20 * 60_000L
     }
 }
 
@@ -162,7 +188,13 @@ fun HomeScreen() {
                     }
                 }
                 Spacer(Modifier.weight(1f))
-                IconBtn(AdtIcons.Refresh, "Yenile", { vm.load() })
+                val turn by androidx.compose.animation.core.animateFloatAsState(
+                    if (vm.loading) 360f else 0f,
+                    if (vm.loading) androidx.compose.animation.core.infiniteRepeatable(androidx.compose.animation.core.tween(900, easing = androidx.compose.animation.core.LinearEasing))
+                    else androidx.compose.animation.core.snap(),
+                    label = "refresh",
+                )
+                IconBtn(AdtIcons.Refresh, "Yenile", { vm.load() }, modifier = Modifier.graphicsLayer { rotationZ = turn })
                 IconBtn(AdtIcons.Settings, "Ayarlar", { ui.navigate(Routes.SETTINGS) })
             }
             if (guard.limited) {

@@ -1,10 +1,15 @@
+@file:androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
+
 package com.alideniz.adtmusic.playback
 
 import android.media.audiofx.BassBoost
 import android.media.audiofx.Equalizer
 import android.media.audiofx.LoudnessEnhancer
 import android.media.audiofx.Virtualizer
+import android.os.SystemClock
 import androidx.media3.common.Player
+import androidx.media3.exoplayer.ExoPlayer
+import com.alideniz.adtmusic.core.Fades
 import com.alideniz.adtmusic.data.Settings
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -171,39 +176,40 @@ class AudioEffects(private val settings: Settings) {
     }
 }
 
-/** Uyku zamanlayıcısı: belirli bir süre sonra ya da şarkı bitince durdurur. */
-/** Uyku zamanlayıcısı sesi kısarken geçiş (crossfade) döngüsü sese dokunmasın. */
-object SleepFade {
-    @Volatile var active = false
-}
-
+/**
+ * Uyku zamanlayıcısı: belirli bir süre sonra ya da çalan şarkı bitince durdurur.
+ * Son kısımda ses yavaşça kısılır; kazanç [gain] ile verilir, sesi oynatıcı servisi uygular.
+ */
 class SleepTimer(private val scope: CoroutineScope) {
 
     /** Kalan süre (ms). null = kapalı, -1 = şarkı bitince. */
     private val _remaining = MutableStateFlow<Long?>(null)
     val remaining: StateFlow<Long?> = _remaining.asStateFlow()
 
+    private val _gain = MutableStateFlow(1f)
+    /** Sesin çarpılacağı değer (1 = kısılma yok). */
+    val gain: StateFlow<Float> = _gain.asStateFlow()
+
+    val endingWithSong: Boolean get() = _remaining.value == END_OF_SONG
+
     private var job: Job? = null
-    private var player: Player? = null
+    private var player: ExoPlayer? = null
+    private var endAt = 0L
+    private var fadeMs = 0L
+
     private val listener = object : Player.Listener {
-        override fun onMediaItemTransition(mediaItem: androidx.media3.common.MediaItem?, reason: Int) {
-            // Tekrarla (tek şarkı) modunda geçiş REPEAT nedeniyle olur; onu da yakala
-            if (_remaining.value == END_OF_SONG &&
-                (reason == Player.MEDIA_ITEM_TRANSITION_REASON_AUTO || reason == Player.MEDIA_ITEM_TRANSITION_REASON_REPEAT)
-            ) {
-                player?.pause()
-                player?.seekTo(0) // sonraki şarkı başından beklesin
-                cancel()
-            }
+        override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
+            // Şarkı bitti ve oynatıcı tam sonunda durdu
+            if (endingWithSong && !playWhenReady && reason == Player.PLAY_WHEN_READY_CHANGE_REASON_END_OF_MEDIA_ITEM) cancel()
         }
 
-        override fun onPlaybackStateChanged(state: Int) {
-            // Sıradaki son şarkı bittiyse geçiş olmaz: zamanlayıcıyı yine de kapat
-            if (_remaining.value == END_OF_SONG && state == Player.STATE_ENDED) cancel()
+        override fun onPlaybackStateChanged(playbackState: Int) {
+            // Sıranın son şarkısı bitti
+            if (endingWithSong && playbackState == Player.STATE_ENDED) cancel()
         }
     }
 
-    fun attach(p: Player) {
+    fun attach(p: ExoPlayer) {
         player?.removeListener(listener)
         player = p
         p.addListener(listener)
@@ -211,54 +217,65 @@ class SleepTimer(private val scope: CoroutineScope) {
 
     fun detach() {
         player?.removeListener(listener)
-        player = null
         cancel()
+        player = null
     }
 
     fun start(minutes: Int) {
-        job?.cancel()
-        val end = System.currentTimeMillis() + minutes * 60_000L
-        _remaining.value = minutes * 60_000L
+        cancel()
+        val total = minutes * 60_000L
+        // Saat değişse de (yaz saati, elle ayar) süre bozulmasın
+        endAt = SystemClock.elapsedRealtime() + total
+        fadeMs = Fades.sleepFadeMs(total)
+        _remaining.value = total
         job = scope.launch {
             while (true) {
-                val left = end - System.currentTimeMillis()
+                val left = endAt - SystemClock.elapsedRealtime()
                 if (left <= 0) break
                 _remaining.value = left
-                delay(1000)
+                _gain.value = Fades.sleep(left, fadeMs)
+                delay(if (left <= fadeMs + 1_000) 100L else 1_000L)
             }
-            fadeOutAndPause()
+            player?.pause()
             _remaining.value = null
+            _gain.value = 1f
         }
     }
 
+    /** Süreyi uzatır (kısılmaya başladıysa ses geri gelir). */
+    fun extend(minutes: Int) {
+        val left = _remaining.value ?: return
+        if (left == END_OF_SONG) return
+        endAt += minutes * 60_000L
+        _remaining.value = endAt - SystemClock.elapsedRealtime()
+        _gain.value = 1f
+    }
+
     fun endOfSong() {
-        job?.cancel()
+        cancel()
         _remaining.value = END_OF_SONG
+        // Sonraki şarkıdan bir an bile duyulmadan, tam şarkının bittiği yerde durur
+        player?.pauseAtEndOfMediaItems = true
+        job = scope.launch {
+            while (true) {
+                val p = player ?: break
+                val left = if (p.duration > 0) ((p.duration - p.currentPosition) / p.playbackParameters.speed).toLong() else Long.MAX_VALUE
+                _gain.value = if (p.isPlaying) Fades.sleep(left, END_FADE_MS) else 1f
+                delay(if (left <= END_FADE_MS + 1_000) 100L else 1_000L)
+            }
+        }
     }
 
     fun cancel() {
         job?.cancel()
         job = null
+        player?.pauseAtEndOfMediaItems = false
         _remaining.value = null
-    }
-
-    private suspend fun fadeOutAndPause() {
-        val p = player ?: return
-        val start = p.volume
-        SleepFade.active = true
-        try {
-            for (i in 10 downTo 0) {
-                p.volume = start * i / 10f
-                delay(250)
-            }
-            p.pause()
-        } finally {
-            p.volume = start // iptal edilse de ses kısık kalmasın
-            SleepFade.active = false
-        }
+        _gain.value = 1f
     }
 
     companion object {
         const val END_OF_SONG = -1L
+        private const val END_FADE_MS = 8_000L
     }
 }

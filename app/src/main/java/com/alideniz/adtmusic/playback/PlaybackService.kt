@@ -14,8 +14,8 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.PlaybackParameters
 import androidx.media3.common.Player
+import androidx.media3.common.Timeline
 import androidx.media3.common.util.Util
-import androidx.media3.datasource.HttpDataSource
 import androidx.media3.common.audio.AudioProcessor
 import androidx.media3.exoplayer.DefaultLoadControl
 import androidx.media3.exoplayer.DefaultRenderersFactory
@@ -35,6 +35,8 @@ import androidx.media3.session.SessionResult
 import com.alideniz.adtmusic.MainActivity
 import com.alideniz.adtmusic.R
 import com.alideniz.adtmusic.container
+import com.alideniz.adtmusic.core.LoadFailure
+import com.alideniz.adtmusic.core.PlayOrder
 import com.alideniz.adtmusic.data.Song
 import com.alideniz.adtmusic.data.db.HistoryEntity
 import com.google.common.collect.ImmutableList
@@ -42,11 +44,18 @@ import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.guava.future
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 /**
  * Arka planda çalmayı yürüten servis. Bildirim, kilit ekranı, kulaklık tuşları,
@@ -69,70 +78,48 @@ class PlaybackService : MediaLibraryService() {
     private val likeCommand = SessionCommand(CMD_LIKE, Bundle.EMPTY)
     private val normalizer = Normalizer()
 
-    // ---- yumuşak geçiş (fade)
-    private var fadeIn = 1f
-    private var fadeOut = 1f
+    private lateinit var crossfade: Crossfade
 
-    /**
-     * Şarkı biterken sesi yavaşça kısar, yeni şarkıda yavaşça açar.
-     * (ExoPlayer tek oynatıcıyla üst üste bindirme yapamadığı için ardışık fade.)
-     */
+    /** Kullanıcının çalmasını istediği an (duraklatılmamış). */
+    private val wantsPlay = MutableStateFlow(false)
+
+    /** Geçiş hesapları yalnızca ayar açıkken ve çalarken döner: kapalıyken işlemciyi hiç uyandırmaz. */
     private fun startFadeLoop() {
         scope.launch {
-            while (true) {
-                val sec = c.settings.crossfadeSec.value
-                if (com.alideniz.adtmusic.playback.SleepFade.active) {
-                    // uyku zamanlayıcısı sesi kısıyor; karışma
-                } else if (sec > 0 && player.isPlaying) {
-                    val fadeMs = sec * 1000L
-                    val dur = player.duration
-                    val pos = player.currentPosition
-                    fadeOut = if (dur > fadeMs * 2 && player.hasNextMediaItem()) {
-                        ((dur - pos).toFloat() / fadeMs).coerceIn(0f, 1f)
-                    } else 1f
-                    if (fadeIn < 1f) fadeIn = (fadeIn + 50f / fadeMs).coerceAtMost(1f)
-                    player.volume = (fadeIn * fadeOut).coerceIn(0f, 1f)
-                } else if (sec == 0 && (fadeIn < 1f || fadeOut < 1f)) {
-                    fadeIn = 1f; fadeOut = 1f
-                    player.volume = 1f
+            combine(wantsPlay, c.settings.crossfadeSec.flow) { play, sec -> play to sec }.collectLatest { (play, sec) ->
+                if (sec <= 0) { crossfade.reset(); return@collectLatest }
+                while (play) {
+                    crossfade.tick()
+                    delay(40)
                 }
-                kotlinx.coroutines.delay(50)
             }
         }
+        scope.launch { c.sleepTimer.gain.collect { crossfade.setSleepGain(it) } }
+    }
+
+    /** Sıradaki şarkı beklemeden başlayabilir mi? İnternet yoksa ve şarkı cihazda değilse geçişe başlama. */
+    private fun canCrossfade(): Boolean {
+        if (c.sleepTimer.endingWithSong || player.repeatMode == Player.REPEAT_MODE_ONE || player.isCurrentMediaItemLive) return false
+        val next = player.nextMediaItemIndex
+        if (next == C.INDEX_UNSET || next == player.currentMediaItemIndex) return false
+        return c.network.online.value || c.media.isFullyCached(player.getMediaItemAt(next).mediaId)
     }
 
     // ---- kulaklık hareketleri
     private var songsSinceBadgeCheck = 0
     private var tapCount = 0
-    private var tapJob: kotlinx.coroutines.Job? = null
+    private var tapJob: Job? = null
     private var longPressHandled = false
 
     override fun onCreate() {
         super.onCreate()
         val audioSessionId = Util.generateAudioSessionIdV21(this)
 
-        val renderers = object : DefaultRenderersFactory(this) {
-            override fun buildAudioSink(
-                context: Context,
-                enableFloatOutput: Boolean,
-                enableAudioTrackPlaybackParams: Boolean,
-            ): AudioSink = DefaultAudioSink.Builder(context)
-                .setEnableFloatOutput(false)
-                .setEnableAudioTrackPlaybackParams(enableAudioTrackPlaybackParams)
-                .setAudioProcessors(arrayOf<AudioProcessor>(normalizer))
-                .build()
-        }
         normalizer.enabled = c.settings.normalizeVolume.value
 
-        player = ExoPlayer.Builder(this, renderers)
-            .setMediaSourceFactory(DefaultMediaSourceFactory(c.media.playerDataSourceFactory()))
-            .setAudioAttributes(
-                AudioAttributes.Builder()
-                    .setUsage(C.USAGE_MEDIA)
-                    .setContentType(C.AUDIO_CONTENT_TYPE_MUSIC)
-                    .build(),
-                /* handleAudioFocus = */ true,
-            )
+        player = ExoPlayer.Builder(this, renderersWith(normalizer))
+            .setMediaSourceFactory(mediaSources())
+            .setAudioAttributes(musicAttributes, /* handleAudioFocus = */ true)
             .setHandleAudioBecomingNoisy(c.settings.pauseOnDisconnect.value)
             .setLoadControl(
                 DefaultLoadControl.Builder()
@@ -150,7 +137,27 @@ class PlaybackService : MediaLibraryService() {
             c.settings.playbackSpeed.value.coerceIn(0.25f, 3f),
             pitchOf(c.settings.pitchSemitones.value),
         )
+        player.setShuffleOrder(AdtShuffleOrder(IntArray(0)))
         player.addListener(listener)
+        val tailNormalizer = Normalizer()
+        crossfade = Crossfade(
+            main = player,
+            seconds = { c.settings.crossfadeSec.value },
+            canAdvance = ::canCrossfade,
+            createTail = {
+                // Ses odağını asıl oynatıcı yönetir; ekolayzer aynı ses oturumunda ikisine de uygulanır
+                ExoPlayer.Builder(this, renderersWith(tailNormalizer))
+                    .setMediaSourceFactory(mediaSources())
+                    .setAudioAttributes(musicAttributes, false)
+                    .setWakeMode(C.WAKE_MODE_NETWORK)
+                    .build()
+                    .also { it.setAudioSessionId(audioSessionId) }
+            },
+            onTailLoad = {
+                tailNormalizer.enabled = normalizer.enabled
+                tailNormalizer.copyFrom(normalizer)
+            },
+        )
 
         c.effects.attach(audioSessionId)
         c.spectrum.setSession(audioSessionId)
@@ -174,6 +181,9 @@ class PlaybackService : MediaLibraryService() {
         )
 
         scope.launch { c.settings.skipSilence.flow.collect { player.skipSilenceEnabled = it } }
+        scope.launch { c.settings.pauseOnDisconnect.flow.collect { player.setHandleAudioBecomingNoisy(it) } }
+        scope.launch { c.network.online.collect { if (it) onNetworkBack() } }
+        scope.launch { trackPosition() }
         scope.launch { c.settings.normalizeVolume.flow.collect { normalizer.enabled = it } }
         startFadeLoop()
         scope.launch {
@@ -184,10 +194,31 @@ class PlaybackService : MediaLibraryService() {
         }
     }
 
+    private val musicAttributes = AudioAttributes.Builder()
+        .setUsage(C.USAGE_MEDIA)
+        .setContentType(C.AUDIO_CONTENT_TYPE_MUSIC)
+        .build()
+
+    private fun mediaSources() = DefaultMediaSourceFactory(c.media.playerDataSourceFactory())
+        .setLoadErrorHandlingPolicy(AdtLoadErrorPolicy())
+
+    private fun renderersWith(processor: AudioProcessor) = object : DefaultRenderersFactory(this) {
+        override fun buildAudioSink(
+            context: Context,
+            enableFloatOutput: Boolean,
+            enableAudioTrackPlaybackParams: Boolean,
+        ): AudioSink = DefaultAudioSink.Builder(context)
+            .setEnableFloatOutput(false)
+            .setEnableAudioTrackPlaybackParams(enableAudioTrackPlaybackParams)
+            .setAudioProcessors(arrayOf(processor))
+            .build()
+    }
+
     override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaLibrarySession = session
 
     override fun onTaskRemoved(rootIntent: Intent?) {
-        if (!player.playWhenReady || player.mediaItemCount == 0) {
+        val stopped = player.playbackState == Player.STATE_ENDED || player.playbackState == Player.STATE_IDLE
+        if (!player.playWhenReady || player.mediaItemCount == 0 || stopped) {
             saveQueue()
             stopSelf()
         }
@@ -199,6 +230,7 @@ class PlaybackService : MediaLibraryService() {
         saveQueue()
         c.sleepTimer.detach()
         c.effects.release()
+        crossfade.release()
         session.release()
         player.removeListener(listener)
         player.release()
@@ -210,13 +242,8 @@ class PlaybackService : MediaLibraryService() {
 
     private val listener = object : Player.Listener {
         override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
-            if (c.settings.crossfadeSec.value > 0 && reason == Player.MEDIA_ITEM_TRANSITION_REASON_AUTO) {
-                fadeIn = 0f
-                player.volume = 0f
-            } else {
-                fadeIn = 1f
-            }
-            fadeOut = 1f
+            crossfade.onTransition(auto = reason == Player.MEDIA_ITEM_TRANSITION_REASON_AUTO)
+            normalizer.newTrack()
             flushPlayTime()
             retriedFor = null
             if (mediaItem == null) return
@@ -225,31 +252,56 @@ class PlaybackService : MediaLibraryService() {
             val song = mediaItem.toSong()
             // Kuyruk değişti ama çalma başlamadıysa (ör. açılışta kaldığın yeri geri yükleme) dinlenmiş sayma
             val countPlay = !(reason == Player.MEDIA_ITEM_TRANSITION_REASON_PLAYLIST_CHANGED && !player.playWhenReady)
-            scope.launch {
-                runCatching {
-                    c.dao.ensureSong(song)
-                    if (countPlay && !c.settings.pauseHistory.value) {
-                        val now = System.currentTimeMillis()
-                        c.dao.markPlayed(song.id, now)
-                        c.dao.insertHistory(HistoryEntity(songId = song.id, playedAt = now))
-                        // Hesap açıksa dinleme öbür cihaza da geçsin (en fazla 2 dakikada bir eşitlenir)
-                        if (c.account.signedIn) c.appScope.launch { c.account.autoSync() }
-                    }
+            record {
+                c.dao.ensureSong(song)
+                if (countPlay && !c.settings.pauseHistory.value) {
+                    val now = System.currentTimeMillis()
+                    c.dao.markPlayed(song.id, now)
+                    c.dao.insertHistory(HistoryEntity(songId = song.id, playedAt = now))
+                    // Hesap açıksa dinleme öbür cihaza da geçsin (en fazla 2 dakikada bir eşitlenir)
+                    if (c.account.signedIn) c.appScope.launch { c.account.autoSync() }
                 }
             }
+            if (reason == Player.MEDIA_ITEM_TRANSITION_REASON_PLAYLIST_CHANGED && player.shuffleModeEnabled) shuffleFromCurrent()
+            if (skipIfOffline(mediaItem.mediaId, reason)) return
             updateNotificationButtons()
             saveQueue()
             maybeExtendWithRadio()
-            preloadUpcoming()
+            preloadSoon()
             songsSinceBadgeCheck++
             if (songsSinceBadgeCheck >= 3) {
                 songsSinceBadgeCheck = 0
-                scope.launch { kotlinx.coroutines.delay(5000); c.checkBadges() }
+                scope.launch { delay(5000); c.checkBadges() }
             }
+        }
+
+        override fun onTimelineChanged(timeline: Timeline, reason: Int) {
+            // Sıraya ekleme/çıkarma: yeni "sıradaki"yi hazırla ve sırayı kaydet
+            if (reason == Player.TIMELINE_CHANGE_REASON_PLAYLIST_CHANGED) { preloadSoon(); saveSoon() }
+        }
+
+        override fun onShuffleModeEnabledChanged(shuffleModeEnabled: Boolean) {
+            if (player.mediaItemCount == 0) return
+            if (shuffleModeEnabled) shuffleFromCurrent()
+            preloadSoon(); saveSoon()
+        }
+
+        override fun onRepeatModeChanged(repeatMode: Int) {
+            c.settings.lastRepeat.set(repeatMode)
+        }
+
+        override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
+            wantsPlay.value = playWhenReady
+            crossfade.onPlayWhenReady(playWhenReady)
+        }
+
+        override fun onPositionDiscontinuity(oldPosition: Player.PositionInfo, newPosition: Player.PositionInfo, reason: Int) {
+            if (reason == Player.DISCONTINUITY_REASON_SEEK) lastPositionSave = 0
         }
 
         override fun onIsPlayingChanged(isPlaying: Boolean) {
             if (isPlaying) {
+                failStreak = 0
                 playStartedAt = SystemClock.elapsedRealtime()
             } else {
                 flushPlayTime()
@@ -258,7 +310,9 @@ class PlaybackService : MediaLibraryService() {
         }
 
         override fun onPlaybackStateChanged(playbackState: Int) {
-            if (playbackState == Player.STATE_ENDED) maybeExtendWithRadio(force = true)
+            // Uyku zamanlayıcısı "şarkı bitince" ise sırayı uzatıp yeniden başlatma
+            if (playbackState == Player.STATE_ENDED && !c.sleepTimer.endingWithSong) maybeExtendWithRadio(force = true)
+            if (playbackState == Player.STATE_BUFFERING) explainIfOffline()
         }
 
         override fun onPlayerError(error: PlaybackException) {
@@ -266,47 +320,73 @@ class PlaybackService : MediaLibraryService() {
         }
     }
 
+    /** Karışık çalma çalan şarkıdan başlar ve listenin tamamını dolaşır. */
+    private fun shuffleFromCurrent() {
+        val n = player.mediaItemCount
+        if (n > 1) player.setShuffleOrder(AdtShuffleOrder(PlayOrder.shuffledFrom(n, player.currentMediaItemIndex)))
+    }
+
+    // ------------------------------------------------------------ dinleme kaydı
+
+    private val recordLock = Mutex()
+
+    /**
+     * Dinleme kayıtlarını veritabanına sırayla yazar. Sıra önemli: biten şarkının süresi yeni şarkının
+     * kaydından önce işlenmeli (tek şarkı tekrarında süre yanlış dinlemeye yazılıyordu). Servis kapanırken
+     * başlayan son yazma da yarım kalmasın diye uygulama kapsamında çalışır.
+     */
+    private fun record(block: suspend () -> Unit) {
+        c.appScope.launch { recordLock.withLock { runCatching { block() } } }
+    }
+
     private fun flushPlayTime() {
         val id = currentId ?: return
         if (playStartedAt <= 0) return
         val ms = SystemClock.elapsedRealtime() - playStartedAt
         playStartedAt = 0
-        if (ms in 1..6 * 3600_000L) scope.launch {
-            runCatching {
-                if (!c.settings.pauseHistory.value) {
-                    c.dao.addPlayTime(id, ms)
-                    c.dao.addListened(id, ms)
-                }
-            }
+        if (ms !in 1..6 * 3600_000L || c.settings.pauseHistory.value) return
+        record {
+            c.dao.addPlayTime(id, ms)
+            c.dao.addListened(id, ms)
         }
     }
 
+    // ------------------------------------------------------------ hatalar ve internetsiz kalma
+
+    /** Art arda açılamayan şarkı sayısı: hepsi başarısızsa sırayı sonuna kadar denemesin. */
+    private var failStreak = 0
+    private var waitingForNetwork = false
+
+    private fun reopen(id: String, position: Long) {
+        c.media.invalidate(id)
+        player.seekTo(position)
+        player.prepare()
+    }
+
     private fun handleError(error: PlaybackException) {
-        val id = player.currentMediaItem?.mediaId
+        val id = player.currentMediaItem?.mediaId ?: return
         val position = player.currentPosition
-        // Akış adresinin süresi dolmuş olabilir: bir kez yeniden çözmeyi dene.
-        if (id != null && retriedFor != id && !com.alideniz.adtmusic.data.StreamGuard.isLimit(error)) {
+        val kind = error.loadFailure()
+        // Akış adresi eskimiş, akış değişmiş ya da çözücü takılmış olabilir: bir kez baştan açmayı dene.
+        // (Kısa süreli kopmaları zaten yükleyici kendi içinde bekler, buraya düşmez.)
+        val worthReopening = kind != LoadFailure.LIMITED && kind != LoadFailure.UNPLAYABLE && kind != LoadFailure.OFFLINE
+        if (worthReopening && retriedFor != id) {
             retriedFor = id
-            c.media.invalidate(id)
-            player.prepare()
-            player.seekTo(position)
-            player.play()
+            reopen(id, position)
             return
         }
-        val http = generateSequence(error.cause) { it.cause }
-            .filterIsInstance<HttpDataSource.InvalidResponseCodeException>()
-            .firstOrNull()
-        // Ağ yoksa (uçak modu vb.) şarkı çözümü genel bir IOException ile de düşebilir: nedenlere de bak
-        val netCause = generateSequence(error.cause) { it.cause }.any {
-            it is java.net.UnknownHostException || it is java.net.ConnectException || it is java.net.SocketTimeoutException
+        if (kind == LoadFailure.OFFLINE) {
+            if (!player.playWhenReady) return
+            waitingForNetwork = true
+            // Ağ var görünüyor ama erişilemiyor (giriş isteyen Wi-Fi vb.): bir süre sonra kendiliğinden dene
+            if (c.network.online.value) scheduleLimitRetry(id, position, 30_000)
+            if (!jumpToPlayable()) c.toast("İnternet yok. Bağlanınca kaldığı yerden devam edecek.")
+            return
         }
-        val offline = error.errorCode == PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED ||
-            error.errorCode == PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_TIMEOUT || netCause
         // YouTube sınırladıysa (bot doğrulaması, 429 ya da yeniden çözümden sonra da 403):
         // sıradaki şarkılara geçip daha çok istek atmak yerine dur, bekle, sonra kendiliğinden dene.
-        val limited = com.alideniz.adtmusic.data.StreamGuard.isLimit(error) || http?.responseCode == 403
-        if (limited && !offline) {
-            if (http?.responseCode == 403 && !com.alideniz.adtmusic.data.StreamGuard.isLimit(error)) {
+        if (kind == LoadFailure.LIMITED || error.httpCode() == 403) {
+            if (kind != LoadFailure.LIMITED) {
                 c.guard.reportLimited("Akış sunucusu 403 verdi")
                 c.youtube.resetSessionOnly()
             }
@@ -318,35 +398,73 @@ class PlaybackService : MediaLibraryService() {
             scheduleLimitRetry(id, position, waitMs)
             return
         }
-        val next = if (player.hasNextMediaItem()) " Sıradakine geçiliyor." else ""
-        c.toast(
-            when {
-                offline -> "İnternet bağlantısı yok. İndirdiğin şarkıları dinleyebilirsin."
-                http != null -> "YouTube bu şarkıyı vermedi (${http.responseCode}).$next"
-                else -> "Bu şarkı çalınamadı.$next"
-            }
-        )
-        if (!offline && player.hasNextMediaItem()) {
+        failStreak++
+        val goOn = player.hasNextMediaItem() && failStreak < 4
+        val next = when {
+            goOn -> " Sıradakine geçiliyor."
+            failStreak >= 4 -> " Art arda birkaç şarkı açılamadı; biraz sonra tekrar dene."
+            else -> ""
+        }
+        val http = error.httpCode()
+        c.toast(if (http != null) "YouTube bu şarkıyı vermedi ($http).$next" else "Bu şarkı çalınamadı.$next")
+        if (goOn) {
             player.seekToNextMediaItem()
             player.prepare()
-            player.play()
         }
     }
 
-    private var limitRetryJob: kotlinx.coroutines.Job? = null
+    /** İnternet geldi: bağlantı yüzünden durmuş şarkıyı kaldığı yerden sürdür. */
+    private fun onNetworkBack() {
+        if (!waitingForNetwork) return
+        waitingForNetwork = false
+        if (player.playbackState != Player.STATE_IDLE || !player.playWhenReady) return
+        retriedFor = null
+        player.prepare()
+    }
+
+    /** İnternet yokken sıradaki, cihazda bulunan ilk şarkıya geçer. */
+    private fun jumpToPlayable(): Boolean {
+        val order = player.currentTimeline.playOrder(player.shuffleModeEnabled).toList()
+        val next = PlayOrder.nextPlayable(order, player.currentMediaItemIndex) { c.media.isFullyCached(player.getMediaItemAt(it).mediaId) }
+        if (next < 0) return false
+        c.toast("İnternet yok: cihazındaki şarkılarla devam ediliyor")
+        player.seekTo(next, 0)
+        player.prepare()
+        return true
+    }
+
+    /** Kendiliğinden geçilen şarkı internetsiz çalınamıyorsa çalınabilecek olana atlar. */
+    private fun skipIfOffline(id: String, reason: Int): Boolean {
+        if (reason != Player.MEDIA_ITEM_TRANSITION_REASON_AUTO || c.network.online.value || c.media.isFullyCached(id)) return false
+        return jumpToPlayable()
+    }
+
+    private var explainJob: Job? = null
+
+    /** İnternet yokken yükleniyorsa nedenini söyle; "Yükleniyor" yazısıyla baş başa bırakma. */
+    private fun explainIfOffline() {
+        if (c.network.online.value || !player.playWhenReady) return
+        explainJob?.cancel()
+        explainJob = scope.launch {
+            delay(1_500)
+            val id = player.currentMediaItem?.mediaId ?: return@launch
+            if (player.playbackState == Player.STATE_BUFFERING && !c.network.online.value && !c.media.isFullyCached(id)) {
+                c.toast("İnternet yok. Bağlanınca kendiliğinden çalacak.")
+            }
+        }
+    }
+
+    private var limitRetryJob: Job? = null
 
     /** Sınırlama bitince aynı şarkıyı kaldığı yerden bir kez daha dener. */
     private fun scheduleLimitRetry(id: String?, position: Long, waitMs: Long) {
         limitRetryJob?.cancel()
         limitRetryJob = scope.launch {
-            kotlinx.coroutines.delay(waitMs)
+            delay(waitMs)
             // Kullanıcı bu arada duraklattıysa (playWhenReady=false) kendiliğinden çalmaya başlama
             if (player.currentMediaItem?.mediaId != id || player.isPlaying || !player.playWhenReady) return@launch
             retriedFor = null
-            c.media.invalidate(id ?: return@launch)
-            player.prepare()
-            player.seekTo(position)
-            player.play()
+            reopen(id ?: return@launch, position)
         }
     }
 
@@ -360,10 +478,13 @@ class PlaybackService : MediaLibraryService() {
         val seed = player.currentMediaItem?.mediaId ?: return
         radioLoading = true
         scope.launch {
+            val found = runCatching { c.youtube.radio(seed) }.getOrDefault(emptyList())
+            radioLoading = false
+            // Yanıt gelene kadar sıra değişmiş olabilir: aynı şarkılar iki kez eklenmesin,
+            // eski sıranın radyosu yeni sıraya karışmasın
             val existing = (0 until player.mediaItemCount).map { player.getMediaItemAt(it).mediaId }.toSet()
-            val more = runCatching { c.youtube.radio(seed) }.getOrDefault(emptyList())
-                .filter { it.id !in existing }
-                .take(15)
+            if (seed !in existing) return@launch
+            val more = found.filter { it.id !in existing }.take(15)
             if (more.isNotEmpty()) {
                 val wasEnded = player.playbackState == Player.STATE_ENDED
                 player.addMediaItems(more.map { it.toMediaItem() })
@@ -373,11 +494,43 @@ class PlaybackService : MediaLibraryService() {
                     player.play()
                 }
             }
-            radioLoading = false
         }
     }
 
-    /** Sıradaki iki şarkının adresini çözer ve başını önbelleğe alır. */
+    private var preloadJob: Job? = null
+
+    /** Çalan şarkının kendi yüklemesiyle yarışmasın ve sıra art arda değişirken tekrarlanmasın diye biraz bekler. */
+    private fun preloadSoon() {
+        preloadJob?.cancel()
+        preloadJob = scope.launch { delay(2_500); preloadUpcoming() }
+    }
+
+    private var saveJob: Job? = null
+
+    private fun saveSoon() {
+        saveJob?.cancel()
+        saveJob = scope.launch { delay(1_200); saveQueue() }
+    }
+
+    private var lastPositionSave = 0L
+
+    /** Çalarken konumu birkaç saniyede bir saklar (süreç aniden ölürse kaldığın yer kaybolmasın). */
+    private suspend fun trackPosition() {
+        wantsPlay.collectLatest { play ->
+            while (play) {
+                val now = SystemClock.elapsedRealtime()
+                val id = player.currentMediaItem?.mediaId
+                if (id != null && player.isPlaying && now - lastPositionSave >= 8_000) {
+                    lastPositionSave = now
+                    retriedFor = null // bir süredir sorunsuz çalıyor: yeni bir hatada yine baştan açmayı dene
+                    LastPosition.write(this, id, player.currentPosition)
+                }
+                delay(2_000)
+            }
+        }
+    }
+
+    /** Sıradaki şarkının adresini çözer ve başını önbelleğe alır. */
     private fun preloadUpcoming() {
         if (!c.settings.preloadNext.value) return
         val timeline = player.currentTimeline
@@ -398,6 +551,32 @@ class PlaybackService : MediaLibraryService() {
         c.settings.lastQueue.set(songs.toJson())
         c.settings.lastIndex.set(player.currentMediaItemIndex - start)
         c.settings.lastPosition.set(player.currentPosition.coerceAtLeast(0))
+        LastPosition.write(this, songs[player.currentMediaItemIndex - start].id, player.currentPosition)
+        c.settings.lastShuffle.set(player.shuffleModeEnabled)
+        c.settings.lastRepeat.set(player.repeatMode)
+        c.settings.lastOrder.set(
+            if (player.shuffleModeEnabled) PlayOrder.encode(PlayOrder.window(player.currentTimeline.playOrder(true), start, songs.size)) else ""
+        )
+    }
+
+    /**
+     * Karıştırma düzenini elle belirler. Denetleyicinin sıraya ekleme komutu henüz işlenmemişse
+     * ([ready] false) kısa süre sonra yeniden dener.
+     */
+    private fun applyOrder(ready: () -> Boolean = { true }, order: () -> IntArray) {
+        scope.launch {
+            repeat(10) {
+                if (ready()) {
+                    val o = order()
+                    if (PlayOrder.isValid(o, player.mediaItemCount)) {
+                        player.setShuffleOrder(AdtShuffleOrder(o))
+                        saveSoon()
+                        return@launch
+                    }
+                }
+                delay(60)
+            }
+        }
     }
 
     private fun toggleLikeCurrent() {
@@ -434,6 +613,9 @@ class PlaybackService : MediaLibraryService() {
             val commands = MediaSession.ConnectionResult.DEFAULT_SESSION_AND_LIBRARY_COMMANDS
                 .buildUpon()
                 .add(likeCommand)
+                .add(PLACE_NEXT)
+                .add(SET_ORDER)
+                .add(RESTORE_ORDER)
                 .build()
             return MediaSession.ConnectionResult.AcceptedResultBuilder(session)
                 .setAvailableSessionCommands(commands)
@@ -450,6 +632,8 @@ class PlaybackService : MediaLibraryService() {
             intent: Intent,
         ): Boolean {
             if (!c.settings.headsetGestures.value) return false
+            // Uygulama kapalıyken tuşa basıldı: sıra boş, son sırayı Media3 geri yükleyip çalsın
+            if (player.mediaItemCount == 0) return false
             @Suppress("DEPRECATION")
             val event = intent.getParcelableExtra<KeyEvent>(Intent.EXTRA_KEY_EVENT) ?: return false
             val code = event.keyCode
@@ -470,9 +654,9 @@ class PlaybackService : MediaLibraryService() {
                     tapCount++
                     tapJob?.cancel()
                     tapJob = scope.launch {
-                        kotlinx.coroutines.delay(420)
+                        delay(420)
                         when (tapCount) {
-                            1 -> if (player.isPlaying) player.pause() else { if (player.playbackState == Player.STATE_IDLE) player.prepare(); player.play() }
+                            1 -> if (player.playWhenReady && player.playbackState != Player.STATE_IDLE && player.playbackState != Player.STATE_ENDED) player.pause() else { if (player.playbackState == Player.STATE_IDLE) player.prepare(); player.play() }
                             2 -> player.seekToNextMediaItem()
                             else -> player.seekToPreviousMediaItem()
                         }
@@ -497,6 +681,25 @@ class PlaybackService : MediaLibraryService() {
                 toggleLikeCurrent()
                 return Futures.immediateFuture(SessionResult(SessionResult.RESULT_SUCCESS))
             }
+            when (customCommand.customAction) {
+                PLACE_NEXT.customAction -> {
+                    val at = args.getInt("at")
+                    val id = args.getString("id")
+                    applyOrder({ at < player.mediaItemCount && player.getMediaItemAt(at).mediaId == id }) {
+                        PlayOrder.placeNext(player.currentTimeline.playOrder(true), player.currentMediaItemIndex, at, 1)
+                    }
+                    return Futures.immediateFuture(SessionResult(SessionResult.RESULT_SUCCESS))
+                }
+                SET_ORDER.customAction -> {
+                    args.getIntArray("order")?.let { o -> applyOrder { o } }
+                    return Futures.immediateFuture(SessionResult(SessionResult.RESULT_SUCCESS))
+                }
+                RESTORE_ORDER.customAction -> {
+                    val o = PlayOrder.decode(c.settings.lastOrder.value)
+                    if (o.isNotEmpty()) applyOrder { o }
+                    return Futures.immediateFuture(SessionResult(SessionResult.RESULT_SUCCESS))
+                }
+            }
             return Futures.immediateFuture(SessionResult(SessionResult.RESULT_ERROR_NOT_SUPPORTED))
         }
 
@@ -512,10 +715,16 @@ class PlaybackService : MediaLibraryService() {
             controller: MediaSession.ControllerInfo,
         ): ListenableFuture<MediaSession.MediaItemsWithStartPosition> = scope.future {
             val songs = songsFromJson(c.settings.lastQueue.value)
+            if (songs.isEmpty()) throw UnsupportedOperationException("Kayıtlı sıra yok")
+            val index = c.settings.lastIndex.value.coerceIn(0, songs.size - 1)
+            player.shuffleModeEnabled = c.settings.lastShuffle.value
+            player.repeatMode = c.settings.lastRepeat.value.coerceIn(Player.REPEAT_MODE_OFF, Player.REPEAT_MODE_ALL)
+            val order = PlayOrder.decode(c.settings.lastOrder.value)
+            if (order.isNotEmpty()) applyOrder({ player.mediaItemCount == songs.size }) { order }
             MediaSession.MediaItemsWithStartPosition(
                 songs.map { it.toMediaItem() },
-                c.settings.lastIndex.value.coerceIn(0, (songs.size - 1).coerceAtLeast(0)),
-                c.settings.lastPosition.value,
+                index,
+                LastPosition.read(this@PlaybackService, songs[index].id, c.settings.lastPosition.value),
             )
         }
 
@@ -612,6 +821,12 @@ class PlaybackService : MediaLibraryService() {
 
     companion object {
         const val CMD_LIKE = "adt.like"
+        /** Karıştırma açıkken yeni eklenen şarkıyı gerçekten sıradaki yapar. */
+        val PLACE_NEXT = SessionCommand("adt.place_next", Bundle.EMPTY)
+        /** Karıştırma düzenini değiştirir (sürükle-bırak, geri al). */
+        val SET_ORDER = SessionCommand("adt.set_order", Bundle.EMPTY)
+        /** Son oturumun karıştırma düzenini geri yükler. */
+        val RESTORE_ORDER = SessionCommand("adt.restore_order", Bundle.EMPTY)
         private const val ROOT = "root"
         private const val NODE_LIKED = "liked"
         private const val NODE_RECENT = "recent"

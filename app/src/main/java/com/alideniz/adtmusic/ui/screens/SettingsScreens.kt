@@ -538,7 +538,7 @@ fun SettingsScreen() {
             headset,
         ) { s.headsetGestures.set(it) }
         SwitchRow("Sessiz kısımları atla", "Şarkı başı ve sonundaki sessizliği atlar.", skipSilence) { s.skipSilence.set(it) }
-        SwitchRow("Kulaklık çıkınca durdur", "Uygulama yeniden açılınca geçerli olur.", pauseOnDisconnect) { s.pauseOnDisconnect.set(it) }
+        SwitchRow("Kulaklık çıkınca durdur", "Kablo çekilince ya da Bluetooth kopunca müzik hoparlörden çalmaz.", pauseOnDisconnect) { s.pauseOnDisconnect.set(it) }
         SwitchRow("Kaldığın yerden devam", "Uygulama açılınca son sıranı hazırlar.", resume) { s.resumeOnStart.set(it) }
         NavRow(
             "Hız ve ton",
@@ -607,7 +607,7 @@ fun SettingsScreen() {
         }
         Txt(
             if (app.account.signedIn)
-                "ADT Music takipçi, analiz ya da telemetri içermez. Hesabınla giriş yaptığın için kütüphane yedeğin, profilin, arkadaşlıkların, mesajların ve Mixtape özetin bulutta (Firebase) tutulur; dinleme geçmişin ve istatistiklerin cihazda kalır."
+                "ADT Music takipçi, analiz ya da telemetri içermez. Hesabınla giriş yaptığın için kütüphane yedeğin, profilin, arkadaşlıkların, mesajların ve Mixtape özetin bulutta (Firebase) tutulur; dinleme geçmişin de öbür cihazlarınla eşitlensin diye orada saklanır."
             else
                 "ADT Music takipçi, analiz ya da telemetri içermez. Misafir olarak kullandığın için tüm verilerin yalnızca bu cihazda saklanır.",
             AdtTheme.type.caption, color = c.muted, modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp),
