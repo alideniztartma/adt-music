@@ -384,7 +384,7 @@ fun SettingsScreen() {
         val loveAuto by s.loveAuto.flow.collectAsState()
         SwitchRow(
             "Sevgilinle dinlerken Love",
-            "Arkadaş sayfasında \"Sevgilim\" diye işaretlediğin kişiyle birlikte dinlerken uygulama Love temasına geçer, bitince geri döner.",
+            "Arkadaş sayfasında üstteki kalple sevgilin olarak işaretlediğin kişiyle birlikte dinlerken uygulama Love temasına geçer, bitince geri döner.",
             loveAuto,
         ) { s.loveAuto.set(it) }
         SwitchRow("Saf siyah (AMOLED)", "Koyu temada tam siyah zemin; OLED ekranda pil tasarrufu.", pureBlack) { s.pureBlack.set(it) }
