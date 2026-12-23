@@ -643,6 +643,8 @@ private fun AdtRoot(
 
             // Birlikte dinlerken gönderilen/gelen kalpler (dokunmaları engellemez)
             com.alideniz.adtmusic.ui.screens.LoveHeartsOverlay()
+            // Love temasında arada süzülen kalpler ve beğenince kalp patlaması (dokunmaları engellemez)
+            com.alideniz.adtmusic.ui.screens.LoveAmbientHearts()
 
             // Geri tuşu önce açık paneli, sonra oynatıcıyı kapatır (sonra eklenen işleyici önceliklidir).
             BackHandler(enabled = ui.playerExpanded) { ui.playerExpanded = false }

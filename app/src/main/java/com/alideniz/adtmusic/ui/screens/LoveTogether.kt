@@ -122,7 +122,7 @@ fun LoveHeartsOverlay(modifier: Modifier = Modifier) {
 }
 
 /** Kalp şekli: [s] yaklaşık yarım genişlik. */
-private fun DrawScope.drawLoveHeart(center: Offset, s: Float, color: Color) {
+internal fun DrawScope.drawLoveHeart(center: Offset, s: Float, color: Color) {
     val p = Path().apply {
         moveTo(center.x, center.y + s * 0.9f)
         cubicTo(center.x - s * 1.25f, center.y + s * 0.05f, center.x - s * 0.95f, center.y - s * 1.05f, center.x, center.y - s * 0.4f)

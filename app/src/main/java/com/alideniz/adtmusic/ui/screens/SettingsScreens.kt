@@ -403,6 +403,12 @@ fun SettingsScreen() {
                 "Arkadaş sayfasında üstteki kalple sevgilin olarak işaretlediğin kişiyle birlikte dinlerken uygulama Love temasına geçer, bitince geri döner.",
                 loveAuto,
             ) { s.loveAuto.set(it) }
+            val loveHearts by s.loveHearts.flow.collectAsState()
+            SwitchRow(
+                "Love'da kalpler",
+                "Love teması açıkken ekranın altından arada birkaç kalp süzülür, bir şarkıyı beğenince kalpler fışkırır. Dokunmaları engellemez; \"Animasyonları azalt\" açıksa süzülme durur.",
+                loveHearts,
+            ) { s.loveHearts.set(it) }
             SwitchRow("Saf siyah (AMOLED)", "Koyu temada tam siyah zemin; OLED ekranda pil tasarrufu.", pureBlack) { s.pureBlack.set(it) }
             SwitchRow("Renkleri kapaktan al", "Vurgu rengi çalan şarkının kapağına göre değişir.", dynamic) { s.dynamicColor.set(it) }
             Group("Renkler")
