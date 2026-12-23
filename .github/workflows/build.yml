@@ -25,6 +25,15 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v4
 
+      # Robolectric testlerinin Android kütüphanesi (android-all) her derlemede Maven'dan iniyordu ve
+      # indirme ara sıra kopuyordu (DatabaseTest > MavenArtifactFetcher). Bir kez inince saklansın.
+      - name: Robolectric önbelleği
+        uses: actions/cache@v4
+        with:
+          path: ~/.m2/repository/org/robolectric
+          key: robolectric-${{ hashFiles('app/build.gradle.kts', 'app/src/test/resources/robolectric.properties') }}
+          restore-keys: robolectric-
+
       - name: APK'yı derle
         env:
           # Hesap / Blend için (FIREBASE.md). Boşsa uygulama misafir modunda derlenir.
@@ -32,7 +41,16 @@ jobs:
           FIREBASE_PROJECT_ID: ${{ secrets.FIREBASE_PROJECT_ID }}
         run: |
           chmod +x gradlew
+          set +e
           ./gradlew testReleaseUnitTest assembleRelease --stacktrace
+          st=$?
+          # Yalnızca Robolectric'in kütüphane indirmesi koptuysa bir kez daha dene (gerçek test hatası tekrar edilmez)
+          if [ $st -ne 0 ] && grep -rqs "MavenArtifactFetcher" app/build/test-results/; then
+            echo "Robolectric indirmesi koptu, bir kez daha deneniyor"
+            ./gradlew testReleaseUnitTest assembleRelease --stacktrace
+            st=$?
+          fi
+          exit $st
 
       - name: APK'yı yükle
         uses: actions/upload-artifact@v4
