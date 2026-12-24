@@ -111,6 +111,10 @@ data class LiveState(
     /** Dinletenin hız ve ton ayarı: dinleyen de tam aynısını duysun. */
     val speed: Float = 1f,
     val semitones: Float = 0f,
+    /** Dinletenin sırasındaki bir sonraki şarkı: dinleyen önceden hazırlar, geçişte bekleme olmaz. */
+    val next: Song? = null,
+    /** Dinletenin sürümü bunları biliyor mu: 2 = sıradaki şarkı ve arkadaşın sıraya eklemesi. */
+    val proto: Int = 0,
 ) {
     val alive: Boolean get() = CloudClock.now() - at < 45_000
     fun expectedPosition(now: Long = CloudClock.now()): Long =
@@ -200,10 +204,16 @@ class Social(private val app: AppContainer) {
             "thumb" to (thumbnail ?: ""), "duration" to durationSec,
         )
 
-        private fun FirebaseApi.Doc.song(): Song? {
+        private fun FirebaseApi.Doc.song(): Song? = songOf(fields)
+
+        private fun songOf(f: Map<String, Any?>): Song? {
+            fun str(k: String) = f[k] as? String ?: ""
             val id = str("songId").ifBlank { return null }
-            return Song(id, str("title"), str("artist"), str("thumb").ifBlank { "https://i.ytimg.com/vi/$id/hqdefault.jpg" }, long("duration").takeIf { it > 0 } ?: -1)
+            return Song(id, str("title"), str("artist"), str("thumb").ifBlank { "https://i.ytimg.com/vi/$id/hqdefault.jpg" }, (f["duration"] as? Long)?.takeIf { it > 0 } ?: -1)
         }
+
+        /** Birlikte dinleme belgesinin sürümü (bkz. [LiveState.proto]). */
+        const val LIVE_PROTO = 2
     }
 
     private fun FirebaseApi.Doc.toProfile() = Profile(
@@ -430,6 +440,7 @@ class Social(private val app: AppContainer) {
         api.set(t(), "friends/$pair/live/state", (s.song?.fields() ?: emptyMap()) + mapOf(
             "host" to s.host, "pos" to s.positionMs, "playing" to s.playing, "at" to s.at,
             "speed" to s.speed.toDouble(), "semi" to s.semitones.toDouble(),
+            "next" to s.next?.fields(), "v" to LIVE_PROTO,
         ))
     }
 
@@ -438,6 +449,8 @@ class Social(private val app: AppContainer) {
             d.str("host"), d.song(), d.long("pos"), d.fields["playing"] == true, d.long("at"),
             speed = ((d.fields["speed"] as? Number)?.toFloat() ?: 1f).coerceIn(0.25f, 4f),
             semitones = ((d.fields["semi"] as? Number)?.toFloat() ?: 0f).coerceIn(-12f, 12f),
+            next = songOf(d.map("next")),
+            proto = d.long("v").toInt(),
         )
     }
 
@@ -453,13 +466,28 @@ class Social(private val app: AppContainer) {
         Invite(d.str("from"), d.str("name"), d.long("at")).takeIf { CloudClock.now() - it.at < 30 * 60_000 }
     }
 
-    /** Davet edilenin cevabı: "joined", "declined" ya da "left". */
-    suspend fun writeGuest(pair: String, status: String) {
-        api.set(t(), "friends/$pair/live/guest", mapOf("uid" to uid(), "status" to status, "at" to CloudClock.now()))
+    /** Dinleyenin dinletenin sırasına eklemek istediği şarkı. [next]: hemen sıradaki mi, sona mı. */
+    @Immutable
+    data class Ask(val song: Song, val at: Long, val next: Boolean)
+
+    /** Davet edilenin cevabı: "joined", "declined" ya da "left". [asks]: sıraya eklenmesini istediği son şarkılar. */
+    suspend fun writeGuest(pair: String, status: String, asks: List<Ask> = emptyList()) {
+        api.set(t(), "friends/$pair/live/guest", mapOf(
+            "uid" to uid(), "status" to status, "at" to CloudClock.now(),
+            "asks" to asks.map { it.song.fields() + mapOf("at" to it.at, "next" to it.next) },
+        ))
     }
 
-    suspend fun readGuest(pair: String): Pair<String, Long>? =
-        api.get(t(), "friends/$pair/live/guest")?.let { it.str("status") to it.long("at") }
+    data class GuestState(val status: String, val at: Long, val asks: List<Ask> = emptyList())
+
+    suspend fun readGuest(pair: String): GuestState? =
+        api.get(t(), "friends/$pair/live/guest")?.let { d ->
+            GuestState(d.str("status"), d.long("at"), d.list("asks").mapNotNull { raw ->
+                @Suppress("UNCHECKED_CAST")
+                val m = raw as? Map<String, Any?> ?: return@mapNotNull null
+                songOf(m)?.let { Ask(it, m["at"] as? Long ?: 0L, m["next"] == true) }
+            })
+        }
 
     suspend fun clearGuest(pair: String) = api.delete(t(), "friends/$pair/live/guest")
 

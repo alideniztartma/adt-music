@@ -456,9 +456,9 @@ fun FriendScreen(friendUid: String) {
                         }
                         inSession && ses != null -> ListenStatusCard(
                             "$name ile birlikte dinliyorsunuz",
-                            (l?.song?.let { "Şu an: ${it.title} · ${it.artist}. " } ?: "") + "Şarkıyı $name yönetir; sen durdurursan ya da sararsan birkaç saniyede tekrar ona uyar.",
+                            (l?.song?.let { "Şu an: ${it.title} · ${it.artist}. " } ?: "") + "Şarkıyı $name yönetir; sen durdurursan ya da sararsan hemen tekrar ona uyar. Bir şarkıyı sıraya eklersen $name ile ortak sıraya girer.",
                             true, primary = "Ayrıl" to { app.listen.stop() },
-                        )
+                        ) { SyncFineTune() }
                         inv != null && inv.from == friendUid && inv.at > maxOf(dismissedInvite, app.social.inviteDismissedAt(pair)) && l != null && l.host == friendUid -> ListenStatusCard(
                             "$name seni birlikte dinlemeye çağırıyor",
                             l.song?.let { "Şu an çalıyor: ${it.title} · ${it.artist}" } ?: "Katılınca onun çaldığı şarkı sende de çalar.",
@@ -593,6 +593,7 @@ private fun ListenStatusCard(
     live: Boolean,
     primary: Pair<String, () -> Unit>,
     secondary: Pair<String, () -> Unit>? = null,
+    extra: (@Composable () -> Unit)? = null,
 ) {
     val c = AdtTheme.colors
     val pulse = androidx.compose.animation.core.rememberInfiniteTransition(label = "live")
@@ -617,6 +618,22 @@ private fun ListenStatusCard(
                 }
             }
         }
+        extra?.let { Spacer(Modifier.height(10.dp)); it() }
+    }
+}
+
+/** Dinleyen için: ses biraz önde/geride ise elle ince ayar (Bluetooth hoparlör gecikmesi gibi). */
+@Composable
+private fun SyncFineTune() {
+    val app = LocalContext.current.container
+    val c = AdtTheme.colors
+    var v by remember { mutableStateOf(app.listen.fineTuneMs) }
+    fun set(x: Long) { v = x.coerceIn(-400L, 400L); app.listen.fineTuneMs = v }
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Txt("Senkron ince ayar", AdtTheme.type.caption, color = c.paper.copy(alpha = 0.75f), modifier = Modifier.weight(1f))
+        Txt("−", AdtTheme.type.title, color = c.paper, modifier = Modifier.press(label = "Geri al") { set(v - 50) }.padding(horizontal = 12.dp, vertical = 4.dp))
+        Txt(if (v == 0L) "0 ms" else "%+d ms".format(v), AdtTheme.type.label, color = c.paper)
+        Txt("+", AdtTheme.type.title, color = c.paper, modifier = Modifier.press(label = "İleri al") { set(v + 50) }.padding(horizontal = 12.dp, vertical = 4.dp))
     }
 }
 

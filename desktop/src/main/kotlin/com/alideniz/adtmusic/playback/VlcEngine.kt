@@ -47,7 +47,8 @@ class VlcEngine(private val events: Listener) {
 
     private val adapter = object : MediaPlayerEventAdapter() {
         override fun playing(mediaPlayer: MediaPlayer) = events.onPlaying()
-        override fun paused(mediaPlayer: MediaPlayer) = events.onPaused()
+        override fun paused(mediaPlayer: MediaPlayer) { clockAt = 0L; events.onPaused() }
+        override fun timeChanged(mediaPlayer: MediaPlayer, newTime: Long) { clockMs = newTime; clockAt = System.nanoTime() }
         override fun opening(mediaPlayer: MediaPlayer) = events.onBuffering()
         override fun buffering(mediaPlayer: MediaPlayer, newCache: Float) {
             if (newCache < 100f) events.onBuffering()
@@ -115,6 +116,7 @@ class VlcEngine(private val events: Listener) {
     fun play(mrl: String, options: Array<String>, startMs: Long, paused: Boolean = false) {
         lastMrl = mrl
         lastOptions = options
+        clockAt = 0L
         val p = player ?: return
         val all = if (startMs > 0) options + ":start-time=${"%.3f".format(java.util.Locale.US, startMs / 1000.0)}" else options
         if (paused) p.media().startPaused(mrl, *all) else p.media().play(mrl, *all)
@@ -127,9 +129,24 @@ class VlcEngine(private val events: Listener) {
     fun resume() { player?.controls()?.setPause(false) }
     fun stop() { player?.controls()?.stop() }
 
-    fun seek(ms: Long) { player?.controls()?.setTime(ms.coerceAtLeast(0)) }
+    fun seek(ms: Long) { clockAt = 0L; player?.controls()?.setTime(ms.coerceAtLeast(0)) }
 
     val time: Long get() = player?.status()?.time()?.coerceAtLeast(0) ?: 0
+    /**
+     * VLC konumu saniyede birkaç kez günceller; arada [time] yerinde sayar. Birlikte dinlemede bu, olmayan bir
+     * kayma gibi görünüyordu. Son güncellemeden beri geçen süre eklenerek gerçek konum bulunur.
+     */
+    @Volatile private var clockMs = 0L
+    @Volatile private var clockAt = 0L
+    val exactTime: Long
+        get() {
+            val at = clockAt
+            if (at == 0L || !isPlaying) return time
+            val since = (System.nanoTime() - at) / 1_000_000
+            if (since !in 0..1_000) return time
+            return clockMs + (since * rate).toLong()
+        }
+
     val length: Long get() = player?.status()?.length()?.coerceAtLeast(0) ?: 0
     val isPlaying: Boolean get() = player?.status()?.isPlaying == true
 
@@ -141,6 +158,10 @@ class VlcEngine(private val events: Listener) {
     private var eqPreamp = 0f
 
     fun setRate(r: Float) {
+        if (r == rate) return
+        // Konum hesabı yeni hızla şu andan sürsün
+        val t = exactTime
+        if (clockAt != 0L) { clockMs = t; clockAt = System.nanoTime() }
         rate = r
         applyRate()
     }

@@ -55,4 +55,16 @@ class SyncMathTest {
         assertEquals(0L, SyncMath.learnLead(100, 5_000))
         assertEquals(2_500L, SyncMath.learnLead(2_400, -5_000))
     }
+
+    @Test fun siradakineErkenGecinceGeriDonulmez() {
+        // Dinleten hâlâ "a" diyor, sırada "b" var; dinleyen b'ye yeni geçti: bekle
+        assertTrue(SyncMath.wentAhead("b", "a", "b", 800))
+        // Beklenenden uzun sürdüyse (dinleten başa sardı) onun şarkısına dön
+        assertTrue(!SyncMath.wentAhead("b", "a", "b", SyncMath.EARLY_MS))
+        // Aynı şarkıdaysak ya da bambaşka bir şarkıya geçildiyse bekleme yok
+        assertTrue(!SyncMath.wentAhead("a", "a", "b", 800))
+        assertTrue(!SyncMath.wentAhead("c", "a", "b", 800))
+        assertTrue(!SyncMath.wentAhead("b", "a", null, 800))
+        assertTrue(!SyncMath.wentAhead(null, "a", null, 0))
+    }
 }

@@ -62,6 +62,10 @@ class PlayerConnection(private val context: Context, private val scope: Coroutin
     private val _progress = MutableStateFlow(Progress())
     val progress: StateFlow<Progress> = _progress.asStateFlow()
 
+    private val _jumps = MutableStateFlow(0)
+    /** Kullanıcı şarkının içinde her sardığında artar (birlikte dinlemede arkadaşa hemen bildirilir). */
+    val jumps: StateFlow<Int> = _jumps.asStateFlow()
+
     // ---- sıra
     private val queue = mutableListOf<Song>()
     private var index = 0
@@ -71,6 +75,8 @@ class PlayerConnection(private val context: Context, private val scope: Coroutin
     private var unshuffled: List<Song>? = null
     private var speed = 1f
     private var semitones = 0f
+    /** Birlikte dinlerken kaymayı duyulmadan kapatan küçük hız çarpanı (göstergede görünmez). */
+    private var syncFactor = 1f
 
     // ---- durum
     private var playWhenReady = false
@@ -78,7 +84,14 @@ class PlayerConnection(private val context: Context, private val scope: Coroutin
     private var buffering = false
     private var ended = false
     private var loadJob: Job? = null
+    /** Akış adresi çözülüyor: bu sırada gelen "çalıyor" olayı eski şarkıya aittir. */
+    private var resolving = false
     private var loadToken = 0
+    /**
+     * Yeni şarkı yüklenirken başlayacağı konum; çalmaya başlayınca -1. Bu sırada motor hâlâ eski şarkının
+     * konumunu söyler: birlikte dinlemede yeni şarkı arkadaşta ortasından açılıyordu.
+     */
+    private var loadingTo = -1L
 
     private var retriedFor: String? = null
     private var radioLoading = false
@@ -89,7 +102,7 @@ class PlayerConnection(private val context: Context, private val scope: Coroutin
     private lateinit var engine: VlcEngine
 
     private val listener = object : VlcEngine.Listener {
-        override fun onPlaying() = post { playing = true; buffering = false; startPlayClock(); refresh() }
+        override fun onPlaying() = post { playing = true; if (!resolving) loadingTo = -1; buffering = false; startPlayClock(); refresh() }
         override fun onPaused() = post { playing = false; flushPlayTime(); saveQueue(); refresh() }
         override fun onBuffering() = post { if (!playing) { buffering = true; refresh() } }
         override fun onFinished() = post { playing = false; onEnded() }
@@ -180,6 +193,8 @@ class PlayerConnection(private val context: Context, private val scope: Coroutin
         ended = false
         buffering = true
         val token = ++loadToken
+        loadingTo = startMs.coerceAtLeast(0)
+        resolving = true
         loadJob?.cancel()
         refresh()
         onTransition(song, countPlay, auto)
@@ -193,7 +208,8 @@ class PlayerConnection(private val context: Context, private val scope: Coroutin
                 return@launch
             }
             if (token != loadToken) return@launch
-            engine.play(source.mrl, source.options, startMs, paused = !playWhenReady)
+            resolving = false
+            engine.play(source.mrl, source.options, loadingTo.coerceAtLeast(0), paused = !playWhenReady)
             if (!playWhenReady) { buffering = false; refresh() }
         }
     }
@@ -311,6 +327,8 @@ class PlayerConnection(private val context: Context, private val scope: Coroutin
     /** Sıra bitmek üzereyken çalan şarkıya benzeyenleri ekler (otomatik radyo). */
     private fun maybeExtendWithRadio(force: Boolean = false) {
         if (!c.settings.autoplay.value || radioLoading) return
+        // Arkadaşını dinlerken sırayı o belirler: şarkı bitince araya radyodan başka bir şarkı girmesin
+        if (c.listen.following) return
         if (!c.guard.backgroundAllowed) return
         if (repeatMode != Player.REPEAT_MODE_OFF || queue.isEmpty()) return
         val remaining = queue.size - 1 - index
@@ -399,20 +417,24 @@ class PlayerConnection(private val context: Context, private val scope: Coroutin
         }
     }
 
-    fun playNext(song: Song) {
+    /** [quiet]: şarkıyı arkadaş ekledi, bildirimini birlikte dinleme gösterir. */
+    fun playNext(song: Song, quiet: Boolean = false) {
         if (!ensure()) return
+        // Arkadaşını dinliyorsan sıra onundur: şarkı onun sırasına gider
+        if (!quiet && c.listen.offerToHost(listOf(song), next = true)) return
         if (queue.isEmpty()) { play(listOf(song)); return }
         queue.add(index + 1, song)
         refresh()
-        c.toast("Sıradaki: ${song.title}")
+        if (!quiet) c.toast("Sıradaki: ${song.title}")
     }
 
-    fun addToQueue(songs: List<Song>) {
+    fun addToQueue(songs: List<Song>, quiet: Boolean = false) {
         if (!ensure()) return
+        if (!quiet && c.listen.offerToHost(songs, next = false)) return
         if (queue.isEmpty()) { play(songs); return }
         queue.addAll(songs)
         refresh()
-        c.toast(if (songs.size == 1) "Sıraya eklendi" else "${songs.size} şarkı sıraya eklendi")
+        if (!quiet) c.toast(if (songs.size == 1) "Sıraya eklendi" else "${songs.size} şarkı sıraya eklendi")
     }
 
     fun togglePlay() {
@@ -444,7 +466,57 @@ class PlayerConnection(private val context: Context, private val scope: Coroutin
     }
 
     /** Anlık çalma konumu (ms). Motor hazır değilse 0. */
-    fun positionMs(): Long = if (::engine.isInitialized) engine.time.coerceAtLeast(0) else 0L
+    fun positionMs(): Long = when {
+        !::engine.isInitialized -> 0L
+        loadingTo >= 0 -> loadingTo
+        else -> engine.exactTime.coerceAtLeast(0)
+    }
+
+    /** Yeni şarkı yükleniyor, henüz sesi gelmedi. */
+    val loading: Boolean get() = loadingTo >= 0
+
+    /** Kullanıcı çalmasını istiyor (yüklenirken de true). */
+    val wantsPlay: Boolean get() = playWhenReady
+
+    /**
+     * Birlikte dinlerken çalan şarkıdan sonra yalnızca dinletenin sıradaki şarkısı dursun: adresi önceden
+     * çözülür ve şarkı bitince beklemeden geçilir. [song] null ise sırada bir şey kalmaz.
+     */
+    fun setSyncNext(song: Song?) {
+        if (queue.isEmpty()) return
+        repeatMode = Player.REPEAT_MODE_OFF
+        val after = queue.size - 1 - index
+        if (if (song == null) after == 0 else after == 1 && queue[index + 1].id == song.id) return
+        if (after > 0) queue.subList(index + 1, queue.size).clear()
+        if (song != null) queue.add(song)
+        refresh()
+        preloadUpcoming()
+    }
+
+    /**
+     * Birlikte dinleme için: hızı ve tonu kalıcı ayarlara yazmadan uygular. [nudge], kaymayı duyulmadan
+     * kapatmak için hıza eklenen küçük çarpandır (ör. 1,03 = %3 hızlı). Ton değişmez.
+     */
+    fun setSyncRate(speed: Float, semitones: Float, nudge: Float = 1f) {
+        if (!ensure()) return
+        val sp = speed.coerceIn(0.25f, 3f)
+        // Binde 5'lik adımlar: VLC'ye her bakışta neredeyse aynı hızı yeniden verme
+        syncFactor = Math.round(nudge.coerceIn(0.9f, 1.1f) * 200f) / 200f
+        engine.setRate(sp * syncFactor)
+        val changed = applySemitones(semitones) || sp != this.speed
+        this.speed = sp
+        if (changed) refresh()
+    }
+
+    /** Ton değiştiyse motoru yeni tonla kurar (libVLC çalışırken değiştiremiyor). Değiştiyse true. */
+    private fun applySemitones(semitones: Float): Boolean {
+        val st = (Math.round(semitones * 2f) / 2f).coerceIn(-12f, 12f)
+        if (st == this.semitones) return false
+        this.semitones = st
+        engine.setSemitones(st, resume = playWhenReady, positionMs = engine.time)
+        c.effects.attach(engine)
+        return true
+    }
 
     fun next() {
         if (!ensure() || queue.isEmpty()) return
@@ -471,7 +543,9 @@ class PlayerConnection(private val context: Context, private val scope: Coroutin
     fun seekTo(ms: Long) {
         if (!::engine.isInitialized) return
         if (ended) { ended = false; playWhenReady = true; load(ms, countPlay = false); return }
+        if (loadingTo >= 0) loadingTo = ms.coerceAtLeast(0) // henüz yükleniyor: buradan başlasın
         engine.seek(ms)
+        _jumps.value++
         _progress.value = _progress.value.copy(position = ms)
     }
 
@@ -557,12 +631,9 @@ class PlayerConnection(private val context: Context, private val scope: Coroutin
         val sp = speed.coerceIn(0.25f, 3f)
         val st = (Math.round(semitones * 2f) / 2f).coerceIn(-12f, 12f)
         this.speed = sp
+        syncFactor = 1f
         engine.setRate(sp)
-        if (st != this.semitones) {
-            this.semitones = st
-            engine.setSemitones(st, resume = playWhenReady, positionMs = engine.time)
-            c.effects.attach(engine)
-        }
+        applySemitones(st)
         c.settings.playbackSpeed.set(sp)
         c.settings.pitchSemitones.set(st)
         refresh()
@@ -575,6 +646,7 @@ class PlayerConnection(private val context: Context, private val scope: Coroutin
         if (!::engine.isInitialized) return
         flushPlayTime()
         loadToken++
+        loadingTo = -1
         engine.stop()
         queue.clear(); index = 0
         playWhenReady = false; playing = false; buffering = false

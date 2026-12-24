@@ -3,6 +3,7 @@ package com.alideniz.adtmusic.data.cloud
 import android.content.Context
 import androidx.compose.runtime.Immutable
 import com.alideniz.adtmusic.AppContainer
+import com.alideniz.adtmusic.core.MixOrder
 import com.alideniz.adtmusic.data.Compatibility
 import com.alideniz.adtmusic.data.Insights
 import com.alideniz.adtmusic.data.Song
@@ -253,7 +254,7 @@ class Blends(context: Context, private val app: AppContainer) {
     }
 
     /**
-     * Ortak şarkılar başta, sonra sırayla bir senden bir ondan.
+     * Ortak şarkılar başta, sonra sırayla bir senden bir ondan; aynı sanatçı arka arkaya gelmez.
      * Sıralama her gün değişir ama o gün iki üye için de aynıdır.
      */
     private fun mix(code: String, a: Pair<String, TasteProfile>, b: Pair<String, TasteProfile>): List<BlendTrack> {
@@ -270,6 +271,6 @@ class Blends(context: Context, private val app: AppContainer) {
             aOnly.getOrNull(i)?.let { out += BlendTrack(it, setOf(a.first)) }
             bOnly.getOrNull(i)?.let { out += BlendTrack(it, setOf(b.first)) }
         }
-        return out.distinctBy { it.song.id }.take(50)
+        return MixOrder.spread(out.distinctBy { it.song.id }.take(50)) { Insights.mainArtistKey(it.song.artist) }
     }
 }

@@ -164,6 +164,9 @@ object Insights {
 
     private fun norm(a: String) = a.lowercase(TR).replace(NON_WORD, "")
 
+    /** Aynı sanatçıyı tanımak için ilk sanatçının sade hâli ("Sezen Aksu - Topic" ile "Sezen Aksu" aynıdır). */
+    fun mainArtistKey(raw: String): String = artistsOf(raw).firstOrNull()?.let(::norm).orEmpty()
+
     /**
      * Zevk özeti: en çok dinlenen 50 şarkı ve 30 sanatçı. Geçmiş azsa beğenilerle tamamlanır.
      * Sanatçılar "- Topic", "VEVO", "feat." gibi eklerden arındırılır; yoksa aynı sanatçı eşleşmez.
