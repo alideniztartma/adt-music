@@ -135,13 +135,17 @@ class ListenTogether(private val app: AppContainer) {
             var lastPlaying = false
             var lastJumps = app.player.jumps.value
             var lastGuestRead = 0L
+            // Sarınca/şarkı değişince ses birkaç yüz ms geç başlar: biraz sonra gerçek konumu bir kez daha yaz
+            var confirmAt = 0L
             while (isActive) {
                 val now = System.currentTimeMillis() // yerel süre ölçümü (sunucu saati düzeltmesinden etkilenmesin)
                 // Arkadaş katıldı mı / reddetti mi / ayrıldı mı / şarkı istedi mi? (~2,8 sn'de bir)
                 if (now - lastGuestRead > 2_800) {
                     lastGuestRead = now
-                    val g = runCatching { app.social.readGuest(pair) }.getOrNull()
+                    val read = runCatching { app.social.readGuest(pair) }
+                    val g = read.getOrNull()
                     val status = when {
+                        read.isFailure -> _session.value?.guest ?: "waiting" // internet anlık koptu: bildiğimiz durum sürsün
                         g == null || g.at < startedAt -> "waiting"
                         g.status == "joined" && CloudClock.now() - g.at > 60_000 -> "left" // kalp atışı kesildi
                         else -> g.status
@@ -164,8 +168,11 @@ class ListenTogether(private val app: AppContainer) {
                 // Sarma (seek) algıla: oynatıcı sıçrama bildirdiyse ya da konum beklenenden 1 sn'den fazla saptıysa
                 val expected = if (lastPlaying) lastPos + ((now - lastWrite) * st.speed).toLong() else lastPos
                 // Tamponlanırken konum durur; bunu her an "sarma" sanıp sürekli yazmasın (en sık 2,5 sn'de bir)
-                val drifted = abs(pos - expected) > 1000 && now - lastWrite > 2500
-                if (sig != lastSig || jumps != lastJumps || drifted || now - lastWrite > 8_000) {
+                val confirm = confirmAt in 1..now
+                if (confirm) confirmAt = 0L
+                val drifted = (abs(pos - expected) > 1000 && now - lastWrite > 2500) || (confirm && abs(pos - expected) > 60)
+                val important = sig != lastSig || jumps != lastJumps
+                if (important || drifted || now - lastWrite > 8_000) {
                     // Konum ve zaman aynı anda alınır; yazmanın sürdüğü süre yanlışlıkla "sarma" sanılmaz
                     val at = CloudClock.now()
                     val localAt = System.currentTimeMillis()
@@ -175,6 +182,7 @@ class ListenTogether(private val app: AppContainer) {
                         app.social.writeLive(pair, LiveState(me, st.current, p, playing, at, st.speed, st.semitones, next = nextOf(st)))
                     }.isSuccess
                     if (ok) {
+                        if (important) confirmAt = localAt + 1_500
                         lastWrite = localAt; lastSig = sig; lastPos = p; lastPlaying = playing; lastJumps = jumps
                     } else {
                         delay(700) // bağlantı yok: boşa dönme
@@ -260,12 +268,15 @@ class ListenTogether(private val app: AppContainer) {
         const val MAX_ASKS = 12
     }
 
-    private enum class Learn { NONE, LOAD, SEEK }
+    /** İlk ölçümden ne öğrenilecek: yükleme payı, sarma payı ya da hiçbiri (yalnızca fark kapatılır). */
+    private enum class Learn { NONE, LOAD, SEEK, CHECK }
 
     private var lastSeek = 0L
     private var lastPlayAtId: String? = null
     private var savedSpeed: Pair<Float, Float>? = null
     private var learn = Learn.NONE
+    /** Bu şarkı/sarma için ilk ölçümdeki fark bir kez sarılarak kapatıldı mı. */
+    private var corrected = false
     /** Yeni şarkı açılırken ne kadar ileriden başlatılsın (ölçerek öğrenilir, bu bilgisayara özel). */
     private var loadLead: Long
         get() = prefs.getLong("load_lead", 1_200L)
@@ -284,6 +295,7 @@ class ListenTogether(private val app: AppContainer) {
             // Az önce bu şarkıyı açtıysak oynatıcının durumu henüz gelmemiş olabilir: baştan yükletme
             if (lastPlayAtId == song.id && now - lastSeek < 3_000) return
             lastPlayAtId = song.id
+            corrected = false
             app.player.setSyncRate(live.speed, live.semitones)
             app.player.playAt(song, (target + if (live.playing) loadLead else 0).coerceAtLeast(0))
             if (!live.playing) app.player.pause() // dinleten duraklatmışsa (ya da yüklüyorsa) yeni şarkı çalmasın
@@ -293,8 +305,10 @@ class ListenTogether(private val app: AppContainer) {
         }
         if (live.playing && !app.player.wantsPlay) {
             app.player.resume()
-            // Duraklatılmış (önceden yüklenmiş) şarkı çalmaya başlıyor: ilk ölçüm yine sarma payını öğretsin
-            learn = Learn.SEEK
+            // Duraklatılmış (önceden yüklenmiş) şarkı çalmaya başlıyor: ilk ölçümde fark varsa kapansın.
+            // Buradaki gecikme haberin geç gelmesindendir; sarma payı sanılıp öğrenilirse sonraki sarmalar ileri kaçar.
+            learn = Learn.CHECK
+            corrected = false
             lastSeek = now
         }
         if (!live.playing && app.player.wantsPlay) app.player.pause()
@@ -306,15 +320,24 @@ class ListenTogether(private val app: AppContainer) {
         if (learn != Learn.NONE && live.playing && ready && now - lastSeek > 1_500) {
             if (abs(drift) < 4_000) {
                 if (learn == Learn.LOAD) loadLead = SyncMath.learnLead(loadLead, drift, 0, 5_000)
-                else seekLead = SyncMath.learnLead(seekLead, drift, 0, 2_500)
+                else if (learn == Learn.SEEK) seekLead = SyncMath.learnLead(seekLead, drift, 0, 2_500)
             }
             learn = Learn.NONE
+            if (SyncMath.needsFirstFix(drift, corrected)) {
+                corrected = true
+                app.player.setSyncRate(live.speed, live.semitones)
+                app.player.seekTo((target + seekLead).coerceAtLeast(0))
+                lastSeek = now
+                learn = Learn.SEEK
+                return
+            }
         }
         when (val fix = SyncMath.decide(drift, live.playing, live.playing && !ready, now - lastSeek)) {
             SyncMath.Fix.Seek -> {
                 app.player.setSyncRate(live.speed, live.semitones)
                 app.player.seekTo((target + if (live.playing) seekLead else 0).coerceAtLeast(0))
                 lastSeek = now
+                corrected = false
                 learn = if (live.playing) Learn.SEEK else Learn.NONE
             }
             is SyncMath.Fix.Nudge -> app.player.setSyncRate(live.speed, live.semitones, fix.factor)

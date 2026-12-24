@@ -67,4 +67,13 @@ class SyncMathTest {
         assertTrue(!SyncMath.wentAhead("b", "a", null, 800))
         assertTrue(!SyncMath.wentAhead(null, "a", null, 0))
     }
+
+    @Test fun ilkFarkBirKezSarilir() {
+        assertTrue(SyncMath.needsFirstFix(-450, corrected = false))
+        assertTrue(SyncMath.needsFirstFix(450, corrected = false))
+        // Zaten yakınsa, bir kez sarıldıysa ya da ölçüm saçmaysa sarma
+        assertTrue(!SyncMath.needsFirstFix(150, corrected = false))
+        assertTrue(!SyncMath.needsFirstFix(-450, corrected = true))
+        assertTrue(!SyncMath.needsFirstFix(20_000, corrected = false))
+    }
 }
