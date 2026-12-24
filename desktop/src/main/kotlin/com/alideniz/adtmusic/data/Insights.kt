@@ -167,16 +167,55 @@ object Insights {
     /** Aynı sanatçıyı tanımak için ilk sanatçının sade hâli ("Sezen Aksu - Topic" ile "Sezen Aksu" aynıdır). */
     fun mainArtistKey(raw: String): String = artistsOf(raw).firstOrNull()?.let(::norm).orEmpty()
 
+    private val PAREN = Regex("[(\\[][^)\\]]*[)\\]]")
+    private val DASH = Regex("\\s[-–—]\\s")
+    private val FEAT = Regex("\\s(feat\\.?|ft\\.?)\\s.*", RegexOption.IGNORE_CASE)
+    private val CLIP = Regex("\\bofficial\\s+((music|lyric)\\s+)?(video|audio)\\b", RegexOption.IGNORE_CASE)
+    private val REMASTER = Regex("remaster", RegexOption.IGNORE_CASE)
+    /** Bunlar başka bir kayıttır: asıl şarkıyla aynı sayılmaz. */
+    private val VERSION = Regex("mix|live|canlı|akustik|acoustic|cover|karaoke|slowed|sped|instrumental|enstrümantal|version|versiyon|edit", RegexOption.IGNORE_CASE)
+
     /**
-     * Zevk özeti: en çok dinlenen 50 şarkı ve 30 sanatçı. Geçmiş azsa beğenilerle tamamlanır.
+     * Aynı şarkının klibi ile albüm kaydı farklı kimlik taşır; ikisi de aynı anahtarı verir:
+     * "Tarkan - Kuzu Kuzu (Official Video)" ile Tarkan'ın "Kuzu Kuzu"su. Remix, canlı kayıt ve cover ayrı kalır.
+     */
+    fun songKey(s: Song): String {
+        var title = PAREN.replace(s.title) { if (VERSION.containsMatchIn(it.value)) it.value else " " }
+        title = FEAT.replace(CLIP.replace(title, " "), "")
+        var artist = s.artist
+        val parts = title.split(DASH, 2)
+        if (parts.size == 2) when {
+            REMASTER.containsMatchIn(parts[1]) -> title = parts[0]
+            VERSION.containsMatchIn(parts[1]) -> Unit
+            norm(parts[0]).isNotEmpty() && norm(parts[1]).isNotEmpty() -> { artist = parts[0]; title = parts[1] }
+        }
+        val t = norm(title)
+        return if (t.isEmpty()) s.id else t + "|" + mainArtistKey(artist)
+    }
+
+    /** Bu zevk özetindeki sanatçıların sade adları (dinlenen şarkıların ilk sanatçıları dahil). */
+    fun artistKeys(p: TasteProfile): Set<String> =
+        (p.artists.map(::mainArtistKey) + p.songs.map { mainArtistKey(it.artist) }).filter { it.isNotEmpty() }.toSet()
+
+    private const val DAY_MS = 86_400_000.0
+
+    /** Bir dinlemenin zevk özetindeki ağırlığı: bugün 1, 45 gün önce 0,65, çok eskiden 0,3'e iner. */
+    fun freshness(ageMs: Long): Double = 0.3 + 0.7 * Math.pow(0.5, ageMs.coerceAtLeast(0) / DAY_MS / 45.0)
+
+    /**
+     * Zevk özeti: en çok dinlenen 50 şarkı ve 30 sanatçı; yakın zamanda dinlenenler daha ağır basar.
+     * Geçmiş azsa beğenilerle tamamlanır.
      * Sanatçılar "- Topic", "VEVO", "feat." gibi eklerden arındırılır; yoksa aynı sanatçı eşleşmez.
      */
     suspend fun myProfile(dao: AdtDao, name: String): TasteProfile = withContext(Dispatchers.IO) {
         val rows = dao.historySince(0).filter(::valid)
-        val bySong = rows.groupBy { it.song.id }.entries.sortedByDescending { it.value.size }
+        val now = System.currentTimeMillis()
+        val keys = HashMap<String, String>()
+        fun keyOf(s: Song) = keys.getOrPut(s.id) { songKey(s) }
+        val bySong = rows.groupBy { keyOf(it.song.toSong()) }.values.sortedByDescending { l -> l.sumOf { freshness(now - it.playedAt) } }
         val liked = dao.likedSongsOnce()
-        val songs = (bySong.map { it.value.first().song.toSong() } + liked.map { it.toSong() })
-            .distinctBy { it.id }.take(50)
+        val songs = (bySong.map { it.first().song.toSong() } + liked.map { it.toSong() })
+            .distinctBy(::keyOf).take(50)
         val artistScore = HashMap<String, Double>()
         val display = HashMap<String, String>()
         fun add(raw: String, w: Double) = artistsOf(raw).forEach { a ->
@@ -185,7 +224,7 @@ object Insights {
             artistScore[k] = (artistScore[k] ?: 0.0) + w
             display.putIfAbsent(k, a)
         }
-        rows.forEach { add(it.song.artist, 1.0) }
+        rows.forEach { add(it.song.artist, freshness(now - it.playedAt)) }
         liked.forEach { add(it.artist, 3.0) }
         val artists = artistScore.entries.sortedByDescending { it.value }.take(30).map { display[it.key]!! }
         TasteProfile(name, artists, songs)
@@ -261,8 +300,8 @@ object Insights {
         }
         val artistPart = if (max > 0) score / max else 0.0
         // 2) Ortak şarkı
-        val mySongs = me.songs.map { it.id }.toSet()
-        val common = friend.songs.filter { it.id in mySongs }
+        val mySongs = me.songs.map(::songKey).toSet()
+        val common = friend.songs.filter { songKey(it) in mySongs }
         val songPart = if (me.songs.isNotEmpty() && friend.songs.isNotEmpty())
             (common.size.toDouble() / minOf(me.songs.size, friend.songs.size) * 2.5).coerceAtMost(1.0) else 0.0
         // 3) Çapraz: onun şarkılarının sanatçısını ben de dinliyor muyum (ve tersi)
@@ -282,7 +321,7 @@ object Insights {
             label = label,
             commonArtists = commonArtists,
             commonSongs = common.take(10),
-            suggestions = friend.songs.filter { it.id !in mySongs }.take(12),
+            suggestions = friend.songs.filter { songKey(it) !in mySongs }.take(12),
             friendName = friend.name,
         )
     }

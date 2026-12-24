@@ -1,7 +1,21 @@
 package com.alideniz.adtmusic.core
 
+import kotlin.random.Random
+
 /** Mixtape sıralaması (saf mantık, testli). */
 object MixOrder {
+
+    /**
+     * Bir kişinin şarkılarını o güne göre dizer: çok sevdikleri ve karşı tarafın da tanıdığı sanatçılar
+     * daha sık öne çıkar, ama şans payı büyük olduğu için liste her gün yenilenir. [songs] en sevilenden
+     * başlar. Aynı gün, aynı liste her telefonda aynı sonucu verir.
+     */
+    fun <T> daily(songs: List<T>, seed: Int, keyOf: (T) -> String, fits: (T) -> Boolean): List<T> =
+        songs.mapIndexed { i, s ->
+            val key = keyOf(s)
+            val luck = Random(seed xor key.hashCode()).nextDouble()
+            Triple(s, key, luck + 0.5 * (1.0 - i.toDouble() / songs.size) + if (fits(s)) 0.35 else 0.0)
+        }.sortedWith(compareByDescending<Triple<T, String, Double>> { it.third }.thenBy { it.second }).map { it.first }
 
     /**
      * Aynı sanatçının şarkılarını birbirinden uzaklaştırır; başka hiçbir şeyi değiştirmez.

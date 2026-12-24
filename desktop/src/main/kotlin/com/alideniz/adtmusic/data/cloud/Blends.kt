@@ -56,6 +56,30 @@ class Blends(context: Context, private val app: AppContainer) {
     val pendingInvite = MutableStateFlow<String?>(null)
 
     companion object {
+        /**
+         * Ortak şarkılar başta, sonra sırayla bir senden bir ondan; aynı sanatçı arka arkaya gelmez.
+         * Birinin çok sevdiği ve öbürünün de tanıdığı sanatçılar daha çok öne çıkar. Aynı şarkının klibi ile
+         * albüm kaydı tek şarkı sayılır. Liste her gün değişir ama o gün iki üye için de aynıdır.
+         */
+        fun mix(code: String, day: String, a: Pair<String, TasteProfile>, b: Pair<String, TasteProfile>): List<BlendTrack> {
+            val seed = "$code-$day".hashCode()
+            val aKeys = a.second.songs.map(Insights::songKey).toSet()
+            val bKeys = b.second.songs.map(Insights::songKey).toSet()
+            val aArtists = Insights.artistKeys(a.second)
+            val bArtists = Insights.artistKeys(b.second)
+            fun List<Song>.daily(salt: Int, known: Set<String>) =
+                MixOrder.daily(this, seed + salt, Insights::songKey) { Insights.mainArtistKey(it.artist) in known }
+            val common = a.second.songs.filter { Insights.songKey(it) in bKeys }.daily(2, emptySet())
+            val aOnly = a.second.songs.filter { Insights.songKey(it) !in bKeys }.daily(0, bArtists)
+            val bOnly = b.second.songs.filter { Insights.songKey(it) !in aKeys }.daily(1, aArtists)
+            val out = common.map { BlendTrack(it, setOf(a.first, b.first)) }.toMutableList()
+            for (i in 0 until maxOf(aOnly.size, bOnly.size)) {
+                aOnly.getOrNull(i)?.let { out += BlendTrack(it, setOf(a.first)) }
+                bOnly.getOrNull(i)?.let { out += BlendTrack(it, setOf(b.first)) }
+            }
+            return MixOrder.spread(out.distinctBy { Insights.songKey(it.song) }.take(50)) { Insights.mainArtistKey(it.song.artist) }
+        }
+
         private const val ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
         /** WhatsApp vb. yalnızca https linkleri tıklanabilir yapar; sayfa uygulamayı açar ya da indirtir. */
         const val LINK_PREFIX = "https://alideniz.me/mixtape/?k="
@@ -239,7 +263,7 @@ class Blends(context: Context, private val app: AppContainer) {
         val (aId, bId) = listOf(uid, friend).sorted().let { it[0] to it[1] }
         val a = if (aId == uid) mine else theirs
         val b = if (bId == uid) mine else theirs
-        val tracks = mix(code, aId to a, bId to b)
+        val tracks = mix(code, dayKey(), aId to a, bId to b)
 
         val m1 = Insights.compare(mine, theirs)
         val m2 = Insights.compare(theirs, mine)
@@ -252,26 +276,5 @@ class Blends(context: Context, private val app: AppContainer) {
     private fun dayKey(): String {
         val c = Calendar.getInstance(java.util.TimeZone.getTimeZone("UTC"))
         return "${c.get(Calendar.YEAR)}-${c.get(Calendar.DAY_OF_YEAR)}"
-    }
-
-    /**
-     * Ortak şarkılar başta, sonra sırayla bir senden bir ondan; aynı sanatçı arka arkaya gelmez.
-     * Sıralama her gün değişir ama o gün iki üye için de aynıdır.
-     */
-    private fun mix(code: String, a: Pair<String, TasteProfile>, b: Pair<String, TasteProfile>): List<BlendTrack> {
-        val seed = "$code-${dayKey()}".hashCode()
-        val bIds = b.second.songs.map { it.id }.toSet()
-        val common = a.second.songs.filter { it.id in bIds }
-        val commonIds = common.map { it.id }.toSet()
-        val aOnly = a.second.songs.filter { it.id !in commonIds }.shuffled(Random(seed))
-        val bOnly = b.second.songs.filter { it.id !in commonIds }.shuffled(Random(seed + 1))
-        val out = mutableListOf<BlendTrack>()
-        common.shuffled(Random(seed + 2)).forEach { out += BlendTrack(it, setOf(a.first, b.first)) }
-        val n = maxOf(aOnly.size, bOnly.size)
-        for (i in 0 until n) {
-            aOnly.getOrNull(i)?.let { out += BlendTrack(it, setOf(a.first)) }
-            bOnly.getOrNull(i)?.let { out += BlendTrack(it, setOf(b.first)) }
-        }
-        return MixOrder.spread(out.distinctBy { it.song.id }.take(50)) { Insights.mainArtistKey(it.song.artist) }
     }
 }
