@@ -35,6 +35,7 @@ import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.type
@@ -145,8 +146,6 @@ private fun AccountArea(onNavigate: (String) -> Unit) {
     // Eşitleme durumu: tıklayınca hemen eşitler
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
     LaunchedEffect(Unit) { while (true) { delay(30_000); now = System.currentTimeMillis() } }
-    val spin = rememberInfiniteTransition(label = "sync")
-    val angle by spin.animateFloat(0f, 360f, infiniteRepeatable(tween(900, easing = LinearEasing), RepeatMode.Restart), label = "syncAngle")
     val label = when {
         syncing -> "Eşitleniyor…"
         lastSync <= 0 -> "Eşitlenmedi"
@@ -162,7 +161,9 @@ private fun AccountArea(onNavigate: (String) -> Unit) {
             .padding(horizontal = 12.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        AdtIcon(AdtIcons.Refresh, null, Modifier.rotate(if (syncing) angle else 0f), tint = if (syncing) c.accent else c.muted, size = 16.dp)
+        // Dönüş saati yalnız eşitlenirken çalışır (önceden boşta da her kare çiziliyordu)
+        val spin = if (syncing) com.alideniz.adtmusic.ui.components.rememberSpinAngle() else null
+        AdtIcon(AdtIcons.Refresh, null, Modifier.graphicsLayer { rotationZ = spin?.value ?: 0f }, tint = if (syncing) c.accent else c.muted, size = 16.dp)
         Spacer(Modifier.width(8.dp))
         Txt(label, AdtTheme.type.caption, color = c.muted, maxLines = 1)
     }

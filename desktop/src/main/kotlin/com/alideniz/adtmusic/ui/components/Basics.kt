@@ -259,29 +259,48 @@ fun Cover(
     }
 }
 
-/** Çalmakta olan şarkıyı gösteren üç çubuklu küçük animasyon. */
+/** Çalmakta olan şarkıyı gösteren üç çubuklu küçük animasyon. Duraklatılınca saat durur (boşta kare çizilmez). */
 @Composable
 fun PlayingBars(color: Color, playing: Boolean, modifier: Modifier = Modifier) {
-    val transition = rememberInfiniteTransition(label = "bars")
-    val heights = listOf(0, 180, 360).map { delay ->
-        transition.animateFloat(
-            initialValue = 0.25f,
-            targetValue = 1f,
-            animationSpec = infiniteRepeatable(tween(520, delayMillis = delay, easing = FastOutSlowInEasing), RepeatMode.Reverse),
-            label = "bar$delay",
-        )
-    }
     Row(modifier.size(18.dp), horizontalArrangement = Arrangement.spacedBy(3.dp), verticalAlignment = Alignment.Bottom) {
-        heights.forEach { h ->
+        if (!playing) {
+            repeat(3) { Box(Modifier.width(4.dp).fillMaxHeightFraction(0.3f).background(color)) }
+            return@Row
+        }
+        val transition = rememberInfiniteTransition(label = "bars")
+        listOf(0, 180, 360).forEach { delay ->
+            val h = transition.animateFloat(
+                initialValue = 0.25f,
+                targetValue = 1f,
+                animationSpec = infiniteRepeatable(tween(520, delayMillis = delay, easing = FastOutSlowInEasing), RepeatMode.Reverse),
+                label = "bar$delay",
+            )
+            // Yükseklik yerine ölçek: yalnız çizim katmanı güncellenir, yeniden yerleşim yok
             Box(
                 Modifier
                     .width(4.dp)
-                    .fillMaxHeightFraction(if (playing) h.value else 0.3f)
+                    .height(18.dp)
+                    .graphicsLayer {
+                        scaleY = h.value
+                        transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0.5f, 1f)
+                    }
                     .background(color)
             )
         }
     }
 }
+
+/**
+ * Sürekli dönen açı (0–360). Yalnız gerçekten dönen bir şey görünürken çağır:
+ * çağrıldığı sürece her kare yeniden çizim ister.
+ */
+@Composable
+fun rememberSpinAngle(periodMs: Int = 900): androidx.compose.runtime.State<Float> =
+    rememberInfiniteTransition(label = "spin").animateFloat(
+        0f, 360f,
+        infiniteRepeatable(tween(periodMs, easing = androidx.compose.animation.core.LinearEasing)),
+        label = "spinAngle",
+    )
 
 private fun Modifier.fillMaxHeightFraction(f: Float) = this.then(Modifier.height((18 * f).dp))
 
