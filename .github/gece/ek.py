@@ -27,11 +27,10 @@ ag(False); sh(f"am force-stop {PKG}"); ac(); time.sleep(4); dokun("Kütüphane",
 if dokun("İndirilenler", bekle=2.5) and dokun("Gece Vapuru", bekle=4):
     yaz("kapatmadan önce:", calma()); _m = bul("Oynatıcıyı aç") or (400, 2010)
     sh(f"input swipe 400 {_m[1]} 400 {_m[1] + 260} 200"); time.sleep(.9); resim("ek-05-durduruldu"); yaz("kapatınca:", calma())
-    _t = bul("Geri al"); yaz("geri al yeri:", _t)
-    if _t: sh(f"input tap {_t[0]} {_t[1]}"); time.sleep(2.5); yaz("geri alınca:", calma()); resim("ek-06-geri-alindi")
+    sh("input tap 930 2092"); time.sleep(2.5); yaz("geri alınca:", calma()); resim("ek-06-geri-alindi"); time.sleep(3); yaz("biraz sonra:", calma())
 ag(True); cokme("geri al")
 # Ayarlarda arama
-ac(); time.sleep(2)
+sh(f"am force-stop {PKG}"); ac(); time.sleep(4)
 if dokun("Ayarlar", True, 2) and dokun("Ayarlarda ara", bekle=1.5):
     sh("input text kalite"); time.sleep(1.5); resim("ek-07-ayar-ara"); geri_klavye(); dokun("Mobil veride ses kalitesi", bekle=2); resim("ek-08-ayar-sonuc")
 cokme("ayar arama")

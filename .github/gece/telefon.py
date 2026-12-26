@@ -260,24 +260,29 @@ AYAR = ['<string name="theme">light</string>', '<string name="corner_style">soft
 try:
     adb("root"); time.sleep(3); adb("wait-for-device")
     sh("settings put system screen_off_timeout 1800000"); sh("wm dismiss-keyguard"); sh("settings put global hide_error_dialogs 1"); time.sleep(45); sh("settings put secure show_ime_with_hard_keyboard 0")
-    yaz(adb("install", "-r", ESKI, timeout=240).strip()); sh(f"pm grant {PKG} android.permission.POST_NOTIFICATIONS")
-    ac(); time.sleep(6); resim("eski-00-ilk"); cokme("eski ilk açılış")
-    ayar_koy("adt_settings", AYAR); ayar_koy("adt_account", ['<boolean name="onboarded" value="true" />'])
-    veri_koy()
-    gez("eski"); oynatici("eski"); cokme("eski gezinti"); soguk("eski"); ac(); time.sleep(3); gercek("eski", kisa=True)
-    # Bundan sonrası internetsiz: uydurma oturum sunucuya hiç gitmesin
-    indirme_koy(); cevrimdisi("eski"); ayar_koy("adt_account", HESAP)
-    ac(); time.sleep(5); once = durum(); yaz("ÖNCE ", once)
-    yaz(adb("install", "-r", YENI, timeout=240).strip())
-    ac(); time.sleep(6); cokme("yeni ilk açılış (güncelleme)"); resim("yeni-00-guncelleme")
-    son = durum(); yaz("SONRA", son)
-    kayip = {k: (once[k], son[k]) for k in once if once[k] != son[k] and not (type(once[k]) is int and son[k] >= once[k])}
-    yaz("VERİ KORUNDU" if not kayip else f"!!! VERİ FARKI {kayip}")
-    ayar_koy("adt_account", HESAP[:1]); cevrimdisi("yeni"); widget_dene("yeni"); cokme("yeni çevrimdışı ve widget"); ag(True)
-    gez("yeni"); oynatici("yeni"); cokme("yeni gezinti"); soguk("yeni")
-    ac(); time.sleep(3); gercek("yeni"); cokme("yeni gerçek çalma")
-    for t in ("dark",):
-        ayar_koy("adt_settings", [a.replace(">light<", f">{t}<") for a in AYAR]); gez("koyu"); oynatici("koyu"); cokme("koyu")
+    HIZLI = os.path.exists(os.path.join(os.path.dirname(__file__), "hizli"))
+    if HIZLI:
+        yaz(adb("install", "-r", YENI, timeout=240).strip()); sh(f"pm grant {PKG} android.permission.POST_NOTIFICATIONS")
+        ac(); time.sleep(6); ayar_koy("adt_settings", AYAR); ayar_koy("adt_account", ['<boolean name="onboarded" value="true" />']); veri_koy(); indirme_koy()
+    else:
+        yaz(adb("install", "-r", ESKI, timeout=240).strip()); sh(f"pm grant {PKG} android.permission.POST_NOTIFICATIONS")
+        ac(); time.sleep(6); resim("eski-00-ilk"); cokme("eski ilk açılış")
+        ayar_koy("adt_settings", AYAR); ayar_koy("adt_account", ['<boolean name="onboarded" value="true" />'])
+        veri_koy()
+        gez("eski"); oynatici("eski"); cokme("eski gezinti"); soguk("eski"); ac(); time.sleep(3); gercek("eski", kisa=True)
+        # Bundan sonrası internetsiz: uydurma oturum sunucuya hiç gitmesin
+        indirme_koy(); cevrimdisi("eski"); ayar_koy("adt_account", HESAP)
+        ac(); time.sleep(5); once = durum(); yaz("ÖNCE ", once)
+        yaz(adb("install", "-r", YENI, timeout=240).strip())
+        ac(); time.sleep(6); cokme("yeni ilk açılış (güncelleme)"); resim("yeni-00-guncelleme")
+        son = durum(); yaz("SONRA", son)
+        kayip = {k: (once[k], son[k]) for k in once if once[k] != son[k] and not (type(once[k]) is int and son[k] >= once[k])}
+        yaz("VERİ KORUNDU" if not kayip else f"!!! VERİ FARKI {kayip}")
+        ayar_koy("adt_account", HESAP[:1]); cevrimdisi("yeni"); widget_dene("yeni"); cokme("yeni çevrimdışı ve widget"); ag(True)
+        gez("yeni"); oynatici("yeni"); cokme("yeni gezinti"); soguk("yeni")
+        ac(); time.sleep(3); gercek("yeni"); cokme("yeni gerçek çalma")
+        for t in ("dark",):
+            ayar_koy("adt_settings", [a.replace(">light<", f">{t}<") for a in AYAR]); gez("koyu"); oynatici("koyu"); cokme("koyu")
     exec(open(os.path.join(os.path.dirname(__file__), "ek.py")).read()) if os.path.exists(os.path.join(os.path.dirname(__file__), "ek.py")) else None
 except Exception:
     yaz("BETİK HATASI", traceback.format_exc())
