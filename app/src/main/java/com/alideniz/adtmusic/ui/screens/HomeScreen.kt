@@ -250,6 +250,7 @@ fun HomeScreen() {
             }
             Txt("${greeting()}.", AdtTheme.type.display, modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 14.dp, bottom = 14.dp))
             OfflineCard()
+            NewsCard()
             QuickGrid(hasHistory = !recent.isNullOrEmpty())
             LazyRow(
                 contentPadding = PaddingValues(horizontal = 20.dp),

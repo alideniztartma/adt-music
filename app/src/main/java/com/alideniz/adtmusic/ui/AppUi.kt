@@ -26,6 +26,7 @@ sealed interface SheetSpec {
     data class AddMoment(val song: Song, val positionMs: Long) : SheetSpec
     data class Capsule(val row: com.alideniz.adtmusic.data.db.MomentRow) : SheetSpec
     data object Update : SheetSpec
+    data object News : SheetSpec
     data class SongInfo(val song: Song) : SheetSpec
     data class Comments(val song: Song) : SheetSpec
     /** Listeyi elle ya da ada/sanatçıya göre sıralama. */

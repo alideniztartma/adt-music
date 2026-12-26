@@ -290,6 +290,17 @@ class ScreenshotTest {
         }
     }
 
+    @Test fun newsCard() {
+        val ctx = ApplicationProvider.getApplicationContext<AdtApp>()
+        shadowOf(ctx.packageManager).getInternalMutablePackageInfo(ctx.packageName).apply { firstInstallTime = 1; lastUpdateTime = 2 }
+        playing(); shot("89-yenilik-karti")
+    }
+    @Test fun newsSheet() {
+        val ctx = ApplicationProvider.getApplicationContext<AdtApp>()
+        shadowOf(ctx.packageManager).getInternalMutablePackageInfo(ctx.packageName).apply { firstInstallTime = 1; lastUpdateTime = 2 }
+        shot("89b-yenilikler") { tap("Güncellendi: bunları dene"); settle(8) }
+        org.junit.Assert.assertEquals("Bir kez bakılınca kart kalkar", com.alideniz.adtmusic.ui.screens.WhatsNew.EDITION, app.settings.seenNews.value)
+    }
     @Test fun pinnedPlaylist() { app.library.setPinned(runBlocking { app.dao.playlistsOnce() }.first { it.name == "Yolda" }.id, true); playing(); shot("88-tutturulan-liste") { tap("Kütüphane") } }
     @Test fun playlistMenu() { playing(); shot("87-liste-menusu") { tap("Kütüphane"); settle(8); rule.onAllNodes(androidx.compose.ui.test.hasText("Yolda") and hasClickAction()).onFirst().performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnLongClick); settle(10) } }
     @Test fun statsMonthDark() { dark(); shot("08b-istatistik-ay-koyu", shortcut = "weekly") { tap("30 gün"); settle(12) } }

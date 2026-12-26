@@ -108,6 +108,8 @@ class Settings(context: Context) {
     val autoDownloadLiked = Pref("auto_download_liked", false)
     /** "İnternetsiz hazır tut" denen listelerin numaraları, virgülle. */
     val offlineLists = Pref("offline_lists", "")
+    /** Güncelleme sonrası "bunları dene" kartında en son görülen sayı. */
+    val seenNews = Pref("seen_news", 0)
     /** Kütüphanede başa tutturulan listelerin numaraları, virgülle. */
     val pinnedLists = Pref("pinned_lists", "")
     val searchSuggestions = Pref("search_suggestions", true)

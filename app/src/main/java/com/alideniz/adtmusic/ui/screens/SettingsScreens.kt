@@ -837,6 +837,7 @@ fun SettingsScreen() {
                 // ------------------------------------------------------------ hakkında
             Group("Hakkında") {
                 NavRow("Sürüm", "${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})") { version++ }
+                NavRow("Yeni neler var", "Son sürümlerde gelen kolaylıklar") { ui.show(SheetSpec.News) }
                 NavRow("Bildirim ayarları", "Çalma kontrolleri için bildirim izni") {
                     val intent = Intent(AndroidSettings.ACTION_APP_NOTIFICATION_SETTINGS)
                         .putExtra(AndroidSettings.EXTRA_APP_PACKAGE, context.packageName)
@@ -957,6 +958,7 @@ internal val SETTINGS_INDEX = listOf(
     "hakkinda" to "Güncellemeleri otomatik denetle",
     "hakkinda" to "Şimdi denetle",
     "hakkinda" to "Sürüm",
+    "hakkinda" to "Yeni neler var",
     "hakkinda" to "Bildirim ayarları",
     "hakkinda" to "Kaynak kod",
     "hakkinda" to "Sözler: LRCLIB",
