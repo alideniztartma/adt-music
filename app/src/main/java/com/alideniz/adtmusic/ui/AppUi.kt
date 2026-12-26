@@ -46,6 +46,8 @@ sealed interface SheetSpec {
         val confirm: String,
         val placeholder: String = "Ad yaz",
         val password: Boolean = false,
+        /** Panel bir şarkıyla ilgiliyse: başlığın üstünde kapağıyla görünür. */
+        val song: Song? = null,
         val onConfirm: (String) -> Unit,
     ) : SheetSpec
     data class Confirm(

@@ -127,7 +127,7 @@ class SocialScreenshotTest {
     @Test fun chat() = shot("a5-sohbet", "chat:ada")
     @Test fun chatDark() { app.settings.theme.set("dark"); shot("a6-sohbet-koyu", "chat:ada") }
     @Test fun mixtape() = shot("a7-mixtape", "friend:ada") { tap("Mixtape"); settle(24) }
-    @Test fun profileEdit() = shot("b1-profil", "friends") { tap("Düzenle"); settle(12) }
+    @Test fun profileEdit() = shot("b1-profil", "friends") { tap("DÜZENLE"); settle(12) }
     @Test fun mixtapes() = shot("b2-mixtape-listesi", "friends") { rule.onAllNodes(hasText("KÜTÜPHANE") or hasText("Kütüphane")).onFirst().performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick); settle(10); tap("Mixtape"); settle(20) }
     @Test fun recommend() = shot("b3-oner", "friend:ada") { tap("Şarkı öner"); settle(10) }
     @Test fun friendScrolled() = shot("a8-arkadas-alt", "friend:ada") {

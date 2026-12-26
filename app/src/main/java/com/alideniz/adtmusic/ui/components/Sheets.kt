@@ -207,6 +207,19 @@ private fun SheetItem(icon: ImageVector, label: String, onClick: () -> Unit, tin
     }
 }
 
+/** Panelin hangi şarkıyla ilgili olduğu: kapak, ad, sanatçı. */
+@Composable
+internal fun SheetSong(song: com.alideniz.adtmusic.data.Song) {
+    Row(Modifier.padding(horizontal = 24.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+        Cover(song.thumbnail, Modifier.size(56.dp))
+        Spacer(Modifier.width(14.dp))
+        Column(Modifier.weight(1f)) {
+            Txt(song.title, AdtTheme.type.title, maxLines = 2)
+            Txt(song.artist, AdtTheme.type.caption, color = AdtTheme.colors.muted, maxLines = 1)
+        }
+    }
+}
+
 @Composable
 private fun SheetTitle(text: String) {
     Txt(text, AdtTheme.type.headline, modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp))
@@ -224,14 +237,7 @@ private fun SongOptionsContent(spec: SheetSpec.SongOptions, ui: AppUi) {
     val liked = song.id in likedIds
     val dl = downloads[song.id]
 
-    Row(Modifier.padding(horizontal = 24.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-        Cover(song.thumbnail, Modifier.size(56.dp))
-        Spacer(Modifier.width(14.dp))
-        Column(Modifier.weight(1f)) {
-            Txt(song.title, AdtTheme.type.title, maxLines = 2)
-            Txt(song.artist, AdtTheme.type.caption, color = c.muted, maxLines = 1)
-        }
-    }
+    SheetSong(song)
     Line(Modifier.padding(vertical = 6.dp))
     Column(Modifier.verticalScroll(rememberScrollState())) {
         SheetItem(AdtIcons.Play, "Sıradaki olarak çal", { app.player.playNext(song); ui.dismiss() })
@@ -605,6 +611,7 @@ private fun InputContent(spec: SheetSpec.Input, ui: AppUi) {
     val focus = remember { FocusRequester() }
     LaunchedEffect(spec) { runCatching { focus.requestFocus() } }
     SheetTitle(spec.title)
+    spec.song?.let { SheetSong(it) }
     Column(Modifier.padding(horizontal = 24.dp, vertical = 8.dp)) {
         TextInput(
             value = text,

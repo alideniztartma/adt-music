@@ -571,7 +571,7 @@ fun FriendScreen(friendUid: String) {
                             ActionTile(AdtIcons.Share, "Şarkı öner", Modifier.weight(1f)) {
                                 val song = player.current
                                 if (song == null) app.toast("Çalan şarkı yok. Herhangi bir şarkının ⋯ menüsünden \"Arkadaşına öner\"i de kullanabilirsin.")
-                                else ui.show(SheetSpec.Input("${name.yonelme()} not (isteğe bağlı)", "", "Öner", placeholder = "Neden sevdin? (boş bırakabilirsin)") { note ->
+                                else ui.show(SheetSpec.Input("${name.yonelme()} öner", "", "Öner", placeholder = "Not ekle (isteğe bağlı)", song = song) { note ->
                                     app.appScope.launch {
                                         runCatching { app.social.recommend(d.f, song, note) }
                                             .onSuccess { app.toast("\"${song.title}\" önerildi"); reload++ }
@@ -583,7 +583,7 @@ fun FriendScreen(friendUid: String) {
                                 val song = player.current
                                 if (song == null) { app.toast("Anı için bir şarkı çalıyor olmalı"); return@ActionTile }
                                 val pos = app.player.positionMs()
-                                ui.show(SheetSpec.Input("${mmss(pos)} anı: ne hissettirdi?", "", "Paylaş", placeholder = "Bu an sana ne hatırlatıyor?") { note ->
+                                ui.show(SheetSpec.Input("${mmss(pos)} anı: ne hissettirdi?", "", "Paylaş", placeholder = "Bu an sana ne hatırlatıyor?", song = song) { note ->
                                     app.appScope.launch {
                                         runCatching { app.social.shareMoment(d.f, song, pos, note) }
                                             .onSuccess { app.toast("Anı paylaşıldı"); reload++ }
@@ -768,8 +768,8 @@ fun RecommendContent(spec: SheetSpec.Recommend, ui: AppUi) {
     }
     Column(Modifier.navigationBarsPadding()) {
         Txt("Arkadaşına öner", AdtTheme.type.headline, modifier = Modifier.padding(horizontal = 24.dp))
-        Txt("${spec.song.title} · ${spec.song.artist}", AdtTheme.type.caption, color = c.muted, maxLines = 1, modifier = Modifier.padding(horizontal = 24.dp))
-        Spacer(Modifier.height(12.dp))
+        com.alideniz.adtmusic.ui.components.SheetSong(spec.song)
+        Spacer(Modifier.height(6.dp))
         if (myUid == null) {
             Txt("Öneri göndermek için hesap gerekiyor.", AdtTheme.type.body, modifier = Modifier.padding(horizontal = 24.dp))
             Spacer(Modifier.height(10.dp))
@@ -779,7 +779,7 @@ fun RecommendContent(spec: SheetSpec.Recommend, ui: AppUi) {
         TextInput(note, { note = it.take(200) }, "Not ekle (isteğe bağlı)", Modifier.padding(horizontal = 24.dp), style = AdtTheme.type.body)
         Spacer(Modifier.height(8.dp))
         when (val list = friends) {
-            null -> LoadingBlock()
+            null -> com.alideniz.adtmusic.ui.components.SkeletonRows(3, round = true)
             else -> if (list.isEmpty()) {
                 Txt("Henüz arkadaşın yok.", AdtTheme.type.body, color = c.muted, modifier = Modifier.padding(24.dp))
                 Btn("Arkadaş ekle", { ui.navigate(Routes.FRIENDS) }, Modifier.padding(horizontal = 24.dp).fillMaxWidth(), style = BtnStyle.OUTLINE)
