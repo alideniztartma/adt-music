@@ -79,7 +79,7 @@ def kaydir(n=6):
 
 def cokme(ad):
     l = adb("logcat", "-d", "-v", "brief", "*:E")
-    f = [x for x in l.splitlines() if "AndroidRuntime" in x or "ANR in" in x]
+    f = [x for x in l.splitlines() if "AndroidRuntime" in x or "ANR in " + PKG in x]
     if any("FATAL" in x or "ANR" in x for x in f):
         yaz("!!! ÇÖKME", ad); [yaz("   ", x) for x in f[:40]]
     else: yaz("çökme yok:", ad)
@@ -148,7 +148,7 @@ def durum():
     d["liked"] = c.execute("SELECT COUNT(*) FROM songs WHERE likedAt IS NOT NULL").fetchone()[0]
     d["plays"] = c.execute("SELECT SUM(playCount) FROM songs").fetchone()[0]
     p = sh(f"cat {DATA}/shared_prefs/adt_settings.xml")
-    d["ayar"] = {k: (re.search(rf'name="{k}"[^>]*?(?:value="([^"]*)"|>([^<]*)<)', p) or [None, None, None])[1:] for k in ("theme", "corner_style", "font_scale", "player_style", "accent_color", "crossfade_sec")}
+    d["ayar"] = {k: (re.search(rf'name="{k}"[^>]*?(?:value="([^"]*)"|>([^<]*)<)', p) or re.match(r'()()', '')).groups() for k in ("theme", "corner_style", "font_scale", "player_style", "accent_color", "crossfade_sec")}
     d["hesap"] = "deneme-uid" in sh(f"cat {DATA}/shared_prefs/adt_account.xml")
     d["indirme"] = sh(f"find {DATA}/files -name '*.exo' | wc -l").strip()
     return d
@@ -194,7 +194,7 @@ AYAR = ['<string name="theme">light</string>', '<string name="corner_style">soft
 
 try:
     adb("root"); time.sleep(3); adb("wait-for-device")
-    sh("settings put system screen_off_timeout 1800000"); sh("wm dismiss-keyguard"); sh("settings put secure show_ime_with_hard_keyboard 0")
+    sh("settings put system screen_off_timeout 1800000"); sh("wm dismiss-keyguard"); sh("settings put global hide_error_dialogs 1"); time.sleep(45); sh("settings put secure show_ime_with_hard_keyboard 0")
     yaz(adb("install", "-r", ESKI, timeout=240).strip()); sh(f"pm grant {PKG} android.permission.POST_NOTIFICATIONS")
     ac(); time.sleep(6); resim("eski-00-ilk"); cokme("eski ilk açılış")
     ayar_koy("adt_settings", AYAR); ayar_koy("adt_account", ['<boolean name="onboarded" value="true" />'])

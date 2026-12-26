@@ -27,6 +27,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
@@ -36,6 +37,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
@@ -51,6 +53,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
+import com.alideniz.adtmusic.container
 import com.alideniz.adtmusic.ui.icons.AdtIcon
 import com.alideniz.adtmusic.ui.icons.AdtIcons
 import com.alideniz.adtmusic.ui.theme.AdtTheme
@@ -116,6 +119,42 @@ fun Modifier.press(
             indication = null,
             enabled = enabled,
             role = role,
+            onClickLabel = label,
+            onLongClick = onLongClick?.let { long ->
+                {
+                    if (hapticsOn) haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress)
+                    long()
+                }
+            },
+            onClick = {
+                if (hapticsOn) haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove)
+                onClick()
+            },
+        )
+}
+
+/**
+ * Liste satırı dokunuşu: satır küçülmez, arkası hafifçe koyulaşır. Kaydırırken yanıp sönmesin diye
+ * vurgu ancak parmak biraz durunca belirir.
+ */
+@OptIn(ExperimentalFoundationApi::class)
+fun Modifier.pressRow(
+    label: String? = null,
+    onLongClick: (() -> Unit)? = null,
+    onClick: () -> Unit,
+): Modifier = composed {
+    val source = remember { MutableInteractionSource() }
+    val pressed by source.collectIsPressedAsState()
+    val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
+    val hapticsOn = LocalHapticsEnabled.current
+    val ink = AdtTheme.colors.ink
+    val shade = animateFloatAsState(if (pressed) 0.07f else 0f, tween(if (pressed) 90 else 260), label = "row")
+    this
+        .drawBehind { if (shade.value > 0f) drawRect(ink.copy(alpha = shade.value)) }
+        .combinedClickable(
+            interactionSource = source,
+            indication = null,
+            role = Role.Button,
             onClickLabel = label,
             onLongClick = onLongClick?.let { long ->
                 {
@@ -265,6 +304,102 @@ fun Cover(
     }
 }
 
+/** Küçük kapak adresinin büyük hâli (oynatıcı için); yoksa null. */
+internal fun largeThumb(url: String?): String? = when {
+    url == null -> null
+    url.contains("googleusercontent.com") || url.contains("ggpht.com") ->
+        url.replace(Regex("=w\\d+-h\\d+"), "=w1080-h1080").replace(Regex("=s\\d+"), "=s1080").takeIf { it != url }
+    url.contains("i.ytimg.com") && url.contains("/hqdefault.jpg") -> url.replace("/hqdefault.jpg", "/hq720.jpg")
+    else -> null
+}
+
+/**
+ * Oynatıcıdaki büyük kapak: listede zaten yüklenmiş küçük görsel hemen görünür, net olanı üstüne yumuşakça gelir.
+ * Tasarruf kalitesinde yalnızca küçük görsel kullanılır.
+ */
+@Composable
+fun LargeCover(url: String?, modifier: Modifier = Modifier, shape: Shape = AdtTheme.shape, contentDescription: String? = null) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    Box(modifier) {
+        Cover(url, Modifier.matchParentSize(), shape, contentDescription)
+        val big = remember(url) { if (context.container.media.effectiveQuality() == "low") null else largeThumb(url) }
+        if (big != null) {
+            AsyncImage(
+                model = remember(big) { coil.request.ImageRequest.Builder(context).data(big).crossfade(320).build() },
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.matchParentSize().clip(shape),
+            )
+        }
+    }
+}
+
+// ------------------------------------------------------------ yükleme iskeletleri
+
+/** Yüklenen yerlerin üstünden geçen soluk ışık. Aynı ekrandaki bütün parçalar birlikte parlar. */
+@Composable
+fun Modifier.shimmer(shape: Shape = AdtTheme.smallShape): Modifier {
+    val c = AdtTheme.colors
+    val base = c.surface
+    val light = androidx.compose.ui.graphics.lerp(c.surface, c.ink, if (c.isDark) 0.09f else 0.05f)
+    val phase = if (AdtTheme.reduceMotion) null else rememberInfiniteTransition(label = "shimmer")
+        .animateFloat(0f, 1f, infiniteRepeatable(tween(1300, easing = LinearEasing)), label = "shimmerX")
+    return this.clip(shape).drawBehind {
+        drawRect(base)
+        val p = phase?.value ?: return@drawBehind
+        val w = 420.dp.toPx()
+        val x = -w + p * (w + 1_400.dp.toPx() / 2f)
+        drawRect(androidx.compose.ui.graphics.Brush.horizontalGradient(listOf(base, light, base), startX = x, endX = x + w))
+    }
+}
+
+/** Şarkı satırlarının yükleniyor hâli: gerçek satırlarla aynı ölçüde, sayfa zıplamaz. */
+@Composable
+fun SkeletonRows(count: Int = 8, modifier: Modifier = Modifier, round: Boolean = false) {
+    Column(modifier.fillMaxWidth()) {
+        repeat(count) { i ->
+            Row(Modifier.padding(horizontal = 20.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.size(52.dp).shimmer(if (round) CircleShape else AdtTheme.smallShape))
+                Spacer(Modifier.width(14.dp))
+                Column {
+                    Box(Modifier.width((150 + (i * 53) % 80).dp).height(13.dp).shimmer())
+                    Spacer(Modifier.height(9.dp))
+                    Box(Modifier.width((90 + (i * 37) % 60).dp).height(10.dp).shimmer())
+                }
+            }
+        }
+    }
+}
+
+/** Yana kayan kapak rafının yükleniyor hâli. */
+@Composable
+fun SkeletonShelf(modifier: Modifier = Modifier, title: Boolean = true, size: Dp = 148.dp) {
+    Column(modifier.fillMaxWidth()) {
+        if (title) {
+            Box(Modifier.padding(horizontal = 20.dp).width(170.dp).height(22.dp).shimmer())
+            Spacer(Modifier.height(16.dp))
+        }
+        Row(
+            Modifier.padding(start = 20.dp).androidxNoClipRow(),
+            horizontalArrangement = Arrangement.spacedBy(14.dp),
+        ) {
+            repeat(3) {
+                Column {
+                    Box(Modifier.size(size).shimmer(AdtTheme.shape))
+                    Spacer(Modifier.height(10.dp))
+                    Box(Modifier.width(size * 0.75f).height(12.dp).shimmer())
+                    Spacer(Modifier.height(7.dp))
+                    Box(Modifier.width(size * 0.5f).height(10.dp).shimmer())
+                }
+            }
+        }
+    }
+}
+
+/** Satır ekrandan taşsa da parçalar sıkışmasın (iskelet rafı kaydırılmaz). */
+private fun Modifier.androidxNoClipRow(): Modifier =
+    this.wrapContentWidth(Alignment.Start, unbounded = true)
+
 /** Çalmakta olan şarkıyı gösteren üç çubuklu küçük animasyon. Duraklayınca hiç kare çizilmez. */
 @Composable
 fun PlayingBars(color: Color, playing: Boolean, modifier: Modifier = Modifier) {
@@ -273,13 +408,15 @@ fun PlayingBars(color: Color, playing: Boolean, modifier: Modifier = Modifier) {
             0f, 1f, infiniteRepeatable(tween(1100, easing = LinearEasing)), label = "barsPhase",
         )
     } else null
+    val sharp = AdtTheme.corner <= 0.dp
     // Değer yalnızca çizimde okunur: satır her karede yeniden kurulmaz
     Canvas(modifier.size(18.dp)) {
         val w = 4.dp.toPx()
         val gap = 3.dp.toPx()
+        val r = if (sharp) 0f else w / 2
         for (i in 0..2) {
             val h = if (phase == null) 0.3f + 0.1f * i else 0.25f + 0.75f * abs(sin((phase.value + i * 0.19f) * PI)).toFloat()
-            drawRect(color, Offset(i * (w + gap), size.height * (1f - h)), Size(w, size.height * h))
+            drawRoundRect(color, Offset(i * (w + gap), size.height * (1f - h)), Size(w, size.height * h), androidx.compose.ui.geometry.CornerRadius(r))
         }
     }
 }
@@ -304,6 +441,7 @@ fun LoadingBlock(modifier: Modifier = Modifier) {
                     .padding(horizontal = 5.dp)
                     .size(10.dp)
                     .graphicsLayer { alpha = a.value }
+                    .clip(AdtTheme.smallShape)
                     .background(if (d == 150) c.accent else c.ink)
             )
         }
@@ -326,8 +464,8 @@ fun MessageBlock(
             .padding(horizontal = 32.dp, vertical = 48.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Box(Modifier.size(64.dp).clip(CircleShape).background(c.accent), contentAlignment = Alignment.Center) {
-            AdtIcon(icon, null, tint = c.onAccent, size = 28.dp)
+        Box(Modifier.size(76.dp).clip(CircleShape).background(c.accent.copy(alpha = 0.13f)), contentAlignment = Alignment.Center) {
+            AdtIcon(icon, null, tint = c.accent, size = 30.dp)
         }
         Spacer(Modifier.height(20.dp))
         Txt(title, AdtTheme.type.title, align = TextAlign.Center)

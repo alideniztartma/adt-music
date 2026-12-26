@@ -6,6 +6,25 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutLinearInEasing
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.gestures.draggable
+import androidx.compose.foundation.gestures.rememberDraggableState
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.unit.Velocity
+import com.alideniz.adtmusic.core.SheetMath
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -52,7 +71,6 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.alideniz.adtmusic.container
-import com.alideniz.adtmusic.data.db.PlaylistSummary
 import com.alideniz.adtmusic.playback.DlState
 import com.alideniz.adtmusic.playback.SleepTimer
 import com.alideniz.adtmusic.ui.AppUi
@@ -75,36 +93,83 @@ fun SheetHost(ui: AppUi) {
 
     BackHandler(enabled = visible) { ui.dismiss() }
 
-    AnimatedVisibility(visible, enter = fadeIn(), exit = fadeOut()) {
+    // Panel parmakla aşağı çekilince ne kadar indiği (piksel) ve boyu
+    val pulled = remember { Animatable(0f) }
+    var height by remember { mutableIntStateOf(0) }
+    val scope = rememberCoroutineScope()
+    val reduce = AdtTheme.reduceMotion
+    LaunchedEffect(spec) { if (spec != null) pulled.snapTo(0f) }
+    fun pull(dy: Float) = scope.launch { pulled.snapTo((pulled.value + dy).coerceAtLeast(0f)) }
+    fun release(velocity: Float) {
+        if (SheetMath.dismisses(pulled.value, height.toFloat(), velocity)) ui.dismiss()
+        else scope.launch { pulled.animateTo(0f, spring(stiffness = 600f)) }
+    }
+    // İçindeki liste en üstteyken aşağı çekmek paneli indirir
+    val nested = remember(ui) {
+        object : NestedScrollConnection {
+            override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
+                if (pulled.value <= 0f || available.y >= 0f || source != NestedScrollSource.UserInput) return Offset.Zero
+                val used = available.y.coerceAtLeast(-pulled.value)
+                pull(used)
+                return Offset(0f, used)
+            }
+
+            override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset {
+                if (available.y <= 0f || source != NestedScrollSource.UserInput) return Offset.Zero
+                pull(available.y)
+                return Offset(0f, available.y)
+            }
+
+            override suspend fun onPreFling(available: Velocity): Velocity {
+                if (pulled.value <= 0f) return Velocity.Zero
+                release(available.y)
+                return available
+            }
+        }
+    }
+
+    AnimatedVisibility(visible, enter = fadeIn(tween(220)), exit = fadeOut(tween(180))) {
         Box(
             Modifier
                 .fillMaxSize()
-                .background(Color.Black.copy(alpha = 0.5f))
-                .clickable(remember { MutableInteractionSource() }, indication = null) { ui.dismiss() }
+                .graphicsLayer { alpha = 1f - (pulled.value / height.coerceAtLeast(1)).coerceIn(0f, 1f) * 0.8f }
+                .background(Color.Black.copy(alpha = 0.55f))
+                .clickable(remember { MutableInteractionSource() }, indication = null, onClickLabel = "Kapat") { ui.dismiss() }
         )
     }
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
         AnimatedVisibility(
             visible,
-            enter = slideInVertically { it } + fadeIn(),
-            exit = slideOutVertically { it } + fadeOut(),
+            enter = if (reduce) fadeIn(tween(120)) else slideInVertically(spring(dampingRatio = 0.92f, stiffness = 380f)) { it },
+            exit = if (reduce) fadeOut(tween(120)) else slideOutVertically(tween(220, easing = FastOutLinearInEasing)) { it },
         ) {
             val maxH = LocalConfiguration.current.screenHeightDp.dp * 0.88f
+            val r = AdtTheme.corner * 1.7f
+            val shape = if (r <= 0.dp) RectangleShape else RoundedCornerShape(topStart = r, topEnd = r)
             Column(
                 Modifier
+                    // Yatayda ve tablette panel boydan boya uzamaz
+                    .widthIn(max = 640.dp)
                     .fillMaxWidth()
                     .heightIn(max = maxH)
+                    .onSizeChanged { height = it.height }
+                    .graphicsLayer { translationY = pulled.value }
+                    .clip(shape)
                     .background(c.paper)
-                    .border(1.dp, c.ink)
+                    .border(1.dp, c.line, shape)
                     .clickable(remember { MutableInteractionSource() }, indication = null) {}
+                    .nestedScroll(nested)
+                    .draggable(
+                        rememberDraggableState { pull(it) }, Orientation.Vertical,
+                        onDragStopped = { release(it) },
+                    )
                     .navigationBarsPadding()
                     .imePadding()
-                    .padding(top = 10.dp, bottom = 12.dp)
+                    .padding(bottom = 12.dp)
             ) {
-                Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                    Box(Modifier.width(36.dp).height(4.dp).background(c.ink))
+                Box(Modifier.fillMaxWidth().padding(top = 10.dp, bottom = 12.dp), contentAlignment = Alignment.Center) {
+                    Box(Modifier.width(36.dp).height(4.dp).clip(AdtTheme.smallShape).background(c.faint))
                 }
-                Spacer(Modifier.height(10.dp))
                 when (val s = last) {
                     is SheetSpec.SongOptions -> SongOptionsContent(s, ui)
                     is SheetSpec.AddToPlaylist -> AddToPlaylistContent(s, ui)
@@ -134,7 +199,7 @@ private fun SheetItem(icon: ImageVector, label: String, onClick: () -> Unit, tin
     Row(
         Modifier
             .fillMaxWidth()
-            .press(label = label, onClick = onClick)
+            .pressRow(label = label, onClick = onClick)
             .padding(horizontal = 24.dp, vertical = 13.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -227,7 +292,7 @@ private fun AddToPlaylistContent(spec: SheetSpec.AddToPlaylist, ui: AppUi) {
     val app = LocalContext.current.container
     val c = AdtTheme.colors
     val scope = rememberCoroutineScope()
-    val playlists by remember { app.dao.playlists() }.collectAsState(initial = emptyList<PlaylistSummary>())
+    val playlists = app.library.playlists.collectAsState().value.orEmpty()
 
     SheetTitle("Çalma listesine ekle")
     SheetItem(AdtIcons.Plus, "Yeni çalma listesi", {
@@ -247,7 +312,7 @@ private fun AddToPlaylistContent(spec: SheetSpec.AddToPlaylist, ui: AppUi) {
             Row(
                 Modifier
                     .fillMaxWidth()
-                    .press(label = p.playlist.name) {
+                    .pressRow(label = p.playlist.name) {
                         scope.launch {
                             spec.songs.forEach { app.dao.addToPlaylist(p.playlist.id, it) }
                             app.toast("${p.playlist.name} listesine eklendi")
@@ -257,7 +322,7 @@ private fun AddToPlaylistContent(spec: SheetSpec.AddToPlaylist, ui: AppUi) {
                     .padding(horizontal = 24.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Cover(p.cover, Modifier.size(44.dp))
+                Cover(p.cover, Modifier.size(44.dp), shape = AdtTheme.smallShape)
                 Spacer(Modifier.width(14.dp))
                 Column(Modifier.weight(1f)) {
                     Txt(p.playlist.name, AdtTheme.type.bodyStrong, maxLines = 1)
@@ -421,7 +486,8 @@ private fun StepButton(text: String, label: String, onClick: () -> Unit) {
     Box(
         Modifier
             .size(48.dp)
-            .border(1.dp, c.ink)
+            .clip(AdtTheme.shape)
+            .background(c.surface)
             .press(label = label, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
@@ -467,6 +533,20 @@ private fun QueueContent(ui: AppUi) {
             )
         }
         IconBtn(AdtIcons.Shuffle, if (state.shuffle) "Karıştırmayı kapat" else "Karıştır", { app.player.toggleShuffle() }, tint = if (state.shuffle) c.accent else c.ink)
+        if (rows.isNotEmpty()) {
+            IconBtn(AdtIcons.PlaylistAdd, "Sırayı liste olarak kaydet", {
+                val songs = rows.map { it.song }.distinctBy { it.id }
+                ui.show(
+                    SheetSpec.Input("Sırayı liste olarak kaydet", "", "Kaydet", placeholder = "Liste adı") { name ->
+                        app.appScope.launch {
+                            val title = name.ifBlank { "Kaydedilen sıra" }
+                            app.dao.createPlaylistWith(title, songs, null)
+                            app.toast("\"$title\" kaydedildi · ${songs.size} şarkı")
+                        }
+                    }
+                )
+            })
+        }
         if (left > 0) {
             Txt(
                 "TEMİZLE", AdtTheme.type.label,
@@ -525,7 +605,7 @@ private fun QueueContent(ui: AppUi) {
                 ) {
                     AdtIcon(AdtIcons.DragHandle, "Sürükleyerek sırala", tint = c.faint, size = 20.dp)
                 }
-                Cover(song.thumbnail, Modifier.size(44.dp).graphicsLayer { alpha = if (i < position) 0.5f else 1f })
+                Cover(song.thumbnail, Modifier.size(44.dp).graphicsLayer { alpha = if (i < position) 0.5f else 1f }, shape = AdtTheme.smallShape)
                 Spacer(Modifier.width(12.dp))
                 Column(Modifier.weight(1f)) {
                     Txt(song.title, AdtTheme.type.bodyStrong, color = if (current) c.accent else if (i < position) c.muted else c.ink, maxLines = 1)

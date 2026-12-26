@@ -26,7 +26,7 @@ import com.alideniz.adtmusic.R
 
 /**
  * ADT tasarım dili — Minimal.
- * Kırık beyaz kâğıt, mürekkep siyahı, tek bir vurgu rengi; keskin köşeler,
+ * Kırık beyaz kâğıt, mürekkep siyahı, tek bir vurgu rengi; ayara göre yumuşak ya da keskin köşeler,
  * büyük ve sıkışık başlıklar. Vurgu rengi çalan şarkının kapağından gelir.
  */
 
@@ -142,6 +142,10 @@ object AdtTheme {
     /** Kapak, düğme ve kutuların köşe şekli (Keskin / Yumuşak / Yuvarlak). */
     val shape: Shape @Composable get() = LocalAdtShape.current
     val corner: Dp @Composable get() = LocalAdtCorner.current
+    /** Satırlardaki küçük kapaklar için: aynı oranda daha dar köşe. */
+    val smallShape: Shape @Composable get() = LocalAdtCorner.current.let { if (it <= 0.dp) RectangleShape else RoundedCornerShape(it * 0.6f) }
+    /** Büyük kartlar, paneller ve öne çıkan düğmeler için daha geniş köşe. */
+    val cardShape: Shape @Composable get() = LocalAdtCorner.current.let { if (it <= 0.dp) RectangleShape else RoundedCornerShape(it * 1.5f) }
     val reduceMotion: Boolean @Composable get() = LocalReduceMotion.current
 }
 

@@ -56,8 +56,14 @@ class AppUi(
 ) {
     var sheet by mutableStateOf<SheetSpec?>(null)
         private set
+    /** Oynatıcı açık olsun mu (hedef). Ekrandaki yeri [player] içinde, parmağı izleyerek değişir. */
     var playerExpanded by mutableStateOf(false)
     var lyricsMode by mutableStateOf(false)
+    /** Tam ekran oynatıcının açılma durumu ve kapağın yeri. */
+    val player = PlayerSheetState()
+
+    /** Etkin sekmeye yeniden basınca artar: o sekmenin listesi başa döner. */
+    var scrollTop by mutableStateOf(0)
 
     fun show(spec: SheetSpec) {
         sheet = spec

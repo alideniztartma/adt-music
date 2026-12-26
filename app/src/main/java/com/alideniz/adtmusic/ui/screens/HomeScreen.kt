@@ -45,7 +45,17 @@ import com.alideniz.adtmusic.ui.SheetSpec
 import com.alideniz.adtmusic.ui.components.Chip
 import com.alideniz.adtmusic.ui.components.CollectionCard
 import com.alideniz.adtmusic.ui.components.IconBtn
-import com.alideniz.adtmusic.ui.components.LoadingBlock
+import com.alideniz.adtmusic.ui.components.Cover
+import com.alideniz.adtmusic.ui.components.PullRefresh
+import com.alideniz.adtmusic.ui.components.DETAIL_BAR
+import com.alideniz.adtmusic.ui.components.SkeletonRows
+import com.alideniz.adtmusic.ui.components.SkeletonShelf
+import com.alideniz.adtmusic.data.Song
+import androidx.compose.foundation.gestures.snapping.rememberSnapFlingBehavior
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.rememberLazyListState
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import com.alideniz.adtmusic.ui.components.MessageBlock
 import com.alideniz.adtmusic.ui.components.SectionTitle
 import com.alideniz.adtmusic.ui.components.SongCard
@@ -84,6 +94,19 @@ class HomeViewModel(private val app: AppContainer) : ViewModel() {
         private set
     var error by mutableStateOf<String?>(null)
         private set
+
+    /** Son 7 günün özeti; yeni bir dinleme olunca arka planda yeniden hesaplanır. */
+    var weekly by mutableStateOf<com.alideniz.adtmusic.data.Weekly?>(null)
+        private set
+    private var weeklyFor = -1
+
+    fun refreshWeekly(plays: Int) {
+        if (plays == weeklyFor) return
+        weeklyFor = plays
+        viewModelScope.launch(kotlinx.coroutines.Dispatchers.Default) {
+            weekly = runCatching { com.alideniz.adtmusic.data.Insights.weekly(app.dao.historySince(System.currentTimeMillis() - 15L * 86_400_000L)) }.getOrNull()
+        }
+    }
 
     init {
         viewModelScope.launch {
@@ -149,24 +172,24 @@ fun HomeScreen() {
     val showFollowed by app.settings.homeShowFollowed.flow.collectAsState()
     val showTrending by app.settings.homeShowTrending.flow.collectAsState()
     val showAlbums by app.settings.homeShowAlbums.flow.collectAsState()
-    val totalPlays by remember { app.dao.totalPlays() }.collectAsState(initial = 0)
+    val totalPlays by app.library.totalPlays.collectAsState()
     val incognito by app.settings.pauseHistory.flow.collectAsState()
     val guard by app.guard.state.collectAsState()
-    val insights by androidx.compose.runtime.produceState<Pair<com.alideniz.adtmusic.data.Streak, com.alideniz.adtmusic.data.Weekly>?>(null, totalPlays) {
-        value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
-            val rows = app.dao.historySince(System.currentTimeMillis() - 400L * 86_400_000L)
-            com.alideniz.adtmusic.data.Insights.streak(rows) to com.alideniz.adtmusic.data.Insights.weekly(rows)
-        }
-    }
-    val recent by remember { app.dao.recentSongs(12) }.collectAsState(initial = emptyList())
-    val player by app.player.state.collectAsState()
+    androidx.compose.runtime.LaunchedEffect(totalPlays) { vm.refreshWeekly(totalPlays ?: return@LaunchedEffect) }
+    val recent by app.library.recent.collectAsState()
+    // Yalnızca satırların ihtiyacı olanlar okunur: oynatıcının her olayı sayfayı baştan kurmasın
+    val now by remember { app.player.state.map { it.current?.id to it.isPlaying }.distinctUntilChanged() }
+        .collectAsState(app.player.state.value.let { it.current?.id to it.isPlaying })
     val likedIds by app.likedIds.collectAsState()
     val feed = vm.feed
+    val listState = rememberLazyListState()
+    ScrollTopEffect(listState)
 
-    LazyColumn(Modifier.fillMaxSize().statusBarsPadding()) {
-        item {
+    PullRefresh(refreshing = vm.loading, onRefresh = { vm.load() }) {
+    LazyColumn(Modifier.fillMaxSize().statusBarsPadding(), state = listState) {
+        item(key = "ust") {
             Row(
-                Modifier.fillMaxWidth().padding(start = 20.dp, end = 8.dp, top = 12.dp),
+                Modifier.fillMaxWidth().padding(start = 20.dp, end = 8.dp, top = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Wordmark()
@@ -174,6 +197,7 @@ fun HomeScreen() {
                 if (incognito) {
                     Row(
                         Modifier
+                            .clip(AdtTheme.smallShape)
                             .background(c.ink)
                             .press(label = "Gizli modu kapat") {
                                 app.settings.pauseHistory.set(false)
@@ -188,13 +212,6 @@ fun HomeScreen() {
                     }
                 }
                 Spacer(Modifier.weight(1f))
-                val turn by androidx.compose.animation.core.animateFloatAsState(
-                    if (vm.loading) 360f else 0f,
-                    if (vm.loading) androidx.compose.animation.core.infiniteRepeatable(androidx.compose.animation.core.tween(900, easing = androidx.compose.animation.core.LinearEasing))
-                    else androidx.compose.animation.core.snap(),
-                    label = "refresh",
-                )
-                IconBtn(AdtIcons.Refresh, "Yenile", { vm.load() }, modifier = Modifier.graphicsLayer { rotationZ = turn })
                 IconBtn(AdtIcons.Settings, "Ayarlar", { ui.navigate(Routes.SETTINGS) })
             }
             if (guard.limited) {
@@ -202,6 +219,7 @@ fun HomeScreen() {
                     Modifier
                         .padding(horizontal = 20.dp, vertical = 8.dp)
                         .fillMaxWidth()
+                        .clip(AdtTheme.shape)
                         .background(c.accent)
                         .press(label = "Bağlantı ayrıntıları") { SettingsSection.next = "calma"; ui.navigate(Routes.SETTINGS) }
                         .padding(horizontal = 14.dp, vertical = 10.dp),
@@ -216,65 +234,28 @@ fun HomeScreen() {
                     }
                 }
             }
-            Box(Modifier.padding(horizontal = 20.dp).padding(top = 18.dp, bottom = 6.dp)) {
-                Txt("${greeting()}.", AdtTheme.type.display)
-            }
-            Txt(
-                "Bugün ne dinlemek istersin?", AdtTheme.type.body, color = c.muted,
-                modifier = Modifier.padding(horizontal = 20.dp),
-            )
-            Spacer(Modifier.height(16.dp))
-            // ---- arama çubuğu (Ara sekmesine götürür)
-            Row(
-                Modifier
-                    .padding(horizontal = 20.dp)
-                    .fillMaxWidth()
-                    .height(52.dp)
-                    .clip(AdtTheme.shape)
-                    .background(c.surface)
-                    .press(label = "Ara") { ui.navigate(Routes.SEARCH) }
-                    .padding(horizontal = 16.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                AdtIcon(AdtIcons.Search, null, size = 20.dp)
-                Spacer(Modifier.width(12.dp))
-                Txt("Şarkı, sanatçı, albüm ara", AdtTheme.type.bodyStrong, color = c.faint, modifier = Modifier.weight(1f), maxLines = 1)
-            }
-            Spacer(Modifier.height(16.dp))
+            Txt("${greeting()}.", AdtTheme.type.display, modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 14.dp, bottom = 14.dp))
+            QuickGrid(recent.orEmpty())
             LazyRow(
                 contentPadding = PaddingValues(horizontal = 20.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                items(MOODS) { mood ->
+                items(MOODS, key = { it.label }) { mood ->
                     Chip(mood.label, false, { ui.navigate(Routes.mood(mood.label, mood.query)) })
                 }
             }
         }
 
-        insights?.second?.takeIf { it.minutes > 0 }?.let { w ->
-            item {
-                Spacer(Modifier.height(22.dp))
-                WeeklyCard(w) { ui.navigate(Routes.STATS) }
-            }
-        }
-
-        if (totalPlays >= 5) {
-            item {
-                Spacer(Modifier.height(14.dp))
-                WrappedBanner { ui.navigate(Routes.WRAPPED) }
-            }
-        }
-
-        if (showRecent && recent.isNotEmpty()) {
-            item {
-                Spacer(Modifier.height(30.dp))
+        if (showRecent && !recent.isNullOrEmpty()) {
+            item(key = "tekrar") {
+                val songs = recent.orEmpty()
+                Spacer(Modifier.height(SHELF_GAP))
                 SectionTitle("Tekrar dinle", action = "Geçmiş", onAction = { ui.navigate(Routes.HISTORY) })
                 Spacer(Modifier.height(14.dp))
                 LazyRow(
                     contentPadding = PaddingValues(horizontal = 20.dp),
                     horizontalArrangement = Arrangement.spacedBy(14.dp),
                 ) {
-                    val songs = recent.map { it.toSong() }
                     itemsIndexed(songs, key = { _, s -> s.id }) { i, s ->
                         SongCard(
                             s,
@@ -287,13 +268,64 @@ fun HomeScreen() {
             }
         }
 
-        item {
-            Spacer(Modifier.height(30.dp))
+        if (feed != null && feed.quickPicks.isNotEmpty()) {
+            item(key = "senin") {
+                Spacer(Modifier.height(SHELF_GAP))
+                SectionTitle("Senin için", action = "Hepsini çal", onAction = { app.player.play(feed.quickPicks) })
+                feed.quickPicksSeed?.let {
+                    Txt(
+                        "“${it.title}” temel alınarak", AdtTheme.type.caption, color = c.muted,
+                        modifier = Modifier.padding(horizontal = 20.dp, vertical = 2.dp), maxLines = 1,
+                    )
+                }
+                Spacer(Modifier.height(8.dp))
+                val pages = remember(feed.quickPicks) { feed.quickPicks.chunked(4) }
+                val rowState = rememberLazyListState()
+                LazyRow(state = rowState, flingBehavior = rememberSnapFlingBehavior(rowState)) {
+                    itemsIndexed(pages) { pageIndex, page ->
+                        Column(Modifier.fillParentMaxWidth(0.9f)) {
+                            page.forEachIndexed { i, s ->
+                                val index = pageIndex * 4 + i
+                                SongRow(
+                                    song = s,
+                                    swipe = false,
+                                    onClick = { app.player.play(feed.quickPicks, index) },
+                                    onMore = { ui.show(SheetSpec.SongOptions(s)) },
+                                    isCurrent = now.first == s.id,
+                                    isPlaying = now.second,
+                                    liked = s.id in likedIds,
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        item(key = "karisim") {
+            Spacer(Modifier.height(SHELF_GAP))
             MixShelf()
         }
 
+        val weekly = vm.weekly?.takeIf { it.minutes > 0 }
+        // Wrapped yılın sonunda öne çıkar; öbür aylarda Kütüphane'de durur
+        val wrapped = (totalPlays ?: 0) >= 5 && wrappedSeason()
+        if (weekly != null || wrapped) {
+            item(key = "ozet") {
+                Spacer(Modifier.height(SHELF_GAP))
+                if (weekly != null) WeeklyCard(weekly) { ui.navigate(Routes.STATS) }
+                if (weekly != null && wrapped) Spacer(Modifier.height(12.dp))
+                if (wrapped) WrappedBanner { ui.navigate(Routes.WRAPPED) }
+            }
+        }
+
         when {
-            feed == null && vm.loading -> item { LoadingBlock() }
+            feed == null && vm.loading -> item(key = "yukleniyor") {
+                Spacer(Modifier.height(SHELF_GAP))
+                SkeletonShelf()
+                Spacer(Modifier.height(SHELF_GAP))
+                SkeletonRows(5)
+            }
             (feed == null || (feed.quickPicks.isEmpty() && feed.trending.isEmpty() && feed.featured.isEmpty() && feed.newReleases.isEmpty())) && vm.error != null -> item {
                 MessageBlock(
                     "Bağlantı kurulamadı",
@@ -306,41 +338,9 @@ fun HomeScreen() {
         }
 
         if (feed != null) {
-            if (feed.quickPicks.isNotEmpty()) {
-                item {
-                    Spacer(Modifier.height(30.dp))
-                    SectionTitle("Senin için", action = "Hepsini çal", onAction = { app.player.play(feed.quickPicks) })
-                    feed.quickPicksSeed?.let {
-                        Txt(
-                            "“${it.title}” temel alınarak", AdtTheme.type.caption, color = c.muted,
-                            modifier = Modifier.padding(horizontal = 20.dp, vertical = 2.dp), maxLines = 1,
-                        )
-                    }
-                    Spacer(Modifier.height(8.dp))
-                    val pages = feed.quickPicks.chunked(4)
-                    LazyRow {
-                        itemsIndexed(pages) { pageIndex, page ->
-                            Column(Modifier.width(330.dp)) {
-                                page.forEachIndexed { i, s ->
-                                    val index = pageIndex * 4 + i
-                                    SongRow(
-                                        song = s,
-                                        onClick = { app.player.play(feed.quickPicks, index) },
-                                        onMore = { ui.show(SheetSpec.SongOptions(s)) },
-                                        isCurrent = player.current?.id == s.id,
-                                        isPlaying = player.isPlaying,
-                                        liked = s.id in likedIds,
-                                    )
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-
             if (showFollowed && feed.followedSongs.isNotEmpty()) {
                 item {
-                    Spacer(Modifier.height(30.dp))
+                    Spacer(Modifier.height(SHELF_GAP))
                     SectionTitle("Takip ettiklerinden", action = "Sanatçılar", onAction = { ui.navigate(Routes.FOLLOWING) })
                     Spacer(Modifier.height(14.dp))
                     LazyRow(
@@ -360,7 +360,7 @@ fun HomeScreen() {
 
             if (showTrending && feed.trending.isNotEmpty()) {
                 item {
-                    Spacer(Modifier.height(30.dp))
+                    Spacer(Modifier.height(SHELF_GAP))
                     SectionTitle("Trendler", action = "Tümü", onAction = { ui.navigate(Routes.mood("Trendler", TRENDING_QUERY)) })
                     Txt(
                         "Türkiye'de şu an en çok dinlenenler", AdtTheme.type.caption, color = c.muted,
@@ -374,8 +374,8 @@ fun HomeScreen() {
                         onClick = { app.player.play(feed.trending, i) },
                         onMore = { ui.show(SheetSpec.SongOptions(s)) },
                         index = i + 1,
-                        isCurrent = player.current?.id == s.id,
-                        isPlaying = player.isPlaying,
+                        isCurrent = now.first == s.id,
+                        isPlaying = now.second,
                         liked = s.id in likedIds,
                     )
                 }
@@ -383,7 +383,7 @@ fun HomeScreen() {
 
             if (feed.featured.isNotEmpty()) {
                 item {
-                    Spacer(Modifier.height(30.dp))
+                    Spacer(Modifier.height(SHELF_GAP))
                     SectionTitle("Öne çıkan listeler")
                     Spacer(Modifier.height(14.dp))
                     LazyRow(
@@ -399,7 +399,7 @@ fun HomeScreen() {
 
             if (showAlbums && feed.newReleases.isNotEmpty()) {
                 item {
-                    Spacer(Modifier.height(30.dp))
+                    Spacer(Modifier.height(SHELF_GAP))
                     SectionTitle("Albümler")
                     Spacer(Modifier.height(14.dp))
                     LazyRow(
@@ -424,7 +424,66 @@ fun HomeScreen() {
             Spacer(Modifier.height(LocalBottomInset.current + 24.dp))
         }
     }
+    }
 }
+
+/** Raflar arasındaki boşluk: bütün ana sayfada aynı. */
+private val SHELF_GAP = 32.dp
+
+/** Aralık ve ocakta yılın özeti ana sayfada görünür. */
+private fun wrappedSeason(): Boolean = java.util.Calendar.getInstance().get(java.util.Calendar.MONTH).let { it == 11 || it == 0 }
+
+/** Etkin sekmeye yeniden dokununca liste yumuşakça başa döner. */
+@Composable
+fun ScrollTopEffect(state: LazyListState) {
+    val ui = LocalAppUi.current
+    val start = remember { ui.scrollTop }
+    androidx.compose.runtime.LaunchedEffect(ui.scrollTop) {
+        if (ui.scrollTop == start) return@LaunchedEffect
+        // Çok aşağıdaysa bütün listeyi akıtmak yerine yakına atla, sonra kaydır
+        if (state.firstVisibleItemIndex > 12) state.scrollToItem(12)
+        state.animateScrollToItem(0)
+    }
+}
+
+/**
+ * Hızlı erişim: beğenilenler, indirilenler, son listeler ve en son dinlenenler. Çift sayıda, en çok altı kutu.
+ */
+@Composable
+private fun QuickGrid(recent: List<Song>) {
+    val app = LocalContext.current.container
+    val ui = LocalAppUi.current
+    val c = AdtTheme.colors
+    val likedIds by app.likedIds.collectAsState()
+    val playlists by app.library.playlists.collectAsState()
+    val downloads by app.downloads.states.collectAsState()
+    val hasDownloads = remember(downloads) { downloads.any { it.value.state == com.alideniz.adtmusic.playback.DlState.DONE } }
+    val tiles = buildList<QuickTile> {
+        if (likedIds.isNotEmpty()) add(QuickTile("Beğenilenler", null, AdtIcons.HeartFilled) { ui.navigate(Routes.LIKED) })
+        if (hasDownloads) add(QuickTile("İndirilenler", null, AdtIcons.Download) { ui.navigate(Routes.DOWNLOADS) })
+        playlists.orEmpty().take(4).forEach { p -> add(QuickTile(p.playlist.name, p.cover, AdtIcons.Note) { ui.navigate(Routes.playlist(p.playlist.id)) }) }
+        recent.take(6).forEachIndexed { i, s -> add(QuickTile(s.title, s.thumbnail, AdtIcons.Note) { app.player.play(recent, i) }) }
+    }.take(6).let { it.take(it.size / 2 * 2) }
+    if (tiles.isEmpty()) return
+    Column(Modifier.padding(horizontal = 20.dp).padding(bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        tiles.chunked(2).forEach { pair ->
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                pair.forEach { t ->
+                    Row(
+                        Modifier.weight(1f).height(56.dp).clip(AdtTheme.shape).background(c.surface).press(label = t.title, onClick = t.onClick),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        if (t.cover != null) Cover(t.cover, Modifier.size(56.dp), shape = androidx.compose.ui.graphics.RectangleShape)
+                        else Box(Modifier.size(56.dp).background(c.accent), contentAlignment = Alignment.Center) { AdtIcon(t.icon, null, tint = c.onAccent, size = 24.dp) }
+                        Txt(t.title, AdtTheme.type.caption.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Bold), maxLines = 2, modifier = Modifier.weight(1f).padding(horizontal = 10.dp))
+                    }
+                }
+            }
+        }
+    }
+}
+
+private class QuickTile(val title: String, val cover: String?, val icon: androidx.compose.ui.graphics.vector.ImageVector, val onClick: () -> Unit)
 
 const val TRENDING_QUERY = "__trending__"
 
@@ -476,11 +535,14 @@ fun ScreenHeader(
     title: String,
     subtitle: String? = null,
     onBack: (() -> Unit)? = null,
+    /** Üstte sabit bir çubuk varsa: düğme satırının yeri boş bırakılır. */
+    space: Boolean = false,
     actions: @Composable () -> Unit = {},
 ) {
     val c = AdtTheme.colors
     Column(Modifier.fillMaxWidth().statusBarsPadding()) {
-        Row(
+        if (space) Spacer(Modifier.height(DETAIL_BAR))
+        else Row(
             Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {

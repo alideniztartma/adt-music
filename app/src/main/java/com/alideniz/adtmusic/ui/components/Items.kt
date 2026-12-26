@@ -47,11 +47,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.setProgress
+import androidx.compose.ui.semantics.toggleableState
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
@@ -69,6 +72,8 @@ import com.alideniz.adtmusic.data.CollectionRef
 import com.alideniz.adtmusic.data.Song
 import com.alideniz.adtmusic.playback.DlInfo
 import com.alideniz.adtmusic.playback.DlState
+import androidx.compose.ui.platform.LocalContext
+import com.alideniz.adtmusic.container
 import com.alideniz.adtmusic.ui.icons.AdtIcon
 import com.alideniz.adtmusic.ui.icons.AdtIcons
 import com.alideniz.adtmusic.ui.theme.AdtTheme
@@ -87,13 +92,17 @@ fun SongRow(
     download: DlInfo? = null,
     liked: Boolean = false,
     showCover: Boolean = true,
+    /** Sağa kaydırınca sıraya ekler. Yatay kayan rafların içinde kapalı olmalı. */
+    swipe: Boolean = true,
 ) {
     val c = AdtTheme.colors
+    val app = LocalContext.current.container
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .press(onLongClick = onMore, label = song.title, onClick = onClick)
-            .padding(horizontal = 20.dp, vertical = 8.dp),
+            .then(if (swipe) Modifier.swipeAction { app.player.addToQueue(listOf(song)) } else Modifier)
+            .pressRow(onLongClick = onMore, label = song.title, onClick = onClick)
+            .padding(start = 20.dp, end = 12.dp, top = 8.dp, bottom = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (index != null) {
@@ -104,9 +113,9 @@ fun SongRow(
         }
         if (showCover) {
             Box {
-                Cover(song.thumbnail, Modifier.size(52.dp))
+                Cover(song.thumbnail, Modifier.size(52.dp), shape = AdtTheme.smallShape)
                 if (isCurrent && index == null) {
-                    Box(Modifier.size(52.dp).background(Color.Black.copy(alpha = 0.45f)), contentAlignment = Alignment.Center) {
+                    Box(Modifier.size(52.dp).clip(AdtTheme.smallShape).background(Color.Black.copy(alpha = 0.45f)), contentAlignment = Alignment.Center) {
                         PlayingBars(c.accent, isPlaying)
                     }
                 }
@@ -222,7 +231,7 @@ fun CollectionCard(ref: CollectionRef, onClick: () -> Unit, modifier: Modifier =
             Txt(
                 if (ref.kind == CollectionKind.ALBUM) "ALBÜM" else "LİSTE",
                 AdtTheme.type.label, color = c.paper,
-                modifier = Modifier.background(c.ink).padding(horizontal = 6.dp, vertical = 3.dp),
+                modifier = Modifier.padding(8.dp).clip(AdtTheme.smallShape).background(c.ink.copy(alpha = 0.82f)).padding(horizontal = 7.dp, vertical = 3.dp),
             )
         }
         Spacer(Modifier.height(10.dp))
@@ -237,11 +246,11 @@ fun CollectionRow(ref: CollectionRef, onClick: () -> Unit) {
     Row(
         Modifier
             .fillMaxWidth()
-            .press(label = ref.title, onClick = onClick)
+            .pressRow(label = ref.title, onClick = onClick)
             .padding(horizontal = 20.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Cover(ref.thumbnail, Modifier.size(64.dp))
+        Cover(ref.thumbnail, Modifier.size(64.dp), shape = AdtTheme.smallShape)
         Spacer(Modifier.width(14.dp))
         Column(Modifier.weight(1f)) {
             Txt(ref.title, AdtTheme.type.bodyStrong, maxLines = 2)
@@ -262,7 +271,7 @@ fun ArtistRow(ref: ArtistRef, onClick: () -> Unit) {
     Row(
         Modifier
             .fillMaxWidth()
-            .press(label = ref.name, onClick = onClick)
+            .pressRow(label = ref.name, onClick = onClick)
             .padding(horizontal = 20.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -309,7 +318,12 @@ fun SeekBar(
         if (pending == p) pending = null
     }
     val shown = if (dragging) dragFraction else pending ?: fraction
-    BoxWithConstraints(
+    val grow by animateFloatAsState(if (dragging) 1f else 0f, spring(dampingRatio = 0.7f, stiffness = 600f), label = "seekGrow")
+    val markers = LocalSeekMarkers.current
+    val markerColor = AdtTheme.colors.accent
+    val sharp = AdtTheme.corner <= 0.dp
+    val bufferColor = trackColor.compositeDarker()
+    Canvas(
         modifier
             .fillMaxWidth()
             .height(28.dp)
@@ -340,21 +354,21 @@ fun SeekBar(
                     },
                 )
             },
-        contentAlignment = Alignment.CenterStart,
     ) {
-        val w = maxWidth
-        val trackH = if (dragging) 6.dp else 3.dp
-        Box(Modifier.fillMaxWidth().height(trackH).background(trackColor))
-        Box(Modifier.fillMaxWidth(bufferedFraction.coerceIn(0f, 1f)).height(trackH).background(trackColor.copy(alpha = 1f).compositeDarker()))
-        Box(Modifier.fillMaxWidth(shown.coerceIn(0f, 1f)).height(trackH).background(color))
-        val density = LocalDensity.current
-        LocalSeekMarkers.current.forEach { f ->
-            val mx = with(density) { (w.toPx() * f.coerceIn(0f, 1f)).toDp() } - 3.dp
-            Box(Modifier.offset(x = mx, y = (-9).dp).size(6.dp).clip(androidx.compose.foundation.shape.CircleShape).background(AdtTheme.colors.accent))
+        val cy = size.height / 2
+        val h = (3f + 3f * grow).dp.toPx()
+        val r = androidx.compose.ui.geometry.CornerRadius(if (sharp) 0f else h / 2)
+        fun bar(color: Color, f: Float) {
+            if (f > 0f) drawRoundRect(color, androidx.compose.ui.geometry.Offset(0f, cy - h / 2), androidx.compose.ui.geometry.Size(size.width * f.coerceIn(0f, 1f), h), r)
         }
-        val thumb = if (dragging) 18.dp else 12.dp
-        val x = with(density) { (w.toPx() * shown.coerceIn(0f, 1f)).toDp() } - thumb / 2
-        Box(Modifier.offset(x = x).size(thumb).background(color))
+        bar(trackColor, 1f)
+        bar(bufferColor, bufferedFraction)
+        bar(color, shown)
+        markers.forEach { f -> drawCircle(markerColor, 3.dp.toPx(), androidx.compose.ui.geometry.Offset(size.width * f.coerceIn(0f, 1f), cy - 9.dp.toPx())) }
+        val t = (12f + 6f * grow).dp.toPx()
+        val x = size.width * shown.coerceIn(0f, 1f)
+        if (sharp) drawRect(color, androidx.compose.ui.geometry.Offset(x - t / 2, cy - t / 2), androidx.compose.ui.geometry.Size(t, t))
+        else drawCircle(color, t / 2, androidx.compose.ui.geometry.Offset(x, cy))
     }
 }
 
@@ -399,23 +413,28 @@ fun AdtSlider(
         } else {
             Box(Modifier.fillMaxWidth(f).height(4.dp).background(if (enabled) c.accent else c.faint))
         }
-        Box(Modifier.offset(x = w * f - 8.dp).size(16.dp).background(color))
+        Box(Modifier.offset(x = w * f - 9.dp).size(18.dp).clip(if (AdtTheme.corner <= 0.dp) androidx.compose.ui.graphics.RectangleShape else CircleShape).background(color))
     }
 }
 
 @Composable
 fun Toggle(checked: Boolean, onChange: (Boolean) -> Unit, modifier: Modifier = Modifier) {
     val c = AdtTheme.colors
+    val shape = if (AdtTheme.corner <= 0.dp) androidx.compose.ui.graphics.RectangleShape else CircleShape
+    val on by animateFloatAsState(if (checked) 1f else 0f, spring(dampingRatio = 0.75f, stiffness = 700f), label = "toggle")
+    val bg by androidx.compose.animation.animateColorAsState(if (checked) c.accent else c.line, tween(180), label = "toggleBg")
+    val knob by androidx.compose.animation.animateColorAsState(if (checked) c.onAccent else if (c.isDark) c.muted else c.paper, tween(180), label = "toggleKnob")
     Box(
         modifier
-            .size(width = 46.dp, height = 26.dp)
-            .background(if (checked) c.ink else Color.Transparent)
-            .border(1.5.dp, c.ink)
+            .size(width = 48.dp, height = 28.dp)
+            .clip(shape)
+            .background(bg)
             .press(role = androidx.compose.ui.semantics.Role.Switch, onClick = { onChange(!checked) })
+            .semantics { toggleableState = androidx.compose.ui.state.ToggleableState(checked) }
             .padding(4.dp),
-        contentAlignment = if (checked) Alignment.CenterEnd else Alignment.CenterStart,
+        contentAlignment = Alignment.CenterStart,
     ) {
-        Box(Modifier.size(16.dp).background(if (checked) c.accent else c.ink))
+        Box(Modifier.graphicsLayer { translationX = on.coerceIn(-0.1f, 1.1f) * 20.dp.toPx() }.size(20.dp).clip(shape).background(knob))
     }
 }
 
@@ -435,12 +454,15 @@ fun TextInput(
     keyboardType: androidx.compose.ui.text.input.KeyboardType = androidx.compose.ui.text.input.KeyboardType.Text,
 ) {
     val c = AdtTheme.colors
+    var focused by remember { mutableStateOf(false) }
     Row(
         modifier
             .fillMaxWidth()
-            .height(56.dp)
-            .border(1.5.dp, c.ink, AdtTheme.shape)
-            .padding(horizontal = 14.dp),
+            .height(54.dp)
+            .clip(AdtTheme.shape)
+            .background(c.surface)
+            .border(1.5.dp, if (focused) c.ink else Color.Transparent, AdtTheme.shape)
+            .padding(horizontal = 16.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (leading != null) {
@@ -465,6 +487,7 @@ fun TextInput(
                 keyboardActions = KeyboardActions(onSearch = { onSubmit?.invoke() }, onDone = { onSubmit?.invoke() }),
                 modifier = Modifier
                     .fillMaxWidth()
+                    .onFocusChanged { focused = it.isFocused }
                     .then(if (focusRequester != null) Modifier.focusRequester(focusRequester) else Modifier),
             )
         }

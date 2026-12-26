@@ -45,7 +45,6 @@ import com.alideniz.adtmusic.ui.components.Btn
 import com.alideniz.adtmusic.ui.components.BtnStyle
 import com.alideniz.adtmusic.ui.components.IconBtn
 import com.alideniz.adtmusic.ui.components.Line
-import com.alideniz.adtmusic.ui.components.LoadingBlock
 import com.alideniz.adtmusic.ui.components.MessageBlock
 import com.alideniz.adtmusic.ui.components.SectionTitle
 import com.alideniz.adtmusic.ui.components.TextInput
@@ -136,7 +135,7 @@ fun MixScreen(kind: String, smart: Boolean) {
     when (val s = state) {
         Load.Loading -> Column(Modifier.fillMaxSize()) {
             ScreenHeader(def?.title ?: "", def?.subtitle, onBack = { ui.back() })
-            LoadingBlock()
+            com.alideniz.adtmusic.ui.components.SkeletonRows(8)
         }
         is Load.Err -> Column(Modifier.fillMaxSize()) {
             ScreenHeader(def?.title ?: "", def?.subtitle, onBack = { ui.back() })
@@ -239,7 +238,7 @@ fun ImportScreen() {
                 Txt(st.title.ifBlank { "Liste okunuyor…" }, AdtTheme.type.title)
                 Spacer(Modifier.height(8.dp))
                 val f = if (st.total > 0) st.done.toFloat() / st.total else 0f
-                Box(Modifier.fillMaxWidth().height(6.dp).background(c.line)) {
+                Box(Modifier.fillMaxWidth().height(6.dp).clip(AdtTheme.smallShape).background(c.line)) {
                     Box(Modifier.fillMaxWidth(f).height(6.dp).background(c.accent))
                 }
                 Spacer(Modifier.height(6.dp))

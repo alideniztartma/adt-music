@@ -54,7 +54,16 @@ import com.alideniz.adtmusic.ui.components.Chip
 import com.alideniz.adtmusic.ui.components.CollectionRow
 import com.alideniz.adtmusic.ui.components.IconBtn
 import com.alideniz.adtmusic.ui.components.Line
-import com.alideniz.adtmusic.ui.components.LoadingBlock
+import com.alideniz.adtmusic.ui.components.SkeletonRows
+import com.alideniz.adtmusic.ui.components.matchesQuery
+import com.alideniz.adtmusic.ui.components.pressRow
+import com.alideniz.adtmusic.ui.components.queryWords
+import androidx.compose.foundation.background
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.compositeOver
+import kotlinx.coroutines.async
+import kotlinx.coroutines.withTimeoutOrNull
 import com.alideniz.adtmusic.ui.components.MessageBlock
 import com.alideniz.adtmusic.ui.components.SongRow
 import com.alideniz.adtmusic.ui.components.TextInput
@@ -72,8 +81,17 @@ class SearchViewModel(private val app: AppContainer) : ViewModel() {
         private set
     var submitted by mutableStateOf("")
         private set
-    var filter by mutableStateOf(SearchFilter.SONGS)
+    /** null: "Tümü" (şarkılar, en yakın sanatçı ve albümler birlikte). */
+    var filter by mutableStateOf<SearchFilter?>(null)
         private set
+    var topArtist by mutableStateOf<com.alideniz.adtmusic.data.ArtistRef?>(null)
+        private set
+    var albums by mutableStateOf<List<com.alideniz.adtmusic.data.CollectionRef>>(emptyList())
+        private set
+    /** Yazarken cihazdaki şarkılardan anında bulunanlar (internet gerekmez). */
+    var local by mutableStateOf<List<com.alideniz.adtmusic.data.Song>>(emptyList())
+        private set
+    private var localJob: Job? = null
     var suggestions by mutableStateOf<List<String>>(emptyList())
         private set
     var results by mutableStateOf<List<SearchItem>>(emptyList())
@@ -94,9 +112,18 @@ class SearchViewModel(private val app: AppContainer) : ViewModel() {
     fun onQueryChange(q: String) {
         query = q
         suggestJob?.cancel()
+        localJob?.cancel()
         if (q.isBlank()) {
             suggestions = emptyList()
+            local = emptyList()
             return
+        }
+        localJob = viewModelScope.launch {
+            delay(80)
+            val words = queryWords(q)
+            local = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+                app.dao.allSongsOnce().map { it.toSong() }.filter { it.matchesQuery(words) }.take(4)
+            }
         }
         if (!app.settings.searchSuggestions.value) return
         suggestJob = viewModelScope.launch {
@@ -109,6 +136,7 @@ class SearchViewModel(private val app: AppContainer) : ViewModel() {
         query = ""
         submitted = ""
         suggestions = emptyList()
+        local = emptyList()
         results = emptyList()
         error = null
         cursor = null
@@ -128,7 +156,7 @@ class SearchViewModel(private val app: AppContainer) : ViewModel() {
         runSearch()
     }
 
-    fun chooseFilter(f: SearchFilter) {
+    fun chooseFilter(f: SearchFilter?) {
         if (f == filter) return
         filter = f
         if (submitted.isNotBlank()) runSearch()
@@ -144,13 +172,28 @@ class SearchViewModel(private val app: AppContainer) : ViewModel() {
         results = emptyList()
         cursor = null
         correction = null
+        topArtist = null
+        albums = emptyList()
         val q = submitted
         val f = filter
         val gen = ++generation
         searchJob = viewModelScope.launch {
-            runCatching { app.youtube.search(q, f) }
+            // "Tümü"nde sanatçı ve albümler de aynı anda aranır; gelmezlerse şarkılar yine gösterilir
+            val artistJob = if (f == null) async { runCatching { app.youtube.search(q, SearchFilter.ARTISTS).items }.getOrNull() } else null
+            val albumJob = if (f == null) async { app.youtube.searchCollections(q, SearchFilter.ALBUMS) } else null
+            runCatching { app.youtube.search(q, f ?: SearchFilter.SONGS) }
                 .onSuccess {
+                    val artist = withTimeoutOrNull(2_500) { artistJob?.await() }?.firstNotNullOfOrNull { a -> (a as? SearchItem.ArtistItem)?.ref }
+                    val found = withTimeoutOrNull(1_500) { albumJob?.await() }.orEmpty()
                     if (gen != generation) return@onSuccess
+                    // Yalnızca gerçekten aranan sanatçıysa göster (şarkı adı aramasında alakasız biri çıkmasın)
+                    val wanted = queryWords(q)
+                    val firstArtist = it.items.firstNotNullOfOrNull { a -> (a as? SearchItem.SongItem)?.song?.artist }.orEmpty()
+                    topArtist = artist?.takeIf { a ->
+                        val name = queryWords(a.name)
+                        name.any { w -> w in wanted } || (name.isNotEmpty() && queryWords(firstArtist).containsAll(name))
+                    }
+                    albums = found.distinctBy { a -> a.url }.take(10)
                     results = it.items
                     cursor = it.cursor
                     correction = it.correction
@@ -159,6 +202,7 @@ class SearchViewModel(private val app: AppContainer) : ViewModel() {
                     // İptal edilen eski arama yeni aramanın üstüne hata yazmasın
                     if (gen == generation && it !is kotlinx.coroutines.CancellationException) error = com.alideniz.adtmusic.util.friendlyError(it)
                 }
+            artistJob?.cancel(); albumJob?.cancel()
             if (gen == generation) loading = false
         }
     }
@@ -170,7 +214,7 @@ class SearchViewModel(private val app: AppContainer) : ViewModel() {
         val f = filter
         val gen = generation
         viewModelScope.launch {
-            runCatching { app.youtube.searchMore(cur, f) }
+            runCatching { app.youtube.searchMore(cur, f ?: SearchFilter.SONGS) }
                 .onFailure { if (it !is kotlinx.coroutines.CancellationException) app.toast("Daha fazla sonuç yüklenemedi") }
                 .onSuccess { page ->
                     // Bu arada yeni bir arama başladıysa eski sayfayı ekleme
@@ -236,8 +280,12 @@ fun SearchScreen() {
     val typing = vm.query.isNotBlank() && vm.query != vm.submitted
     val showResults = vm.submitted.isNotBlank() && !typing
 
-    LaunchedEffect(Unit) {
-        if (vm.submitted.isBlank()) runCatching { focus.requestFocus() }
+    // Sekmeye yeniden dokununca: başa dön ve klavyeyi aç. İlk girişte "Göz at" görünsün diye klavye açılmaz.
+    val firstTap = remember { ui.scrollTop }
+    LaunchedEffect(ui.scrollTop) {
+        if (ui.scrollTop == firstTap) return@LaunchedEffect
+        listState.animateScrollToItem(0)
+        runCatching { focus.requestFocus() }
     }
 
     val nearEnd by remember {
@@ -277,11 +325,24 @@ fun SearchScreen() {
 
         when {
             typing -> {
+                if (vm.local.isNotEmpty()) {
+                    item(key = "yerel") { Txt("KÜTÜPHANENDE", AdtTheme.type.label, color = c.muted, modifier = Modifier.padding(horizontal = 20.dp, vertical = 6.dp)) }
+                    items(vm.local, key = { "y-${it.id}" }) { s ->
+                        SongRow(
+                            song = s,
+                            onClick = { focusManager.clearFocus(); app.player.playRadio(s) },
+                            onMore = { focusManager.clearFocus(); ui.show(SheetSpec.SongOptions(s)) },
+                            liked = s.id in likedIds,
+                            download = downloads[s.id],
+                        )
+                    }
+                    item(key = "yerelAlt") { Line(Modifier.padding(horizontal = 20.dp, vertical = 8.dp)) }
+                }
                 items(vm.suggestions.distinct(), key = { "sg-$it" }) { s ->
                     Row(
                         Modifier
                             .fillMaxWidth()
-                            .press(label = s) { vm.submit(s, ui); focusManager.clearFocus() }
+                            .pressRow(label = s) { vm.submit(s, ui); focusManager.clearFocus() }
                             .padding(horizontal = 20.dp, vertical = 14.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
@@ -299,8 +360,8 @@ fun SearchScreen() {
                         contentPadding = PaddingValues(horizontal = 20.dp),
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
-                        items(SearchFilter.entries) { f ->
-                            Chip(f.label, f == vm.filter, { vm.chooseFilter(f) })
+                        items(listOf<SearchFilter?>(null) + SearchFilter.entries) { f ->
+                            Chip(f?.label ?: "Tümü", f == vm.filter, { vm.chooseFilter(f) })
                         }
                     }
                     vm.correction?.let { fix ->
@@ -312,22 +373,39 @@ fun SearchScreen() {
                     Spacer(Modifier.height(8.dp))
                 }
                 when {
-                    vm.loading -> item { LoadingBlock() }
+                    vm.loading -> item { SkeletonRows(8, round = vm.filter == SearchFilter.ARTISTS) }
                     vm.error != null -> item {
                         MessageBlock("Arama yapılamadı", vm.error ?: "", icon = AdtIcons.Offline, action = "Tekrar dene", onAction = { vm.submit(vm.submitted, ui) })
                     }
                     vm.results.isEmpty() -> item {
-                        MessageBlock("Sonuç yok", "“${vm.submitted}” için ${vm.filter.label.lowercase()} bulunamadı. Başka bir filtre dene.")
+                        MessageBlock("Sonuç yok", "“${vm.submitted}” için ${(vm.filter ?: SearchFilter.SONGS).label.lowercase(java.util.Locale("tr"))} bulunamadı. Başka bir filtre dene.")
                     }
                     else -> {
                         val songs = vm.results.mapNotNull { (it as? SearchItem.SongItem)?.song }
-                        itemsIndexed(vm.results, key = { i, item -> "r-$i-${item.hashCode()}" }) { _, item ->
+                        vm.topArtist?.let { a ->
+                            item(key = "sanatci") { ArtistRow(a) { ui.navigate(Routes.artist(a.name, a.thumbnail)) } }
+                        }
+                        itemsIndexed(vm.results, key = { i, item -> "r-$i-${item.hashCode()}" }) { i, item ->
+                            Column {
+                            if (i == ALBUMS_AFTER && vm.albums.isNotEmpty()) {
+                                Spacer(Modifier.height(18.dp))
+                                com.alideniz.adtmusic.ui.components.SectionTitle("Albümler")
+                                Spacer(Modifier.height(12.dp))
+                                LazyRow(contentPadding = PaddingValues(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                                    items(vm.albums, key = { it.url }) { ref ->
+                                        com.alideniz.adtmusic.ui.components.CollectionCard(ref, { ui.navigate(Routes.collection(ref.url, ref.kind)) })
+                                    }
+                                }
+                                Spacer(Modifier.height(20.dp))
+                                com.alideniz.adtmusic.ui.components.SectionTitle("Diğer şarkılar")
+                                Spacer(Modifier.height(8.dp))
+                            }
                             when (item) {
                                 is SearchItem.SongItem -> SongRow(
                                     song = item.song,
                                     onClick = {
                                         val idx = songs.indexOfFirst { it.id == item.song.id }
-                                        if (vm.filter == SearchFilter.SONGS || vm.filter == SearchFilter.VIDEOS) {
+                                        if (vm.filter == null || vm.filter == SearchFilter.SONGS || vm.filter == SearchFilter.VIDEOS) {
                                             app.player.playRadio(item.song)
                                         } else {
                                             app.player.play(songs, idx.coerceAtLeast(0))
@@ -346,8 +424,9 @@ fun SearchScreen() {
                                     ui.navigate(Routes.artist(item.ref.name, item.ref.thumbnail))
                                 }
                             }
+                            }
                         }
-                        if (vm.loadingMore) item { LoadingBlock() }
+                        if (vm.loadingMore) item { SkeletonRows(2) }
                     }
                 }
             }
@@ -371,7 +450,7 @@ fun SearchScreen() {
                         Row(
                             Modifier
                                 .fillMaxWidth()
-                                .press(label = h) { vm.submit(h, ui) }
+                                .pressRow(label = h) { vm.submit(h, ui) }
                                 .padding(start = 20.dp, end = 8.dp, top = 4.dp, bottom = 4.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
@@ -385,24 +464,13 @@ fun SearchScreen() {
                     }
                     item { Spacer(Modifier.height(20.dp)) }
                 }
-                item {
-                    Txt("GÖZ AT", AdtTheme.type.label, color = c.muted, modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp))
-                    Line()
+                item(key = "goz") {
+                    Txt("Göz at", AdtTheme.type.headline, modifier = Modifier.padding(horizontal = 20.dp).padding(top = 4.dp, bottom = 14.dp))
                 }
-                itemsIndexed(MOODS, key = { _, m -> "m-${m.label}" }) { i, mood ->
-                    Column {
-                        Row(
-                            Modifier
-                                .fillMaxWidth()
-                                .press(label = mood.label) { ui.navigate(Routes.mood(mood.label, mood.query)) }
-                                .padding(horizontal = 20.dp, vertical = 14.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Txt("%02d".format(i + 1), AdtTheme.type.caption, color = c.accent, modifier = Modifier.width(36.dp))
-                            Txt(mood.label, AdtTheme.type.headline, modifier = Modifier.weight(1f))
-                            AdtIcon(AdtIcons.ChevronRight, null, tint = c.ink, size = 20.dp)
-                        }
-                        Line()
+                items(MOODS.chunked(2), key = { "m-${it.first().label}" }) { pair ->
+                    Row(Modifier.padding(horizontal = 20.dp).padding(bottom = 10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        pair.forEach { mood -> MoodTile(mood, Modifier.weight(1f)) { ui.navigate(Routes.mood(mood.label, mood.query)) } }
+                        if (pair.size == 1) Spacer(Modifier.weight(1f))
                     }
                 }
             }
@@ -410,4 +478,30 @@ fun SearchScreen() {
 
         item { Box(Modifier.height(LocalBottomInset.current + 24.dp)) }
     }
+}
+
+/** "Tümü" sonuçlarında albüm rafı bu kadar şarkıdan sonra gelir. */
+private const val ALBUMS_AFTER = 5
+
+/** Tür kutusu: her türün kendi rengi, temanın zeminine karıştırılmış hâlde. */
+@Composable
+private fun MoodTile(mood: Mood, modifier: Modifier, onClick: () -> Unit) {
+    val c = AdtTheme.colors
+    val hue = remember(mood) { MOODS.indexOf(mood) * 360f / MOODS.size }
+    val base = androidx.compose.ui.graphics.Color.hsl(hue, 0.72f, 0.52f)
+    val bg = base.copy(alpha = if (c.isDark) 0.34f else 0.24f).compositeOver(c.paper)
+    Box(
+        modifier
+            .height(84.dp)
+            .clip(AdtTheme.shape)
+            .background(bg)
+            // Sağ altta aynı renkten iki halka: plak izi
+            .drawBehind {
+                val o = androidx.compose.ui.geometry.Offset(size.width - 14.dp.toPx(), size.height - 6.dp.toPx())
+                drawCircle(base.copy(alpha = 0.55f), 30.dp.toPx(), o)
+                drawCircle(bg, 9.dp.toPx(), o)
+            }
+            .press(label = mood.label, onClick = onClick)
+            .padding(14.dp),
+    ) { Txt(mood.label, AdtTheme.type.title, maxLines = 1) }
 }

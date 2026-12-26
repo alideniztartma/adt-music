@@ -95,8 +95,13 @@ import com.alideniz.adtmusic.playback.Progress
 import com.alideniz.adtmusic.ui.LocalAppUi
 import com.alideniz.adtmusic.ui.Routes
 import com.alideniz.adtmusic.ui.SheetSpec
+import com.alideniz.adtmusic.ui.fullCoverSpot
+import com.alideniz.adtmusic.ui.miniCoverSpot
+import com.alideniz.adtmusic.ui.settlePlayer
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.draw.shadow
 import com.alideniz.adtmusic.ui.components.Cover
-import com.alideniz.adtmusic.ui.components.DownloadButton
+import com.alideniz.adtmusic.ui.components.LargeCover
 import com.alideniz.adtmusic.ui.components.IconBtn
 import com.alideniz.adtmusic.ui.components.LoadingBlock
 import com.alideniz.adtmusic.ui.components.PlayingBars
@@ -115,8 +120,10 @@ import kotlin.math.abs
 fun PlayerScreen() {
     val app = LocalContext.current.container
     val playerStyle by app.settings.playerStyle.flow.collectAsState()
-    Box(Modifier.fillMaxSize()) {
-        when (playerStyle) {
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        // Yan çevrilmiş telefonda bütün tarzlar aynı iki sütunlu düzeni kullanır (dikey tasarımlar sığmıyor)
+        val style = if (maxWidth > maxHeight * 1.15f) "minimal" else playerStyle
+        when (style) {
             "apple" -> ApplePlayerScreen()
             "vinyl" -> VinylPlayerScreen()
             "cassette" -> CassettePlayerScreen()
@@ -131,6 +138,10 @@ fun PlayerScreen() {
     }
 }
 
+/**
+ * Varsayılan oynatıcı. Dikeyde: kapak, ad, ilerleme, ortalı kontroller ve altta adlarıyla araçlar.
+ * Yatayda kapak solda, kontroller sağda durur.
+ */
 @Composable
 private fun MinimalPlayerScreen() {
     val app = LocalContext.current.container
@@ -140,11 +151,6 @@ private fun MinimalPlayerScreen() {
     // Saniyede 5 kez değişir: burada okunmaz, gösteren parçalara kaynak olarak verilir
     val progress = app.player.progress.collectAsState()
     val song = state.current ?: return
-    val likedIds by app.likedIds.collectAsState()
-    val downloads by app.downloads.states.collectAsState()
-    val sleep by app.sleepTimer.remaining.collectAsState()
-    val scope = rememberCoroutineScope()
-    val liked = song.id in likedIds
     val soundChanged = kotlin.math.abs(state.speed - 1f) > 0.001f || kotlin.math.abs(state.semitones) > 0.05f
     val songMomentsAll by remember(song.id) { app.dao.momentsForSong(song.id) }.collectAsState(initial = emptyList())
     val nowMs = System.currentTimeMillis()
@@ -154,49 +160,93 @@ private fun MinimalPlayerScreen() {
     val coverSize by app.settings.coverSize.flow.collectAsState()
     val placement by app.settings.lyricsPlacement.flow.collectAsState()
     AutoOpenLyrics(song, placement)
-    val bg by animateColorAsState(
-        if (bgStyle == "plain" || bgStyle == "mesh") c.paper else c.tint(if (c.isDark) 0.14f else 0.08f),
-        tween(700), label = "bg",
-    )
-    val heartScale = remember { Animatable(1f) }
-    var heartFirst by remember(song.id) { mutableStateOf(true) }
-    LaunchedEffect(liked, song.id) {
-        // Oynatıcı açılınca (zaten beğenilmişse) kalp zıplamasın; yalnızca beğenilince
-        if (heartFirst) { heartFirst = false; return@LaunchedEffect }
-        if (liked) {
-            heartScale.animateTo(1.35f, spring(dampingRatio = 0.5f, stiffness = 800f))
-            heartScale.animateTo(1f, spring(dampingRatio = 0.4f, stiffness = 300f))
+
+    BoxWithConstraints(Modifier.fillMaxSize().background(c.paper)) {
+        MinimalBackdrop(bgStyle, song, state.isPlaying)
+        val wide = maxWidth > maxHeight * 1.15f
+        val short = maxHeight < 660.dp
+        if (wide) {
+            Row(
+                Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().padding(horizontal = 28.dp, vertical = 12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Crossfade(ui.lyricsMode, label = "lyricsMode", modifier = Modifier.weight(0.82f).fillMaxHeight()) { lyricsMode ->
+                    if (lyricsMode) LyricsPane(song, progress, Modifier.fillMaxSize())
+                    else SwipeCover(song, state, Modifier.fillMaxSize())
+                }
+                Spacer(Modifier.width(32.dp))
+                Column(Modifier.weight(1f).fillMaxHeight()) {
+                    PlayerTopBar(state, song)
+                    Spacer(Modifier.weight(1f))
+                    PlayerTitle(song, big = false)
+                    Spacer(Modifier.height(10.dp))
+                    MinimalProgress(state, progress, songMoments, soundChanged)
+                    Spacer(Modifier.height(6.dp))
+                    PlayerControls(state, compact = true)
+                    Spacer(Modifier.weight(1f))
+                    PlayerTools(state, song, progress, songMoments.isNotEmpty(), soundChanged, labels = false)
+                }
+            }
+        } else {
+            Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().padding(horizontal = 24.dp)) {
+                PlayerTopBar(state, song)
+                Spacer(Modifier.height(if (short) 4.dp else 10.dp))
+                Crossfade(ui.lyricsMode, label = "lyricsMode", modifier = Modifier.weight(1f)) { lyricsMode ->
+                    if (lyricsMode) {
+                        Column(Modifier.fillMaxSize()) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Cover(song.thumbnail, Modifier.size(56.dp), shape = AdtTheme.smallShape)
+                                Spacer(Modifier.width(14.dp))
+                                Column(Modifier.weight(1f)) {
+                                    Txt(song.title, AdtTheme.type.title, maxLines = 1)
+                                    Txt(song.artist, AdtTheme.type.caption, color = c.muted, maxLines = 1)
+                                }
+                                PlayerHeart(song)
+                            }
+                            Spacer(Modifier.height(8.dp))
+                            LyricsPane(song, progress, Modifier.weight(1f))
+                        }
+                    } else {
+                        Column(Modifier.fillMaxSize()) {
+                            if (coverSize == "none") {
+                                CoverlessTitle(song, Modifier.fillMaxWidth().weight(1f))
+                                PlayerVisualizer(state.isPlaying)
+                            } else {
+                                // Kapak kalan alanın ortasında durur: uzun ekranda altta boşluk birikmez
+                                SwipeCover(
+                                    song, state, Modifier.fillMaxWidth().weight(1f),
+                                    fraction = when (coverSize) { "small" -> 0.62f; "medium" -> 0.82f; else -> 1f },
+                                )
+                                PlayerVisualizer(state.isPlaying)
+                                PlayerTitle(song, big = !short)
+                            }
+                            if (placement == "preview") {
+                                Spacer(Modifier.height(10.dp))
+                                LyricLinePreview(song, progress) { ui.lyricsMode = true }
+                            }
+                        }
+                    }
+                }
+                Spacer(Modifier.height(if (short) 6.dp else 14.dp))
+                MinimalProgress(state, progress, songMoments, soundChanged)
+                Spacer(Modifier.height(if (short) 6.dp else 14.dp))
+                PlayerControls(state, compact = short)
+                Spacer(Modifier.height(if (short) 8.dp else 20.dp))
+                PlayerTools(state, song, progress, songMoments.isNotEmpty(), soundChanged, labels = maxHeight > 600.dp)
+                Spacer(Modifier.height(if (short) 6.dp else 12.dp))
+            }
         }
     }
+}
 
-    val dismissOffset = remember { Animatable(0f) }
-
-    Box(
-        Modifier
-            .fillMaxSize()
-            .graphicsLayer { translationY = dismissOffset.value }
-            .background(bg)
-            .pointerInput(Unit) {
-                detectVerticalDragGestures(
-                    onDragEnd = {
-                        scope.launch {
-                            if (dismissOffset.value > 260f) {
-                                ui.playerExpanded = false
-                                dismissOffset.snapTo(0f)
-                            } else dismissOffset.animateTo(0f)
-                        }
-                    },
-                    onDragCancel = { scope.launch { dismissOffset.animateTo(0f) } },
-                    onVerticalDrag = { _, dy ->
-                        scope.launch { dismissOffset.snapTo((dismissOffset.value + dy).coerceAtLeast(0f)) }
-                    },
-                )
-            }
-    ) {
-        if (bgStyle == "mesh") {
-            MeshBackground(song.thumbnail, c.paper.copy(alpha = if (c.isDark) 0.52f else 0.66f), running = state.isPlaying)
-        }
-        if (bgStyle == "blur") {
+/** Zemin: varsayılanda kapağın rengi üstten süzülüp kâğıda karışır. */
+@Composable
+private fun MinimalBackdrop(style: String, song: Song, playing: Boolean) {
+    val c = AdtTheme.colors
+    when (style) {
+        "plain" -> Unit
+        "mesh" -> MeshBackground(song.thumbnail, c.paper.copy(alpha = if (c.isDark) 0.52f else 0.66f), running = playing)
+        "blur" -> {
             coil.compose.AsyncImage(
                 model = song.thumbnail,
                 contentDescription = null,
@@ -205,166 +255,183 @@ private fun MinimalPlayerScreen() {
             )
             Box(Modifier.fillMaxSize().background(c.paper.copy(alpha = if (c.isDark) 0.55f else 0.62f)))
         }
+        else -> {
+            val top by animateColorAsState(c.tint(if (c.isDark) 0.36f else 0.30f), tween(700), label = "bgTop")
+            val mid by animateColorAsState(c.tint(if (c.isDark) 0.13f else 0.10f), tween(700), label = "bgMid")
+            val low by animateColorAsState(c.tint(if (c.isDark) 0.05f else 0.04f), tween(700), label = "bgLow")
+            Canvas(Modifier.fillMaxSize()) { drawRect(Brush.verticalGradient(0f to top, 0.55f to mid, 1f to low)) }
+        }
+    }
+}
+
+/** Küçült · ne çaldığı ve sıradaki · yorumlar, seçenekler. */
+@Composable
+private fun PlayerTopBar(state: PlayerUiState, song: Song) {
+    val app = LocalContext.current.container
+    val ui = LocalAppUi.current
+    val c = AdtTheme.colors
+    val showNext by app.settings.showUpNext.flow.collectAsState()
+    Row(Modifier.fillMaxWidth().padding(top = 6.dp).height(52.dp), verticalAlignment = Alignment.CenterVertically) {
+        IconBtn(AdtIcons.ChevronDown, "Küçült", { ui.playerExpanded = false }, modifier = Modifier.graphicsLayer { translationX = -10.dp.toPx() })
+        // Sağdaki iki düğmeyle aynı genişlik: yazı tam ortada kalsın
+        Spacer(Modifier.width(44.dp))
         Column(
-            Modifier
-                .fillMaxSize()
-                .statusBarsPadding()
-                .navigationBarsPadding()
-                .padding(horizontal = 24.dp),
+            Modifier.weight(1f).press(label = "Sıra") { ui.show(SheetSpec.Queue) },
+            horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            // ---- üst çubuk
-            Row(
-                Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 12.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Row(
-                    Modifier.weight(1f).press(label = "Küçült") { ui.playerExpanded = false }.padding(vertical = 10.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    AdtIcon(AdtIcons.ChevronDown, "Küçült", size = 22.dp)
-                    Spacer(Modifier.width(8.dp))
-                    Txt("ŞU AN ÇALIYOR", AdtTheme.type.label)
+            Txt("ŞU AN ÇALIYOR", AdtTheme.type.label, color = c.muted, maxLines = 1)
+            val next = state.upNext
+            Txt(
+                if (showNext && next != null) "Sıradaki: ${next.title}"
+                else "${(state.index + 1).coerceAtLeast(1)} / ${state.queue.size}",
+                AdtTheme.type.caption, color = c.ink, maxLines = 1,
+            )
+        }
+        IconBtn(AdtIcons.Comment, "Yorumlar", { ui.show(SheetSpec.Comments(song)) }, iconSize = 22.dp)
+        IconBtn(AdtIcons.More, "Seçenekler", { ui.show(SheetSpec.SongOptions(song, queueIndex = null)) }, modifier = Modifier.graphicsLayer { translationX = 10.dp.toPx() })
+    }
+}
+
+/** Şarkı adı, sanatçı ve kalp. */
+@Composable
+private fun PlayerTitle(song: Song, big: Boolean) {
+    val ui = LocalAppUi.current
+    val c = AdtTheme.colors
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        AnimatedContent(
+            targetState = song,
+            transitionSpec = { fadeIn(tween(300)) togetherWith fadeOut(tween(160)) },
+            label = "title",
+            modifier = Modifier.weight(1f),
+        ) { s ->
+            Column {
+                val base = AdtTheme.type.display
+                val style = when {
+                    !big -> AdtTheme.type.headline
+                    s.title.length <= 16 -> base
+                    s.title.length <= 34 -> base.copy(fontSize = base.fontSize * 0.79f, lineHeight = base.lineHeight * 0.82f)
+                    else -> AdtTheme.type.headline
                 }
+                Txt(s.title, style, maxLines = if (big) 2 else 1)
+                Spacer(Modifier.height(if (big) 6.dp else 2.dp))
                 Txt(
-                    "${(state.index + 1).coerceAtLeast(1).toString().padStart(2, '0')} / ${state.queue.size.toString().padStart(2, '0')}",
-                    AdtTheme.type.caption, color = c.muted,
-                )
-                IconBtn(AdtIcons.Comment, "Yorumlar", { ui.show(SheetSpec.Comments(song)) })
-                IconBtn(AdtIcons.More, "Seçenekler", { ui.show(SheetSpec.SongOptions(song, queueIndex = null)) })
-            }
-            Box(Modifier.fillMaxWidth().height(1.dp).background(c.ink))
-            Spacer(Modifier.height(20.dp))
-
-            Crossfade(ui.lyricsMode, label = "lyricsMode", modifier = Modifier.weight(1f)) { lyricsMode ->
-                if (lyricsMode) {
-                    Column(Modifier.fillMaxSize()) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Cover(song.thumbnail, Modifier.size(56.dp))
-                            Spacer(Modifier.width(14.dp))
-                            Column(Modifier.weight(1f)) {
-                                Txt(song.title, AdtTheme.type.title, maxLines = 1)
-                                Txt(song.artist, AdtTheme.type.caption, color = c.muted, maxLines = 1)
-                            }
-                            IconBtn(if (liked) AdtIcons.HeartFilled else AdtIcons.Heart, "Beğen", {
-                                scope.launch {
-                                    app.dao.ensureSong(song)
-                                    app.dao.setLiked(song.id, if (liked) null else System.currentTimeMillis())
-                                }
-                            }, tint = if (liked) c.accent else c.ink)
-                        }
-                        Spacer(Modifier.height(12.dp))
-                        LyricsPane(song, progress, Modifier.weight(1f))
-                    }
-                } else {
-                    Column(Modifier.fillMaxSize()) {
-                        if (coverSize == "none") {
-                            CoverlessTitle(song, Modifier.fillMaxWidth().weight(1f))
-                            PlayerVisualizer(state.isPlaying)
-                        } else {
-                        SwipeCover(
-                            song, state, Modifier.fillMaxWidth().weight(1f, fill = false),
-                            fraction = when (coverSize) { "small" -> 0.62f; "medium" -> 0.82f; else -> 1f },
-                        )
-                        PlayerVisualizer(state.isPlaying)
-                        AnimatedContent(
-                            targetState = song,
-                            transitionSpec = { fadeIn(tween(300)) togetherWith fadeOut(tween(200)) },
-                            label = "title",
-                        ) { s ->
-                            Column {
-                                Txt(
-                                    s.title,
-                                    if (s.title.length > 26) AdtTheme.type.display else AdtTheme.type.hero,
-                                    maxLines = 2,
-                                )
-                                Spacer(Modifier.height(8.dp))
-                                Txt(
-                                    s.artist,
-                                    AdtTheme.type.body.copy(fontSize = 16.sp),
-                                    color = c.muted,
-                                    maxLines = 1,
-                                    modifier = Modifier.press(label = "Sanatçıya git") {
-                                        ui.navigate(Routes.artist(s.artist, null))
-                                    },
-                                )
-                            }
-                        }
-                        }
-                        if (placement == "preview") {
-                            Spacer(Modifier.height(10.dp))
-                            LyricLinePreview(song, progress) { ui.lyricsMode = true }
-                        }
-                    }
-                }
-            }
-
-            Spacer(Modifier.height(18.dp))
-
-            // ---- ilerleme
-            MinimalProgress(state, progress, songMoments, soundChanged)
-            Spacer(Modifier.height(18.dp))
-
-            // ---- ana kontroller: büyük kare çal düğmesi, önceki, sonraki
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(
-                    Modifier
-                        .size(76.dp)
-                        .clip(AdtTheme.shape)
-                        .background(c.accent)
-                        .press(label = if (state.active) "Duraklat" else "Çal") { app.player.togglePlay() },
-                    contentAlignment = Alignment.Center,
-                ) {
-                    PlayPauseIcon(state.active, c.onAccent, 32.dp)
-                }
-                Spacer(Modifier.width(12.dp))
-                OutlinedControl(AdtIcons.Previous, "Önceki") { app.player.previous() }
-                Spacer(Modifier.width(12.dp))
-                OutlinedControl(AdtIcons.Next, "Sonraki", enabled = state.hasNext || state.repeatMode != Player.REPEAT_MODE_OFF) { app.player.next() }
-                Spacer(Modifier.weight(1f))
-                IconBtn(
-                    if (liked) AdtIcons.HeartFilled else AdtIcons.Heart, if (liked) "Beğenmekten vazgeç" else "Beğen",
-                    {
-                        scope.launch {
-                            app.dao.ensureSong(song)
-                            app.dao.setLiked(song.id, if (liked) null else System.currentTimeMillis())
-                        }
-                    },
-                    tint = if (liked) c.accent else c.ink,
-                    size = 52.dp, iconSize = 28.dp,
-                    modifier = Modifier.graphicsLayer { scaleX = heartScale.value; scaleY = heartScale.value },
+                    s.artist, AdtTheme.type.body.copy(fontSize = 16.sp), color = c.muted, maxLines = 1,
+                    modifier = Modifier.press(label = "Sanatçıya git") { ui.navigate(Routes.artist(s.artist, null)) }.padding(vertical = 2.dp),
                 )
             }
-            Spacer(Modifier.height(18.dp))
+        }
+        Spacer(Modifier.width(8.dp))
+        PlayerHeart(song)
+    }
+}
 
-            // ---- araç çubuğu
-            val dl = downloads[song.id]
-            Row(
-                Modifier.fillMaxWidth().border(1.dp, c.ink).padding(vertical = 2.dp),
-                horizontalArrangement = Arrangement.SpaceEvenly,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                IconBtn(AdtIcons.Shuffle, "Karıştır", { app.player.toggleShuffle() }, tint = if (state.shuffle) c.accent else c.ink, iconSize = 20.dp, size = 40.dp)
-                IconBtn(
-                    if (state.repeatMode == Player.REPEAT_MODE_ONE) AdtIcons.RepeatOne else AdtIcons.Repeat, "Tekrarla",
-                    { app.player.cycleRepeat() },
-                    tint = if (state.repeatMode != Player.REPEAT_MODE_OFF) c.accent else c.ink, iconSize = 20.dp, size = 40.dp,
-                )
-                IconBtn(AdtIcons.Lyrics, "Sözler", { ui.lyricsMode = !ui.lyricsMode }, tint = if (ui.lyricsMode) c.accent else c.ink, iconSize = 20.dp, size = 40.dp)
-                IconBtn(AdtIcons.Queue, "Sıra", { ui.show(SheetSpec.Queue) }, iconSize = 20.dp, size = 40.dp)
-                DownloadButton(dl, {
-                    when (dl?.state) {
-                        DlState.DONE -> app.toast("Bu şarkı indirildi")
-                        DlState.DOWNLOADING, DlState.QUEUED -> app.toast("İndiriliyor… %${((dl?.progress ?: 0f) * 100).toInt()}")
-                        else -> { app.downloads.download(song); app.toast("İndirme başladı") }
-                    }
-                }, iconSize = 20.dp, size = 40.dp)
-                IconBtn(AdtIcons.Moment, "Anı oluştur", { ui.show(SheetSpec.AddMoment(song, progress.value.position)) }, tint = if (songMoments.isNotEmpty()) c.accent else c.ink, iconSize = 20.dp, size = 40.dp)
-                Box(contentAlignment = Alignment.Center) {
-                    IconBtn(AdtIcons.Speed, "Hız ve ton", { ui.show(SheetSpec.Speed) }, tint = if (soundChanged) c.accent else c.ink, iconSize = 20.dp, size = 40.dp)
-                }
-                IconBtn(AdtIcons.Moon, "Uyku zamanlayıcısı", { ui.show(SheetSpec.SleepTimer) }, tint = if (sleep != null) c.accent else c.ink, iconSize = 20.dp, size = 40.dp)
+/** Beğen düğmesi: yalnızca beğenilince zıplar. */
+@Composable
+private fun PlayerHeart(song: Song) {
+    val app = LocalContext.current.container
+    val c = AdtTheme.colors
+    val likedIds by app.likedIds.collectAsState()
+    val liked = song.id in likedIds
+    val scale = remember { Animatable(1f) }
+    var first by remember(song.id) { mutableStateOf(true) }
+    LaunchedEffect(liked, song.id) {
+        // Oynatıcı açılınca (zaten beğenilmişse) kalp zıplamasın; yalnızca beğenilince
+        if (first) { first = false; return@LaunchedEffect }
+        if (liked) {
+            scale.animateTo(1.35f, spring(dampingRatio = 0.5f, stiffness = 800f))
+            scale.animateTo(1f, spring(dampingRatio = 0.4f, stiffness = 300f))
+        }
+    }
+    IconBtn(
+        if (liked) AdtIcons.HeartFilled else AdtIcons.Heart, if (liked) "Beğenmekten vazgeç" else "Beğen",
+        {
+            app.appScope.launch {
+                app.dao.ensureSong(song)
+                app.dao.setLiked(song.id, if (liked) null else System.currentTimeMillis())
             }
-            Spacer(Modifier.height(12.dp))
+        },
+        tint = if (liked) c.accent else c.ink, size = 48.dp, iconSize = 28.dp,
+        modifier = Modifier.graphicsLayer { translationX = 8.dp.toPx(); scaleX = scale.value; scaleY = scale.value },
+    )
+}
+
+/** Karıştır · önceki · çal · sonraki · tekrarla: başparmağın altında, ortalı. */
+@Composable
+private fun PlayerControls(state: PlayerUiState, compact: Boolean) {
+    val app = LocalContext.current.container
+    val c = AdtTheme.colors
+    val playSize = if (compact) 64.dp else 78.dp
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+        ModeButton(AdtIcons.Shuffle, "Karıştır", state.shuffle) { app.player.toggleShuffle() }
+        IconBtn(AdtIcons.Previous, "Önceki", { app.player.previous() }, size = 60.dp, iconSize = 32.dp)
+        Box(
+            Modifier
+                .size(playSize)
+                .clip(if (AdtTheme.corner <= 0.dp) AdtTheme.shape else androidx.compose.foundation.shape.RoundedCornerShape(playSize * 0.34f))
+                .background(c.accent)
+                .press(label = if (state.active) "Duraklat" else "Çal") { app.player.togglePlay() },
+            contentAlignment = Alignment.Center,
+        ) {
+            PlayPauseIcon(state.active, c.onAccent, playSize * 0.44f)
+        }
+        IconBtn(
+            AdtIcons.Next, "Sonraki", { app.player.next() }, size = 60.dp, iconSize = 32.dp,
+            enabled = state.hasNext || state.repeatMode != Player.REPEAT_MODE_OFF,
+        )
+        ModeButton(
+            if (state.repeatMode == Player.REPEAT_MODE_ONE) AdtIcons.RepeatOne else AdtIcons.Repeat, "Tekrarla",
+            state.repeatMode != Player.REPEAT_MODE_OFF,
+        ) { app.player.cycleRepeat() }
+    }
+}
+
+/** Açıkken altında nokta duran küçük düğme. */
+@Composable
+private fun ModeButton(icon: androidx.compose.ui.graphics.vector.ImageVector, desc: String, on: Boolean, onClick: () -> Unit) {
+    val c = AdtTheme.colors
+    Box(contentAlignment = Alignment.BottomCenter) {
+        IconBtn(icon, desc, onClick, tint = if (on) c.accent else c.ink, size = 48.dp, iconSize = 22.dp)
+        Box(Modifier.padding(bottom = 4.dp).size(4.dp).clip(androidx.compose.foundation.shape.CircleShape).background(if (on) c.accent else Color.Transparent))
+    }
+}
+
+/** Alttaki araçlar: simge ve altında adı. */
+@Composable
+private fun PlayerTools(state: PlayerUiState, song: Song, progress: State<Progress>, hasMoments: Boolean, soundChanged: Boolean, labels: Boolean) {
+    val app = LocalContext.current.container
+    val ui = LocalAppUi.current
+    val downloads by app.downloads.states.collectAsState()
+    val sleep by app.sleepTimer.remaining.collectAsState()
+    val dl = downloads[song.id]
+    Row(Modifier.fillMaxWidth()) {
+        val m = Modifier.weight(1f)
+        Tool("Sözler", labels, ui.lyricsMode, m, { ui.lyricsMode = !ui.lyricsMode }) { AdtIcon(AdtIcons.Lyrics, "Sözler", tint = it, size = 22.dp) }
+        Tool("Sıra", labels, false, m, { ui.show(SheetSpec.Queue) }) { AdtIcon(AdtIcons.Queue, "Sıra", tint = it, size = 22.dp) }
+        Tool(if (dl?.state == DlState.DONE) "İndirildi" else "İndir", labels, false, m, {
+            when (dl?.state) {
+                DlState.DONE -> app.toast("Bu şarkı indirildi")
+                DlState.DOWNLOADING, DlState.QUEUED -> app.toast("İndiriliyor… %${((dl?.progress ?: 0f) * 100).toInt()}")
+                else -> { app.downloads.download(song); app.toast("İndirme başladı") }
+            }
+        }) { com.alideniz.adtmusic.ui.components.DownloadGlyph(dl, Modifier.size(22.dp), tint = it) }
+        Tool("Anı", labels, hasMoments, m, { ui.show(SheetSpec.AddMoment(song, progress.value.position)) }) { AdtIcon(AdtIcons.Moment, "Anı oluştur", tint = it, size = 22.dp) }
+        Tool("Hız", labels, soundChanged, m, { ui.show(SheetSpec.Speed) }) { AdtIcon(AdtIcons.Speed, "Hız ve ton", tint = it, size = 22.dp) }
+        Tool("Uyku", labels, sleep != null, m, { ui.show(SheetSpec.SleepTimer) }) { AdtIcon(AdtIcons.Moon, "Uyku zamanlayıcısı", tint = it, size = 22.dp) }
+    }
+}
+
+@Composable
+private fun Tool(label: String, labels: Boolean, on: Boolean, modifier: Modifier, onClick: () -> Unit, icon: @Composable (Color) -> Unit) {
+    val c = AdtTheme.colors
+    val tint by animateColorAsState(if (on) c.accent else c.ink, tween(180), label = "tool")
+    Column(
+        modifier.press(label = label, onClick = onClick).padding(vertical = 8.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        icon(tint)
+        if (labels) {
+            Spacer(Modifier.height(5.dp))
+            Txt(label, AdtTheme.type.caption.copy(fontSize = AdtTheme.type.caption.fontSize * 0.86f), color = if (on) c.accent else c.muted, maxLines = 1)
         }
     }
 }
@@ -431,20 +498,6 @@ private fun MomentToaster(song: Song, moments: List<com.alideniz.adtmusic.data.d
     }
 }
 
-@Composable
-private fun OutlinedControl(icon: androidx.compose.ui.graphics.vector.ImageVector, desc: String, enabled: Boolean = true, onClick: () -> Unit) {
-    val c = AdtTheme.colors
-    Box(
-        Modifier
-            .size(width = 56.dp, height = 76.dp)
-            .border(1.dp, if (enabled) c.ink else c.line)
-            .press(enabled = enabled, label = desc, onClick = onClick),
-        contentAlignment = Alignment.Center,
-    ) {
-        AdtIcon(icon, desc, tint = if (enabled) c.ink else c.faint, size = 24.dp)
-    }
-}
-
 /** Kapak: sağa/sola kaydırınca şarkı değişir, çift dokununca beğenilir. */
 @Composable
 private fun SwipeCover(song: Song, state: PlayerUiState, modifier: Modifier = Modifier, fraction: Float = 1f) {
@@ -465,8 +518,11 @@ private fun SwipeCover(song: Song, state: PlayerUiState, modifier: Modifier = Mo
     // Kapak animasyonu: nefes (yavaş büyüyüp küçülme) ya da ritme göre atım
     val anim by app.settings.coverAnimation.flow.collectAsState()
     val mode = if (AdtTheme.reduceMotion) "off" else anim
+    // Oynatıcı açılırken kapak tam boyda uçup yerine oturur; nefes ondan sonra başlar
+    var settled by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) { kotlinx.coroutines.delay(700); settled = true }
     val amount by animateFloatAsState(
-        if (state.isPlaying && mode != "off") 1f else 0f, tween(600), label = "coverAmt",
+        if (settled && state.isPlaying && mode != "off") 1f else 0f, tween(900), label = "coverAmt",
     )
     val beatMode = mode == "beat" && app.spectrum.hasPermission()
     if (beatMode) {
@@ -486,11 +542,13 @@ private fun SwipeCover(song: Song, state: PlayerUiState, modifier: Modifier = Mo
     } else null
     val useBeat = beatMode && beatActive
 
-    BoxWithConstraints(modifier, contentAlignment = if (fraction < 1f) Alignment.Center else Alignment.TopStart) {
-        val side = minOf(maxWidth, maxHeight) * fraction
+    BoxWithConstraints(modifier, contentAlignment = Alignment.Center) {
+        val side = minOf(maxWidth, maxHeight - 12.dp) * fraction
+        val shape = AdtTheme.cardShape
         Box(
             Modifier
                 .size(side)
+                .fullCoverSpot(AdtTheme.corner * 1.5f)
                 .graphicsLayer {
                     val pulse = when {
                         amount == 0f -> 0f
@@ -534,17 +592,12 @@ private fun SwipeCover(song: Song, state: PlayerUiState, modifier: Modifier = Mo
                     })
                 },
         ) {
-            Cover(song.thumbnail, Modifier.fillMaxSize(), contentDescription = song.title)
+            LargeCover(song.thumbnail, Modifier.fillMaxSize().shadow(if (AdtTheme.corner <= 0.dp) 0.dp else 18.dp, shape), shape = shape, contentDescription = song.title)
             Box(
                 Modifier.fillMaxSize().graphicsLayer { alpha = heartAlpha.value },
                 contentAlignment = Alignment.Center,
             ) {
                 AdtIcon(AdtIcons.HeartFilled, null, tint = c.accent, size = 96.dp)
-            }
-            if (state.isBuffering) {
-                Box(Modifier.align(Alignment.BottomStart).background(c.ink).padding(horizontal = 8.dp, vertical = 4.dp)) {
-                    Txt("YÜKLENİYOR", AdtTheme.type.label, color = c.paper)
-                }
             }
         }
     }
@@ -754,7 +807,7 @@ private fun SyncedLyrics(song: Song, lyrics: Lyrics, progress: State<Progress>, 
     LazyColumn(
         state = listState,
         contentPadding = PaddingValues(top = 120.dp, bottom = 240.dp),
-        modifier = Modifier.fillMaxSize(),
+        modifier = Modifier.fillMaxSize().fadingEdges(),
     ) {
         itemsIndexed(lines, key = { i, l -> "$i-${l.timeMs}" }) { i, line ->
             val isCurrent = i == currentIndex
@@ -815,6 +868,19 @@ private fun SyncedLyrics(song: Song, lyrics: Lyrics, progress: State<Progress>, 
         }
     }
 }
+
+/** Kaydırılan içeriğin üst ve alt kenarı yumuşakça kaybolur. */
+fun Modifier.fadingEdges(top: androidx.compose.ui.unit.Dp = 36.dp, bottom: androidx.compose.ui.unit.Dp = 64.dp): Modifier = this
+    .graphicsLayer { compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen }
+    .drawWithContent {
+        drawContent()
+        val t = (top.toPx() / size.height).coerceIn(0f, 0.5f)
+        val b = (bottom.toPx() / size.height).coerceIn(0f, 0.5f)
+        drawRect(
+            Brush.verticalGradient(0f to Color.Transparent, t to Color.Black, 1f - b to Color.Black, 1f to Color.Transparent),
+            blendMode = androidx.compose.ui.graphics.BlendMode.DstIn,
+        )
+    }
 
 private const val LYRIC_LEAD_MS = 250L
 private val SUNG_STYLES = setOf("fill", "word", "apple", "glow")
@@ -926,7 +992,13 @@ private fun LyricsMessage(title: String, message: String, onRetry: () -> Unit) {
     }
 }
 
-/** Alt menünün üstündeki küçük oynatıcı. */
+/** Mini oynatıcının listelerin altında kapladığı yer (kart + altındaki boşluk). */
+val MINI_PLAYER_SPACE = 72.dp
+
+/**
+ * Alt menünün üstünde duran küçük oynatıcı: çalan şarkının renginden hafifçe boyanan bir kart.
+ * Yukarı çekince parmağı izleyerek açılır, yana kaydırınca şarkı değişir, aşağı çekince çalma biter.
+ */
 @Composable
 fun MiniPlayer(modifier: Modifier = Modifier) {
     val app = LocalContext.current.container
@@ -934,63 +1006,68 @@ fun MiniPlayer(modifier: Modifier = Modifier) {
     val c = AdtTheme.colors
     val state by app.player.state.collectAsState()
     val progress = app.player.progress.collectAsState()
-    val song = state.current ?: return
+    // Kapanırken (sıra boşalınca) kart son şarkıyla birlikte insin
+    var last by remember { mutableStateOf(state.current) }
+    state.current?.let { last = it }
+    val song = last ?: return
     val scope = rememberCoroutineScope()
     val offset = remember { Animatable(0f) }
     val dragY = remember { Animatable(0f) }
     val showProgress by app.settings.miniPlayerProgress.flow.collectAsState()
     val online by app.network.online.collectAsState()
+    val shape = AdtTheme.cardShape
+    val bg by animateColorAsState(c.tint(if (c.isDark) 0.20f else 0.16f), tween(600), label = "miniBg")
+    val fade = c.paper
 
-    Column(
+    Box(
         modifier
             .fillMaxWidth()
+            .height(MINI_PLAYER_SPACE)
+            // Listenin sonu kartın arkasında yumuşakça kaybolsun
+            .background(Brush.verticalGradient(0f to fade.copy(alpha = 0f), 0.55f to fade.copy(alpha = 0.92f), 1f to fade))
             .graphicsLayer {
                 translationY = dragY.value.coerceAtLeast(0f)
-                alpha = 1f - (dragY.value / 260f).coerceIn(0f, 0.85f)
+                alpha = (1f - (dragY.value / 260f).coerceIn(0f, 0.85f)) * (1f - (ui.player.fraction.value / 0.2f).coerceIn(0f, 1f))
             }
-            .background(c.paper)
+            .padding(horizontal = 8.dp)
+            .padding(bottom = 8.dp)
+            .shadow(if (c.isDark) 0.dp else 6.dp, shape, ambientColor = Color.Black.copy(alpha = 0.35f), spotColor = Color.Black.copy(alpha = 0.35f))
+            .clip(shape)
+            .background(bg)
             .pointerInput(Unit) {
-                // Yukarı kaydır: oynatıcıyı aç. Aşağı kaydır: çalmayı durdur ve kapat.
+                val tracker = androidx.compose.ui.input.pointer.util.VelocityTracker()
+                var sum = 0f
+                var opening = false
                 detectVerticalDragGestures(
+                    onDragStart = { tracker.resetTracking(); sum = 0f; opening = false },
                     onDragEnd = {
                         scope.launch {
                             when {
+                                opening -> settlePlayer(ui, tracker.calculateVelocity().y)
                                 dragY.value > 120f -> {
                                     dragY.animateTo(400f, tween(160))
                                     app.player.stopAndClear()
                                     app.toast("Çalma durduruldu")
+                                    kotlinx.coroutines.delay(260)
                                     dragY.snapTo(0f)
-                                }
-                                dragY.value < -50f -> {
-                                    dragY.snapTo(0f)
-                                    ui.openPlayer()
                                 }
                                 else -> dragY.animateTo(0f, spring(dampingRatio = 0.6f))
                             }
                         }
                     },
-                    onDragCancel = { scope.launch { dragY.animateTo(0f) } },
-                    onVerticalDrag = { ch, dy -> ch.consume(); scope.launch { dragY.snapTo(dragY.value + dy) } },
+                    onDragCancel = { scope.launch { if (opening) settlePlayer(ui, 0f) else dragY.animateTo(0f) } },
+                    onVerticalDrag = { ch, dy ->
+                        ch.consume()
+                        sum += dy
+                        tracker.addPosition(ch.uptimeMillis, androidx.compose.ui.geometry.Offset(0f, sum))
+                        if (!opening && dy < 0f && dragY.value <= 0f) opening = true
+                        scope.launch { if (opening) ui.player.drag(dy) else dragY.snapTo(dragY.value + dy) }
+                    },
                 )
             }
+            .press(label = "Oynatıcıyı aç") { ui.openPlayer() },
     ) {
-        if (showProgress) {
-            val fill = c.accent
-            val track = c.line
-            // Yalnızca çizimde okunur: çubuk ilerlerken mini oynatıcı yeniden kurulmaz
-            Canvas(Modifier.fillMaxWidth().height(2.dp)) {
-                drawRect(track)
-                drawRect(fill, size = Size(size.width * progress.value.fraction, size.height))
-            }
-        }
-        Row(
-            Modifier
-                .fillMaxWidth()
-                .height(64.dp)
-                .press(label = "Oynatıcıyı aç") { ui.openPlayer() }
-                .padding(start = 12.dp, end = 4.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
+        Row(Modifier.fillMaxSize().padding(start = 9.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             Row(
                 Modifier
                     .weight(1f)
@@ -1012,11 +1089,11 @@ fun MiniPlayer(modifier: Modifier = Modifier) {
                     },
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Cover(song.thumbnail, Modifier.size(46.dp))
+                Box(Modifier.size(46.dp).miniCoverSpot(AdtTheme.corner * 0.6f), contentAlignment = Alignment.Center) {
+                    Crossfade(song.thumbnail, animationSpec = tween(260), label = "miniCover") { Cover(it, Modifier.size(46.dp), shape = AdtTheme.smallShape) }
                     // İlk çalmada / ararken yükleniyor olduğu görülsün
                     if (state.isBuffering) {
-                        Box(Modifier.size(46.dp).background(Color.Black.copy(alpha = 0.45f)), contentAlignment = Alignment.Center) {
+                        Box(Modifier.size(46.dp).clip(AdtTheme.smallShape).background(Color.Black.copy(alpha = 0.45f)), contentAlignment = Alignment.Center) {
                             PlayingBars(Color.White, true)
                         }
                     }
@@ -1028,12 +1105,21 @@ fun MiniPlayer(modifier: Modifier = Modifier) {
                 }
             }
             Box(
-                Modifier.size(48.dp).clip(AdtTheme.shape).background(c.ink).press(label = if (state.active) "Duraklat" else "Çal") { app.player.togglePlay() },
+                Modifier.size(48.dp).press(label = if (state.active) "Duraklat" else "Çal") { app.player.togglePlay() },
                 contentAlignment = Alignment.Center,
             ) {
-                PlayPauseIcon(state.active, c.paper, 22.dp)
+                PlayPauseIcon(state.active, c.ink, 26.dp)
             }
-            IconBtn(AdtIcons.Next, "Sonraki", { app.player.next() }, enabled = state.hasNext || state.repeatMode != androidx.media3.common.Player.REPEAT_MODE_OFF)
+            IconBtn(AdtIcons.Next, "Sonraki", { app.player.next() }, iconSize = 24.dp, enabled = state.hasNext || state.repeatMode != androidx.media3.common.Player.REPEAT_MODE_OFF)
+        }
+        if (showProgress) {
+            val fill = c.accent
+            val track = c.ink.copy(alpha = 0.10f)
+            // Yalnızca çizimde okunur: çubuk ilerlerken mini oynatıcı yeniden kurulmaz
+            Canvas(Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(horizontal = 12.dp).height(2.dp)) {
+                drawRect(track)
+                drawRect(fill, size = Size(size.width * progress.value.fraction, size.height))
+            }
         }
     }
 }
