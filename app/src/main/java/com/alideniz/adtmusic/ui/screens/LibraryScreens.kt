@@ -57,6 +57,12 @@ import com.alideniz.adtmusic.ui.theme.AdtTheme
 import com.alideniz.adtmusic.util.formatBytes
 import com.alideniz.adtmusic.util.formatListenTime
 import kotlinx.coroutines.launch
+import androidx.compose.foundation.lazy.rememberLazyListState
+import com.alideniz.adtmusic.ui.components.SkeletonRows
+import com.alideniz.adtmusic.ui.components.pressRow
+import com.alideniz.adtmusic.ui.components.DetailBar
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -67,13 +73,16 @@ fun LibraryScreen() {
     val ui = LocalAppUi.current
     val c = AdtTheme.colors
     val scope = rememberCoroutineScope()
-    val liked by remember { app.dao.likedSongs() }.collectAsState(initial = emptyList())
-    val playlists by remember { app.dao.playlists() }.collectAsState(initial = emptyList())
+    val likedIds by app.likedIds.collectAsState()
+    val stored by app.library.playlists.collectAsState()
+    val playlists = stored.orEmpty()
     val downloads by app.downloads.states.collectAsState()
-    val totalPlays by remember { app.dao.totalPlays() }.collectAsState(initial = 0)
-    val doneCount = downloads.count { it.value.state == DlState.DONE }
+    val totalPlays by app.library.totalPlays.collectAsState()
+    val doneCount = remember(downloads) { downloads.count { it.value.state == DlState.DONE } }
     val followed by app.followed.collectAsState()
-    val momentCount by remember { app.dao.momentCount() }.collectAsState(initial = 0)
+    val momentCount by app.library.momentCount.collectAsState()
+    val listState = rememberLazyListState()
+    ScrollTopEffect(listState)
     val incognito by app.settings.pauseHistory.flow.collectAsState()
     var allPlaylists by rememberSaveable { mutableStateOf(false) }
 
@@ -86,7 +95,7 @@ fun LibraryScreen() {
         }
     )
 
-    LazyColumn(Modifier.fillMaxSize()) {
+    LazyColumn(Modifier.fillMaxSize(), state = listState) {
         item {
             Row(
                 Modifier.fillMaxWidth().statusBarsPadding().padding(start = 20.dp, end = 8.dp, top = 16.dp),
@@ -105,7 +114,7 @@ fun LibraryScreen() {
             }
             if (incognito) {
                 Row(
-                    Modifier.padding(horizontal = 20.dp, vertical = 6.dp).background(c.ink).padding(horizontal = 10.dp, vertical = 6.dp),
+                    Modifier.padding(horizontal = 20.dp, vertical = 6.dp).clip(AdtTheme.smallShape).background(c.ink).padding(horizontal = 10.dp, vertical = 6.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     AdtIcon(AdtIcons.Incognito, null, tint = c.paper, size = 16.dp)
@@ -117,12 +126,12 @@ fun LibraryScreen() {
             // Sık açılanlar: büyük sayılarla dört kutu
             Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    LibraryTile(AdtIcons.Heart, "Beğenilenler", liked.size.toString(), Modifier.weight(1f)) { ui.navigate(Routes.LIKED) }
+                    LibraryTile(AdtIcons.Heart, "Beğenilenler", likedIds.size.toString(), Modifier.weight(1f)) { ui.navigate(Routes.LIKED) }
                     LibraryTile(AdtIcons.Download, "İndirilenler", doneCount.toString(), Modifier.weight(1f)) { ui.navigate(Routes.DOWNLOADS) }
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    LibraryTile(AdtIcons.History, "Geçmiş", totalPlays.toString(), Modifier.weight(1f)) { ui.navigate(Routes.HISTORY) }
-                    LibraryTile(AdtIcons.Moment, "Anıların", momentCount.toString(), Modifier.weight(1f)) { ui.navigate(Routes.MOMENTS) }
+                    LibraryTile(AdtIcons.History, "Geçmiş", totalPlays?.toString().orEmpty(), Modifier.weight(1f)) { ui.navigate(Routes.HISTORY) }
+                    LibraryTile(AdtIcons.Moment, "Anıların", momentCount?.toString().orEmpty(), Modifier.weight(1f)) { ui.navigate(Routes.MOMENTS) }
                 }
             }
             Row(
@@ -136,7 +145,9 @@ fun LibraryScreen() {
                 TextLink("+ Yeni", { newPlaylist() })
             }
         }
-        if (playlists.isEmpty()) {
+        if (stored == null) {
+            item { SkeletonRows(3) }
+        } else if (playlists.isEmpty()) {
             item {
                 MessageBlock(
                     "Henüz listen yok",
@@ -154,12 +165,12 @@ fun LibraryScreen() {
                         Row(
                             Modifier
                                 .fillMaxWidth()
-                                .press(label = p.playlist.name) { ui.navigate(Routes.playlist(p.playlist.id)) }
+                                .pressRow(label = p.playlist.name) { ui.navigate(Routes.playlist(p.playlist.id)) }
                                 .padding(horizontal = 12.dp, vertical = 10.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            val art = Modifier.size(52.dp).clip(premiumShape(10.dp))
-                            if (p.cover != null) Cover(p.cover, art) else MosaicCover(emptyList(), art)
+                            val art = Modifier.size(52.dp)
+                            if (p.cover != null) Cover(p.cover, art, shape = premiumShape(10.dp)) else MosaicCover(emptyList(), art, premiumShape(10.dp))
                             Spacer(Modifier.width(14.dp))
                             Column(Modifier.weight(1f)) {
                                 Txt(p.playlist.name, AdtTheme.type.bodyStrong, maxLines = 1)
@@ -247,7 +258,7 @@ private fun LibraryCluster(label: String, entries: List<LibraryEntry>) {
     Column(Modifier.padding(horizontal = 16.dp).fillMaxWidth().clip(premiumShape(18.dp)).background(c.surface)) {
         entries.forEachIndexed { i, e ->
             Row(
-                Modifier.fillMaxWidth().press(label = e.title, onClick = e.onClick).padding(horizontal = 14.dp, vertical = 13.dp),
+                Modifier.fillMaxWidth().pressRow(label = e.title, onClick = e.onClick).padding(horizontal = 14.dp, vertical = 13.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Box(Modifier.size(38.dp).clip(premiumShape(11.dp)).background(c.accent.copy(alpha = 0.14f)), contentAlignment = Alignment.Center) {
@@ -273,7 +284,8 @@ private fun LibraryCluster(label: String, entries: List<LibraryEntry>) {
 fun SongListScreen(
     title: String,
     subtitle: String?,
-    songs: List<Song>,
+    /** null: henüz okunmadı; "liste boş" yazısı yerine iskelet satırlar görünür. */
+    songs: List<Song>?,
     emptyTitle: String,
     emptyMessage: String,
     emptyIcon: ImageVector,
@@ -284,7 +296,11 @@ fun SongListScreen(
     val app = LocalContext.current.container
     val ui = LocalAppUi.current
     val c = AdtTheme.colors
-    val player by app.player.state.collectAsState()
+    val loading = songs == null
+    @Suppress("NAME_SHADOWING")
+    val songs = songs.orEmpty()
+    val now by remember { app.player.state.map { it.current?.id to it.isPlaying }.distinctUntilChanged() }
+        .collectAsState(app.player.state.value.let { it.current?.id to it.isPlaying })
     val likedIds by app.likedIds.collectAsState()
     val downloads by app.downloads.states.collectAsState()
     val liked = remember(likedIds) { likedIds.toSet() }
@@ -297,9 +313,11 @@ fun SongListScreen(
     }
     val shownSongs = remember(songs, shown) { shown.map { songs[it] } }
 
-    LazyColumn(Modifier.fillMaxSize()) {
+    val listState = rememberLazyListState()
+    Box(Modifier.fillMaxSize()) {
+    LazyColumn(Modifier.fillMaxSize(), state = listState) {
         item {
-            ScreenHeader(title, subtitle, onBack = { ui.back() })
+            ScreenHeader(title, subtitle, space = true)
             if (songs.isNotEmpty()) {
                 Row(
                     Modifier.fillMaxWidth().padding(horizontal = 20.dp),
@@ -319,7 +337,9 @@ fun SongListScreen(
                 Line()
             }
         }
-        if (songs.isEmpty()) {
+        if (loading) {
+            item { SkeletonRows(8) }
+        } else if (songs.isEmpty()) {
             item { MessageBlock(emptyTitle, emptyMessage, icon = emptyIcon) }
         } else if (shown.isEmpty()) {
             item { MessageBlock("Sonuç yok", "\"$query\" bu listede bulunamadı.", icon = AdtIcons.Search) }
@@ -340,8 +360,8 @@ fun SongListScreen(
                     // Arama yokken tüm listeyi, varsa yalnızca bulunanları sıraya koy
                     onClick = { app.player.play(shownSongs, j) },
                     onMore = { ui.show(SheetSpec.SongOptions(s)) },
-                    isCurrent = player.current?.id == s.id,
-                    isPlaying = player.isPlaying,
+                    isCurrent = now.first == s.id,
+                    isPlaying = now.second,
                     liked = s.id in liked,
                     download = downloads[s.id],
                 )
@@ -349,17 +369,19 @@ fun SongListScreen(
         }
         item { Spacer(Modifier.height(LocalBottomInset.current + 24.dp)) }
     }
+    DetailBar(title, listState, { ui.back() }, from = 36.dp)
+    }
 }
 
 @Composable
 fun LikedScreen() {
     val app = LocalContext.current.container
-    val liked by remember { app.dao.likedSongs() }.collectAsState(initial = emptyList())
-    val songs = remember(liked) { liked.map { it.toSong() } }
+    val liked by app.library.liked.collectAsState()
+    val songs = liked.orEmpty()
     SongListScreen(
         title = "Beğenilenler",
-        subtitle = "${songs.size} şarkı",
-        songs = songs,
+        subtitle = liked?.let { "${it.size} şarkı" } ?: " ",
+        songs = liked,
         emptyTitle = "Henüz beğeni yok",
         emptyMessage = "Çalan şarkıda kalbe dokun, burada birikir.",
         emptyIcon = AdtIcons.Heart,
@@ -379,10 +401,11 @@ fun DownloadsScreen() {
     val ui = LocalAppUi.current
     val states by app.downloads.states.collectAsState()
     val ids = remember(states) { states.keys.toList() }
-    val entities by remember(ids) { app.dao.songsByIdsFlow(ids) }.collectAsState(initial = emptyList())
+    val entities by remember(ids) { app.dao.songsByIdsFlow(ids) }.collectAsState(initial = null)
     val songs = remember(entities, states) {
+        val found = entities ?: return@remember null
         val order = states.entries.sortedBy { if (it.value.state == DlState.DONE) 1 else 0 }.map { it.key }
-        val map = entities.associateBy { it.id }
+        val map = found.associateBy { it.id }
         order.mapNotNull { map[it]?.toSong() }
     }
     val done = states.count { it.value.state == DlState.DONE }
@@ -412,7 +435,8 @@ fun HistoryScreen() {
     val app = LocalContext.current.container
     val ui = LocalAppUi.current
     val scope = rememberCoroutineScope()
-    val rows by remember { app.dao.history() }.collectAsState(initial = emptyList())
+    val stored by app.library.history.collectAsState()
+    val rows = stored.orEmpty()
     val paused by app.settings.pauseHistory.flow.collectAsState()
     val songs = remember(rows) { rows.map { it.song.toSong() } }
     val dayFormat = remember { SimpleDateFormat("d MMMM EEEE", Locale("tr")) }
@@ -420,7 +444,7 @@ fun HistoryScreen() {
     SongListScreen(
         title = "Geçmiş",
         subtitle = if (paused) "Geçmiş kaydı duraklatıldı" else "Yalnızca bu cihazda saklanır",
-        songs = songs,
+        songs = songs.takeIf { stored != null },
         emptyTitle = "Geçmiş boş",
         emptyMessage = "Dinlediğin şarkılar burada görünür.",
         emptyIcon = AdtIcons.History,
@@ -457,9 +481,9 @@ fun StatsScreen() {
     val plays by remember { app.dao.totalPlays() }.collectAsState(initial = 0)
     val listenMs by remember { app.dao.totalListenMs() }.collectAsState(initial = 0L)
     val distinct by remember { app.dao.distinctSongs() }.collectAsState(initial = 0)
-    val topSongs by remember { app.dao.topSongs(10) }.collectAsState(initial = emptyList())
+    val topSongs by remember { app.dao.topSongs(10) }.collectAsState(initial = null)
     val topArtists by remember { app.dao.topArtists(8) }.collectAsState(initial = emptyList())
-    val songs = remember(topSongs) { topSongs.map { it.toSong() } }
+    val songs = remember(topSongs) { topSongs.orEmpty().map { it.toSong() } }
 
     LazyColumn(Modifier.fillMaxSize()) {
         item {
@@ -467,7 +491,7 @@ fun StatsScreen() {
             Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 BigNumber(formatListenTime(listenMs), "dinleme", Modifier.weight(1f))
                 BigNumber(plays.toString(), "çalma", Modifier.weight(1f))
-                BigNumber(distinct.toString(), "farklı şarkı", Modifier.weight(1f))
+                BigNumber(distinct.toString(), "şarkı", Modifier.weight(1f))
             }
             Spacer(Modifier.height(32.dp))
         }
@@ -481,7 +505,7 @@ fun StatsScreen() {
                 Column(
                     Modifier
                         .fillMaxWidth()
-                        .press(label = a.artist) { ui.navigate(Routes.artist(a.artist, null)) }
+                        .pressRow(label = a.artist) { ui.navigate(Routes.artist(a.artist, null)) }
                         .padding(horizontal = 20.dp, vertical = 8.dp)
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -490,8 +514,8 @@ fun StatsScreen() {
                         Txt("${a.plays}", AdtTheme.type.caption, color = c.muted)
                     }
                     Spacer(Modifier.height(6.dp))
-                    Box(Modifier.padding(start = 30.dp).fillMaxWidth().height(6.dp).background(c.surface)) {
-                        Box(Modifier.fillMaxHeight().fillMaxWidth(a.plays.toFloat() / max).background(if (i == 0) c.accent else c.ink))
+                    Box(Modifier.padding(start = 30.dp).fillMaxWidth().height(6.dp).clip(AdtTheme.smallShape).background(c.surface)) {
+                        Box(Modifier.fillMaxHeight().fillMaxWidth(a.plays.toFloat() / max).clip(AdtTheme.smallShape).background(if (i == 0) c.accent else c.ink))
                     }
                 }
             }
@@ -514,6 +538,8 @@ fun StatsScreen() {
                     }
                 }
             }
+        } else if (topSongs == null) {
+            item { SkeletonRows(6) }
         } else {
             item { MessageBlock("Henüz veri yok", "Biraz müzik dinle, istatistiklerin burada oluşsun.", icon = AdtIcons.Stats) }
         }
@@ -524,7 +550,7 @@ fun StatsScreen() {
 @Composable
 private fun BigNumber(value: String, label: String, modifier: Modifier = Modifier) {
     val c = AdtTheme.colors
-    Column(modifier.background(c.surface).padding(14.dp)) {
+    Column(modifier.clip(AdtTheme.shape).background(c.surface).padding(14.dp)) {
         Txt(value, AdtTheme.type.title, maxLines = 1)
         Txt(label.uppercase(java.util.Locale("tr")), AdtTheme.type.label, color = c.muted, maxLines = 1)
     }
@@ -536,12 +562,15 @@ fun FollowingScreen() {
     val ui = LocalAppUi.current
     val c = AdtTheme.colors
     val scope = rememberCoroutineScope()
-    val artists by remember { app.dao.followedArtists() }.collectAsState(initial = emptyList())
+    val stored by remember { app.dao.followedArtists() }.collectAsState(initial = null)
+    val artists = stored.orEmpty()
     val dateFormat = remember { SimpleDateFormat("d MMMM yyyy", Locale("tr")) }
 
     LazyColumn(Modifier.fillMaxSize()) {
-        item { ScreenHeader("Sanatçıların", "${artists.size} sanatçı takip ediyorsun", onBack = { ui.back() }) }
-        if (artists.isEmpty()) {
+        item { ScreenHeader("Sanatçıların", stored?.let { "${it.size} sanatçı takip ediyorsun" } ?: " ", onBack = { ui.back() }) }
+        if (stored == null) {
+            item { SkeletonRows(6, round = true) }
+        } else if (artists.isEmpty()) {
             item {
                 MessageBlock(
                     "Henüz kimseyi takip etmiyorsun",
@@ -556,7 +585,7 @@ fun FollowingScreen() {
             Row(
                 Modifier
                     .fillMaxWidth()
-                    .press(label = a.name) { ui.navigate(Routes.artist(a.name, a.thumbnail)) }
+                    .pressRow(label = a.name) { ui.navigate(Routes.artist(a.name, a.thumbnail)) }
                     .padding(start = 20.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {

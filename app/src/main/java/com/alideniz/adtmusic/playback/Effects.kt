@@ -41,6 +41,14 @@ class AudioEffects(private val settings: Settings) {
     private val _available = MutableStateFlow(false)
     val available: StateFlow<Boolean> = _available.asStateFlow()
 
+    /** Ekran görüntüleri için: gerçek ses oturumu olmadan bantları gösterir. */
+    @androidx.annotation.VisibleForTesting
+    fun showForTest(hz: List<Int>, levels: List<Int>) {
+        _bands.value = hz.mapIndexed { i, h -> EqBand(i, h, -1500, 1500) }
+        _levels.value = levels
+        _available.value = true
+    }
+
     fun attach(audioSessionId: Int) {
         release()
         if (audioSessionId <= 0) return

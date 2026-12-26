@@ -56,4 +56,54 @@ class MixtapeTest {
         val a = TasteProfile("A", listOf("Tarkan"), listOf(song("1", "Tarkan")))
         assertEquals(-1, Insights.compare(a, bos).percent)
     }
+
+    private fun t(title: String, artist: String, id: String = title + artist) = Song(id, title, artist, null)
+
+    @Test fun klipIleAlbumKaydiAyniSarki() {
+        val k = Insights.songKey(t("Kuzu Kuzu", "Tarkan - Topic"))
+        assertEquals(k, Insights.songKey(t("Tarkan - Kuzu Kuzu (Official Video)", "netd müzik")))
+        assertEquals(k, Insights.songKey(t("Kuzu Kuzu - 2011 Remastered", "Tarkan")))
+        assertEquals(k, Insights.songKey(t("Tarkan – Kuzu Kuzu Official Music Video [HD]", "TARKAN")))
+        // Başka kayıtlar ve başka sanatçılar ayrı kalır
+        listOf(t("Kuzu Kuzu (Remix)", "Tarkan"), t("Kuzu Kuzu (Canlı)", "Tarkan"), t("Kuzu Kuzu - Acoustic", "Tarkan"), t("Kuzu Kuzu", "Manga"))
+            .forEach { assertTrue(it.title, Insights.songKey(it) != k) }
+        // Başlığı tamamen işaretlerden oluşan şarkı kaybolmaz
+        assertEquals("x1", Insights.songKey(t("(...)", "Biri", "x1")))
+    }
+
+    @Test fun farkliKayitlarOrtakSayilir() {
+        val a = TasteProfile("A", listOf("Tarkan"), listOf(t("Kuzu Kuzu", "Tarkan"), t("Dudu", "Tarkan")))
+        val b = TasteProfile("B", listOf("Tarkan"), listOf(t("Tarkan - Kuzu Kuzu (Official Video)", "netd müzik")))
+        assertEquals(1, Insights.compare(a, b).commonSongs.size)
+        val m = Blends.mix("X7K2P9", "2026-1", "u1" to a, "u2" to b)
+        assertEquals(2, m.size)
+        assertEquals(setOf("u1", "u2"), m.first().from)
+    }
+
+    @Test fun gunlukListe() {
+        val a = TasteProfile("A", List(10) { "A$it" }, List(50) { t("a$it", "A${it % 10}") })
+        val b = TasteProfile("B", List(10) { "B$it" }, List(50) { t("b$it", if (it < 25) "B${it % 10}" else "A${it % 10}") })
+        fun gun(d: Int) = Blends.mix("X7K2P9", "2026-$d", "u1" to a, "u2" to b)
+        assertEquals(gun(1), gun(1))
+        assertEquals(50, gun(1).size)
+        assertEquals(25, gun(1).count { it.from == setOf("u1") })
+        // Ertesi gün belirgin biçimde yenilenir
+        val ortak = gun(1).map { it.song.id }.toSet() intersect gun(2).map { it.song.id }.toSet()
+        assertTrue("$ortak", ortak.size in 15..42)
+        // 200 günde: en sevilenler sondakilerden, ortak sanatçılılar tanınmayanlardan daha sık gelir
+        val say = (1..200).flatMap { d -> gun(d).map { it.song.id } }.groupingBy { it }.eachCount()
+        fun ort(p: String, r: IntRange) = r.map { i -> say.entries.filter { it.key.startsWith("$p$i") && it.key.drop(p.length + "$i".length).first().isUpperCase() }.sumOf { it.value } }.average()
+        assertTrue(ort("a", 0..9) > ort("a", 40..49) * 1.3)
+        assertTrue(ort("b", 25..34) > ort("b", 15..24))
+        // Hiçbir şarkı sonsuza dek dışarıda kalmaz
+        assertEquals(100, say.size)
+    }
+
+    @Test fun yakinZamanDahaAgir() {
+        val gun = 86_400_000L
+        assertEquals(1.0, Insights.freshness(0), 1e-9)
+        assertEquals(0.65, Insights.freshness(45 * gun), 1e-9)
+        assertTrue(Insights.freshness(3650 * gun) in 0.3..0.301)
+        assertEquals(1.0, Insights.freshness(-gun), 1e-9) // saati ileri olan telefon
+    }
 }

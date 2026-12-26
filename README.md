@@ -19,7 +19,7 @@
 | **Kütüphane** | **Koyu tema** |
 | <img src=".github/assets/desktop/library.png" alt="Kütüphane"/> | <img src=".github/assets/desktop/dark.png" alt="Koyu tema"/> |
 
-<sub>Masaüstü sürümünden, örnek verilerle. Android'de arayüz aynıdır.</sub>
+<sub>Masaüstü sürümünden, örnek verilerle. Telefonda aynı görünümün telefona göre düzenlenmiş hâli var.</sub>
 
 ## İndir
 
@@ -43,7 +43,7 @@
 - Kapaktan renk alan tema, koyu mod, köşe ve yazı boyutu seçenekleri
 - Yedekleme / geri yükleme — bütün veriler yalnızca senin cihazında
 
-Yalnızca Android'de: bildirim ve kilit ekranı kontrolleri, Android Auto, ses görselleştirici, Bluetooth ile otomatik çalma.<br/>
+Yalnızca Android'de: ana ekran widget'ı, bildirim ve kilit ekranı kontrolleri, Android Auto, ses görselleştirici, Bluetooth ile otomatik çalma.<br/>
 Masaüstü sürümü kendi arayüzüyle gelir: kenar çubuğu, alt oynatıcı çubuğu, sağda Sıra/Sözler paneli ve iki sütunlu "Şimdi çalıyor" ekranı. Hesapla giriş yapınca dinleme geçmişi telefonla masaüstü arasında senkron olur.
 
 Masaüstü kısayolları: **Ctrl+K** ara · **Esc** geri · **Ctrl+Boşluk** çal/duraklat · **Ctrl+←/→** önceki/sonraki · **Ctrl+↑/↓** ses · **Ctrl+L** sözler · **F11** tam ekran oynatıcı · **Alt+←** geri · medya tuşları.

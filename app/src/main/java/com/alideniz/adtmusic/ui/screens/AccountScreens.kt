@@ -110,7 +110,6 @@ fun WelcomeOverlay(onChoice: (String?) -> Unit) {
         Btn("Hesap aç", { onChoice("signup") }, Modifier.fillMaxWidth(), icon = AdtIcons.Account, style = BtnStyle.ACCENT, height = 54.dp)
         Spacer(Modifier.height(10.dp))
         Btn("Giriş yap", { onChoice("login") }, Modifier.fillMaxWidth(), style = BtnStyle.OUTLINE, height = 54.dp)
-        Spacer(Modifier.height(18.dp))
         Spacer(Modifier.height(10.dp))
         Btn("Misafir olarak devam et", { onChoice(null) }, Modifier.fillMaxWidth(), style = BtnStyle.OUTLINE, height = 54.dp)
         Spacer(Modifier.height(10.dp))
@@ -489,7 +488,7 @@ fun BlendsScreen() {
                     Line(color = c.ink)
                 }
                 when (val s = state) {
-                    Load.Loading -> item { LoadingBlock() }
+                    Load.Loading -> item { com.alideniz.adtmusic.ui.components.SkeletonRows(5, round = true) }
                     is Load.Err -> item { MessageBlock("Yüklenemedi", s.message, icon = AdtIcons.Offline, action = "Tekrar dene", onAction = { reload++ }) }
                     is Load.Ok -> {
                         // Yalnızca arkadaşın katıldığı (iki kişilik) Mixtape'ler; bekleyen davetler listede görünmez

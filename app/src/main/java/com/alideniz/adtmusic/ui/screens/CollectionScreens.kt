@@ -13,12 +13,25 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.graphics.graphicsLayer
+import com.alideniz.adtmusic.ui.components.CoverHeader
+import com.alideniz.adtmusic.ui.components.DETAIL_BAR
+import com.alideniz.adtmusic.ui.components.DetailBar
+import com.alideniz.adtmusic.ui.components.LargeCover
+import com.alideniz.adtmusic.ui.components.SkeletonDetail
+import com.alideniz.adtmusic.ui.components.SkeletonRows
+import com.alideniz.adtmusic.ui.icons.AdtIcon
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -54,7 +67,6 @@ import com.alideniz.adtmusic.ui.components.DownloadButton
 import com.alideniz.adtmusic.ui.components.IconBtn
 import com.alideniz.adtmusic.ui.components.Line
 import com.alideniz.adtmusic.ui.components.ListFilterField
-import com.alideniz.adtmusic.ui.components.LoadingBlock
 import com.alideniz.adtmusic.ui.components.matchesQuery
 import com.alideniz.adtmusic.ui.components.queryWords
 import com.alideniz.adtmusic.ui.components.MessageBlock
@@ -136,23 +148,19 @@ fun CollectionScreen(url: String, kind: CollectionKind) {
     val downloads by app.downloads.states.collectAsState()
     val liked = remember(likedIds) { likedIds.toSet() }
 
-    LazyColumn(Modifier.fillMaxSize()) {
-        item {
-            Row(Modifier.statusBarsPadding().padding(horizontal = 8.dp, vertical = 4.dp)) {
-                IconBtn(AdtIcons.Back, "Geri", { ui.back() })
-            }
-        }
+    val listState = rememberLazyListState()
+    Box(Modifier.fillMaxSize()) {
+    LazyColumn(Modifier.fillMaxSize(), state = listState) {
         when (val s = state) {
-            Load.Loading -> item { LoadingBlock() }
+            Load.Loading -> item { SkeletonDetail() }
             is Load.Err -> item {
+                Spacer(Modifier.statusBarsPadding().height(DETAIL_BAR))
                 MessageBlock("Liste açılamadı", s.message, icon = AdtIcons.Offline, action = "Tekrar dene", onAction = { reload++ })
             }
             is Load.Ok -> {
                 val d = s.data
                 item {
-                    Column(Modifier.padding(horizontal = 20.dp)) {
-                        Cover(d.thumbnail, Modifier.size(220.dp))
-                        Spacer(Modifier.height(20.dp))
+                    CoverHeader(d.thumbnail, { LargeCover(d.thumbnail, it) }) {
                         Txt(if (kind == CollectionKind.ALBUM) "ALBÜM" else "ÇALMA LİSTESİ", AdtTheme.type.label, color = c.accent)
                         Spacer(Modifier.height(6.dp))
                         Txt(d.title, AdtTheme.type.display, maxLines = 3)
@@ -206,6 +214,8 @@ fun CollectionScreen(url: String, kind: CollectionKind) {
         }
         item { Spacer(Modifier.height(LocalBottomInset.current + 24.dp)) }
     }
+    DetailBar((state as? Load.Ok<CollectionDetail>)?.data?.title.orEmpty(), listState, { ui.back() }, from = 280.dp)
+    }
 }
 
 @Composable
@@ -226,7 +236,9 @@ fun ArtistScreen(name: String, thumb: String?) {
     val liked = remember(likedIds) { likedIds.toSet() }
     val bio by produceState<com.alideniz.adtmusic.data.Bio?>(null, name) { value = app.wiki.artist(name) }
 
-    LazyColumn(Modifier.fillMaxSize()) {
+    val listState = rememberLazyListState()
+    Box(Modifier.fillMaxSize()) {
+    LazyColumn(Modifier.fillMaxSize(), state = listState) {
         item {
             val art = (state as? Load.Ok<ArtistDetail>)?.data?.let { it.thumbnail ?: it.songs.firstOrNull()?.thumbnail } ?: thumb
             // Büyük kapak: Vikipedi'deki fotoğraf (yoksa YouTube görseli büyük boyutta), alta doğru arka plana kaybolur
@@ -236,7 +248,7 @@ fun ArtistScreen(name: String, thumb: String?) {
             val ytPhoto = (state as? Load.Ok<ArtistDetail>)?.data?.thumbnail ?: thumb
             val wikiImg = if (ytPhoto == null) bio?.image?.takeIf { !wikiFailed } else null
             val hero = ytPhoto?.let { hiRes(it) } ?: wikiImg ?: art?.let { hiRes(it) }
-            Box(Modifier.fillMaxWidth().height(440.dp).background(c.surface)) {
+            Box(Modifier.fillMaxWidth().height(440.dp).clipToBounds().background(c.surface)) {
                 if (hero != null) {
                     coil.compose.AsyncImage(
                         model = coil.request.ImageRequest.Builder(LocalContext.current).data(hero).crossfade(400)
@@ -247,7 +259,10 @@ fun ArtistScreen(name: String, thumb: String?) {
                         contentDescription = name,
                         contentScale = androidx.compose.ui.layout.ContentScale.Crop,
                         alignment = Alignment.TopCenter,
-                        modifier = Modifier.matchParentSize(),
+                        // Kaydırınca fotoğraf yarı hızda gider: derinlik hissi
+                        modifier = Modifier.matchParentSize().graphicsLayer {
+                            if (listState.firstVisibleItemIndex == 0) translationY = listState.firstVisibleItemScrollOffset * 0.4f
+                        },
                     )
                 }
                 Box(
@@ -261,9 +276,6 @@ fun ArtistScreen(name: String, thumb: String?) {
                         )
                     )
                 )
-                Row(Modifier.statusBarsPadding().padding(horizontal = 8.dp, vertical = 4.dp)) {
-                    IconBtn(AdtIcons.Back, "Geri", { ui.back() }, tint = androidx.compose.ui.graphics.Color.White)
-                }
                 Column(Modifier.align(Alignment.BottomStart).padding(horizontal = 20.dp)) {
                     Txt("SANATÇI", AdtTheme.type.label, color = c.accent)
                     Spacer(Modifier.height(4.dp))
@@ -279,7 +291,7 @@ fun ArtistScreen(name: String, thumb: String?) {
             Spacer(Modifier.height(18.dp))
         }
         when (val s = state) {
-            Load.Loading -> item { LoadingBlock() }
+            Load.Loading -> item { SkeletonRows(6) }
             is Load.Err -> item {
                 MessageBlock("Sanatçı yüklenemedi", s.message, icon = AdtIcons.Offline, action = "Tekrar dene", onAction = { reload++ })
             }
@@ -326,6 +338,8 @@ fun ArtistScreen(name: String, thumb: String?) {
         }
         item { Spacer(Modifier.height(LocalBottomInset.current + 24.dp)) }
     }
+    DetailBar(name, listState, { ui.back() }, from = 330.dp, onArt = androidx.compose.ui.graphics.Color.White)
+    }
 }
 
 /** Ruh hali / tür sayfası (ana sayfadaki kutucuklar). */
@@ -353,7 +367,7 @@ fun MoodScreen(label: String, query: String) {
     LazyColumn(Modifier.fillMaxSize()) {
         item { ScreenHeader(label, onBack = { ui.back() }) }
         when (val s = state) {
-            Load.Loading -> item { LoadingBlock() }
+            Load.Loading -> item { SkeletonRows(8) }
             is Load.Err -> item {
                 MessageBlock("Yüklenemedi", s.message, icon = AdtIcons.Offline, action = "Tekrar dene", onAction = { reload++ })
             }
@@ -401,8 +415,8 @@ fun LocalPlaylistScreen(id: Long) {
     val c = AdtTheme.colors
     val scope = rememberCoroutineScope()
     val playlist by remember(id) { app.dao.playlist(id) }.collectAsState(initial = null)
-    val entities by remember(id) { app.dao.playlistSongs(id) }.collectAsState(initial = emptyList())
-    val songs = remember(entities) { entities.map { it.toSong() } }
+    val entities by remember(id) { app.dao.playlistSongs(id) }.collectAsState(initial = null)
+    val songs = remember(entities) { entities.orEmpty().map { it.toSong() } }
     val player by app.player.state.collectAsState()
     val likedIds by app.likedIds.collectAsState()
     val downloads by app.downloads.states.collectAsState()
@@ -412,45 +426,21 @@ fun LocalPlaylistScreen(id: Long) {
     val words = remember(query) { queryWords(query) }
     val shownSongs = remember(songs, words) { if (words.isEmpty()) songs else songs.filter { it.matchesQuery(words) } }
 
-    LazyColumn(Modifier.fillMaxSize()) {
+    fun editCover() = ui.show(
+        SheetSpec.PlaylistCover(
+            id, name, songs.size, songs.map { it.thumbnail }.take(12),
+            hasCustom = playlist?.coverPath != null,
+        )
+    )
+    val listState = rememberLazyListState()
+    Box(Modifier.fillMaxSize()) {
+    LazyColumn(Modifier.fillMaxSize(), state = listState) {
         item {
-            Row(
-                Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 8.dp, vertical = 4.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                IconBtn(AdtIcons.Back, "Geri", { ui.back() })
-                Spacer(Modifier.weight(1f))
-                IconBtn(AdtIcons.Palette, "Kapak oluştur", {
-                    ui.show(
-                        SheetSpec.PlaylistCover(
-                            id, name, songs.size, songs.map { it.thumbnail }.take(12),
-                            hasCustom = playlist?.coverPath != null,
-                        )
-                    )
-                })
-                IconBtn(AdtIcons.Edit, "Düzenle", {
-                    ui.show(SheetSpec.EditPlaylist(id, name, playlist?.description.orEmpty()))
-                })
-                IconBtn(AdtIcons.Trash, "Listeyi sil", {
-                    ui.show(SheetSpec.Confirm("Liste silinsin mi?", "\"$name\" kalıcı olarak silinecek. Şarkılar beğenilerinde ve indirmelerinde kalır.", "Sil") {
-                        app.appScope.launch { app.dao.deletePlaylist(id) } // ekran kapansa da silme yarıda kalmasın
-                        ui.back()
-                    })
-                })
-            }
-            Column(Modifier.padding(horizontal = 20.dp)) {
-                val customCover = playlist?.coverPath
-                val coverModifier = Modifier.size(200.dp).press(label = "Kapak oluştur") {
-                    ui.show(
-                        SheetSpec.PlaylistCover(
-                            id, name, songs.size, songs.map { it.thumbnail }.take(12),
-                            hasCustom = customCover != null,
-                        )
-                    )
-                }
-                if (customCover != null) Cover(customCover, coverModifier)
-                else MosaicCover(songs.map { it.thumbnail }, coverModifier)
-                Spacer(Modifier.height(18.dp))
+            val customCover = playlist?.coverPath
+            CoverHeader(customCover ?: songs.firstOrNull()?.thumbnail, { size ->
+                val m = size.press(label = "Kapak oluştur") { editCover() }
+                if (customCover != null) Cover(customCover, m) else MosaicCover(songs.map { it.thumbnail }, m)
+            }) {
                 Txt("ÇALMA LİSTEN", AdtTheme.type.label, color = c.accent)
                 Spacer(Modifier.height(6.dp))
                 Txt(name, AdtTheme.type.display, maxLines = 3)
@@ -494,13 +484,19 @@ fun LocalPlaylistScreen(id: Long) {
                 }
                 if (songs.size > 1) {
                     Spacer(Modifier.height(12.dp))
-                    ListFilterField(query, { query = it }, Modifier.padding(horizontal = 20.dp))
+                    Row(Modifier.padding(start = 20.dp, end = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                        ListFilterField(query, { query = it }, Modifier.weight(1f))
+                        Spacer(Modifier.width(4.dp))
+                        IconBtn(AdtIcons.DragHandle, "Sırala", { ui.show(SheetSpec.SortPlaylist(id, name)) })
+                    }
                 }
                 Spacer(Modifier.height(14.dp))
                 Line()
             }
         }
-        if (songs.isEmpty() && playlist != null) {
+        if (entities == null) {
+            item { SkeletonRows(6) }
+        } else if (songs.isEmpty() && playlist != null) {
             item {
                 MessageBlock(
                     "Liste boş",
@@ -521,28 +517,34 @@ fun LocalPlaylistScreen(id: Long) {
         )
         item { Spacer(Modifier.height(LocalBottomInset.current + 24.dp)) }
     }
+    DetailBar(name, listState, { ui.back() }, from = 280.dp) {
+        IconBtn(AdtIcons.Palette, "Kapak oluştur", { editCover() })
+        IconBtn(AdtIcons.Edit, "Düzenle", { ui.show(SheetSpec.EditPlaylist(id, name, playlist?.description.orEmpty())) })
+        IconBtn(AdtIcons.Trash, "Listeyi sil", {
+            ui.show(SheetSpec.Confirm("Liste silinsin mi?", "\"$name\" kalıcı olarak silinecek. Şarkılar beğenilerinde ve indirmelerinde kalır.", "Sil") {
+                app.appScope.launch { app.dao.deletePlaylist(id) } // ekran kapansa da silme yarıda kalmasın
+                ui.back()
+            })
+        })
+    }
+    }
 }
 
 /** Dört kapaktan oluşan kare liste görseli. */
 @Composable
-fun MosaicCover(urls: List<String?>, modifier: Modifier = Modifier) {
+fun MosaicCover(urls: List<String?>, modifier: Modifier = Modifier, shape: androidx.compose.ui.graphics.Shape = AdtTheme.shape) {
     val c = AdtTheme.colors
     val distinct = urls.filterNotNull().distinct()
     if (distinct.size < 4) {
-        Box(modifier.background(c.ink), contentAlignment = Alignment.Center) {
-            if (distinct.isNotEmpty()) Cover(distinct.first(), Modifier.fillMaxSize())
-            else Txt("♪", AdtTheme.type.hero, color = c.accent)
+        Box(modifier.clip(shape).background(c.surface), contentAlignment = Alignment.Center) {
+            if (distinct.isNotEmpty()) Cover(distinct.first(), Modifier.fillMaxSize(), shape = RectangleShape)
+            else AdtIcon(AdtIcons.Note, null, tint = c.accent, modifier = Modifier.fillMaxSize(0.42f))
         }
         return
     }
-    Column(modifier) {
-        Row(Modifier.weight(1f)) {
-            Cover(distinct[0], Modifier.weight(1f).aspectRatio(1f))
-            Cover(distinct[1], Modifier.weight(1f).aspectRatio(1f))
-        }
-        Row(Modifier.weight(1f)) {
-            Cover(distinct[2], Modifier.weight(1f).aspectRatio(1f))
-            Cover(distinct[3], Modifier.weight(1f).aspectRatio(1f))
+    Column(modifier.clip(shape)) {
+        for (r in 0..1) Row(Modifier.weight(1f)) {
+            for (k in 0..1) Cover(distinct[r * 2 + k], Modifier.weight(1f).aspectRatio(1f), shape = RectangleShape)
         }
     }
 }

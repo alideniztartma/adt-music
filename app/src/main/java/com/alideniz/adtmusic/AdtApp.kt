@@ -46,8 +46,11 @@ class AdtApp : Application(), ImageLoaderFactory {
         super.onCreate()
         instance = this
         container = AppContainer(this)
-        runCatching { com.alideniz.adtmusic.playback.Watcher.schedule(this) }
-        runCatching { com.alideniz.adtmusic.data.cloud.FriendInbox.schedule(this) }
+        // Zamanlanmış işler ilk ekranı bekletmesin
+        container.appScope.launch(Dispatchers.Default) {
+            runCatching { com.alideniz.adtmusic.playback.Watcher.schedule(this@AdtApp) }
+            runCatching { com.alideniz.adtmusic.data.cloud.FriendInbox.schedule(this@AdtApp) }
+        }
         runCatching { container.push.start() }
     }
 
@@ -103,6 +106,9 @@ class AppContainer(val context: Context) {
     val likedIds: StateFlow<Set<String>> = dao.likedIds()
         .map { it.toSet() }
         .stateIn(appScope, SharingStarted.Eagerly, emptySet())
+
+    /** Kütüphane ekranlarının okuduğu listeler (son hâlleri bellekte durur). */
+    val library = com.alideniz.adtmusic.data.LibraryFlows(dao, appScope)
 
     /** Takip edilen sanatçı adları. */
     val followed: StateFlow<Set<String>> = dao.followedNames()

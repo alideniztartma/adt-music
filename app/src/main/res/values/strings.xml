@@ -6,4 +6,10 @@
     <string name="shortcut_search">Ara</string>
     <string name="shortcut_shuffle">Beğenilenleri karıştır</string>
     <string name="shortcut_daily">Günlük Karışım</string>
+    <string name="widget_description">Çalan şarkı ve düğmeler</string>
+    <string name="widget_empty">Müzik seçmek için dokun</string>
+    <string name="widget_play">Çal ya da duraklat</string>
+    <string name="widget_next">Sonraki şarkı</string>
+    <string name="widget_prev">Önceki şarkı</string>
+    <string name="widget_like">Beğen</string>
 </resources>

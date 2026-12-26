@@ -23,6 +23,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -43,7 +45,7 @@ import kotlin.math.sin
 
 /** Oynatıcı tarzları: anahtar, ad, kısa açıklama. */
 val PLAYER_STYLES = listOf(
-    Triple("minimal", "Minimal", "Kâğıt, mürekkep, keskin köşe"),
+    Triple("minimal", "Minimal", "Kapağın rengi, sade düzen"),
     Triple("apple", "Apple Music", "Dalgalı renkler, yuvarlak kapak"),
     Triple("vinyl", "Plak", "Dönen plak, iğne kolu"),
     Triple("cassette", "Kaset", "Dönen makaralar, teyp tuşları"),
@@ -68,7 +70,7 @@ fun PlayerStyleGallery(selected: String, onSelect: (String) -> Unit) {
     )
     LazyRow(
         state = list,
-        contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp),
+        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         items(PLAYER_STYLES.size) { i ->
@@ -77,11 +79,12 @@ fun PlayerStyleGallery(selected: String, onSelect: (String) -> Unit) {
             Column(
                 Modifier
                     .width(138.dp)
-                    .border(if (on) 2.dp else 1.dp, if (on) c.accent else c.line)
+                    .clip(AdtTheme.shape)
+                    .border(if (on) 2.dp else 1.dp, if (on) c.accent else c.line, AdtTheme.shape)
                     .press(label = label) { onSelect(key) }
                     .padding(8.dp),
             ) {
-                Canvas(Modifier.fillMaxWidth().aspectRatio(0.6f)) { drawPreview(key, if (still) 0.35f else t.value, c.paper, c.ink, c.accent) }
+                Canvas(Modifier.fillMaxWidth().aspectRatio(0.6f).clip(AdtTheme.smallShape)) { drawPreview(key, if (still) 0.35f else t.value, c.paper, c.ink, c.accent) }
                 Spacer(Modifier.height(8.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Txt(label, AdtTheme.type.bodyStrong, modifier = Modifier.weight(1f), maxLines = 1)
@@ -186,12 +189,12 @@ private fun DrawScope.drawPreview(key: String, t: Float, paper: Color, ink: Colo
             drawRect(Color.Black, Offset(pad, h * 0.82f), Size(w - 2 * pad, h * 0.1f), style = Stroke(3f))
         }
         else -> {
-            drawRect(paper)
-            drawRect(ink, Offset(pad, h * 0.08f), Size(w - 2 * pad, w - 2 * pad))
+            drawRect(Brush.verticalGradient(listOf(accent.copy(alpha = 0.45f).compositeOver(paper), accent.copy(alpha = 0.10f).compositeOver(paper))))
+            drawRoundRect(ink, Offset(pad, h * 0.08f), Size(w - 2 * pad, w - 2 * pad), CornerRadius(12f))
             bars(ink, h * 0.62f); seek(ink, h * 0.78f)
-            drawRect(accent, Offset(pad, h * 0.84f), Size(w * 0.16f, w * 0.16f))
-            drawRect(ink, Offset(pad + w * 0.22f, h * 0.84f), Size(w * 0.12f, w * 0.16f), style = Stroke(2f))
-            drawRect(ink, Offset(pad + w * 0.4f, h * 0.84f), Size(w * 0.12f, w * 0.16f), style = Stroke(2f))
+            drawCircle(ink, w * 0.035f, Offset(w * 0.25f, h * 0.89f))
+            drawRoundRect(accent, Offset(w * 0.4f, h * 0.89f - w * 0.1f), Size(w * 0.2f, w * 0.2f), CornerRadius(w * 0.06f))
+            drawCircle(ink, w * 0.035f, Offset(w * 0.75f, h * 0.89f))
         }
     }
 }

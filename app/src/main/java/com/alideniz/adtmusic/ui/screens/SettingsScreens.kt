@@ -12,6 +12,14 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.layout
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.progressBarRangeInfo
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.setProgress
 import androidx.compose.ui.graphics.Color
 import androidx.compose.animation.core.animateFloat
 import com.alideniz.adtmusic.data.Backup
@@ -61,6 +69,7 @@ import com.alideniz.adtmusic.ui.components.BtnStyle
 import com.alideniz.adtmusic.ui.components.Chip
 import com.alideniz.adtmusic.ui.components.Line
 import com.alideniz.adtmusic.ui.components.MessageBlock
+import com.alideniz.adtmusic.ui.components.foldForSearch
 import com.alideniz.adtmusic.ui.components.Toggle
 import com.alideniz.adtmusic.ui.components.Txt
 import com.alideniz.adtmusic.ui.components.press
@@ -98,61 +107,135 @@ fun EqualizerScreen() {
                 icon = AdtIcons.Equalizer,
             )
         }
-        Txt("ÖN AYARLAR", AdtTheme.type.label, color = c.muted, modifier = Modifier.padding(horizontal = 20.dp))
-        Spacer(Modifier.height(10.dp))
-        FlowRow(
-            Modifier.padding(horizontal = 20.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            AudioEffects.PRESETS.keys.forEach { name ->
-                Chip(name, name == preset, {
-                    if (!enabled) fx.setEnabled(true)
-                    fx.applyPreset(name)
-                })
-            }
-            if (preset == "Özel") Chip("Özel", true, {})
-        }
-        Spacer(Modifier.height(26.dp))
-        Txt("BANTLAR", AdtTheme.type.label, color = c.muted, modifier = Modifier.padding(horizontal = 20.dp))
-        Spacer(Modifier.height(4.dp))
-        bands.forEachIndexed { i, band ->
-            val level = levels.getOrNull(i) ?: 0
-            Row(
-                Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 2.dp),
-                verticalAlignment = Alignment.CenterVertically,
+        Group("Bantlar") {
+            EqCurve(bands.map { it.centerHz }, levels, bands.firstOrNull()?.minMb ?: -1500, bands.firstOrNull()?.maxMb ?: 1500, enabled) { i, v -> fx.setBand(i, v) }
+            Line()
+            FlowRow(
+                Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                Txt(
-                    if (band.centerHz >= 1000) { val k = band.centerHz / 1000f; if (k % 1f == 0f) "${k.toInt()} kHz" else "%.1f kHz".format(k) } else "${band.centerHz} Hz",
-                    AdtTheme.type.caption, color = c.muted, modifier = Modifier.width(64.dp),
-                )
-                AdtSlider(
-                    value = level.toFloat(),
-                    onChange = { fx.setBand(i, it.toInt()) },
-                    range = band.minMb.toFloat()..band.maxMb.toFloat(),
-                    centered = true,
-                    enabled = enabled,
-                    modifier = Modifier.weight(1f),
-                )
-                Txt(
-                    "%+.0f dB".format(level / 100f), AdtTheme.type.caption,
-                    modifier = Modifier.width(56.dp).padding(start = 8.dp),
-                )
+                AudioEffects.PRESETS.keys.forEach { name ->
+                    Chip(name, name == preset, {
+                        if (!enabled) fx.setEnabled(true)
+                        fx.applyPreset(name)
+                    })
+                }
+                if (preset == "Özel") Chip("Özel", true, {})
             }
+            Line()
         }
-        Spacer(Modifier.height(26.dp))
-        Txt("EFEKTLER", AdtTheme.type.label, color = c.muted, modifier = Modifier.padding(horizontal = 20.dp))
-        EffectSlider("Bas güçlendirme", bass, enabled) { fx.setBass(it) }
-        EffectSlider("Sanal surround", virt, enabled) { fx.setVirtualizer(it) }
-        EffectSlider("Ses yükseltme", boostEq, true) { fx.setVolumeBoost(it) }
+        Group("Efektler") {
+            EffectSlider("Bas güçlendirme", bass, enabled) { fx.setBass(it) }
+            Line()
+            EffectSlider("Sanal surround", virt, enabled) { fx.setVirtualizer(it) }
+            Line()
+            EffectSlider("Ses yükseltme", boostEq, true) { fx.setVolumeBoost(it) }
+            Line()
+        }
         Spacer(Modifier.height(LocalBottomInset.current + 24.dp))
     }
 }
 
+/**
+ * Ekolayzer eğrisi: noktaları (ya da üstündeki herhangi bir yeri) yukarı aşağı sürükleyerek ayarlanır.
+ * [levels] ve sınırlar milibel; yazılar desibel.
+ */
+@Composable
+private fun EqCurve(hz: List<Int>, levels: List<Int>, min: Int, max: Int, enabled: Boolean, onChange: (Int, Int) -> Unit) {
+    if (hz.isEmpty()) return
+    val c = AdtTheme.colors
+    val n = hz.size
+    val change by androidx.compose.runtime.rememberUpdatedState(onChange)
+    val on by androidx.compose.runtime.rememberUpdatedState(enabled)
+    // Ön ayar değişince eğri yeni şekline akar; sürüklerken gecikmez
+    var dragging by remember { mutableStateOf(-1) }
+    val shown = List(n) { i ->
+        val target = (levels.getOrNull(i) ?: 0).toFloat()
+        androidx.compose.animation.core.animateFloatAsState(
+            target,
+            if (dragging >= 0) androidx.compose.animation.core.snap() else androidx.compose.animation.core.spring(dampingRatio = 0.75f, stiffness = 300f),
+            label = "bant",
+        )
+    }
+    val line = if (enabled) c.accent else c.faint
+    Column(Modifier.padding(horizontal = 8.dp).padding(top = 14.dp, bottom = 12.dp)) {
+        Box(Modifier.fillMaxWidth().height(190.dp)) {
+            androidx.compose.foundation.Canvas(
+                Modifier.matchParentSize().pointerInput(n, min, max) {
+                    awaitEachGesture {
+                        val down = awaitFirstDown()
+                        if (!on) return@awaitEachGesture
+                        val i = (down.position.x / (size.width / n.toFloat())).toInt().coerceIn(0, n - 1)
+                        fun set(y: Float) {
+                            val f = 1f - (y / size.height).coerceIn(0f, 1f)
+                            // Yarım desibellik adımlar; sıfıra yakınken sıfıra oturur
+                            val v = (kotlin.math.round((min + f * (max - min)) / 50f) * 50).toInt()
+                            change(i, if (kotlin.math.abs(v) <= 50) 0 else v)
+                        }
+                        down.consume(); dragging = i; set(down.position.y)
+                        try {
+                            while (true) {
+                                val e = awaitPointerEvent()
+                                val p = e.changes.firstOrNull { it.id == down.id } ?: break
+                                if (!p.pressed) break
+                                p.consume(); set(p.position.y)
+                            }
+                        } finally { dragging = -1 }
+                    }
+                },
+            ) {
+                val w = size.width / n
+                fun y(v: Float) = size.height * (1f - (v - min) / (max - min).toFloat())
+                val pts = List(n) { androidx.compose.ui.geometry.Offset(w * (it + 0.5f), y(shown[it].value)) }
+                for (k in 0..4) {
+                    val gy = size.height * k / 4f
+                    drawLine(c.line, androidx.compose.ui.geometry.Offset(0f, gy), androidx.compose.ui.geometry.Offset(size.width, gy), if (k == 2) 2.dp.toPx() else 1.dp.toPx())
+                }
+                val path = androidx.compose.ui.graphics.Path().apply {
+                    moveTo(0f, pts[0].y); lineTo(pts[0].x, pts[0].y)
+                    for (k in 1 until n) { val a = pts[k - 1]; val b = pts[k]; val m = (a.x + b.x) / 2; cubicTo(m, a.y, m, b.y, b.x, b.y) }
+                    lineTo(size.width, pts.last().y)
+                }
+                val fill = androidx.compose.ui.graphics.Path().apply { addPath(path); lineTo(size.width, size.height); lineTo(0f, size.height); close() }
+                drawPath(fill, androidx.compose.ui.graphics.Brush.verticalGradient(listOf(line.copy(alpha = 0.38f), line.copy(alpha = 0.03f))))
+                drawPath(path, line, style = androidx.compose.ui.graphics.drawscope.Stroke(3.dp.toPx(), cap = androidx.compose.ui.graphics.StrokeCap.Round))
+                pts.forEachIndexed { i, p ->
+                    drawCircle(line, (if (i == dragging) 11.dp else 7.dp).toPx(), p)
+                    drawCircle(c.surface, (if (i == dragging) 5.dp else 3.dp).toPx(), p)
+                }
+            }
+            // Ekran okuyucu her bandı ayrı bir sürgü olarak görür
+            Row(Modifier.matchParentSize()) {
+                hz.forEachIndexed { i, h ->
+                    Box(Modifier.weight(1f).fillMaxHeight().semantics {
+                        contentDescription = bandName(h)
+                        progressBarRangeInfo = androidx.compose.ui.semantics.ProgressBarRangeInfo((levels.getOrNull(i) ?: 0) / 100f, min / 100f..max / 100f)
+                        setProgress { v -> if (on) { change(i, (v * 100).toInt()); true } else false }
+                    })
+                }
+            }
+        }
+        Spacer(Modifier.height(10.dp))
+        Row(Modifier.fillMaxWidth()) {
+            hz.forEachIndexed { i, h ->
+                Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+                    val db = (levels.getOrNull(i) ?: 0) / 100f
+                    Txt(if (db == 0f) "0" else "%+.1f".format(db).removeSuffix(",0").removeSuffix(".0"), AdtTheme.type.bodyStrong, color = if (i == dragging) c.accent else c.ink, maxLines = 1)
+                    Txt(bandName(h), AdtTheme.type.caption, color = c.muted, maxLines = 1)
+                }
+            }
+        }
+    }
+}
+
+private fun bandName(hz: Int): String =
+    if (hz >= 1000) { val k = hz / 1000f; if (k % 1f == 0f) "${k.toInt()} kHz" else "%.1f kHz".format(k) } else "$hz Hz"
+
 @Composable
 private fun EffectSlider(label: String, value: Int, enabled: Boolean, onChange: (Int) -> Unit) {
     val c = AdtTheme.colors
-    Column(Modifier.padding(horizontal = 20.dp, vertical = 8.dp)) {
+    Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
         Row {
             Txt(label, AdtTheme.type.bodyStrong, modifier = Modifier.weight(1f))
             Txt("%${value / 10}", AdtTheme.type.caption, color = c.muted)
@@ -166,7 +249,7 @@ private fun DataUsageCard(mobile: Long, wifi: Long, onReset: () -> Unit) {
     val c = AdtTheme.colors
     val total = (mobile + wifi).coerceAtLeast(1)
     Column(
-        Modifier.padding(horizontal = 20.dp, vertical = 12.dp).fillMaxWidth().border(1.dp, c.ink).padding(16.dp)
+        Modifier.fillMaxWidth().padding(16.dp)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Txt("BU AYKİ VERİ KULLANIMI", AdtTheme.type.label, color = c.accent, modifier = Modifier.weight(1f))
@@ -184,7 +267,7 @@ private fun DataUsageCard(mobile: Long, wifi: Long, onReset: () -> Unit) {
             }
         }
         Spacer(Modifier.height(10.dp))
-        Row(Modifier.fillMaxWidth().height(6.dp).background(c.line)) {
+        Row(Modifier.fillMaxWidth().height(6.dp).clip(AdtTheme.smallShape).background(c.line)) {
             val f = mobile.toFloat() / total
             if (f > 0f) Box(Modifier.weight(f).fillMaxHeight().background(c.accent))
             if (f < 1f) Box(Modifier.weight(1f - f).fillMaxHeight().background(c.ink))
@@ -207,8 +290,7 @@ private fun ConnectionCard() {
     }
     val limited = now < g.limitedUntil
     Column(
-        Modifier.padding(horizontal = 20.dp, vertical = 8.dp).fillMaxWidth()
-            .border(1.dp, if (limited) c.accent else c.line).padding(16.dp)
+        Modifier.fillMaxWidth().padding(16.dp)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.size(10.dp).clip(CircleShape).background(if (limited) c.accent else Color(0xFF18B36B)))
@@ -388,361 +470,392 @@ fun SettingsScreen() {
                     account?.email ?: "Giriş yap ya da hesap aç: kütüphanen yedeklensin, Mixtape yap",
                 ) { ui.navigate(if (account != null) Routes.account() else Routes.account("signup")) }
             }
-            SETTINGS_CLUSTERS.forEach { (label, keys) ->
+            var find by rememberSaveable { mutableStateOf("") }
+            com.alideniz.adtmusic.ui.components.TextInput(
+                value = find, onValueChange = { find = it }, placeholder = "Ayarlarda ara", style = AdtTheme.type.bodyStrong,
+                modifier = Modifier.padding(horizontal = 16.dp).padding(top = 6.dp),
+                leading = { AdtIcon(AdtIcons.Search, null, tint = c.muted, size = 18.dp) },
+                trailing = { if (find.isNotEmpty()) com.alideniz.adtmusic.ui.components.IconBtn(AdtIcons.Close, "Temizle", { find = "" }, size = 36.dp, iconSize = 18.dp) },
+            )
+            val words = remember(find) { com.alideniz.adtmusic.ui.components.queryWords(find) }
+            if (words.isEmpty()) SETTINGS_CLUSTERS.forEach { (label, keys) ->
                 SectionCluster(label, SETTINGS_SECTIONS.filter { it.key in keys }) { sec = it }
+            } else {
+                val hits = remember(words) { searchSettings(words) }
+                if (hits.isEmpty()) MessageBlock("Bulunamadı", "Başka bir sözcük dene, ör. \"kalite\" ya da \"köşe\".", icon = AdtIcons.Search)
+                else {
+                    Spacer(Modifier.height(16.dp))
+                    Column(Modifier.padding(horizontal = 16.dp).fillMaxWidth().clip(premiumShape(18.dp)).background(c.surface)) {
+                        hits.forEach { (key, title) -> NavRow(title, SETTINGS_SECTIONS.first { it.key == key }.title) { sec = key } }
+                    }
+                }
             }
         }
 
         if (sec == "gorunum") {
             // ------------------------------------------------------------ görünüm
-            Group("Tema")
-            Choice("Tema", listOf("system" to "Sistem", "light" to "Açık", "dark" to "Koyu", "love" to "Love"), theme) { s.theme.set(it) }
-            val loveAuto by s.loveAuto.flow.collectAsState()
-            SwitchRow(
-                "Sevgilinle dinlerken Love",
-                "Arkadaş sayfasında üstteki kalple sevgilin olarak işaretlediğin kişiyle birlikte dinlerken uygulama Love temasına geçer, bitince geri döner.",
-                loveAuto,
-            ) { s.loveAuto.set(it) }
-            val loveHearts by s.loveHearts.flow.collectAsState()
-            SwitchRow(
-                "Love'da kalpler",
-                "Love teması açıkken ekranın altından arada birkaç kalp süzülür, bir şarkıyı beğenince kalpler fışkırır. Dokunmaları engellemez; \"Animasyonları azalt\" açıksa süzülme durur.",
-                loveHearts,
-            ) { s.loveHearts.set(it) }
-            SwitchRow("Saf siyah (AMOLED)", "Koyu temada tam siyah zemin; OLED ekranda pil tasarrufu.", pureBlack) { s.pureBlack.set(it) }
-            SwitchRow("Renkleri kapaktan al", "Vurgu rengi çalan şarkının kapağına göre değişir.", dynamic) { s.dynamicColor.set(it) }
-            Group("Renkler")
-            Column(Modifier.padding(horizontal = 20.dp, vertical = 14.dp)) {
-                Txt(if (dynamic) "Kapak rengi yoksa kullanılacak renk" else "Vurgu rengi", AdtTheme.type.bodyStrong)
-                Spacer(Modifier.height(12.dp))
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    ACCENTS.forEach { col ->
-                        val selected = col == accentInt
-                        Box(
-                            Modifier
-                                .size(40.dp)
-                                .clip(CircleShape)
-                                .background(Color(col))
-                                .border(if (selected) 3.dp else 0.dp, c.ink, CircleShape)
-                                .press(label = "Renk") { s.accentColor.set(col) },
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            if (selected) AdtIcon(AdtIcons.Check, null, tint = Color.White, size = 18.dp)
+            Group("Tema") {
+                Choice("Tema", listOf("system" to "Sistem", "light" to "Açık", "dark" to "Koyu", "love" to "Love"), theme) { s.theme.set(it) }
+                val loveAuto by s.loveAuto.flow.collectAsState()
+                SwitchRow(
+                    "Sevgilinle dinlerken Love",
+                    "Arkadaş sayfasında üstteki kalple sevgilin olarak işaretlediğin kişiyle birlikte dinlerken uygulama Love temasına geçer, bitince geri döner.",
+                    loveAuto,
+                ) { s.loveAuto.set(it) }
+                val loveHearts by s.loveHearts.flow.collectAsState()
+                SwitchRow(
+                    "Love'da kalpler",
+                    "Love teması açıkken ekranın altından arada birkaç kalp süzülür, bir şarkıyı beğenince kalpler fışkırır. Dokunmaları engellemez; \"Animasyonları azalt\" açıksa süzülme durur.",
+                    loveHearts,
+                ) { s.loveHearts.set(it) }
+                SwitchRow("Saf siyah (AMOLED)", "Koyu temada tam siyah zemin; OLED ekranda pil tasarrufu.", pureBlack) { s.pureBlack.set(it) }
+                SwitchRow("Renkleri kapaktan al", "Vurgu rengi çalan şarkının kapağına göre değişir.", dynamic) { s.dynamicColor.set(it) }
+            }
+            Group("Renkler") {
+                Column(Modifier.padding(horizontal = 16.dp, vertical = 14.dp)) {
+                    Txt(if (dynamic) "Kapak rengi yoksa kullanılacak renk" else "Vurgu rengi", AdtTheme.type.bodyStrong)
+                    Spacer(Modifier.height(12.dp))
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        ACCENTS.forEach { col ->
+                            val selected = col == accentInt
+                            Box(
+                                Modifier
+                                    .size(40.dp)
+                                    .clip(CircleShape)
+                                    .background(Color(col))
+                                    .border(if (selected) 3.dp else 0.dp, c.ink, CircleShape)
+                                    .press(label = "Renk") { s.accentColor.set(col) },
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                if (selected) AdtIcon(AdtIcons.Check, null, tint = Color.White, size = 18.dp)
+                            }
                         }
                     }
                 }
+                SwitchRow(
+                    "Uygulama simgesi vurgu rengini izlesin",
+                    "Simgedeki daire seçtiğin renge bürünür. Değişiklik uygulamadan çıkınca görünür; başlatıcı simgeyi birkaç saniye içinde yeniler.",
+                    iconFollows,
+                ) { s.iconFollowsAccent.set(it) }
             }
-            SwitchRow(
-                "Uygulama simgesi vurgu rengini izlesin",
-                "Simgedeki daire seçtiğin renge bürünür. Değişiklik uygulamadan çıkınca görünür; başlatıcı simgeyi birkaç saniye içinde yeniler.",
-                iconFollows,
-            ) { s.iconFollowsAccent.set(it) }
-            Group("Düzen")
-            Choice("Köşeler", listOf("sharp" to "Keskin", "soft" to "Yumuşak", "round" to "Yuvarlak"), corner) { s.cornerStyle.set(it) }
-            Choice("Yazı boyutu", listOf(0.9f to "Küçük", 1f to "Normal", 1.1f to "Büyük", 1.2f to "Çok büyük"), fontScale) { s.fontScale.set(it) }
-            Choice("Açılış sayfası", listOf(Routes.HOME to "Ana sayfa", Routes.SEARCH to "Ara", Routes.LIBRARY to "Kütüphane"), startTab) { s.startTab.set(it) }
+            Group("Düzen") {
+                Choice("Köşeler", listOf("sharp" to "Keskin", "soft" to "Yumuşak", "round" to "Yuvarlak"), corner) { s.cornerStyle.set(it) }
+                Choice("Yazı boyutu", listOf(0.9f to "Küçük", 1f to "Normal", 1.1f to "Büyük", 1.2f to "Çok büyük"), fontScale) { s.fontScale.set(it) }
+                Choice("Açılış sayfası", listOf(Routes.HOME to "Ana sayfa", Routes.SEARCH to "Ara", Routes.LIBRARY to "Kütüphane"), startTab) { s.startTab.set(it) }
+            }
 
-            // ------------------------------------------------------------ ana sayfa
-            Group("Ana sayfa")
-            SwitchRow("Tekrar dinle", null, showRecent) { s.homeShowRecent.set(it) }
-            SwitchRow("Takip ettiklerinden", null, showFollowed) { s.homeShowFollowed.set(it) }
-            SwitchRow("Trendler", null, showTrending) { s.homeShowTrending.set(it) }
-            SwitchRow("Albümler", null, showAlbums) { s.homeShowAlbums.set(it) }
-            Choice("İçerik ülkesi (trendler)", COUNTRIES, country) {
-                app.setCountry(it)
-                app.toast("Ana sayfayı yenileyince geçerli olur")
+                // ------------------------------------------------------------ ana sayfa
+            Group("Ana sayfa") {
+                SwitchRow("Tekrar dinle", null, showRecent) { s.homeShowRecent.set(it) }
+                SwitchRow("Takip ettiklerinden", null, showFollowed) { s.homeShowFollowed.set(it) }
+                SwitchRow("Trendler", null, showTrending) { s.homeShowTrending.set(it) }
+                SwitchRow("Albümler", null, showAlbums) { s.homeShowAlbums.set(it) }
+                Choice("İçerik ülkesi (trendler)", COUNTRIES, country) {
+                    app.setCountry(it)
+                    app.toast("Ana sayfayı yenileyince geçerli olur")
+                }
             }
 
         }
         if (sec == "oynatici") {
             // ------------------------------------------------------------ oynatıcı düzeni
-            Group("Oynatıcı")
-            PlayerStylePicker(playerStyle) { s.playerStyle.set(it) }
-            Choice("Oynatıcı arka planı", listOf("tint" to "Renkli", "mesh" to "Hareketli renk", "blur" to "Bulanık kapak", "plain" to "Düz"), playerBg) { s.playerBackground.set(it) }
-            SwitchRow("Mini oynatıcıda ilerleme çizgisi", null, miniProgress) { s.miniPlayerProgress.set(it) }
-            Choice(
-                "Kapak",
-                listOf("large" to "Büyük", "medium" to "Orta", "small" to "Küçük", "none" to "Kapaksız"),
-                coverSize,
-            ) { s.coverSize.set(it) }
-            Txt(
-                "Kapaksız modda şarkı adı dev yazıyla ekranı kaplar.",
-                AdtTheme.type.caption, color = c.muted, modifier = Modifier.padding(horizontal = 20.dp),
-            )
-            Choice(
-                "Sözler nerede görünsün",
-                listOf("button" to "Düğmeyle", "preview" to "Kapağın altında", "auto" to "Otomatik aç"),
-                lyricsPlacement,
-            ) { s.lyricsPlacement.set(it) }
-            SwitchRow("Ses çubuğu", "Oynatıcıda cihaz sesini ayarlayan çubuk (Apple Music tarzında).", volumeBar) { s.playerVolumeBar.set(it) }
+            Group("Oynatıcı") {
+                PlayerStylePicker(playerStyle) { s.playerStyle.set(it) }
+                Choice("Oynatıcı arka planı", listOf("tint" to "Renkli", "mesh" to "Hareketli renk", "blur" to "Bulanık kapak", "plain" to "Düz"), playerBg) { s.playerBackground.set(it) }
+                SwitchRow("Mini oynatıcıda ilerleme çizgisi", null, miniProgress) { s.miniPlayerProgress.set(it) }
+                Choice(
+                    "Kapak",
+                    listOf("large" to "Büyük", "medium" to "Orta", "small" to "Küçük", "none" to "Kapaksız"),
+                    coverSize,
+                ) { s.coverSize.set(it) }
+                Note(
+                    "Kapaksız modda şarkı adı dev yazıyla ekranı kaplar.",
+                )
+                Choice(
+                    "Sözler nerede görünsün",
+                    listOf("button" to "Düğmeyle", "preview" to "Kapağın altında", "auto" to "Otomatik aç"),
+                    lyricsPlacement,
+                ) { s.lyricsPlacement.set(it) }
+                SwitchRow("Ses çubuğu", "Oynatıcıda cihaz sesini ayarlayan çubuk (Apple Music tarzında).", volumeBar) { s.playerVolumeBar.set(it) }
 
-            PlayerStyleOptions(playerStyle)
-
-            // ------------------------------------------------------------ oynatıcı görselleri
-            Group("Oynatıcı görselleri")
-            Choice(
-                "Kapak animasyonu",
-                listOf("off" to "Kapalı", "breathe" to "Nefes", "beat" to "Ritme göre"),
-                coverAnim,
-            ) { s.coverAnimation.set(it) }
-            Choice(
-                "Ses görselleştirici",
-                listOf("off" to "Kapalı", "bars" to "Çubuklar", "wave" to "Dalga"),
-                visualizer,
-            ) { style ->
-                val granted = androidx.core.content.ContextCompat.checkSelfPermission(
-                    ctx, android.Manifest.permission.RECORD_AUDIO,
-                ) == android.content.pm.PackageManager.PERMISSION_GRANTED
-                if (style == "off" || granted) s.visualizerStyle.set(style)
-                else { pendingVisualizer = style; micPermission.launch(android.Manifest.permission.RECORD_AUDIO) }
+                PlayerStyleOptions(playerStyle)
             }
-            Txt(
-                "Görselleştirici ve ritim animasyonu, Android'in ses analiz aracını kullanır; bu yüzden ses izni ister. Mikrofon dinlenmez, yalnızca çalan müzik okunur.",
-                AdtTheme.type.caption, color = c.muted, modifier = Modifier.padding(horizontal = 20.dp),
-            )
+
+                // ------------------------------------------------------------ oynatıcı görselleri
+            Group("Oynatıcı görselleri") {
+                Choice(
+                    "Kapak animasyonu",
+                    listOf("off" to "Kapalı", "breathe" to "Nefes", "beat" to "Ritme göre"),
+                    coverAnim,
+                ) { s.coverAnimation.set(it) }
+                Choice(
+                    "Ses görselleştirici",
+                    listOf("off" to "Kapalı", "bars" to "Çubuklar", "wave" to "Dalga"),
+                    visualizer,
+                ) { style ->
+                    val granted = androidx.core.content.ContextCompat.checkSelfPermission(
+                        ctx, android.Manifest.permission.RECORD_AUDIO,
+                    ) == android.content.pm.PackageManager.PERMISSION_GRANTED
+                    if (style == "off" || granted) s.visualizerStyle.set(style)
+                    else { pendingVisualizer = style; micPermission.launch(android.Manifest.permission.RECORD_AUDIO) }
+                }
+                Note(
+                    "Görselleştirici ve ritim animasyonu, Android'in ses analiz aracını kullanır; bu yüzden ses izni ister. Mikrofon dinlenmez, yalnızca çalan müzik okunur.",
+                )
+            }
 
         }
         if (sec == "sozler") {
             // ------------------------------------------------------------ sözler
-            Group("Sözler")
-            Choice(
-                "Animasyon",
-                listOf("apple" to "Apple Music", "word" to "Kelime kelime", "fill" to "Dolgu", "glow" to "Parlama", "focus" to "Odak"),
-                lyricsAnim,
-            ) { s.lyricsAnimation.set(it) }
-            LyricsPreview(lyricsAnim, lyricsAlign)
-            Choice("Hizalama", listOf("start" to "Sola", "center" to "Ortala"), lyricsAlign) { s.lyricsAlign.set(it) }
-            Choice("Yazı boyutu", listOf(22 to "Küçük", 26 to "Orta", 32 to "Büyük", 38 to "Dev"), lyricsSize) { s.lyricsTextSize.set(it) }
-            Choice("Kalınlık", listOf("medium" to "İnce", "bold" to "Kalın", "extrabold" to "Çok kalın"), lyricsWeight) { s.lyricsWeight.set(it) }
-            Choice("Satır aralığı", listOf("tight" to "Sıkı", "normal" to "Normal", "wide" to "Geniş"), lyricsSpacing) { s.lyricsSpacing.set(it) }
-            Choice("Çalan satırın rengi", listOf("accent" to "Vurgu rengi", "ink" to "Yazı rengi"), lyricsHighlight) { s.lyricsHighlight.set(it) }
-            SwitchRow("BÜYÜK HARF", "Sözleri büyük harfle gösterir.", lyricsUpper) { s.lyricsUppercase.set(it) }
-            SwitchRow("Uzak satırları bulanıklaştır", "Çalan satıra odaklanır (Android 12 ve üstü).", lyricsBlur) { s.lyricsBlur.set(it) }
-            SwitchRow("Sözler açıkken ekran kapanmasın", null, keepScreen) { s.keepScreenOnLyrics.set(it) }
+            Group("Sözler") {
+                Choice(
+                    "Animasyon",
+                    listOf("apple" to "Apple Music", "word" to "Kelime kelime", "fill" to "Dolgu", "glow" to "Parlama", "focus" to "Odak"),
+                    lyricsAnim,
+                ) { s.lyricsAnimation.set(it) }
+                LyricsPreview(lyricsAnim, lyricsAlign)
+                Choice("Hizalama", listOf("start" to "Sola", "center" to "Ortala"), lyricsAlign) { s.lyricsAlign.set(it) }
+                Choice("Yazı boyutu", listOf(22 to "Küçük", 26 to "Orta", 32 to "Büyük", 38 to "Dev"), lyricsSize) { s.lyricsTextSize.set(it) }
+                Choice("Kalınlık", listOf("medium" to "İnce", "bold" to "Kalın", "extrabold" to "Çok kalın"), lyricsWeight) { s.lyricsWeight.set(it) }
+                Choice("Satır aralığı", listOf("tight" to "Sıkı", "normal" to "Normal", "wide" to "Geniş"), lyricsSpacing) { s.lyricsSpacing.set(it) }
+                Choice("Çalan satırın rengi", listOf("accent" to "Vurgu rengi", "ink" to "Yazı rengi"), lyricsHighlight) { s.lyricsHighlight.set(it) }
+                SwitchRow("BÜYÜK HARF", "Sözleri büyük harfle gösterir.", lyricsUpper) { s.lyricsUppercase.set(it) }
+                SwitchRow("Uzak satırları bulanıklaştır", "Çalan satıra odaklanır (Android 12 ve üstü).", lyricsBlur) { s.lyricsBlur.set(it) }
+                SwitchRow("Sözler açıkken ekran kapanmasın", null, keepScreen) { s.keepScreenOnLyrics.set(it) }
+            }
 
         }
         if (sec == "animasyon") {
             // ------------------------------------------------------------ akıcılık
-            Group("Akıcılık")
-            Choice(
-                "Kare hızı",
-                listOf("high" to "Yüksek (en yüksek, ör. 144 Hz)", "low" to "Düşük (60 Hz, pil dostu)"),
-                frameRate,
-            ) { s.frameRate.set(it) }
-            Txt(
-                "Yüksekte tüm arayüz ve animasyonlar ekranın en yüksek hızında çizilir.",
-                AdtTheme.type.caption, color = c.muted, modifier = Modifier.padding(horizontal = 20.dp),
-            )
-            SwitchRow("Hız göstergesi", "Köşede ekran yenileme hızını (Hz) ve kare sayısını (FPS) gösterir.", showFps) { s.showFps.set(it) }
-            SwitchRow("Animasyonları azalt", "Geçişler sade ve kısa olur.", reduceMotion) { s.reduceMotion.set(it) }
-            SwitchRow("Dokunma titreşimi", "Düğmelere basınca hafif titreşim.", haptics) { s.haptics.set(it) }
+            Group("Akıcılık") {
+                Choice(
+                    "Kare hızı",
+                    listOf("high" to "Yüksek (en yüksek, ör. 144 Hz)", "low" to "Düşük (60 Hz, pil dostu)"),
+                    frameRate,
+                ) { s.frameRate.set(it) }
+                Note(
+                    "Yüksekte tüm arayüz ve animasyonlar ekranın en yüksek hızında çizilir.",
+                )
+                SwitchRow("Hız göstergesi", "Köşede ekran yenileme hızını (Hz) ve kare sayısını (FPS) gösterir.", showFps) { s.showFps.set(it) }
+                SwitchRow("Animasyonları azalt", "Geçişler sade ve kısa olur.", reduceMotion) { s.reduceMotion.set(it) }
+                SwitchRow("Dokunma titreşimi", "Düğmelere basınca hafif titreşim.", haptics) { s.haptics.set(it) }
 
+            }
             AnimationSettings()
 
         }
         if (sec == "calma") {
             // ------------------------------------------------------------ çalma
-            Group("Çalma")
-            Choice("Wi-Fi'da ses kalitesi", listOf("high" to "Yüksek", "normal" to "Normal", "low" to "Tasarruf"), quality) { s.audioQuality.set(it) }
-            Choice(
-                "Mobil veride ses kalitesi",
-                listOf("same" to "Wi-Fi ile aynı", "high" to "Yüksek", "normal" to "Normal", "low" to "Tasarruf"),
-                if (mobileQuality == "same" && dataSaver) "low" else mobileQuality,
-            ) { s.mobileQuality.set(it); s.mobileDataSaver.set(false) }
-            DataUsageCard(usage.mobileBytes, usage.wifiBytes) { app.dataUsage.reset(); app.toast("Sayaç sıfırlandı") }
-            ConnectionCard()
-            SwitchRow(
-                "Bluetooth bağlanınca çal",
-                "Kulaklık, hoparlör ya da araba bağlanınca kaldığın yerden başlar.",
-                btAuto,
-            ) { on ->
-                if (!on) s.btAutoPlay.set(false)
-                else if (android.os.Build.VERSION.SDK_INT >= 31 &&
-                    androidx.core.content.ContextCompat.checkSelfPermission(ctx, android.Manifest.permission.BLUETOOTH_CONNECT) !=
-                    android.content.pm.PackageManager.PERMISSION_GRANTED
-                ) btPermission.launch(android.Manifest.permission.BLUETOOTH_CONNECT)
-                else s.btAutoPlay.set(true)
-            }
-            SwitchRow("Sıradaki şarkıyı önceden yükle", "Geçişte beklemezsin; biraz daha veri kullanır.", preload) { s.preloadNext.set(it) }
-            SwitchRow("Otomatik oynatma", "Sıra bitince benzer şarkılarla radyo gibi devam eder.", autoplay) { s.autoplay.set(it) }
-            Choice(
-                "Şarkılar arası geçiş",
-                listOf(0 to "Kapalı", 2 to "2 sn", 4 to "4 sn", 6 to "6 sn", 8 to "8 sn", 12 to "12 sn"),
-                crossfade,
-            ) { s.crossfadeSec.set(it) }
-            SwitchRow("Ses dengeleme", "Şarkılar arasındaki ses seviyesi farkını otomatik eşitler.", normalize) { s.normalizeVolume.set(it) }
-            SwitchRow(
-                "Kulaklık hareketleri",
-                "Kulaklık tuşu: 1 dokunuş çal/duraklat · 2 dokunuş sonraki · 3 dokunuş önceki · basılı tut beğen",
-                headset,
-            ) { s.headsetGestures.set(it) }
-            SwitchRow("Sessiz kısımları atla", "Şarkı başı ve sonundaki sessizliği atlar.", skipSilence) { s.skipSilence.set(it) }
-            SwitchRow("Kulaklık çıkınca durdur", "Kablo çekilince ya da Bluetooth kopunca müzik hoparlörden çalmaz.", pauseOnDisconnect) { s.pauseOnDisconnect.set(it) }
-            SwitchRow("Kaldığın yerden devam", "Uygulama açılınca son sıranı hazırlar.", resume) { s.resumeOnStart.set(it) }
-            NavRow(
-                "Hız ve ton",
-                "${"%.2f".format(player.speed)}x · ${kotlin.math.round(player.semitones).toInt().let { if (it > 0) "+$it" else "$it" }} yarım ton",
-            ) { ui.show(SheetSpec.Speed) }
-            NavRow("Ekolayzer", "Ön ayarlar, bantlar, bas") { ui.navigate(Routes.EQUALIZER) }
-            Column(Modifier.padding(horizontal = 20.dp, vertical = 12.dp)) {
-                Row {
-                    Txt("Ses yükseltme", AdtTheme.type.bodyStrong, modifier = Modifier.weight(1f))
-                    Txt(if (boost == 0) "Kapalı" else "+${"%.1f".format(boost / 100f)} dB", AdtTheme.type.caption, color = c.muted)
+            Group("Çalma") {
+                Choice("Wi-Fi'da ses kalitesi", listOf("high" to "Yüksek", "normal" to "Normal", "low" to "Tasarruf"), quality) { s.audioQuality.set(it) }
+                Choice(
+                    "Mobil veride ses kalitesi",
+                    listOf("same" to "Wi-Fi ile aynı", "high" to "Yüksek", "normal" to "Normal", "low" to "Tasarruf"),
+                    if (mobileQuality == "same" && dataSaver) "low" else mobileQuality,
+                ) { s.mobileQuality.set(it); s.mobileDataSaver.set(false) }
+                DataUsageCard(usage.mobileBytes, usage.wifiBytes) { app.dataUsage.reset(); app.toast("Sayaç sıfırlandı") }
+                Line()
+                ConnectionCard()
+                Line()
+                SwitchRow(
+                    "Bluetooth bağlanınca çal",
+                    "Kulaklık, hoparlör ya da araba bağlanınca kaldığın yerden başlar.",
+                    btAuto,
+                ) { on ->
+                    if (!on) s.btAutoPlay.set(false)
+                    else if (android.os.Build.VERSION.SDK_INT >= 31 &&
+                        androidx.core.content.ContextCompat.checkSelfPermission(ctx, android.Manifest.permission.BLUETOOTH_CONNECT) !=
+                        android.content.pm.PackageManager.PERMISSION_GRANTED
+                    ) btPermission.launch(android.Manifest.permission.BLUETOOTH_CONNECT)
+                    else s.btAutoPlay.set(true)
                 }
-                AdtSlider(boost.toFloat(), { app.effects.setVolumeBoost(((it / 50).toInt()) * 50) }, range = 0f..1000f)
-                Txt("Sesi kısık şarkılar için. Yüksek değerler bozulmaya yol açabilir.", AdtTheme.type.caption, color = c.muted)
+                SwitchRow("Sıradaki şarkıyı önceden yükle", "Geçişte beklemezsin; biraz daha veri kullanır.", preload) { s.preloadNext.set(it) }
+                SwitchRow("Otomatik oynatma", "Sıra bitince benzer şarkılarla radyo gibi devam eder.", autoplay) { s.autoplay.set(it) }
+                Choice(
+                    "Şarkılar arası geçiş",
+                    listOf(0 to "Kapalı", 2 to "2 sn", 4 to "4 sn", 6 to "6 sn", 8 to "8 sn", 12 to "12 sn"),
+                    crossfade,
+                ) { s.crossfadeSec.set(it) }
+                SwitchRow("Ses dengeleme", "Şarkılar arasındaki ses seviyesi farkını otomatik eşitler.", normalize) { s.normalizeVolume.set(it) }
+                SwitchRow(
+                    "Kulaklık hareketleri",
+                    "Kulaklık tuşu: 1 dokunuş çal/duraklat · 2 dokunuş sonraki · 3 dokunuş önceki · basılı tut beğen",
+                    headset,
+                ) { s.headsetGestures.set(it) }
+                SwitchRow("Sessiz kısımları atla", "Şarkı başı ve sonundaki sessizliği atlar.", skipSilence) { s.skipSilence.set(it) }
+                SwitchRow("Kulaklık çıkınca durdur", "Kablo çekilince ya da Bluetooth kopunca müzik hoparlörden çalmaz.", pauseOnDisconnect) { s.pauseOnDisconnect.set(it) }
+                SwitchRow("Kaldığın yerden devam", "Uygulama açılınca son sıranı hazırlar.", resume) { s.resumeOnStart.set(it) }
+                NavRow(
+                    "Hız ve ton",
+                    "${"%.2f".format(player.speed)}x · ${kotlin.math.round(player.semitones).toInt().let { if (it > 0) "+$it" else "$it" }} yarım ton",
+                ) { ui.show(SheetSpec.Speed) }
+                NavRow("Ekolayzer", "Ön ayarlar, bantlar, bas") { ui.navigate(Routes.EQUALIZER) }
+                Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
+                    Row {
+                        Txt("Ses yükseltme", AdtTheme.type.bodyStrong, modifier = Modifier.weight(1f))
+                        Txt(if (boost == 0) "Kapalı" else "+${"%.1f".format(boost / 100f)} dB", AdtTheme.type.caption, color = c.muted)
+                    }
+                    AdtSlider(boost.toFloat(), { app.effects.setVolumeBoost(((it / 50).toInt()) * 50) }, range = 0f..1000f)
+                    Txt("Sesi kısık şarkılar için. Yüksek değerler bozulmaya yol açabilir.", AdtTheme.type.caption, color = c.muted)
+                }
+                Line()
+                NavRow(
+                    "Uyku zamanlayıcısı",
+                    when (val r = sleep) {
+                        null -> "Kapalı"
+                        -1L -> "Şarkı bitince"
+                        else -> "Kalan ${formatMs(r ?: 0L)}"
+                    },
+                ) { ui.show(SheetSpec.SleepTimer) }
             }
-            Line()
-            NavRow(
-                "Uyku zamanlayıcısı",
-                when (val r = sleep) {
-                    null -> "Kapalı"
-                    -1L -> "Şarkı bitince"
-                    else -> "Kalan ${formatMs(r ?: 0L)}"
-                },
-            ) { ui.show(SheetSpec.SleepTimer) }
 
         }
         if (sec == "depolama") {
             // ------------------------------------------------------------ depolama
-            Group("Depolama ve indirme")
-            Choice(
-                "Akıllı önbellek",
-                listOf(512 to "512 MB", 1024 to "1 GB", 2048 to "2 GB", 4096 to "4 GB"),
-                cacheMb,
-            ) {
-                s.cacheSizeMb.set(it)
-                app.toast("Yeni boyut uygulama yeniden açılınca geçerli olur")
+            Group("Depolama ve indirme") {
+                Choice(
+                    "Akıllı önbellek",
+                    listOf(512 to "512 MB", 1024 to "1 GB", 2048 to "2 GB", 4096 to "4 GB"),
+                    cacheMb,
+                ) {
+                    s.cacheSizeMb.set(it)
+                    app.toast("Yeni boyut uygulama yeniden açılınca geçerli olur")
+                }
+                Note(
+                    "Dinlediğin şarkılar önbelleğe alınır; yer dolunca en eski dinlenen silinir. Şu an: ${formatBytes(cacheUsed)}",
+                )
+                NavRow("Önbelleği temizle", "İndirmelerin silinmez") {
+                    ui.show(SheetSpec.Confirm("Önbellek temizlensin mi?", "Önbelleğe alınan şarkılar silinir. İndirdiklerin kalır.", "Temizle") {
+                        scope.launch {
+                            withContext(Dispatchers.IO) { app.media.clearPlayerCache() }
+                            cacheUsed = app.media.playerCacheBytes()
+                            app.toast("Önbellek temizlendi")
+                        }
+                    })
+                }
+                SwitchRow("Yalnızca Wi-Fi ile indir", "Mobil veriyi korur.", wifiOnly) { app.downloads.setWifiOnly(it) }
+                SwitchRow("Beğenilenleri otomatik indir", "Kalbe dokunduğun şarkı internetsiz de çalar.", autoDl) { s.autoDownloadLiked.set(it) }
+                NavRow("İndirilenler", formatBytes(app.media.downloadCacheBytes())) { ui.navigate(Routes.DOWNLOADS) }
             }
-            Txt(
-                "Dinlediğin şarkılar önbelleğe alınır; yer dolunca en eski dinlenen silinir. Şu an: ${formatBytes(cacheUsed)}",
-                AdtTheme.type.caption, color = c.muted, modifier = Modifier.padding(horizontal = 20.dp),
-            )
-            NavRow("Önbelleği temizle", "İndirmelerin silinmez") {
-                ui.show(SheetSpec.Confirm("Önbellek temizlensin mi?", "Önbelleğe alınan şarkılar silinir. İndirdiklerin kalır.", "Temizle") {
-                    scope.launch {
-                        withContext(Dispatchers.IO) { app.media.clearPlayerCache() }
-                        cacheUsed = app.media.playerCacheBytes()
-                        app.toast("Önbellek temizlendi")
-                    }
-                })
-            }
-            SwitchRow("Yalnızca Wi-Fi ile indir", "Mobil veriyi korur.", wifiOnly) { app.downloads.setWifiOnly(it) }
-            SwitchRow("Beğenilenleri otomatik indir", "Kalbe dokunduğun şarkı internetsiz de çalar.", autoDl) { s.autoDownloadLiked.set(it) }
-            NavRow("İndirilenler", formatBytes(app.media.downloadCacheBytes())) { ui.navigate(Routes.DOWNLOADS) }
 
         }
         if (sec == "kutuphane") {
             // ------------------------------------------------------------ istatistik ve araçlar (kütüphaneden taşındı)
-            Group("İstatistik ve araçlar")
-            NavRow("Dinleme istatistiklerin", "Sanatçılar, saatler, günler") { ui.navigate(Routes.STATS) }
-            NavRow("Rozetler ve seri", "") { ui.navigate(Routes.BADGES) }
-            NavRow("Spotify / YouTube listesi aktar", "Başka uygulamadaki listeni kütüphanene taşı") { ui.navigate(Routes.IMPORT) }
-
-            // ------------------------------------------------------------ yedekleme
-            Group("Yedekleme")
-            NavRow("Kütüphaneyi yedekle", "Beğeniler, listeler ve sanatçılar tek bir dosyaya") {
-                exportLauncher.launch("adt-music-yedek.json")
+            Group("İstatistik ve araçlar") {
+                NavRow("Dinleme istatistiklerin", "Sanatçılar, saatler, günler") { ui.navigate(Routes.STATS) }
+                NavRow("Rozetler ve seri", "") { ui.navigate(Routes.BADGES) }
+                NavRow("Spotify / YouTube listesi aktar", "Başka uygulamadaki listeni kütüphanene taşı") { ui.navigate(Routes.IMPORT) }
             }
-            NavRow("Yedekten geri yükle", "Mevcut kütüphanene eklenir") {
-                importLauncher.launch(arrayOf("application/json", "text/plain", "*/*"))
+
+                // ------------------------------------------------------------ yedekleme
+            Group("Yedekleme") {
+                NavRow("Kütüphaneyi yedekle", "Beğeniler, listeler ve sanatçılar tek bir dosyaya") {
+                    exportLauncher.launch("adt-music-yedek.json")
+                }
+                NavRow("Yedekten geri yükle", "Mevcut kütüphanene eklenir") {
+                    importLauncher.launch(arrayOf("application/json", "text/plain", "*/*"))
+                }
             }
 
         }
         if (sec == "bildirimler") {
             // ------------------------------------------------------------ bildirimler
-            Group("Bildirimler")
-            SwitchRow("Yeni çıkanlar", "Takip ettiğin sanatçılar yeni şarkı paylaşınca haber verir.", releaseNotify) { s.releaseNotifications.set(it) }
-            SwitchRow("Haftalık özet", "Pazar akşamları haftanın dinleme özetini gönderir.", weeklyNotify) { s.weeklyNotification.set(it) }
-            if (app.account.available) {
-                val instant by s.instantAlways.flow.collectAsState()
-                var batteryOk by remember { mutableStateOf(com.alideniz.adtmusic.data.cloud.InstantService.batteryFree(context)) }
-                LaunchedEffect(instant) {
-                    while (instant) {
-                        batteryOk = com.alideniz.adtmusic.data.cloud.InstantService.batteryFree(context)
-                        kotlinx.coroutines.delay(1500)
+            Group("Bildirimler") {
+                SwitchRow("Yeni çıkanlar", "Takip ettiğin sanatçılar yeni şarkı paylaşınca haber verir.", releaseNotify) { s.releaseNotifications.set(it) }
+                SwitchRow("Haftalık özet", "Pazar akşamları haftanın dinleme özetini gönderir.", weeklyNotify) { s.weeklyNotification.set(it) }
+                if (app.account.available) {
+                    val instant by s.instantAlways.flow.collectAsState()
+                    var batteryOk by remember { mutableStateOf(com.alideniz.adtmusic.data.cloud.InstantService.batteryFree(context)) }
+                    LaunchedEffect(instant) {
+                        while (instant) {
+                            batteryOk = com.alideniz.adtmusic.data.cloud.InstantService.batteryFree(context)
+                            kotlinx.coroutines.delay(1500)
+                        }
                     }
-                }
-                SwitchRow(
-                    "Davetler her zaman anında",
-                    "Müzik çalmıyorken ve uygulama kapalıyken de arkadaş davetleri birkaç saniyede gelir. Bildirim çubuğunda sessiz bir \"açık\" bildirimi durur, pil kullanımı biraz artar. Kapalıyken: uygulama açıksa ya da müzik çalıyorsa anında, değilse en geç ~15 dk.",
-                    instant,
-                ) { on ->
-                    if (on && !app.account.signedIn) { app.toast("Önce giriş yap"); return@SwitchRow }
-                    s.instantAlways.set(on)
-                    com.alideniz.adtmusic.data.cloud.InstantService.sync(context)
-                    if (on && !com.alideniz.adtmusic.data.cloud.InstantService.batteryFree(context)) {
-                        com.alideniz.adtmusic.data.cloud.InstantService.askBattery(context)
+                    SwitchRow(
+                        "Davetler her zaman anında",
+                        "Müzik çalmıyorken ve uygulama kapalıyken de arkadaş davetleri birkaç saniyede gelir. Bildirim çubuğunda sessiz bir \"açık\" bildirimi durur, pil kullanımı biraz artar. Kapalıyken: uygulama açıksa ya da müzik çalıyorsa anında, değilse en geç ~15 dk.",
+                        instant,
+                    ) { on ->
+                        if (on && !app.account.signedIn) { app.toast("Önce giriş yap"); return@SwitchRow }
+                        s.instantAlways.set(on)
+                        com.alideniz.adtmusic.data.cloud.InstantService.sync(context)
+                        if (on && !com.alideniz.adtmusic.data.cloud.InstantService.batteryFree(context)) {
+                            com.alideniz.adtmusic.data.cloud.InstantService.askBattery(context)
+                        }
                     }
+                    if (instant && !batteryOk) NavRow(
+                        "Pil kısıtlamasını kaldır",
+                        "Telefon uyurken bağlantının kesilmemesi için gerekli. Sistem bir kez soracak, \"İzin ver\"e dokun.",
+                    ) { com.alideniz.adtmusic.data.cloud.InstantService.askBattery(context) }
                 }
-                if (instant && !batteryOk) NavRow(
-                    "Pil kısıtlamasını kaldır",
-                    "Telefon uyurken bağlantının kesilmemesi için gerekli. Sistem bir kez soracak, \"İzin ver\"e dokun.",
-                ) { com.alideniz.adtmusic.data.cloud.InstantService.askBattery(context) }
             }
 
         }
         if (sec == "gizlilik") {
             // ------------------------------------------------------------ gizlilik
-            Group("Gizlilik")
-            SwitchRow("Arama geçmişini kaydet", null, saveSearch) { s.saveSearchHistory.set(it) }
-            SwitchRow("Arama önerileri", "Yazarken öneri göster.", suggestions) { s.searchSuggestions.set(it) }
-            SwitchRow(
-                "Gizli mod",
-                "Açıkken dinlediklerin ve aramaların geçmişe, Wrapped'e, istatistiklere ve önerilere yazılmaz. Kütüphane'nin üstünden de açıp kapatabilirsin.",
-                pauseHistory,
-            ) { s.pauseHistory.set(it) }
-            NavRow("Arama geçmişini temizle", "") { scope.launch { app.dao.clearSearches(); app.toast("Arama geçmişi silindi") } }
-            NavRow("Dinleme geçmişini temizle", "Wrapped ve istatistikler de sıfırlanır") {
-                ui.show(SheetSpec.Confirm("Geçmiş silinsin mi?", "Dinleme geçmişin, Wrapped ve istatistiklerin sıfırlanır.", "Sil") {
-                    app.appScope.launch { app.dao.clearHistoryAndStats(); com.alideniz.adtmusic.data.cloud.HistorySync.markCleared(app) }
-                })
+            Group("Gizlilik") {
+                SwitchRow("Arama geçmişini kaydet", null, saveSearch) { s.saveSearchHistory.set(it) }
+                SwitchRow("Arama önerileri", "Yazarken öneri göster.", suggestions) { s.searchSuggestions.set(it) }
+                SwitchRow(
+                    "Gizli mod",
+                    "Açıkken dinlediklerin ve aramaların geçmişe, Wrapped'e, istatistiklere ve önerilere yazılmaz. Kütüphane'nin üstünden de açıp kapatabilirsin.",
+                    pauseHistory,
+                ) { s.pauseHistory.set(it) }
+                NavRow("Arama geçmişini temizle", "") { scope.launch { app.dao.clearSearches(); app.toast("Arama geçmişi silindi") } }
+                NavRow("Dinleme geçmişini temizle", "Wrapped ve istatistikler de sıfırlanır") {
+                    ui.show(SheetSpec.Confirm("Geçmiş silinsin mi?", "Dinleme geçmişin, Wrapped ve istatistiklerin sıfırlanır.", "Sil") {
+                        app.appScope.launch { app.dao.clearHistoryAndStats(); com.alideniz.adtmusic.data.cloud.HistorySync.markCleared(app) }
+                    })
+                }
+                Txt(
+                    if (app.account.signedIn)
+                        "ADT Music takipçi, analiz ya da telemetri içermez. Hesabınla giriş yaptığın için kütüphane yedeğin, profilin, arkadaşlıkların, mesajların ve Mixtape özetin bulutta (Firebase) tutulur; dinleme geçmişin de öbür cihazlarınla eşitlensin diye orada saklanır."
+                    else
+                        "ADT Music takipçi, analiz ya da telemetri içermez. Misafir olarak kullandığın için tüm verilerin yalnızca bu cihazda saklanır.",
+                    AdtTheme.type.caption, color = c.muted, modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                )
             }
-            Txt(
-                if (app.account.signedIn)
-                    "ADT Music takipçi, analiz ya da telemetri içermez. Hesabınla giriş yaptığın için kütüphane yedeğin, profilin, arkadaşlıkların, mesajların ve Mixtape özetin bulutta (Firebase) tutulur; dinleme geçmişin de öbür cihazlarınla eşitlensin diye orada saklanır."
-                else
-                    "ADT Music takipçi, analiz ya da telemetri içermez. Misafir olarak kullandığın için tüm verilerin yalnızca bu cihazda saklanır.",
-                AdtTheme.type.caption, color = c.muted, modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp),
-            )
 
         }
         if (sec == "hakkinda") {
             // ------------------------------------------------------------ güncelleme
-            Group("Güncelleme")
-            SwitchRow("Güncellemeleri otomatik denetle", "Yeni sürüm çıkınca açılışta haber verir.", autoUpdate) { s.autoUpdateCheck.set(it) }
-            NavRow("Şimdi denetle", "Kurulu derleme: ${app.updater.currentBuild}") {
-                scope.launch {
-                    val r = runCatching { app.updater.check(force = true) }
-                    when {
-                        r.isFailure -> app.toast("Denetlenemedi: " + com.alideniz.adtmusic.util.friendlyError(r.exceptionOrNull()!!))
-                        r.getOrNull() != null -> ui.show(SheetSpec.Update)
-                        else -> app.toast("Uygulaman güncel")
+            Group("Güncelleme") {
+                SwitchRow("Güncellemeleri otomatik denetle", "Yeni sürüm çıkınca açılışta haber verir.", autoUpdate) { s.autoUpdateCheck.set(it) }
+                NavRow("Şimdi denetle", "Kurulu derleme: ${app.updater.currentBuild}") {
+                    scope.launch {
+                        val r = runCatching { app.updater.check(force = true) }
+                        when {
+                            r.isFailure -> app.toast("Denetlenemedi: " + com.alideniz.adtmusic.util.friendlyError(r.exceptionOrNull()!!))
+                            r.getOrNull() != null -> ui.show(SheetSpec.Update)
+                            else -> app.toast("Uygulaman güncel")
+                        }
                     }
                 }
             }
 
-            // ------------------------------------------------------------ hakkında
-            Group("Hakkında")
-            NavRow("Sürüm", "${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})") { version++ }
-            NavRow("Bildirim ayarları", "Çalma kontrolleri için bildirim izni") {
-                val intent = Intent(AndroidSettings.ACTION_APP_NOTIFICATION_SETTINGS)
-                    .putExtra(AndroidSettings.EXTRA_APP_PACKAGE, context.packageName)
-                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                runCatching { context.startActivity(intent) }
-            }
-            NavRow("Kaynak kod", "github.com/alideniztartma/adt-music") {
-                runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/alideniztartma/adt-music")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
-            }
-            NavRow("Sözler: LRCLIB", "Açık ve ücretsiz senkron söz veritabanı") {
-                runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://lrclib.net")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
-            }
-            Txt(
-                "Bu proje YouTube, Google LLC veya bağlı kuruluşlarıyla ilişkili değildir ve onlar tarafından onaylanmamıştır. Eğitim ve kişisel kullanım amacıyla geliştirilmiştir. YouTube verilerine NewPipeExtractor ile erişilir.",
-                AdtTheme.type.caption, color = c.faint, modifier = Modifier.padding(horizontal = 20.dp, vertical = 12.dp),
-            )
-            if (version >= 5) {
-                Txt("♪ Ali Deniz için yapıldı.", AdtTheme.type.title, color = c.accent, modifier = Modifier.padding(horizontal = 20.dp))
+                // ------------------------------------------------------------ hakkında
+            Group("Hakkında") {
+                NavRow("Sürüm", "${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})") { version++ }
+                NavRow("Bildirim ayarları", "Çalma kontrolleri için bildirim izni") {
+                    val intent = Intent(AndroidSettings.ACTION_APP_NOTIFICATION_SETTINGS)
+                        .putExtra(AndroidSettings.EXTRA_APP_PACKAGE, context.packageName)
+                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                    runCatching { context.startActivity(intent) }
+                }
+                NavRow("Kaynak kod", "github.com/alideniztartma/adt-music") {
+                    runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/alideniztartma/adt-music")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+                }
+                NavRow("Sözler: LRCLIB", "Açık ve ücretsiz senkron söz veritabanı") {
+                    runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://lrclib.net")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+                }
+                Txt(
+                    "Bu proje YouTube, Google LLC veya bağlı kuruluşlarıyla ilişkili değildir ve onlar tarafından onaylanmamıştır. Eğitim ve kişisel kullanım amacıyla geliştirilmiştir. YouTube verilerine NewPipeExtractor ile erişilir.",
+                    AdtTheme.type.caption, color = c.faint, modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+                )
+                if (version >= 5) {
+                    Txt("♪ Ali Deniz için yapıldı.", AdtTheme.type.title, color = c.accent, modifier = Modifier.padding(horizontal = 16.dp))
+                }
             }
         }
         Spacer(Modifier.height(LocalBottomInset.current + 24.dp))
@@ -772,6 +885,109 @@ private val SETTINGS_SECTIONS = listOf(
     SettingsCategory("gizlilik", "Gizlilik", "Arama ve dinleme geçmişi", AdtIcons.Incognito),
     SettingsCategory("hakkinda", "Güncelleme ve hakkında", "Sürüm, güncelleme, kaynak kod", AdtIcons.Info),
 )
+
+/** Aramada bulunabilen ayarlar: bölüm ve başlık. Yeni ayar eklenince buraya da yaz (test denetler). */
+internal val SETTINGS_INDEX = listOf(
+    "gorunum" to "Tema",
+    "gorunum" to "Sevgilinle dinlerken Love",
+    "gorunum" to "Love'da kalpler",
+    "gorunum" to "Saf siyah (AMOLED)",
+    "gorunum" to "Renkleri kapaktan al",
+    "gorunum" to "Uygulama simgesi vurgu rengini izlesin",
+    "gorunum" to "Köşeler",
+    "gorunum" to "Yazı boyutu",
+    "gorunum" to "Açılış sayfası",
+    "gorunum" to "Tekrar dinle",
+    "gorunum" to "Takip ettiklerinden",
+    "gorunum" to "Trendler",
+    "gorunum" to "Albümler",
+    "gorunum" to "İçerik ülkesi (trendler)",
+    "oynatici" to "Oynatıcı arka planı",
+    "oynatici" to "Mini oynatıcıda ilerleme çizgisi",
+    "oynatici" to "Kapak boyutu",
+    "oynatici" to "Sözler nerede görünsün",
+    "oynatici" to "Ses çubuğu",
+    "oynatici" to "Kapak animasyonu",
+    "oynatici" to "Ses görselleştirici",
+    "sozler" to "Söz animasyonu",
+    "sozler" to "Hizalama",
+    "sozler" to "Söz yazı boyutu",
+    "sozler" to "Kalınlık",
+    "sozler" to "Satır aralığı",
+    "sozler" to "Çalan satırın rengi",
+    "sozler" to "BÜYÜK HARF",
+    "sozler" to "Uzak satırları bulanıklaştır",
+    "sozler" to "Sözler açıkken ekran kapanmasın",
+    "animasyon" to "Kare hızı",
+    "animasyon" to "Hız göstergesi",
+    "animasyon" to "Animasyonları azalt",
+    "animasyon" to "Dokunma titreşimi",
+    "calma" to "Wi-Fi'da ses kalitesi",
+    "calma" to "Mobil veride ses kalitesi",
+    "calma" to "Bluetooth bağlanınca çal",
+    "calma" to "Sıradaki şarkıyı önceden yükle",
+    "calma" to "Otomatik oynatma",
+    "calma" to "Şarkılar arası geçiş",
+    "calma" to "Ses dengeleme",
+    "calma" to "Kulaklık hareketleri",
+    "calma" to "Sessiz kısımları atla",
+    "calma" to "Kulaklık çıkınca durdur",
+    "calma" to "Kaldığın yerden devam",
+    "calma" to "Hız ve ton",
+    "calma" to "Ekolayzer",
+    "calma" to "Uyku zamanlayıcısı",
+    "depolama" to "Akıllı önbellek",
+    "depolama" to "Önbelleği temizle",
+    "depolama" to "Yalnızca Wi-Fi ile indir",
+    "depolama" to "Beğenilenleri otomatik indir",
+    "depolama" to "İndirilenler",
+    "kutuphane" to "Dinleme istatistiklerin",
+    "kutuphane" to "Rozetler ve seri",
+    "kutuphane" to "Spotify / YouTube listesi aktar",
+    "kutuphane" to "Kütüphaneyi yedekle",
+    "kutuphane" to "Yedekten geri yükle",
+    "bildirimler" to "Yeni çıkanlar",
+    "bildirimler" to "Haftalık özet",
+    "bildirimler" to "Davetler her zaman anında",
+    "gizlilik" to "Arama geçmişini kaydet",
+    "gizlilik" to "Arama önerileri",
+    "gizlilik" to "Gizli mod",
+    "gizlilik" to "Arama geçmişini temizle",
+    "gizlilik" to "Dinleme geçmişini temizle",
+    "hakkinda" to "Güncellemeleri otomatik denetle",
+    "hakkinda" to "Şimdi denetle",
+    "hakkinda" to "Sürüm",
+    "hakkinda" to "Bildirim ayarları",
+    "hakkinda" to "Kaynak kod",
+    "hakkinda" to "Sözler: LRCLIB",
+    "oynatici" to "Beğenince",
+    "oynatici" to "Uzun adlar kaysın",
+    "animasyon" to "Animasyon hızı",
+    "animasyon" to "Sayfa geçişi",
+    "animasyon" to "Oynatıcı açılışı",
+    "animasyon" to "Şarkı değişince kapak",
+    "animasyon" to "Düğmeye basınca",
+    "animasyon" to "Arka plan hareketi",
+    "animasyon" to "Alt menüde yazılar",
+    "gorunum" to "Vurgu rengi",
+    "oynatici" to "Oynatıcı stili",
+    "calma" to "Veri kullanımı",
+    "calma" to "YouTube bağlantısı",
+    "calma" to "Ses yükseltme",
+    "animasyon" to "Efektler (kar, yıldız, kalp)",
+)
+
+/** Önce başlığı tutan ayarlar; hiçbiri tutmazsa bölümün adı ve açıklamasıyla bulunanlar. */
+internal fun searchSettings(words: List<String>): List<Pair<String, String>> {
+    if (words.isEmpty()) return emptyList()
+    val fold = ::foldForSearch
+    val byTitle = SETTINGS_INDEX.filter { (_, title) -> fold(title).let { h -> words.all { it in h } } }
+    if (byTitle.isNotEmpty()) return byTitle.take(12)
+    return SETTINGS_INDEX.filter { (key, title) ->
+        val sec = SETTINGS_SECTIONS.first { it.key == key }
+        fold("$title ${sec.title} ${sec.subtitle}").let { h -> words.all { it in h } }
+    }.take(12)
+}
 
 private val SETTINGS_CLUSTERS = listOf(
     "GÖRÜNÜM" to listOf("gorunum", "oynatici", "sozler", "animasyon"),
@@ -910,11 +1126,29 @@ private fun LyricsPreview(animation: String, align: String) {
 }
 
 @Composable
-private fun Group(title: String) {
+private fun Group(title: String, content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit) {
     val c = AdtTheme.colors
-    Spacer(Modifier.height(24.dp))
-    Txt(title.uppercase(java.util.Locale("tr")), AdtTheme.type.label, color = c.accent, modifier = Modifier.padding(horizontal = 20.dp, vertical = 6.dp))
-    Line(color = c.ink)
+    Txt(
+        title.uppercase(java.util.Locale("tr")), AdtTheme.type.label, color = c.accent,
+        modifier = Modifier.padding(start = 28.dp, end = 20.dp, top = 22.dp, bottom = 8.dp),
+    )
+    Box(Modifier.padding(horizontal = 16.dp).fillMaxWidth().clip(premiumShape(18.dp)).background(c.surface)) {
+        // Her satır altına ince çizgi çizer; en alttaki çizgi kartın kenarına taşırılıp gizlenir
+        Column(
+            Modifier.fillMaxWidth().layout { m, k ->
+                val b = m.measure(k)
+                layout(b.width, (b.height - 1.dp.roundToPx()).coerceAtLeast(0)) { b.place(0, 0) }
+            },
+            content = content,
+        )
+    }
+}
+
+/** Bir ayarın altındaki açıklama. */
+@Composable
+private fun Note(text: String) {
+    Txt(text, AdtTheme.type.caption, color = AdtTheme.colors.muted, modifier = Modifier.padding(horizontal = 16.dp, vertical = 11.dp))
+    Line()
 }
 
 @Composable
@@ -925,7 +1159,7 @@ private fun SwitchRow(title: String, subtitle: String?, checked: Boolean, onChan
             Modifier
                 .fillMaxWidth()
                 .press(role = androidx.compose.ui.semantics.Role.Switch, label = title) { onChange(!checked) }
-                .padding(horizontal = 20.dp, vertical = 14.dp),
+                .padding(horizontal = 16.dp, vertical = 14.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Column(Modifier.weight(1f).padding(end = 12.dp)) {
@@ -946,7 +1180,7 @@ private fun NavRow(title: String, value: String, onClick: () -> Unit) {
             Modifier
                 .fillMaxWidth()
                 .press(label = title, onClick = onClick)
-                .padding(horizontal = 20.dp, vertical = 16.dp),
+                .padding(horizontal = 16.dp, vertical = 16.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Column(Modifier.weight(1f)) {
@@ -963,7 +1197,7 @@ private fun NavRow(title: String, value: String, onClick: () -> Unit) {
 @Composable
 private fun <T> Choice(title: String, options: List<Pair<T, String>>, selected: T, onSelect: (T) -> Unit) {
     Column {
-        Column(Modifier.padding(horizontal = 20.dp, vertical = 14.dp)) {
+        Column(Modifier.padding(horizontal = 16.dp, vertical = 14.dp)) {
             Txt(title, AdtTheme.type.bodyStrong)
             Spacer(Modifier.height(10.dp))
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -1009,8 +1243,8 @@ fun UpdateContent(ui: com.alideniz.adtmusic.ui.AppUi) {
             }
             Spacer(Modifier.height(16.dp))
             if (progress >= 0f) {
-                Box(Modifier.fillMaxWidth().height(6.dp).background(c.line)) {
-                    Box(Modifier.fillMaxWidth(progress).height(6.dp).background(c.accent))
+                Box(Modifier.fillMaxWidth().height(6.dp).clip(AdtTheme.smallShape).background(c.line)) {
+                    Box(Modifier.fillMaxWidth(progress).height(6.dp).clip(AdtTheme.smallShape).background(c.accent))
                 }
                 Spacer(Modifier.height(6.dp))
                 Txt("İndiriliyor… %${(progress * 100).toInt()}", AdtTheme.type.caption, color = c.muted)
@@ -1090,9 +1324,8 @@ private fun PlayerStyleOptions(style: String) {
         ) { s.seekStyle.set(it) }
         SwitchRow("Sıradaki şarkıyı göster", "Kontrollerin altında küçük bir satır.", upNext) { s.showUpNext.set(it) }
         if (style == "ipod") {
-            Txt(
+            Note(
                 "iPod'da tekerin üstünde parmağını döndür: bir tam tur ≈ 30 saniye sarar. MENU sözleri açar, orta düğme beğenir.",
-                AdtTheme.type.caption, color = c.muted, modifier = Modifier.padding(horizontal = 20.dp, vertical = 6.dp),
             )
         }
     }
@@ -1115,62 +1348,62 @@ private fun AnimationSettings() {
     val amount by s.particleAmount.flow.collectAsState()
     val labels by s.navLabels.flow.collectAsState()
 
-    Group("Animasyonlar")
-    SliderRow(
-        "Animasyon hızı",
-        when {
-            speed < 0.75f -> "Yavaş"
-            speed > 1.4f -> "Hızlı"
-            else -> "Normal"
-        } + " · %.1fx".format(speed),
-        speed, 0.5f..2f,
-    ) { s.animationSpeed.set((kotlin.math.round(it * 10f) / 10f)) }
-    Choice(
-        "Sayfa geçişi",
-        listOf("slide" to "Kaydır", "fade" to "Soldur", "zoom" to "Yakınlaş", "rise" to "Yüksel", "none" to "Yok"),
-        page,
-    ) { s.pageTransition.set(it) }
-    Choice(
-        "Oynatıcı açılışı",
-        listOf("slide" to "Aşağıdan kayar", "zoom" to "Yakınlaşır", "pop" to "Yaylanır", "fade" to "Belirir"),
-        open,
-    ) { s.playerOpenAnimation.set(it) }
-    Choice(
-        "Şarkı değişince kapak",
-        listOf("slide" to "Kayar", "fade" to "Solar", "zoom" to "Yakınlaşır", "flip" to "Döner (3B)", "spin" to "Fırıl fırıl"),
-        cover,
-    ) { s.coverTransition.set(it) }
-    Txt(
-        "Kapak geçişi Plak, Kaset, Cam, Neon, iPod ve Brütalist oynatıcılarda çalışır.",
-        AdtTheme.type.caption, color = c.muted, modifier = Modifier.padding(horizontal = 20.dp, vertical = 6.dp),
-    )
-    Choice(
-        "Düğmeye basınca",
-        listOf("shrink" to "Hafifçe küçülür", "bounce" to "Yaylanır", "pulse" to "Büyür", "none" to "Animasyonsuz"),
-        press,
-    ) { s.pressAnimation.set(it) }
-    Choice(
-        "Arka plan hareketi",
-        listOf("off" to "Durgun", "slow" to "Yavaş", "normal" to "Normal", "fast" to "Hızlı"),
-        motion,
-    ) { s.backgroundMotion.set(it) }
-    SwitchRow("Alt menüde yazılar", "Kapalıyken yalnızca simgeler görünür.", labels) { s.navLabels.set(it) }
-
-    Group("Efektler")
-    ParticlePicker(particles) { s.particleEffect.set(it) }
-    if (particles != "off") {
-        SliderRow("Yoğunluk", "%$amount", amount.toFloat(), 10f..100f) { s.particleAmount.set(it.toInt()) }
+    Group("Animasyonlar") {
+        SliderRow(
+            "Animasyon hızı",
+            when {
+                speed < 0.75f -> "Yavaş"
+                speed > 1.4f -> "Hızlı"
+                else -> "Normal"
+            } + " · %.1fx".format(speed),
+            speed, 0.5f..2f,
+        ) { s.animationSpeed.set((kotlin.math.round(it * 10f) / 10f)) }
+        Choice(
+            "Sayfa geçişi",
+            listOf("slide" to "Kaydır", "fade" to "Soldur", "zoom" to "Yakınlaş", "rise" to "Yüksel", "none" to "Yok"),
+            page,
+        ) { s.pageTransition.set(it) }
+        Choice(
+            "Oynatıcı açılışı",
+            listOf("slide" to "Aşağıdan kayar", "zoom" to "Yakınlaşır", "pop" to "Yaylanır", "fade" to "Belirir"),
+            open,
+        ) { s.playerOpenAnimation.set(it) }
+        Choice(
+            "Şarkı değişince kapak",
+            listOf("slide" to "Kayar", "fade" to "Solar", "zoom" to "Yakınlaşır", "flip" to "Döner (3B)", "spin" to "Fırıl fırıl"),
+            cover,
+        ) { s.coverTransition.set(it) }
+        Note(
+            "Kapak geçişi Plak, Kaset, Cam, Neon, iPod ve Brütalist oynatıcılarda çalışır.",
+        )
+        Choice(
+            "Düğmeye basınca",
+            listOf("shrink" to "Hafifçe küçülür", "bounce" to "Yaylanır", "pulse" to "Büyür", "none" to "Animasyonsuz"),
+            press,
+        ) { s.pressAnimation.set(it) }
+        Choice(
+            "Arka plan hareketi",
+            listOf("off" to "Durgun", "slow" to "Yavaş", "normal" to "Normal", "fast" to "Hızlı"),
+            motion,
+        ) { s.backgroundMotion.set(it) }
+        SwitchRow("Alt menüde yazılar", "Kapalıyken yalnızca simgeler görünür.", labels) { s.navLabels.set(it) }
     }
-    Txt(
-        "Efektler oynatıcının üstünde süzülür, dokunmaları engellemez. \"Animasyonları azalt\" açıkken gösterilmez.",
-        AdtTheme.type.caption, color = c.muted, modifier = Modifier.padding(horizontal = 20.dp, vertical = 6.dp),
-    )
+
+    Group("Efektler") {
+        ParticlePicker(particles) { s.particleEffect.set(it) }
+        if (particles != "off") {
+            SliderRow("Yoğunluk", "%$amount", amount.toFloat(), 10f..100f) { s.particleAmount.set(it.toInt()) }
+        }
+        Note(
+            "Efektler oynatıcının üstünde süzülür, dokunmaları engellemez. \"Animasyonları azalt\" açıkken gösterilmez.",
+        )
+    }
 }
 
 @Composable
 private fun SliderRow(title: String, value: String, current: Float, range: ClosedFloatingPointRange<Float>, onChange: (Float) -> Unit) {
     val c = AdtTheme.colors
-    Column(Modifier.padding(horizontal = 20.dp, vertical = 12.dp)) {
+    Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
         Row {
             Txt(title, AdtTheme.type.bodyStrong, modifier = Modifier.weight(1f))
             Txt(value, AdtTheme.type.caption, color = c.muted)
@@ -1186,17 +1419,17 @@ private fun ParticlePicker(selected: String, onSelect: (String) -> Unit) {
     val c = AdtTheme.colors
     val items = listOf("off" to "Kapalı", "snow" to "Kar", "stars" to "Yıldızlar", "bubbles" to "Baloncuk", "confetti" to "Konfeti", "hearts" to "Kalpler")
     androidx.compose.foundation.lazy.LazyRow(
-        contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 20.dp, vertical = 12.dp),
+        contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 16.dp, vertical = 12.dp),
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         items(items.size) { i ->
             val (key, label) = items[i]
             val on = key == selected
             Column(
-                Modifier.width(96.dp).border(if (on) 2.dp else 1.dp, if (on) c.accent else c.line)
+                Modifier.width(96.dp).clip(AdtTheme.shape).border(if (on) 2.dp else 1.dp, if (on) c.accent else c.line, AdtTheme.shape)
                     .press(label = label) { onSelect(key) }.padding(8.dp),
             ) {
-                Box(Modifier.fillMaxWidth().height(70.dp).clip(androidx.compose.ui.graphics.RectangleShape).background(Color(0xFF15131C))) {
+                Box(Modifier.fillMaxWidth().height(70.dp).clip(AdtTheme.smallShape).background(Color(0xFF15131C))) {
                     if (key != "off") ParticlePreview(key)
                 }
                 Spacer(Modifier.height(6.dp))

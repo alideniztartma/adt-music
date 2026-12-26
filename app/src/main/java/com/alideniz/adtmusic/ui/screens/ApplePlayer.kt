@@ -96,6 +96,8 @@ import com.alideniz.adtmusic.ui.LocalAppUi
 import com.alideniz.adtmusic.ui.Routes
 import com.alideniz.adtmusic.ui.SheetSpec
 import com.alideniz.adtmusic.ui.components.Cover
+import com.alideniz.adtmusic.ui.components.LargeCover
+import com.alideniz.adtmusic.ui.fullCoverSpot
 import com.alideniz.adtmusic.ui.components.Txt
 import com.alideniz.adtmusic.ui.components.press
 import com.alideniz.adtmusic.ui.icons.AdtIcon
@@ -228,34 +230,12 @@ fun ApplePlayerScreen() {
     val scope = rememberCoroutineScope()
     val liked = song.id in likedIds
     val soundChanged = abs(state.speed - 1f) > 0.001f || abs(state.semitones) > 0.05f
-    val dismissOffset = remember { Animatable(0f) }
     val colors = appleColors(AdtTheme.colors)
 
     AutoOpenLyrics(song, placement)
 
     CompositionLocalProvider(LocalAdtColors provides colors) {
-        Box(
-            Modifier
-                .fillMaxSize()
-                .graphicsLayer { translationY = dismissOffset.value }
-                .clip(RoundedCornerShape(if (dismissOffset.value > 1f) 28.dp else 0.dp))
-                .pointerInput(Unit) {
-                    detectVerticalDragGestures(
-                        onDragEnd = {
-                            scope.launch {
-                                if (dismissOffset.value > 260f) {
-                                    ui.playerExpanded = false
-                                    dismissOffset.snapTo(0f)
-                                } else dismissOffset.animateTo(0f, spring(dampingRatio = 0.8f))
-                            }
-                        },
-                        onDragCancel = { scope.launch { dismissOffset.animateTo(0f) } },
-                        onVerticalDrag = { _, dy ->
-                            scope.launch { dismissOffset.snapTo((dismissOffset.value + dy).coerceAtLeast(0f)) }
-                        },
-                    )
-                }
-        ) {
+        Box(Modifier.fillMaxSize()) {
             MeshBackground(song.thumbnail, Color.Black.copy(alpha = 0.32f), running = state.isPlaying)
             Column(
                 Modifier
@@ -460,6 +440,7 @@ private fun AppleCover(song: Song, state: PlayerUiState, fraction: Float, modifi
                     translationX = offset.value
                     alpha = 1f - (abs(offset.value) / 900f).coerceIn(0f, 0.6f)
                 }
+                .fullCoverSpot(side * 0.035f + 4.dp)
                 .shadow(shadow, shape, ambientColor = Color.Black, spotColor = Color.Black)
                 .clip(shape)
                 .pointerInput(song.id) {
@@ -485,7 +466,7 @@ private fun AppleCover(song: Song, state: PlayerUiState, fraction: Float, modifi
                     )
                 },
         ) {
-            Cover(song.thumbnail, Modifier.fillMaxSize(), shape = shape, contentDescription = song.title)
+            LargeCover(song.thumbnail, Modifier.fillMaxSize(), shape = shape, contentDescription = song.title)
             Box(Modifier.fillMaxSize().graphicsLayer { alpha = heartAlpha.value }, contentAlignment = Alignment.Center) {
                 AdtIcon(AdtIcons.HeartFilled, null, tint = Color.White, size = 96.dp)
             }
