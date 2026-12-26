@@ -31,8 +31,8 @@
             <FrameLayout android:layout_width="0dp" android:layout_height="1dp" android:layout_weight="1" />
             <FrameLayout
             android:id="@+id/w_play_box"
-            android:layout_width="48dp"
-            android:layout_height="48dp"
+            android:layout_width="42dp"
+            android:layout_height="42dp"
             android:contentDescription="@string/widget_play">
             <ImageView
                 android:id="@+id/w_play_bg"

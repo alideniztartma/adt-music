@@ -125,6 +125,8 @@ class NowPlayingWidget : AppWidgetProvider() {
             v.setTextViewText(R.id.w_title, state.song?.title ?: context.getString(R.string.app_name))
             v.setTextViewText(R.id.w_artist, state.song?.artist ?: context.getString(R.string.widget_empty))
             if (cover != null) v.setImageViewBitmap(R.id.w_cover, cover) else v.setImageViewResource(R.id.w_cover, R.drawable.widget_cover)
+            // En dar hâlde yer az: kapak yerine şarkının adı görünür (zemin zaten kapağın renginde)
+            if (tiny) v.setViewVisibility(R.id.w_cover, View.GONE)
             v.setImageViewResource(R.id.w_play, if (state.playing) R.drawable.ic_w_pause else R.drawable.ic_w_play)
 
             // Zemin: kapağın rengi kâğıt rengine karışır. Gece/gündüz değişince sistem kendisi öbür rengi seçer.
