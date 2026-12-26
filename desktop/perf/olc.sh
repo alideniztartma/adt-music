@@ -4,7 +4,9 @@ set -u
 APP="$1/bin/ADT Music"; OUT="$2"; TAG="$3"; HERE="$(cd "$(dirname "$0")" && pwd)"
 mkdir -p "$OUT"
 export XDG_DATA_HOME="$(mktemp -d)" XDG_CACHE_HOME="$(mktemp -d)"
-export JAVA_TOOL_OPTIONS="-Dskiko.fps.enabled=true -Dskiko.fps.periodSeconds=1.0 ${EXTRA_JAVA:-}"
+API=OPENGL
+opts() { export JAVA_TOOL_OPTIONS="-Dskiko.fps.enabled=true -Dskiko.fps.periodSeconds=1.0 -Dskiko.renderApi=$API ${EXTRA_JAVA:-}"; }
+opts
 HZ=$(getconf CLK_TCK)
 ticks() { awk '{print $14+$15}' "/proc/$1/stat"; }
 run() { # ad
@@ -19,6 +21,6 @@ run() { # ad
   ffmpeg -loglevel error -y -f x11grab -video_size 1920x1200 -i "$DISPLAY" -frames:v 1 "$OUT/$TAG-$1.png" < /dev/null
   kill $p; sleep 2; kill -9 $p 2>/dev/null
 }
-run ilk || exit 1
+run ilk || { API=SOFTWARE_FAST; opts; echo "OPENGL COKTU, yazilimla cizim"; run ilk || exit 1; }
 python3 "$HERE/tohum.py" "$XDG_DATA_HOME/adt-music/adt_music.db" "$XDG_DATA_HOME/adt-music/settings.properties" keep
 for i in 1 2 3; do run "dolu$i"; done
