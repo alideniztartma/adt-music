@@ -1045,10 +1045,9 @@ fun MiniPlayer(modifier: Modifier = Modifier) {
                         scope.launch {
                             when {
                                 opening -> settlePlayer(ui, tracker.calculateVelocity().y)
-                                dragY.value > 120f -> {
+                                dragY.value > 56.dp.toPx() -> {
                                     dragY.animateTo(400f, tween(160))
                                     app.player.stopAndClear()
-                                    app.toast("Çalma durduruldu")
                                     kotlinx.coroutines.delay(260)
                                     dragY.snapTo(0f)
                                 }
@@ -1078,8 +1077,8 @@ fun MiniPlayer(modifier: Modifier = Modifier) {
                             onDragEnd = {
                                 scope.launch {
                                     when {
-                                        offset.value < -120f -> app.player.next()
-                                        offset.value > 120f -> app.player.previous()
+                                        offset.value < -48.dp.toPx() -> app.player.next()
+                                        offset.value > 48.dp.toPx() -> app.player.previous()
                                     }
                                     offset.animateTo(0f)
                                 }

@@ -402,13 +402,28 @@ class PlayerConnection(private val context: Context, private val scope: Coroutin
 
     fun resetSpeedAndPitch() = setSpeedAndPitch(1f, 0f)
 
-    /** Çalmayı durdurur ve sırayı tamamen boşaltır (mini oynatıcı kapanır). */
+    /** Çalmayı durdurur ve sırayı tamamen boşaltır (mini oynatıcı kapanır). Yanlışlıkla olduysa "Geri al" kaldığı yerden sürdürür. */
     fun stopAndClear() = withController { c ->
+        val before = (0 until c.mediaItemCount).map { c.getMediaItemAt(it) }
+        val order = orderCache
+        val index = c.currentMediaItemIndex
+        val position = c.currentPosition
+        val playing = c.playWhenReady
         // Önce sırayı boşalt: durunca servisin kaydettiği sıra eski kuyruğu geri yazmasın
         c.clearMediaItems()
         c.stop()
         context.container.settings.lastQueue.set("")
         context.container.settings.lastOrder.set("")
+        if (before.isEmpty()) return@withController
+        context.container.toastUndo("Çalma durduruldu") {
+            withController { p ->
+                if (p.mediaItemCount > 0) return@withController // bu arada başka bir şey açıldıysa dokunma
+                p.setMediaItems(before, index.coerceIn(0, before.size - 1), position)
+                sendOrder(p, order)
+                p.prepare()
+                if (playing) p.play()
+            }
+        }
     }
 
     fun currentItem(): MediaItem? = controller?.currentMediaItem
