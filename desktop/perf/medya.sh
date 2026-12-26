@@ -5,6 +5,7 @@ export JAVA_TOOL_OPTIONS="-Dskiko.renderApi=SOFTWARE_FAST -Dperf.watchMs=2000 -D
 "$APP" > "$LOG" 2>&1 & p=$!
 for i in $(seq 40); do $P status >/dev/null 2>&1 && break; sleep 0.25; done
 F='{{status}} | {{title}} | {{artist}} | {{duration(position)}}/{{duration(mpris:length)}} | {{mpris:artUrl}} | karisik={{shuffle}} tekrar={{loop}} ses={{volume}}'
+echo "MEDYA oturum: $DBUS_SESSION_BUS_ADDRESS"
 say() { echo "MEDYA $1: $($P metadata --format "$F" 2>&1)"; }
 echo "MEDYA oynaticilar: $(playerctl -l 2>&1 | tr '\n' ' ')"
 sleep 1; say acilis; $P play-pause; sleep 2; say cal; $P next; sleep 2; say sonraki; $P previous; sleep 1.5; say onceki
