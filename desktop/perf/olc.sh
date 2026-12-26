@@ -9,7 +9,7 @@ HZ=$(getconf CLK_TCK)
 ticks() { awk '{print $14+$15}' "/proc/$1/stat"; }
 run() { # ad izleme_ms cal(0/1) bekle_sn olc_sn
   local log="$OUT/$TAG-$1.log"
-  export JAVA_TOOL_OPTIONS="-Dskiko.fps.enabled=true -Dskiko.fps.periodSeconds=1.0 -Dskiko.renderApi=SOFTWARE_FAST -Dperf.watchMs=$2 -Dperf.play=$3"
+  export JAVA_TOOL_OPTIONS="-Dskiko.fps.enabled=true -Dskiko.fps.periodSeconds=1.0 -Dskiko.renderApi=SOFTWARE_FAST -Dperf.watchMs=$2 -Dperf.play=$3 ${6:-}"
   : > "$log"; "$APP" >> "$log" 2>&1 & local p=$!
   for i in $(seq "$4"); do sleep 1; kill -0 $p 2>/dev/null || { echo "COKTU $TAG $1"; tail -40 "$log"; return 1; }; done
   if [ "$5" -gt 0 ]; then
@@ -24,5 +24,8 @@ python3 "$HERE/tohum.py" "$DATA/adt_music.db" "$DATA/settings.properties" keep
 mkdir -p "$DATA/downloads"; ffmpeg -loglevel error -y -f lavfi -i "sine=frequency=330:duration=240" -b:a 96k /tmp/ton.mp3 < /dev/null
 for i in $(seq 0 59); do ln -f /tmp/ton.mp3 "$DATA/downloads/perf$(printf %07d $i).mp3" 2>/dev/null || cp /tmp/ton.mp3 "$DATA/downloads/perf$(printf %07d $i).mp3"; done
 for i in 1 2 3 4 5; do run "acilis$i" 6000 0 9 0; done
-run bosta 6000 0 22 10
-run calarken 6000 1 22 10
+ffmpeg -loglevel error -y -f lavfi -i "mandelbrot=size=600x600:rate=1" -frames:v 1 /tmp/kapak.png < /dev/null
+run bosta 6000 0 18 10
+run calarken 6000 1 18 10
+run oynatici 6000 1 18 10 -Dperf.click=96,822
+run oynatici-durgun 6000 0 18 10 -Dperf.click=96,822

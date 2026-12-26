@@ -61,6 +61,9 @@ fun main() {
             Thread.sleep(4)
         }
         log("IZLEME BITTI")
+        System.getProperty("perf.click")?.split(",")?.map { it.toInt() }?.let { (x, y) ->
+            java.awt.Robot().apply { mouseMove(x, y); delay(300); mousePress(java.awt.event.InputEvent.BUTTON1_DOWN_MASK); delay(60); mouseRelease(java.awt.event.InputEvent.BUTTON1_DOWN_MASK); delay(200); mouseMove(x, 1100) }
+        }
         if (System.getProperty("perf.play") == "1") EventQueue.invokeLater { com.alideniz.adtmusic.appContainer.player.togglePlay() }
     }.apply { isDaemon = true; name = "perf-watch"; priority = Thread.MAX_PRIORITY }.start()
     com.alideniz.adtmusic.main()
