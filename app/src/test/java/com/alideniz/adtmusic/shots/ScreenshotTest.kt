@@ -283,4 +283,11 @@ class ScreenshotTest {
             settle(6)
         }
     }
+
+    @Test fun selectSongs() { playing(); shot("85-coklu-secim") { select() } }
+    @Test fun selectSongsDark() { dark(); playing(); shot("86-coklu-secim-koyu") { select() } }
+    private fun select() {
+        tap("Kütüphane"); settle(8); tap("Yolda"); settle(12); tap("Seçenekler"); settle(8)
+        tap("Birden çok seç"); settle(8); tap("Kırık Plak"); settle(4)
+    }
 }

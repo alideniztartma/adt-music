@@ -72,7 +72,11 @@ import com.alideniz.adtmusic.ui.components.queryWords
 import com.alideniz.adtmusic.ui.components.MessageBlock
 import com.alideniz.adtmusic.ui.components.SectionTitle
 import com.alideniz.adtmusic.ui.components.press
+import com.alideniz.adtmusic.ui.components.RemoveAction
+import com.alideniz.adtmusic.ui.components.SelectionBars
 import com.alideniz.adtmusic.ui.components.SongRow
+import com.alideniz.adtmusic.ui.components.SongSelection
+import com.alideniz.adtmusic.ui.components.rememberSelection
 import com.alideniz.adtmusic.ui.components.Txt
 import com.alideniz.adtmusic.ui.icons.AdtIcons
 import com.alideniz.adtmusic.ui.theme.AdtTheme
@@ -98,12 +102,14 @@ fun LazyListScope.songList(
     onPlay: (Int) -> Unit,
     onMore: (Song) -> Unit,
     keyPrefix: String = "s",
+    selection: SongSelection? = null,
 ) {
     itemsIndexed(songs, key = { i, s -> "$keyPrefix-$i-${s.id}" }) { i, s ->
         SongRow(
             song = s,
-            onClick = { onPlay(i) },
-            onMore = { onMore(s) },
+            onClick = { if (selection?.active == true) selection.toggle(s.id) else onPlay(i) },
+            onMore = { if (selection?.active == true) selection.toggle(s.id) else onMore(s) },
+            selected = if (selection?.active == true) s.id in selection.ids else null,
             index = if (numbered) i + 1 else null,
             isCurrent = currentId == s.id,
             isPlaying = isPlaying,
@@ -149,6 +155,7 @@ fun CollectionScreen(url: String, kind: CollectionKind) {
     val liked = remember(likedIds) { likedIds.toSet() }
 
     val listState = rememberLazyListState()
+    val selection = rememberSelection(url)
     Box(Modifier.fillMaxSize()) {
     LazyColumn(Modifier.fillMaxSize(), state = listState) {
         when (val s = state) {
@@ -201,7 +208,8 @@ fun CollectionScreen(url: String, kind: CollectionKind) {
                     d.songs, player.current?.id, player.isPlaying, liked, downloads,
                     numbered = kind == CollectionKind.ALBUM,
                     onPlay = { app.player.play(d.songs, it) },
-                    onMore = { ui.show(SheetSpec.SongOptions(it)) },
+                    onMore = { ui.show(SheetSpec.SongOptions(it, onSelect = { selection.start(it) })) },
+                    selection = selection,
                 )
                 if (kind == CollectionKind.ALBUM) {
                     item {
@@ -212,9 +220,10 @@ fun CollectionScreen(url: String, kind: CollectionKind) {
                 }
             }
         }
-        item { Spacer(Modifier.height(LocalBottomInset.current + 24.dp)) }
+        item { Spacer(Modifier.height(LocalBottomInset.current + if (selection.active) 110.dp else 24.dp)) }
     }
     DetailBar((state as? Load.Ok<CollectionDetail>)?.data?.title.orEmpty(), listState, { ui.back() }, from = 280.dp)
+    SelectionBars(selection, (state as? Load.Ok<CollectionDetail>)?.data?.songs.orEmpty())
     }
 }
 
@@ -423,6 +432,7 @@ fun LocalPlaylistScreen(id: Long) {
     val liked = remember(likedIds) { likedIds.toSet() }
     val name = playlist?.name ?: ""
     var query by rememberSaveable(id) { mutableStateOf("") }
+    val selection = rememberSelection(id)
     val words = remember(query) { queryWords(query) }
     val shownSongs = remember(songs, words) { if (words.isEmpty()) songs else songs.filter { it.matchesQuery(words) } }
 
@@ -513,9 +523,10 @@ fun LocalPlaylistScreen(id: Long) {
         songList(
             shownSongs, player.current?.id, player.isPlaying, liked, downloads, numbered = words.isEmpty(),
             onPlay = { app.player.play(shownSongs, it) },
-            onMore = { ui.show(SheetSpec.SongOptions(it, playlistId = id)) },
+            onMore = { ui.show(SheetSpec.SongOptions(it, playlistId = id, onSelect = { selection.start(it) })) },
+            selection = selection,
         )
-        item { Spacer(Modifier.height(LocalBottomInset.current + 24.dp)) }
+        item { Spacer(Modifier.height(LocalBottomInset.current + if (selection.active) 110.dp else 24.dp)) }
     }
     DetailBar(name, listState, { ui.back() }, from = 280.dp) {
         IconBtn(AdtIcons.Palette, "Kapak oluştur", { editCover() })
@@ -527,6 +538,15 @@ fun LocalPlaylistScreen(id: Long) {
             })
         })
     }
+    SelectionBars(selection, shownSongs, songs, RemoveAction("Çıkar", AdtIcons.Trash) { picked ->
+        app.appScope.launch {
+            val before = app.dao.playlistSongsOnce(id).map { it.toSong() }
+            picked.forEach { app.dao.removeFromPlaylist(id, it.id) }
+            app.toastUndo(if (picked.size == 1) "Listeden çıkarıldı: ${picked[0].title}" else "${picked.size} şarkı listeden çıkarıldı") {
+                app.appScope.launch { app.dao.replacePlaylistSongs(id, before) }
+            }
+        }
+    })
     }
 }
 

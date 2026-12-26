@@ -48,7 +48,10 @@ import com.alideniz.adtmusic.ui.components.matchesQuery
 import com.alideniz.adtmusic.ui.components.queryWords
 import com.alideniz.adtmusic.ui.components.Line
 import com.alideniz.adtmusic.ui.components.MessageBlock
+import com.alideniz.adtmusic.ui.components.RemoveAction
+import com.alideniz.adtmusic.ui.components.SelectionBars
 import com.alideniz.adtmusic.ui.components.SongRow
+import com.alideniz.adtmusic.ui.components.rememberSelection
 import com.alideniz.adtmusic.ui.components.Txt
 import com.alideniz.adtmusic.ui.components.press
 import com.alideniz.adtmusic.ui.icons.AdtIcon
@@ -292,6 +295,8 @@ fun SongListScreen(
     extra: (@Composable () -> Unit)? = null,
     /** Satırları gruplamak için (ör. geçmişte gün). Grup değişince başlık gösterilir. */
     groupOf: ((Int) -> String)? = null,
+    /** Birden çok seçince, seçilenleri bu listeden kaldıran işlem. */
+    remove: RemoveAction? = null,
 ) {
     val app = LocalContext.current.container
     val ui = LocalAppUi.current
@@ -312,6 +317,7 @@ fun SongListScreen(
         else songs.indices.filter { songs[it].matchesQuery(words) }
     }
     val shownSongs = remember(songs, shown) { shown.map { songs[it] } }
+    val selection = rememberSelection()
 
     val listState = rememberLazyListState()
     Box(Modifier.fillMaxSize()) {
@@ -358,8 +364,9 @@ fun SongListScreen(
                 SongRow(
                     song = s,
                     // Arama yokken tüm listeyi, varsa yalnızca bulunanları sıraya koy
-                    onClick = { app.player.play(shownSongs, j) },
-                    onMore = { ui.show(SheetSpec.SongOptions(s)) },
+                    onClick = { if (selection.active) selection.toggle(s.id) else app.player.play(shownSongs, j) },
+                    onMore = { if (selection.active) selection.toggle(s.id) else ui.show(SheetSpec.SongOptions(s, onSelect = { selection.start(s) })) },
+                    selected = if (selection.active) s.id in selection.ids else null,
                     isCurrent = now.first == s.id,
                     isPlaying = now.second,
                     liked = s.id in liked,
@@ -367,9 +374,10 @@ fun SongListScreen(
                 )
             }
         }
-        item { Spacer(Modifier.height(LocalBottomInset.current + 24.dp)) }
+        item { Spacer(Modifier.height(LocalBottomInset.current + if (selection.active) 110.dp else 24.dp)) }
     }
     DetailBar(title, listState, { ui.back() }, from = 36.dp)
+    SelectionBars(selection, shownSongs, songs, remove)
     }
 }
 
@@ -425,6 +433,11 @@ fun DownloadsScreen() {
                 ui.show(SheetSpec.Confirm("İndirmeler silinsin mi?", "İndirilen tüm şarkılar cihazdan silinecek.", "Tümünü sil") {
                     app.downloads.removeAll()
                 })
+            })
+        },
+        remove = RemoveAction("Sil", AdtIcons.Trash) { picked ->
+            ui.show(SheetSpec.Confirm("İndirmeler silinsin mi?", "${picked.size} şarkı cihazdan silinir; çevrimdışı dinlenemez.", "Sil") {
+                picked.forEach { app.downloads.remove(it.id) }
             })
         },
     )

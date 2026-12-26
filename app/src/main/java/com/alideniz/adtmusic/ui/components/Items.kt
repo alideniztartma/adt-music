@@ -94,13 +94,16 @@ fun SongRow(
     showCover: Boolean = true,
     /** Sağa kaydırınca sıraya ekler. Yatay kayan rafların içinde kapalı olmalı. */
     swipe: Boolean = true,
+    /** Birden çok seçerken satır seçili mi (null: seçim kipi kapalı). */
+    selected: Boolean? = null,
 ) {
     val c = AdtTheme.colors
     val app = LocalContext.current.container
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .then(if (swipe) Modifier.swipeAction { app.player.addToQueue(listOf(song)) } else Modifier)
+            .then(if (swipe && selected == null) Modifier.swipeAction { app.player.addToQueue(listOf(song)) } else Modifier)
+            .then(if (selected == true) Modifier.background(c.accent.copy(alpha = 0.10f)) else Modifier)
             .pressRow(onLongClick = onMore, label = song.title, onClick = onClick)
             .padding(start = 20.dp, end = 12.dp, top = 8.dp, bottom = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -137,7 +140,8 @@ fun SongRow(
                 )
             }
         }
-        IconBtn(AdtIcons.More, "Seçenekler", onMore, tint = c.muted, size = 40.dp, iconSize = 20.dp)
+        if (selected != null) SelectMark(selected)
+        else IconBtn(AdtIcons.More, "Seçenekler", onMore, tint = c.muted, size = 40.dp, iconSize = 20.dp)
     }
 }
 

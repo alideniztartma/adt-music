@@ -250,6 +250,7 @@ private fun SongOptionsContent(spec: SheetSpec.SongOptions, ui: AppUi) {
             tint = if (liked) c.accent else c.ink,
         )
         SheetItem(AdtIcons.PlaylistAdd, "Çalma listesine ekle", { ui.show(SheetSpec.AddToPlaylist(listOf(song))) })
+        spec.onSelect?.let { select -> SheetItem(AdtIcons.Check, "Birden çok seç", { select(); ui.dismiss() }) }
         when (dl?.state) {
             DlState.DONE -> SheetItem(AdtIcons.Trash, "İndirmeyi sil", {
                 ui.show(SheetSpec.Confirm("İndirme silinsin mi?", "\"${song.title}\" cihazdan silinir; çevrimdışı dinlenemez.", "Sil") { app.downloads.remove(song.id) })
