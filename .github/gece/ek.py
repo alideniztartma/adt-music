@@ -16,6 +16,10 @@ def _listeler():
         adb("pull", f"{DATA}/databases/adt_music.db{e}", "/tmp/q.db" + e)
     return sqlite3.connect("/tmp/q.db").execute("SELECT p.name, COUNT(s.songId) FROM playlists p LEFT JOIN playlist_songs s ON s.playlistId=p.id GROUP BY p.id").fetchall()
 yaz("listeler:", _listeler()); cokme("paylaşılan liste")
+if dokun("Liste seçenekleri", bekle=1.5) and dokun("İnternetsiz hazır tut", bekle=3):
+    resim("ek-36-hazir-tut"); yaz("ayar:", sh(f"grep offline_lists {DATA}/shared_prefs/adt_settings.xml").strip())
+    yaz("indirme sırası:", re.findall(r"[0-9]+ şarkı indiriliyor", sh("dumpsys notification --noredact"))[:2])
+    dokun("Liste seçenekleri", bekle=1.5); resim("ek-37-hazir-menu"); dokun("İnternetsiz hazır tutuluyor", bekle=1); cokme("hazır tut")
 # Liste sıralama ve sağa kaydırıp sıraya ekleme gerçekten çalışıyor mu
 def _sira():
     sh(f"am force-stop {PKG}"); time.sleep(1)

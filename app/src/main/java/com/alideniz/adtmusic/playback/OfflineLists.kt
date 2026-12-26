@@ -15,7 +15,7 @@ import kotlinx.coroutines.launch
  * "İnternetsiz hazır tut" denen listeler: açılınca hepsi iner, sonradan eklenen şarkı da kendiliğinden iner.
  * Kullanıcının elle sildiği indirme geri gelmez; yalnızca listeye yeni giren şarkıya bakılır.
  */
-class OfflineLists(private val settings: Settings, private val dao: AdtDao, private val downloads: Downloads) {
+class OfflineLists(private val settings: Settings, private val dao: AdtDao, private val downloads: DownloadTracker) {
 
     val ids: Flow<Set<Long>> = settings.offlineLists.flow.map(::decode)
 
@@ -23,7 +23,7 @@ class OfflineLists(private val settings: Settings, private val dao: AdtDao, priv
     fun start(scope: CoroutineScope) = scope.launch {
         var before = emptyMap<Long, Set<String>>()
         ids.flatMapLatest { set ->
-            if (set.isEmpty()) flowOf(emptyMap())
+            if (set.isEmpty()) flowOf(emptyMap<Long, Set<String>>())
             else combine(set.map { id -> dao.playlistSongs(id).map { l -> id to l.map { it.id }.toSet() } }) { it.toMap() }
         }.collect { now ->
             val fresh = added(before, now)
