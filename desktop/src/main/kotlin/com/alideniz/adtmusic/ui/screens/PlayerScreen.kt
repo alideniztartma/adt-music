@@ -190,15 +190,10 @@ private fun MinimalPlayerScreen() {
             }
     ) {
         if (bgStyle == "mesh") {
-            MeshBackground(song.thumbnail, c.paper.copy(alpha = if (c.isDark) 0.52f else 0.66f))
+            MeshBackground(song.thumbnail, c.paper.copy(alpha = if (c.isDark) 0.52f else 0.66f), running = state.isPlaying)
         }
         if (bgStyle == "blur") {
-            coil3.compose.AsyncImage(
-                model = song.thumbnail,
-                contentDescription = null,
-                contentScale = androidx.compose.ui.layout.ContentScale.Crop,
-                modifier = Modifier.fillMaxSize().blur(70.dp).graphicsLayer { alpha = 0.55f },
-            )
+            com.alideniz.adtmusic.ui.components.BlurredCover(song.thumbnail, 0.13f, Modifier.fillMaxSize().graphicsLayer { alpha = 0.55f })
             Box(Modifier.fillMaxSize().background(c.paper.copy(alpha = if (c.isDark) 0.55f else 0.62f)))
         }
         Column(
@@ -442,7 +437,8 @@ private fun SwipeCover(song: Song, state: PlayerUiState, modifier: Modifier = Mo
     }
     val beatActive by app.spectrum.active.collectAsState()
     val level = app.spectrum.level.collectAsState()
-    val breath = if (mode != "off") {
+    // Duraklatılınca nefes de durur: yoksa görünmeyen animasyon her kareyi çizdiriyordu
+    val breath = if (mode != "off" && (state.isPlaying || amount > 0f)) {
         rememberInfiniteTransition(label = "breath").animateFloat(
             0f, 1f,
             infiniteRepeatable(tween(2400, easing = FastOutSlowInEasing), RepeatMode.Reverse),

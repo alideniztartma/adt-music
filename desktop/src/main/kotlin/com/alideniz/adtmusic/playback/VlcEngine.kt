@@ -56,9 +56,14 @@ class VlcEngine(private val events: Listener) {
         override fun error(mediaPlayer: MediaPlayer) = events.onError()
     }
 
+    /** [start] bitti mi? Arka planda kurulurken ikinci bir kurulum başlamasın. */
+    @Volatile private var started = false
+
+    /** VLC'yi bulup yükler. Yavaştır; arayüz iş parçacığında çağırma. */
     fun start(initialSemitones: Float) {
         semitones = initialSemitones
         build()
+        started = true
     }
 
     private fun build() {
@@ -116,8 +121,11 @@ class VlcEngine(private val events: Listener) {
         lastMrl = mrl
         lastOptions = options
         val p = player ?: return
-        val all = if (startMs > 0) options + ":start-time=${"%.3f".format(java.util.Locale.US, startMs / 1000.0)}" else options
-        if (paused) p.media().startPaused(mrl, *all) else p.media().play(mrl, *all)
+        var all = options
+        if (startMs > 0) all += ":start-time=${"%.3f".format(java.util.Locale.US, startMs / 1000.0)}"
+        // vlcj'nin startPaused'ı başlangıç yerini yutuyor ve şarkı hep baştan başlıyordu; VLC'nin kendi seçeneği doğru çalışıyor
+        if (paused) all += ":start-paused"
+        p.media().play(mrl, *all)
         applyRate()
         applyVolume()
         applyEqualizer()
@@ -177,7 +185,7 @@ class VlcEngine(private val events: Listener) {
 
     /** Tonu değiştirir: motoru yeniden kurar ve aynı yerden devam eder. */
     fun setSemitones(st: Float, resume: Boolean, positionMs: Long) {
-        if (st == semitones && player != null) return
+        if (!started || (st == semitones && player != null)) return
         semitones = st
         val mrl = lastMrl
         val opts = lastOptions
