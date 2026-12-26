@@ -65,6 +65,9 @@ class AppUi(
     /** Etkin sekmeye yeniden basınca artar: o sekmenin listesi başa döner. */
     var scrollTop by mutableStateOf(0)
 
+    /** Kısayoldan "Ara" açılınca klavye hemen gelsin. */
+    var focusSearch = false
+
     fun show(spec: SheetSpec) {
         sheet = spec
     }

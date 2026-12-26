@@ -283,6 +283,9 @@ fun SearchScreen() {
 
     // Sekmeye yeniden dokununca: başa dön ve klavyeyi aç. İlk girişte "Göz at" görünsün diye klavye açılmaz.
     val firstTap = remember { ui.scrollTop }
+    LaunchedEffect(Unit) {
+        if (ui.focusSearch) { ui.focusSearch = false; runCatching { focus.requestFocus() } }
+    }
     LaunchedEffect(ui.scrollTop) {
         if (ui.scrollTop == firstTap) return@LaunchedEffect
         listState.animateScrollToItem(0)

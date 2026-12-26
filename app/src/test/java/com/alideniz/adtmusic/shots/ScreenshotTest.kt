@@ -216,4 +216,24 @@ class ScreenshotTest {
 
     @Test @Config(sdk = [34], qualifiers = "w360dp-h640dp-xhdpi", fontScale = 1.3f)
     fun smallBigTextLibrary() { shot("36-kucuk-ekran-buyuk-yazi-kutuphane") { tap("Kütüphane") } }
+
+    // ------------------------------------------------------------ ayrıntı sayfaları ve paneller
+
+    @Test fun playlistDetail() { playing(); shot("70-liste") { tap("Kütüphane"); settle(8); tap("Yolda") } }
+    @Test fun playlistDetailDark() { dark(); playing(); shot("71-liste-koyu") { tap("Kütüphane"); settle(8); tap("Yolda") } }
+    @Test fun likedList() { playing(); shot("72-begenilenler") { tap("Kütüphane"); settle(8); tap("Beğenilenler") } }
+    @Test fun songMenu() { playing(); shot("73-sarki-menusu") { tap("Kütüphane"); settle(8); tap("Beğenilenler"); settle(8); tap("Seçenekler") } }
+    @Test fun browse() { playing(); shot("74-goz-at") { tap("Ara") } }
+    @Test fun browseDark() { dark(); playing(); shot("75-goz-at-koyu") { tap("Ara") } }
+    @Test fun moodLoading() { shot("76-yukleniyor", after = 1) { tap("Rap") } }
+
+    /** Köşeleri "keskin" seçmiş olanlar: her yer keskin kalmalı. */
+    @Test fun sharpHome() { app.settings.cornerStyle.set("sharp"); playing(); shot("77-ana-keskin") }
+    @Test fun sharpPlayer() { app.settings.cornerStyle.set("sharp"); player("minimal", "78-oynatici-keskin") }
+
+    /** Yeni kullanıcı: hiç dinleme, beğeni ve liste yokken boşluklar düzgün görünmeli. */
+    @Test fun emptyLibrary() {
+        runBlocking { app.dao.clearHistoryAndStats(); app.dao.playlistsOnce().forEach { app.dao.deletePlaylist(it.id) } }
+        shot("79-bos-ana")
+    }
 }

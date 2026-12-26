@@ -350,7 +350,7 @@ private fun AdtRoot(
         val sc = shortcut ?: return@LaunchedEffect
         onShortcutHandled() // anahtar null olur, bu efekt iptal edilir: askıya alan iş appScope'ta
         when (sc) {
-            "search" -> ui.navigate(Routes.SEARCH)
+            "search" -> { ui.focusSearch = true; ui.navigate(Routes.SEARCH) }
             "shuffle_liked" -> app.appScope.launch {
                 val liked = app.dao.likedSongsOnce().map { it.toSong() }
                 if (liked.isNotEmpty()) { app.player.play(liked, shuffle = true); ui.openPlayer() }

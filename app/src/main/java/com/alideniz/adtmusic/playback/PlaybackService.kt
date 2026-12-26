@@ -189,11 +189,23 @@ class PlaybackService : MediaLibraryService() {
         scope.launch { c.settings.normalizeVolume.flow.collect { normalizer.enabled = it } }
         startFadeLoop()
         scope.launch {
+            // Art arda gelen değişiklikler (şarkı + çalma durumu) tek yenilemede birleşir
+            widget.collectLatest { delay(150); NowPlayingWidget.push(this@PlaybackService, it ?: return@collectLatest) }
+        }
+        scope.launch {
             c.dao.likedIds().collect {
                 likedIds = it.toSet()
                 updateNotificationButtons()
+                updateWidget()
             }
         }
+    }
+
+    private val widget = MutableStateFlow<WidgetState?>(null)
+
+    private fun updateWidget(playing: Boolean = player.isPlaying) {
+        val song = player.currentMediaItem?.toSong() ?: return
+        widget.value = WidgetState(song, playing, song.id in likedIds)
     }
 
     private val musicAttributes = AudioAttributes.Builder()
@@ -230,6 +242,7 @@ class PlaybackService : MediaLibraryService() {
         runCatching { c.dataUsage.flush() }
         flushPlayTime()
         saveQueue()
+        widget.value?.let { last -> c.appScope.launch { NowPlayingWidget.push(applicationContext, last.copy(playing = false)) } }
         c.sleepTimer.detach()
         c.effects.release()
         crossfade.release()
@@ -267,6 +280,7 @@ class PlaybackService : MediaLibraryService() {
             if (reason == Player.MEDIA_ITEM_TRANSITION_REASON_PLAYLIST_CHANGED && player.shuffleModeEnabled) shuffleFromCurrent()
             if (skipIfOffline(mediaItem.mediaId, reason)) return
             updateNotificationButtons()
+            updateWidget()
             saveQueue()
             maybeExtendWithRadio()
             preloadSoon()
@@ -302,6 +316,8 @@ class PlaybackService : MediaLibraryService() {
         }
 
         override fun onIsPlayingChanged(isPlaying: Boolean) {
+            // Tamponlanırken düğme titremesin: çalmak isteniyorsa "çalıyor" say
+            updateWidget(isPlaying || (player.playWhenReady && player.playbackState == Player.STATE_BUFFERING))
             if (isPlaying) {
                 failStreak = 0
                 playStartedAt = SystemClock.elapsedRealtime()

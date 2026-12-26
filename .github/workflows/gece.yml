@@ -22,27 +22,76 @@ jobs:
           path: ~/.m2/repository/org/robolectric
           key: robolectric-${{ hashFiles('app/build.gradle.kts', 'app/src/test/resources/robolectric.properties') }}
           restore-keys: robolectric-
-      - name: Derle ve sına
+      - name: APK
         env:
           FIREBASE_API_KEY: ${{ secrets.FIREBASE_API_KEY }}
           FIREBASE_PROJECT_ID: ${{ secrets.FIREBASE_PROJECT_ID }}
         run: |
           chmod +x gradlew
-          ./gradlew assembleRelease testReleaseUnitTest --continue 2>&1 | tee /tmp/derle.log | grep -E "^e: |^w: .*telefon|error:|FAILED|BUILD|tests completed|Exception|>.*at .*Test.kt" | head -120
+          ./gradlew assembleRelease 2>&1 | tee /tmp/derle.log | grep -E "^e: |error:|FAILED|BUILD" | head -60
           exit ${PIPESTATUS[0]}
       - uses: actions/upload-artifact@v4
         with: { name: apk, path: app/build/outputs/apk/release/*.apk }
-      - name: Ekran görüntüleri
-        if: always() && !contains(github.event.head_commit.message, '[resimsiz]')
-        continue-on-error: true
-        run: ./gradlew testReleaseUnitTest -Pshots --tests '*ScreenshotTest*' --continue 2>&1 | grep -E "FAILED|BUILD|tests completed|Exception" | head -60
-      - name: Sonuçları gece-sonuc dalına koy
+      - name: Sonuç dalı
         if: always()
         run: |
-          mkdir -p /tmp/s/resim && cp -r app/build/shots/. /tmp/s/resim/ 2>/dev/null || true
-          cp /tmp/derle.log /tmp/s/ 2>/dev/null || true
+          mkdir -p /tmp/s && cp /tmp/derle.log /tmp/s/
+          cd /tmp/s && git init -q -b gece-derle && git add -A
+          git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm "Sonuç: ${{ github.sha }}"
+          git push -qf "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" gece-derle
+  sina:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { cache-read-only: false }
+      - uses: actions/cache@v4
+        with:
+          path: ~/.m2/repository/org/robolectric
+          key: robolectric-${{ hashFiles('app/build.gradle.kts', 'app/src/test/resources/robolectric.properties') }}
+          restore-keys: robolectric-
+      - name: Testler
+        env:
+          FIREBASE_API_KEY: ${{ secrets.FIREBASE_API_KEY }}
+          FIREBASE_PROJECT_ID: ${{ secrets.FIREBASE_PROJECT_ID }}
+        run: |
+          chmod +x gradlew
+          ./gradlew testReleaseUnitTest --continue 2>&1 | tee /tmp/test.log | tail -60
+          exit ${PIPESTATUS[0]}
+      - name: Sonuç dalı
+        if: always()
+        run: |
+          mkdir -p /tmp/s && cp /tmp/test.log /tmp/s/; cp -r app/build/test-results/testReleaseUnitTest /tmp/s/x 2>/dev/null || true
+          cd /tmp/s && git init -q -b gece-test && git add -A
+          git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm "Sonuç: ${{ github.sha }}"
+          git push -qf "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" gece-test
+  resim:
+    if: "!contains(github.event.head_commit.message, '[resimsiz]')"
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { cache-read-only: false }
+      - uses: actions/cache@v4
+        with:
+          path: ~/.m2/repository/org/robolectric
+          key: robolectric-${{ hashFiles('app/build.gradle.kts', 'app/src/test/resources/robolectric.properties') }}
+          restore-keys: robolectric-
+      - name: Ekran görüntüleri
+        continue-on-error: true
+        run: |
+          chmod +x gradlew
+          ./gradlew testReleaseUnitTest -Pshots --tests '*ScreenshotTest*' --continue 2>&1 | tee /tmp/resim.log | tail -40
+      - name: Sonuç dalı
+        if: always()
+        run: |
+          mkdir -p /tmp/s && cp /tmp/resim.log /tmp/s/; mkdir /tmp/s/resim && cp -r app/build/shots/. /tmp/s/resim/ 2>/dev/null || true
           cd /tmp/s && git init -q -b gece-sonuc && git add -A
-          git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm "Görüntüler: ${{ github.sha }}"
+          git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm "Sonuç: ${{ github.sha }}"
           git push -qf "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" gece-sonuc
   telefon:
     needs: derle
