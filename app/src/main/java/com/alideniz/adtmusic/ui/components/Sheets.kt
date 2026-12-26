@@ -36,6 +36,7 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -266,16 +267,17 @@ private fun SongOptionsContent(spec: SheetSpec.SongOptions, ui: AppUi) {
         Spacer(Modifier.width(14.dp))
     }
     // En çok kullanılanlar yan yana, gerisi altta: menü ekranı doldurmasın
-    Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        ActionTile(AdtIcons.PlayNext, "Sıradaki yap", Modifier.weight(1f)) { app.player.playNext(song); ui.dismiss() }
-        ActionTile(AdtIcons.Queue, "Sıraya ekle", Modifier.weight(1f)) { app.player.addToQueue(listOf(song)); ui.dismiss() }
-        ActionTile(AdtIcons.PlaylistAdd, "Listeye ekle", Modifier.weight(1f)) { ui.show(SheetSpec.AddToPlaylist(listOf(song))) }
+    Row(Modifier.fillMaxWidth().height(androidx.compose.foundation.layout.IntrinsicSize.Min).padding(horizontal = 20.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        val tile = Modifier.weight(1f).fillMaxHeight() // büyük yazıda biri iki satıra inerse hepsi eşit kalsın
+        ActionTile(AdtIcons.PlayNext, "Sıradaki yap", tile) { app.player.playNext(song); ui.dismiss() }
+        ActionTile(AdtIcons.Queue, "Sıraya ekle", tile) { app.player.addToQueue(listOf(song)); ui.dismiss() }
+        ActionTile(AdtIcons.PlaylistAdd, "Listeye ekle", tile) { ui.show(SheetSpec.AddToPlaylist(listOf(song))) }
         when (dl?.state) {
-            DlState.DONE -> ActionTile(AdtIcons.Trash, "İndirmeyi sil", Modifier.weight(1f)) {
+            DlState.DONE -> ActionTile(AdtIcons.Trash, "İndirmeyi sil", tile) {
                 ui.show(SheetSpec.Confirm("İndirme silinsin mi?", "\"${song.title}\" cihazdan silinir; çevrimdışı dinlenemez.", "Sil") { app.downloads.remove(song.id) })
             }
-            DlState.DOWNLOADING, DlState.QUEUED -> ActionTile(AdtIcons.Close, "İptal %${((dl?.progress ?: 0f) * 100).toInt()}", Modifier.weight(1f)) { app.downloads.remove(song.id); ui.dismiss() }
-            else -> ActionTile(AdtIcons.Download, "İndir", Modifier.weight(1f)) { app.downloads.download(song); app.toast("İndirme başladı"); ui.dismiss() }
+            DlState.DOWNLOADING, DlState.QUEUED -> ActionTile(AdtIcons.Close, "İptal %${((dl?.progress ?: 0f) * 100).toInt()}", tile) { app.downloads.remove(song.id); ui.dismiss() }
+            else -> ActionTile(AdtIcons.Download, "İndir", tile) { app.downloads.download(song); app.toast("İndirme başladı"); ui.dismiss() }
         }
     }
     Spacer(Modifier.height(4.dp))
