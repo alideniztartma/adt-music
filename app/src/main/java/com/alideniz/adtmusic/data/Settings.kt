@@ -106,6 +106,8 @@ class Settings(context: Context) {
     val startTab = Pref("start_tab", "home")
     val contentCountry = Pref("content_country", "TR")
     val autoDownloadLiked = Pref("auto_download_liked", false)
+    /** "İnternetsiz hazır tut" denen listelerin numaraları, virgülle. */
+    val offlineLists = Pref("offline_lists", "")
     val searchSuggestions = Pref("search_suggestions", true)
     val haptics = Pref("haptics", true)
     val homeShowRecent = Pref("home_show_recent", true)

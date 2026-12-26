@@ -175,6 +175,8 @@ class AppContainer(val context: Context) {
         mainHandler.post { _messages.tryEmit(UiMessage(message, "Geri al", undo)) }
     }
 
+    val offlineLists = com.alideniz.adtmusic.playback.OfflineLists(settings, dao, downloads)
+
     init {
         // Beğenilenleri otomatik indir (ayar açıksa): yeni beğenilen şarkıyı yakala.
         appScope.launch {
@@ -189,6 +191,7 @@ class AppContainer(val context: Context) {
                 }
             }
         }
+        offlineLists.start(appScope)
         NewPipe.init(
             NewPipeDownloader(http),
             Localization("tr", "TR"),

@@ -89,6 +89,14 @@ fun PlaylistMenuContent(spec: SheetSpec.PlaylistMenu, ui: AppUi) {
     Spacer(Modifier.height(4.dp))
     Column(Modifier.verticalScroll(rememberScrollState())) {
         if (songs.isNotEmpty()) SheetItem(AdtIcons.Share, "Paylaş", { share() })
+        val keep = id in app.offlineLists.ids.collectAsState(initial = emptySet()).value
+        SheetItem(if (keep) AdtIcons.Check else AdtIcons.Download, if (keep) "İnternetsiz hazır tutuluyor · Bırak" else "İnternetsiz hazır tut", {
+            app.appScope.launch {
+                app.offlineLists.set(id, !keep)
+                app.toast(if (keep) "Yeni eklenen şarkılar artık kendiliğinden inmeyecek" else "Şarkılar iniyor. Sonradan eklediklerin de kendiliğinden inecek.")
+            }
+            ui.dismiss()
+        }, tint = if (keep) c.accent else c.ink)
         if (remember { canPin(context) }) SheetItem(AdtIcons.Home, "Ana ekrana ekle", {
             app.appScope.launch { pinPlaylist(context, id, p.name, p.coverPath ?: songs.firstOrNull()?.thumbnail) }
             ui.dismiss()
@@ -100,6 +108,7 @@ fun PlaylistMenuContent(spec: SheetSpec.PlaylistMenu, ui: AppUi) {
         SheetItem(AdtIcons.Trash, "Listeyi sil", {
             ui.show(SheetSpec.Confirm("Liste silinsin mi?", "\"${p.name}\" kalıcı olarak silinecek. Şarkılar beğenilerinde ve indirmelerinde kalır.", "Sil") {
                 app.appScope.launch { // ekran kapansa da silme yarıda kalmasın
+                    app.offlineLists.set(id, false)
                     app.dao.deletePlaylist(id)
                     runCatching { shortcuts(context)?.disableShortcuts(listOf("pl:$id"), "Bu liste silindi") }
                 }
