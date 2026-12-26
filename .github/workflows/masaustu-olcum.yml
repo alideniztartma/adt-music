@@ -15,7 +15,6 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { ad: main, ref: main, java: 17 }
           - { ad: kasma, ref: masaustu-kasma, java: 21 }
     steps:
       - uses: actions/checkout@v4
@@ -41,8 +40,7 @@ jobs:
           # Kullanıcıdaki gibi: arşivden başka bir klasöre açılmış hâli ölçülür
           mkdir -p "$HOME/uygulama" && tar -C "kod/desktop/build/compose/binaries/main/app" -czf /tmp/p.tgz "ADT Music" && tar -C "$HOME/uygulama" -xzf /tmp/p.tgz
           pulseaudio --start --exit-idle-time=-1 || true; pactl load-module module-null-sink || true
-          xvfb-run -a -s "-screen 0 1920x1200x24 +extension GLX +render -noreset" bash arac/desktop/perf/olc.sh "$HOME/uygulama/ADT Music" "$PWD/cikti" "${{ matrix.ad }}"
-          python3 arac/desktop/perf/ozet.py cikti
+          SENARYO=kapat xvfb-run -a -s "-screen 0 1920x1200x24 +extension GLX +render -noreset" bash arac/desktop/perf/olc.sh "$HOME/uygulama/ADT Music" "$PWD/cikti" "${{ matrix.ad }}"
           grep -HE "PERF|CPU|FPS|rror" cikti/*.log | cut -c1-330 | head -600
       - name: Görüntüleri dala koy
         run: |

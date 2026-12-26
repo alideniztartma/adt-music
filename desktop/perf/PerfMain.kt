@@ -67,6 +67,9 @@ fun main() {
             java.awt.Robot().apply { mouseMove(x, y); delay(300); mousePress(java.awt.event.InputEvent.BUTTON1_DOWN_MASK); delay(60); mouseRelease(java.awt.event.InputEvent.BUTTON1_DOWN_MASK); delay(200); mouseMove(x, 1100) }
         }
         if (System.getProperty("perf.play") == "1") EventQueue.invokeLater { com.alideniz.adtmusic.appContainer.player.togglePlay() }
+        System.getProperty("perf.close")?.toLong()?.let { Thread.sleep(it); log("KAPAT"); val w = Window.getWindows().first { it.isShowing }
+            EventQueue.invokeLater { w.dispatchEvent(java.awt.event.WindowEvent(w, java.awt.event.WindowEvent.WINDOW_CLOSING)) }
+            while (w.isShowing) Thread.sleep(5); log("PENCERE GIZLENDI") }
     }.apply { isDaemon = true; name = "perf-watch"; priority = Thread.MAX_PRIORITY }.start()
     com.alideniz.adtmusic.main()
 }
