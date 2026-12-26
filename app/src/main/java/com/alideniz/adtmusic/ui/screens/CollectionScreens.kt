@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
@@ -480,11 +481,14 @@ fun LocalPlaylistScreen(id: Long) {
                         app.toast("İndirme sırasına alındı")
                     })
                     IconBtn(AdtIcons.Queue, "Sıraya ekle", { app.player.addToQueue(songs) })
-                    if (songs.size > 1) IconBtn(AdtIcons.DragHandle, "Sırala", { ui.show(SheetSpec.SortPlaylist(id, name)) })
                 }
                 if (songs.size > 1) {
                     Spacer(Modifier.height(12.dp))
-                    ListFilterField(query, { query = it }, Modifier.padding(horizontal = 20.dp))
+                    Row(Modifier.padding(start = 20.dp, end = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                        ListFilterField(query, { query = it }, Modifier.weight(1f))
+                        Spacer(Modifier.width(4.dp))
+                        IconBtn(AdtIcons.DragHandle, "Sırala", { ui.show(SheetSpec.SortPlaylist(id, name)) })
+                    }
                 }
                 Spacer(Modifier.height(14.dp))
                 Line()

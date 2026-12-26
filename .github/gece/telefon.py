@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Öykünücüde: eski sürümü kur, veri koy, güncelle, verinin durduğunu ve ekranların açıldığını gör, hız ölç."""
-import os, re, sqlite3, subprocess, sys, time, traceback, xml.etree.ElementTree as ET
+import math, os, re, struct, wave, sqlite3, subprocess, sys, time, traceback, xml.etree.ElementTree as ET
 from PIL import Image, ImageDraw
 
 ESKI, YENI, CIKTI = sys.argv[1:4]
@@ -137,6 +137,70 @@ def ayar_koy(dosya, satirlar):
     sh(f"mkdir -p {DATA}/shared_prefs"); adb("push", "/tmp/p.xml", f"{DATA}/shared_prefs/{dosya}.xml")
     own = sh(f"stat -c %u {DATA}").strip(); sh(f"chown -R {own}:{own} {DATA}/shared_prefs; restorecon -R {DATA}/shared_prefs")
 
+def ses(i):
+    """Kısa, uydurma bir melodi (WAV): gerçek çalma ve indirme denemesi için."""
+    p = f"/tmp/s{i}.wav"; hz = 8000; n = hz * 40
+    w = wave.open(p, "wb"); w.setnchannels(1); w.setsampwidth(2); w.setframerate(hz)
+    nota = [262, 330, 392, 523, 392, 330] if i == 0 else [220, 277, 330, 440, 330, 277]
+    w.writeframes(b"".join(struct.pack("<h", int(9000 * math.sin(2 * math.pi * nota[(t // 4000) % 6] * t / hz) * (1 - (t % 4000) / 5000))) for t in range(n)))
+    w.close(); return p
+
+def indirme_koy(adet=2):
+    """İndirilmiş şarkıları ExoPlayer'ın kendi biçiminde yazar: güncelleme bunları tanımalı ve çalabilmeli."""
+    sh(f"am force-stop {PKG}"); time.sleep(1)
+    for e in ("", "-wal", "-shm", "-journal"):
+        try: os.remove("/tmp/x.db" + e)
+        except OSError: pass
+        adb("pull", f"{DATA}/databases/exoplayer_internal.db{e}", "/tmp/x.db" + e)
+    uid = sh(f"ls {DATA}/files/downloads").split(".uid")[0].split()[-1]
+    c = sqlite3.connect("/tmp/x.db"); tab = [r[0] for r in c.execute("SELECT name FROM sqlite_master WHERE type='table'")]
+    yaz("exo tabloları", tab, "uid", uid)
+    idx = next(t for t in tab if t.lower() == "exoplayercacheindex" + uid.lower()); meta = next(t for t in tab if t.lower() == "exoplayercachefilemetadata" + uid.lower())
+    now = int(time.time() * 1000); sh(f"mkdir -p {DATA}/files/downloads/0")
+    for i in range(adet):
+        f = ses(i); n = os.path.getsize(f); sid = f"sample{i:05d}"; ad = f"{i + 1}.0.{now}.v3.exo"
+        blob = struct.pack(">i", 1) + struct.pack(">H", 7) + b"exo_len" + struct.pack(">i", 8) + struct.pack(">q", n)
+        c.execute(f"INSERT OR REPLACE INTO {idx} VALUES(?,?,?)", (i + 1, sid, blob))
+        c.execute(f"INSERT OR REPLACE INTO {meta} VALUES(?,?,?)", (ad, n, now))
+        cols = [r[1] for r in c.execute("PRAGMA table_info(ExoPlayerDownloads)")]
+        v = dict(id=sid, mime_type=None, uri=f"adt://{sid}", stream_keys="", custom_cache_key=sid, data=b"", state=3, start_time_ms=now, update_time_ms=now, content_length=n, stop_reason=0, failure_reason=0, percent_downloaded=100.0, bytes_downloaded=n, key_set_id=b"")
+        c.execute(f"INSERT OR REPLACE INTO ExoPlayerDownloads({','.join(cols)}) VALUES({','.join('?' * len(cols))})", [v.get(k) for k in cols])
+        adb("push", f, f"{DATA}/files/downloads/0/{ad}")
+    c.commit(); c.execute("PRAGMA wal_checkpoint(TRUNCATE)"); c.close()
+    sh(f"rm -f {DATA}/databases/exoplayer_internal.db-wal {DATA}/databases/exoplayer_internal.db-shm {DATA}/databases/exoplayer_internal.db-journal")
+    adb("push", "/tmp/x.db", f"{DATA}/databases/exoplayer_internal.db")
+    own = sh(f"stat -c %u {DATA}").strip(); sh(f"chown -R {own}:{own} {DATA}/databases {DATA}/files; restorecon -R {DATA}")
+
+def ag(acik):
+    k = "enable" if acik else "disable"; sh(f"svc wifi {k}; svc data {k}"); time.sleep(3 if acik else 2)
+
+def calma():
+    m = re.search(r"state=PlaybackState \{state=(\w+\(?\d*\)?), position=(\d+)", sh("dumpsys media_session"))
+    return m.groups() if m else ("yok", "0")
+
+def cevrimdisi(on):
+    """İndirilen şarkı internetsiz çalıyor mu, konum ilerliyor mu, sıradakine geçiyor mu."""
+    ag(False); sh(f"am force-stop {PKG}"); ac(); time.sleep(4); resim(f"{on}-30-cevrimdisi")
+    dokun("Kütüphane", True, 2)
+    if not dokun("İndirilenler", bekle=2.5): return
+    resim(f"{on}-31-indirilenler")
+    if not dokun("Gece Vapuru", bekle=4): return
+    a = calma(); time.sleep(4); b = calma(); yaz(f"{on} indirilen çalıyor:", a, "->", b)
+    resim(f"{on}-32-caliyor"); sh("input keyevent 87"); time.sleep(3); yaz(f"{on} sonraki:", calma(), "başlık:", (re.search(r"description=([^\n]*)", sh("dumpsys media_session")) or [0, "?"])[1])
+    sh("input tap 400 2010"); time.sleep(2.5); resim(f"{on}-33-oynatici")
+    sh("input motionevent DOWN 540 700"); [sh(f"input motionevent MOVE 540 {y}") for y in range(760, 1400, 80)]; resim(f"{on}-34-cekerken"); sh("input motionevent MOVE 540 2000; input motionevent UP 540 2000"); time.sleep(1.5); resim(f"{on}-35-kapandi")
+
+def widget_dene(on):
+    """Uygulama kapalıyken widget'ın çal düğmesi: son sıra sürmeli."""
+    sh("input keyevent 127"); time.sleep(1); sh("input keyevent 3"); time.sleep(2); sh(f"am kill {PKG}"); time.sleep(2)
+    yaz(on, "widget öncesi süreç:", sh(f"pidof {PKG}").strip() or "yok", calma())
+    yaz(sh(f"am broadcast -f 32 -n {PKG}/.playback.NowPlayingWidget -a {PKG}.widget.TOGGLE").strip()[-80:]); time.sleep(7)
+    yaz(on, "widget çal sonrası:", calma())
+    sh(f"am broadcast -f 32 -n {PKG}/.playback.NowPlayingWidget -a {PKG}.widget.NEXT"); time.sleep(4); yaz(on, "widget sonraki:", calma())
+    sh("input keyevent 127"); time.sleep(1)
+
+HESAP = ['<boolean name="onboarded" value="true" />', '<string name="uid">deneme-uid</string>', '<string name="id_token">x</string>', '<string name="refresh_token">y</string>', '<long name="expires_at" value="4102444800000" />', '<string name="email">deneme@ornek.test</string>', '<string name="name">Deneme</string>']
+
 def durum():
     sh(f"am force-stop {PKG}"); time.sleep(1)
     for e in ("", "-wal", "-shm"):
@@ -150,7 +214,7 @@ def durum():
     p = sh(f"cat {DATA}/shared_prefs/adt_settings.xml")
     d["ayar"] = {k: (re.search(rf'name="{k}"[^>]*?(?:value="([^"]*)"|>([^<]*)<)', p) or re.match(r'()()', '')).groups() for k in ("theme", "corner_style", "font_scale", "player_style", "accent_color", "crossfade_sec")}
     d["hesap"] = "deneme-uid" in sh(f"cat {DATA}/shared_prefs/adt_account.xml")
-    d["indirme"] = sh(f"find {DATA}/files -name '*.exo' | wc -l").strip()
+    d["indirme"] = int(sh(f"find {DATA}/files/downloads -name '*.exo' | wc -l").strip() or 0)
     return d
 
 def gez(on):
@@ -176,13 +240,14 @@ def oynatici(on):
     if dokun("Sıra", True, 2): resim(f"{on}-13-sira"); geri()
     geri()
 
-def gercek(on):
+def gercek(on, kisa=False):
     """İnternetten gerçek bir şarkı (NCS: telifsiz kullanım izinli) çalabiliyor mu; bağlantı kopunca toparlıyor mu."""
     dokun("Ara", True, 2.5); geri_klavye()
     ac("-a android.intent.action.SEND -t text/plain --es android.intent.extra.TEXT https://youtu.be/bM7SZ5SBzyY"); time.sleep(14)
     o = sh("dumpsys media_session")
     m = re.search(r"state=PlaybackState \{state=(\w+\(?\d*\)?), position=(\d+)", o)
-    yaz("gerçek çalma:", m.groups() if m else "yok"); resim(f"{on}-20-gercek")
+    yaz(on, "gerçek çalma:", m.groups() if m else "yok"); resim(f"{on}-20-gercek")
+    if kisa: return
     if not m or "PLAYING" not in m.group(1) and not m.group(1).startswith("3"): return
     sh("svc wifi disable; svc data disable"); time.sleep(45); resim(f"{on}-21-kopuk")
     sh("svc wifi enable; svc data enable"); time.sleep(25)
@@ -199,16 +264,16 @@ try:
     ac(); time.sleep(6); resim("eski-00-ilk"); cokme("eski ilk açılış")
     ayar_koy("adt_settings", AYAR); ayar_koy("adt_account", ['<boolean name="onboarded" value="true" />'])
     veri_koy()
-    # İndirilmiş gibi duran dosya ve oturum: güncelleme bunlara dokunmamalı
-    gez("eski"); oynatici("eski"); cokme("eski gezinti"); soguk("eski")
-    sh(f"mkdir -p {DATA}/files/downloads && echo x > {DATA}/files/downloads/deneme.exo")
-    once = durum(); yaz("ÖNCE ", once)
+    gez("eski"); oynatici("eski"); cokme("eski gezinti"); soguk("eski"); ac(); time.sleep(3); gercek("eski", kisa=True)
+    # Bundan sonrası internetsiz: uydurma oturum sunucuya hiç gitmesin
+    indirme_koy(); cevrimdisi("eski"); ayar_koy("adt_account", HESAP)
+    ac(); time.sleep(5); once = durum(); yaz("ÖNCE ", once)
     yaz(adb("install", "-r", YENI, timeout=240).strip())
-    sonra = durum(); yaz("SONRA", sonra)
-    ac(); time.sleep(6); cokme("yeni ilk açılış (güncelleme)")
-    son = durum(); yaz("AÇINCA", son)
-    kayip = {k: (once[k], son[k]) for k in once if once[k] != son[k] and not (isinstance(once[k], int) and son[k] >= once[k])}
+    ac(); time.sleep(6); cokme("yeni ilk açılış (güncelleme)"); resim("yeni-00-guncelleme")
+    son = durum(); yaz("SONRA", son)
+    kayip = {k: (once[k], son[k]) for k in once if once[k] != son[k] and not (type(once[k]) is int and son[k] >= once[k])}
     yaz("VERİ KORUNDU" if not kayip else f"!!! VERİ FARKI {kayip}")
+    ayar_koy("adt_account", HESAP[:1]); cevrimdisi("yeni"); widget_dene("yeni"); cokme("yeni çevrimdışı ve widget"); ag(True)
     gez("yeni"); oynatici("yeni"); cokme("yeni gezinti"); soguk("yeni")
     ac(); time.sleep(3); gercek("yeni"); cokme("yeni gerçek çalma")
     for t in ("dark",):

@@ -171,10 +171,12 @@ class YouTubeRepository(
         }
         val trending = async { runCatching { trending() }.getOrDefault(emptyList()) }
         val featured = async { searchCollections("Türkçe pop hitler", SearchFilter.PLAYLISTS).take(10) }
-        val albums = async { searchCollections("yeni albüm 2026", SearchFilter.ALBUMS).take(10) }
+        val albums = async { searchCollections("yeni albüm ${java.util.Calendar.getInstance().get(java.util.Calendar.YEAR)}", SearchFilter.ALBUMS).take(10) }
+        // Bilinen bir başlangıç şarkısı varsa öneriler trendleri beklemeden aranır
+        val early = seed?.let { s -> async { runCatching { radio(s.id) }.getOrDefault(emptyList()) } }
         val trend = trending.await()
         val actualSeed = seed ?: trend.firstOrNull()
-        val picks = actualSeed?.let { s -> runCatching { radio(s.id) }.getOrDefault(emptyList()) }.orEmpty()
+        val picks = early?.await() ?: actualSeed?.let { s -> runCatching { radio(s.id) }.getOrDefault(emptyList()) }.orEmpty()
         HomeFeed(
             quickPicks = picks.take(20),
             quickPicksSeed = actualSeed,
