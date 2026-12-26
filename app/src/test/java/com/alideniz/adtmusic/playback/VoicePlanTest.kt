@@ -13,7 +13,7 @@ class VoicePlanTest {
         s("4", "Bir", "Mor"), s("5", "İki", "Mor"), s("6", "Üç", "Mor"), s("7", "Dört", "Mor"), s("8", "Beş", "Mor"),
         s("9", "Gece", "Peron Dokuz"),
     )
-    private val lists = listOf("Uzun Yol", "Spor", "Akşam")
+    private val lists = listOf("Uzun Yol", "Spor", "Akşam", "Günlük Karışım")
     private fun plan(q: String) = voicePlan(q, lists, library)
     private fun song(q: String) = (plan(q) as VoicePlan.Songs).songs.map { it.id }
 
@@ -34,6 +34,8 @@ class VoicePlanTest {
         assertEquals(VoicePlan.Playlist(1), plan("spor"))
         assertEquals(VoicePlan.Playlist(0), plan("uzun yol listesini çal"))
         assertEquals(VoicePlan.Playlist(0), plan("yol listemi aç"))
+        assertEquals(VoicePlan.Playlist(1), plan("sporu çal"))
+        assertEquals(VoicePlan.Playlist(3), plan("günlük karışımı çal"))
         assertEquals(VoicePlan.Playlist(2), plan("AKŞAM çalma listesi"))
     }
 

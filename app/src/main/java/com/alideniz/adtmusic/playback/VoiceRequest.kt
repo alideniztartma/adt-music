@@ -1,6 +1,7 @@
 package com.alideniz.adtmusic.playback
 
 import com.alideniz.adtmusic.AppContainer
+import com.alideniz.adtmusic.data.Mixes
 import com.alideniz.adtmusic.data.Song
 import com.alideniz.adtmusic.ui.components.foldForSearch
 import kotlinx.coroutines.CancellationException
@@ -42,7 +43,10 @@ internal fun voicePlan(spoken: String, playlists: List<String>, library: List<So
 
     fun wordsOf(s: String) = foldForSearch(s).split(Regex("[^\\p{L}\\p{N}]+")).filter { it.isNotEmpty() }
     val saidList = words.any { it.startsWith("liste") }
-    playlists.indexOfFirst { val n = wordsOf(it); n.isNotEmpty() && (n == words || n == core) }.let { if (it >= 0) return VoicePlan.Playlist(it) }
+    // Türkçe ekler: "Spor'u", "günlük karışımı" da aynı listedir
+    fun same(said: List<String>, name: List<String>) = said.size == name.size &&
+        said.zip(name).all { (s, n) -> s == n || (n.length >= 3 && s.startsWith(n) && s.length - n.length <= 2) }
+    playlists.indexOfFirst { val n = wordsOf(it); n.isNotEmpty() && (same(words, n) || same(core, n)) }.let { if (it >= 0) return VoicePlan.Playlist(it) }
     // "liste" dendiyse adın bir kısmı da yeter: "yol listesini çal" → "Uzun yol"
     if (saidList && core.isNotEmpty()) playlists.indexOfFirst { val n = wordsOf(it); core.all { w -> n.any { x -> x.startsWith(w) } } }
         .let { if (it >= 0) return VoicePlan.Playlist(it) }
@@ -71,16 +75,19 @@ class VoiceRequest(private val c: AppContainer) {
 
     class Found(val songs: List<Song>, val index: Int = 0, val positionMs: Long = 0)
 
+    private val mixes = Mixes.MIXES + Mixes.SMART
+
     /** Bulunamazsa null. */
     suspend fun find(spoken: String): Found? {
         val lists = c.dao.playlists().first()
-        val plan = withContext(Dispatchers.Default) { voicePlan(spoken, lists.map { it.playlist.name }, c.dao.allSongsOnce().map { it.toSong() }) }
+        val plan = withContext(Dispatchers.Default) { voicePlan(spoken, lists.map { it.playlist.name } + mixes.map { it.title }, c.dao.allSongsOnce().map { it.toSong() }) }
         val songs = when (plan) {
             VoicePlan.Anything -> return anything()
             VoicePlan.Liked -> c.dao.likedSongsOnce().map { it.toSong() }
             VoicePlan.Recent -> c.dao.recentSongs(50).first().map { it.toSong() }
             VoicePlan.Downloads -> downloaded()
-            is VoicePlan.Playlist -> c.dao.playlistSongsOnce(lists[plan.index].playlist.id).map { it.toSong() }
+            is VoicePlan.Playlist -> lists.getOrNull(plan.index)?.let { l -> c.dao.playlistSongsOnce(l.playlist.id).map { it.toSong() } }
+                ?: mixes[plan.index - lists.size].let { m -> quiet { if (m in Mixes.SMART) c.mixes.smart(m.kind) else c.mixes.mix(m.kind) } }
             is VoicePlan.Songs -> plan.songs
             is VoicePlan.Web -> web(plan.query).ifEmpty { plan.loose }
         }
