@@ -253,4 +253,26 @@ class ScreenshotTest {
     @Test fun settingsMotion() = settingsAt("animasyon", "82-ayarlar-animasyon")
 
     @Test fun sortPlaylist() { playing(); shot("83-liste-sirala") { tap("Kütüphane"); settle(8); tap("Yolda"); settle(8); tap("Sırala") } }
+
+    // ------------------------------------------------------------ daha az açılan sayfalar
+
+    @Test fun badges() {
+        com.alideniz.adtmusic.ui.screens.SettingsSection.next = "kutuphane"
+        shot("90-rozetler") { tap("Ayarlar"); settle(6); tap("Rozetler ve seri"); settle(8) }
+    }
+    @Test fun importList() {
+        com.alideniz.adtmusic.ui.screens.SettingsSection.next = "kutuphane"
+        shot("91-aktar") { tap("Ayarlar"); settle(6); tap("Spotify / YouTube listesi aktar"); settle(8) }
+    }
+    @Test fun moments() {
+        runBlocking { app.dao.insertMoment(com.alideniz.adtmusic.data.db.MomentEntity(songId = Samples.songs[0].id, positionMs = 60_000, mood = "happy", note = "Sahilde, rüzgâr serin", createdAt = now)) }
+        shot("92-anilar") { tap("Kütüphane"); settle(8); tap("Anıların"); settle(8) }
+    }
+    @Test fun friendsGuest() { shot("93-arkadaslar-misafir") { tap("Kütüphane"); settle(8); tap("Arkadaşlar"); settle(8) } }
+    @Test fun mixtapeGuest() { shot("94-mixtape-misafir") { tap("Kütüphane"); settle(8); tap("Mixtape"); settle(8) } }
+    @Test fun wrapped() { shot("95-wrapped", after = 24) { tap("Kütüphane"); settle(8); rule.onNode(androidx.compose.ui.test.hasText("ADT Wrapped") and hasClickAction()).performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick); settle(12) } }
+    @Test fun speedSheet() { playing(); shot("96-hiz", openPlayer = true) { tap("Hız") } }
+    @Test fun sleepSheet() { playing(); shot("97-uyku", openPlayer = true) { tap("Uyku") } }
+    @Test fun mixOffline() { shot("98-karisim-internetsiz", after = 30) { tap("Günlük Karışım"); settle(20) } }
+    @Test fun welcome() { app.account.onboarded = false; shot("99-karsilama", after = 24) }
 }

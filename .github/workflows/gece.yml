@@ -84,6 +84,7 @@ jobs:
           restore-keys: robolectric-
       - name: Ekran görüntüleri
         continue-on-error: true
+        env: { FIREBASE_API_KEY: deneme, FIREBASE_PROJECT_ID: deneme }
         run: |
           chmod +x gradlew
           ./gradlew testReleaseUnitTest -Pshots --tests '*ScreenshotTest*' --continue 2>&1 | tee /tmp/resim.log | tail -40
