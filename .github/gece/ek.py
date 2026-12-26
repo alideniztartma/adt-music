@@ -1,23 +1,21 @@
-# Araba ve ses: başka bir uygulama gibi servise bağlan (internet kapalı; indirilen şarkılar çalabilir)
-yaz(adb("install", "-r", "-g", "deneme/deneme-debug.apk").strip())
-def araba(ad, *e):
-    sh(f"am force-stop com.alideniz.deneme"); sh("logcat -c"); sh("am start -W -n com.alideniz.deneme/.Araba " + " ".join(e)); time.sleep(10)
-    yaz(f"[{ad}]"); [yaz("   ", l.split("DENEME", 1)[1][:200]) for l in sh("logcat -d -s DENEME").splitlines() if "DENEME" in l and "beginning" not in l]
-ag(False); sh(f"am force-stop {PKG}")
-araba("indirilenlerden seç", "--es liste downloads --ei sira 0")
-araba("beğenilenlerden 3.", "--es liste liked --ei sira 2")
-araba("liste", "--es liste playlists")
-araba("karışımlar", "--es liste mixes")
-araba("söz: şarkı", "--es soz \"'Gece Vapuru çal'\"")
-araba("söz: liste", "--es soz \"'yolda listesini çal'\"")
-araba("söz: indirilenler", "--es soz \"'indirilenleri çal'\"")
-araba("söz: boş", "--es soz \"''\"")
-araba("söz: olmayan", "--es soz \"'Xyzq Bilinmeyen'\"")
-cokme("araba")
-sh(f"am force-stop {PKG}"); yaz(sh(f"am start -W -a android.media.action.MEDIA_PLAY_FROM_SEARCH -p {PKG} --es query \"'Gece Vapuru çal'\"").strip()[-200:]); time.sleep(6); yaz("asistan:", calma()); resim("ek-20-asistan")
-ag(True); cokme("asistan")
-sh(f"am force-stop {PKG}"); ac(); time.sleep(4); dokun("Ara", True, 2); resim("ek-21-ara")
-ag(False); sh("input tap 500 480"); time.sleep(1); sh("input text gece"); time.sleep(1); sh("input keyevent 66"); time.sleep(6); resim("ek-22-ara-internetsiz"); ag(True); cokme("ara")
+# Liste menüsü: basılı tut, ana ekrana ekle, paylaşılan bağlantıyı aç
+sh(f"am force-stop {PKG}"); ac(); time.sleep(4); dokun("Kütüphane", True, 2)
+_p = bul("Yolda", True)
+if _p:
+    sh(f"input swipe {_p[0]} {_p[1]} {_p[0]} {_p[1]} 900"); time.sleep(1.5); resim("ek-30-liste-menu")
+    if dokun("Ana ekrana ekle", bekle=3): resim("ek-31-ana-ekran-onay"); dokun("Add", bekle=2); sh("input keyevent 3"); time.sleep(2.5); resim("ek-32-ana-ekran")
+cokme("ana ekrana ekle")
+sh(f"am force-stop {PKG}"); sh(f"am start -W -n {PKG}/.MainActivity --es shortcut playlist:1"); time.sleep(5); resim("ek-33-kisayol")
+if dokun("Liste seçenekleri", bekle=1.5): dokun("Paylaş", True, 3); resim("ek-34-paylas"); geri()
+sh(f"am force-stop {PKG}")
+sh(f"am start -W -a android.intent.action.VIEW -p {PKG} -d 'https://www.youtube.com/watch_videos?video_ids=sample00003,sample00001,sample00005\\&title=Payla%C5%9F%C4%B1lan+deneme'"); time.sleep(7); resim("ek-35-paylasilan")
+def _listeler():
+    for e in ("", "-wal", "-shm"):
+        try: os.remove("/tmp/q.db" + e)
+        except OSError: pass
+        adb("pull", f"{DATA}/databases/adt_music.db{e}", "/tmp/q.db" + e)
+    return sqlite3.connect("/tmp/q.db").execute("SELECT p.name, COUNT(s.songId) FROM playlists p LEFT JOIN playlist_songs s ON s.playlistId=p.id GROUP BY p.id").fetchall()
+yaz("listeler:", _listeler()); cokme("paylaşılan liste")
 # Liste sıralama ve sağa kaydırıp sıraya ekleme gerçekten çalışıyor mu
 def _sira():
     sh(f"am force-stop {PKG}"); time.sleep(1)
