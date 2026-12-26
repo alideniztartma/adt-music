@@ -25,8 +25,20 @@ private fun frames(st: Array<StackTraceElement>): String {
 fun main() {
     log("main")
     Thread {
-        while (Window.getWindows().none { it.isShowing }) Thread.sleep(5)
+        // Pencereye kadar: hangi iş ne kadar sürdü (10 ms'de bir örnek)
+        val phases = LinkedHashMap<String, Int>()
+        while (Window.getWindows().none { it.isShowing }) {
+            Thread.getAllStackTraces().forEach { (t, st) ->
+                if (t.name == "main" || t.name.startsWith("AWT-EventQueue") || t.name == "adt-isinma") {
+                    if (st.isEmpty() || st[0].methodName in setOf("park", "wait", "wait0")) return@forEach
+                    val a = st.firstOrNull { it.className.startsWith("com.alideniz") || it.className.startsWith("androidx.compose.ui.window") || it.className.startsWith("org.jetbrains.skiko") }
+                    phases.merge("${t.name} ${a?.className?.substringAfterLast('.')}.${a?.methodName}:${a?.lineNumber}", 1, Int::plus)
+                }
+            }
+            Thread.sleep(10)
+        }
         log("PENCERE")
+        phases.entries.sortedByDescending { it.value }.take(14).forEach { println("PERF ONCE   %3dx %s".format(it.value, it.key)) }
         val edt = Thread.getAllStackTraces().keys.first { it.name.startsWith("AWT-EventQueue") }
         val stopAt = System.getProperty("perf.watchMs", "25000").toLong()
         val begin = System.nanoTime()
@@ -47,6 +59,7 @@ fun main() {
             Thread.sleep(4)
         }
         log("IZLEME BITTI")
+        if (System.getProperty("perf.play") == "1") EventQueue.invokeLater { com.alideniz.adtmusic.appContainer.player.togglePlay() }
     }.apply { isDaemon = true; name = "perf-watch"; priority = Thread.MAX_PRIORITY }.start()
     com.alideniz.adtmusic.main()
 }
