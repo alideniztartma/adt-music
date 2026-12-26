@@ -163,24 +163,25 @@ fun main() {
         val song = playerState.current
         val scope = rememberCoroutineScope()
         var closing by remember { mutableStateOf(false) }
-        Window(
-            onCloseRequest = {
-                if (!closing) {
-                    closing = true
-                    // Pencere hemen kaybolur; kayıt ve eşitleme arkada biter (eskiden pencere 4 sn donuk kalabiliyordu)
-                    scope.launch {
-                        delay(30)
-                        runCatching { container.player.shutdown() }
-                        // Son dinlemeler öbür cihaza geçsin: en fazla 4 sn bekle
-                        if (container.account.signedIn) kotlinx.coroutines.withTimeoutOrNull(4_000) {
-                            runCatching { container.social.touchPresence(active = false) }
-                            runCatching { container.account.sync() }
-                        } else delay(150)
-                        kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { PrefStore.flush() }
-                        exitApplication()
-                    }
+        val close: () -> Unit = {
+            if (!closing) {
+                closing = true
+                // Pencere hemen kaybolur; kayıt ve eşitleme arkada biter (eskiden pencere 4 sn donuk kalabiliyordu)
+                scope.launch {
+                    delay(30)
+                    runCatching { container.player.shutdown() }
+                    // Son dinlemeler öbür cihaza geçsin: en fazla 4 sn bekle
+                    if (container.account.signedIn) kotlinx.coroutines.withTimeoutOrNull(4_000) {
+                        runCatching { container.social.touchPresence(active = false) }
+                        runCatching { container.account.sync() }
+                    } else delay(150)
+                    kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { PrefStore.flush() }
+                    exitApplication()
                 }
-            },
+            }
+        }
+        Window(
+            onCloseRequest = close,
             visible = !closing,
             state = windowState,
             title = if (song != null) "${song.title} · ${song.artist} — ADT Music" else "ADT Music",
@@ -215,6 +216,14 @@ fun main() {
             window.minimumSize = java.awt.Dimension(900, 620)
             com.alideniz.adtmusic.ui.components.DeskWindow.minimized = windowState.isMinimized
             LaunchedEffect(Unit) { container.player.connect() }
+            // Linux: klavye medya tuşları, panel ve kilit ekranındaki oynatıcı
+            LaunchedEffect(Unit) {
+                com.alideniz.adtmusic.playback.runDesktopMedia(
+                    container.player,
+                    raise = { windowState.isMinimized = false; window.toFront(); window.requestFocus() },
+                    quit = close,
+                )
+            }
             // Pencere öndeyken arkadaş bildirimleri ve sohbet daha sık bakar (Android'deki onResume/onStop)
             LaunchedEffect(Unit) {
                 container.social.foreground = window.isFocused || window.isActive
