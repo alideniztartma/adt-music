@@ -284,7 +284,7 @@ class ScreenshotTest {
         }
     }
 
-    @Test fun playlistMenu() { playing(); shot("87-liste-menusu") { tap("Kütüphane"); settle(8); rule.onAllNodes(hasContentDescription("Yolda") and hasClickAction()).onFirst().performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnLongClick); settle(10) } }
+    @Test fun playlistMenu() { playing(); shot("87-liste-menusu") { tap("Kütüphane"); settle(8); rule.onAllNodes(androidx.compose.ui.test.hasText("Yolda") and hasClickAction()).onFirst().performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnLongClick); settle(10) } }
     @Test fun statsMonthDark() { dark(); shot("08b-istatistik-ay-koyu", shortcut = "weekly") { tap("30 gün"); settle(12) } }
     @Test fun statsAll() { shot("08c-istatistik-tumu", shortcut = "weekly") { tap("Tümü"); settle(12) } }
     @Test fun selectSongs() { playing(); shot("85-coklu-secim") { select() } }

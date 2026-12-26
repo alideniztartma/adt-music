@@ -120,6 +120,7 @@ fun Modifier.press(
             enabled = enabled,
             role = role,
             onClickLabel = label,
+            onLongClickLabel = if (onLongClick != null) "Seçenekler" else null,
             onLongClick = onLongClick?.let { long ->
                 {
                     if (hapticsOn) haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress)
@@ -156,6 +157,7 @@ fun Modifier.pressRow(
             indication = null,
             role = Role.Button,
             onClickLabel = label,
+            onLongClickLabel = if (onLongClick != null) "Seçenekler" else null,
             onLongClick = onLongClick?.let { long ->
                 {
                     if (hapticsOn) haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress)
