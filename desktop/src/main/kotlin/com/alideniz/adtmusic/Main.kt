@@ -130,6 +130,7 @@ private var togglePanel: (SidePanel) -> Unit = {}
 
 @OptIn(ExperimentalComposeUiApi::class)
 fun main() {
+    com.alideniz.adtmusic.platform.loadSystemCppFirst()
     applyDisplayScale()
     System.setProperty("skiko.renderApi", System.getProperty("skiko.renderApi") ?: if (com.alideniz.adtmusic.platform.isWindows) "DIRECT3D" else "OPENGL")
 
