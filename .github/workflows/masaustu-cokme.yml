@@ -11,7 +11,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ ubuntu-24.04 ]
+        os: [ ubuntu-24.04, ubuntu-22.04 ]
     steps:
       - uses: actions/checkout@v4
         with: { ref: masaustu-kasma }
@@ -34,18 +34,10 @@ jobs:
           CP=$(ls "$LIB"/*.jar | tr '\n' ':')
           deneme() { # ad komut...
             local ad="$1"; shift; local ok=0 bad=0
-            for i in 1 2 3; do timeout -k 2 9 "$@" > /tmp/o.txt 2>&1; r=$?; if [ $r -eq 124 ] || [ $r -eq 137 ] || [ $r -eq 143 ]; then ok=$((ok+1)); else bad=$((bad+1)); fi; done
+            for i in $(seq ${N:-3}); do timeout -k 2 8 "$@" > /tmp/o.txt 2>&1; r=$?; if [ $r -eq 124 ] || [ $r -eq 137 ] || [ $r -eq 143 ]; then ok=$((ok+1)); else bad=$((bad+1)); fi; done
             echo "SONUC $ad: calisti=$ok coktu=$bad son_kod=$r $(grep -m1 -A1 Problematic /tmp/o.txt | tail -1 | cut -c1-120)"
           }
           Xvfb :77 -screen 0 1600x1000x24 +extension GLX & export DISPLAY=:77; sleep 2
           J="$JAVA_HOME/bin/java"; ORT="-Dskiko.library.path=$LIB -Dcompose.application.configure.swing.globals=true"
-          deneme "launcher OPENGL" "$APP/bin/ADT Music"
-          deneme "java OPENGL" "$J" "-Dskiko.library.path=$LIB" -cp "$CP" com.alideniz.adtmusic.MainKt
-          deneme "launcher + LD_PRELOAD libstdc++" env LD_PRELOAD=libstdc++.so.6 "$APP/bin/ADT Music"
-          deneme "java + LD_PRELOAD skiko" env LD_PRELOAD="$SK" "$J" "-Dskiko.library.path=$LIB" -cp "$CP" com.alideniz.adtmusic.MainKt
-          deneme "launcher + RTLD bind now" env LD_BIND_NOW=1 "$APP/bin/ADT Music"
-          deneme "launcher LC_ALL=C" env LC_ALL=C "$APP/bin/ADT Music"
+          N=10 deneme "launcher OPENGL" "$APP/bin/ADT Music"
           JAVA_TOOL_OPTIONS=-Dskiko.renderApi=SOFTWARE deneme "launcher SOFTWARE" "$APP/bin/ADT Music"
-          echo "--- gdb"
-          timeout 60 gdb -batch -ex "handle SIGSEGV nostop noprint pass" -ex "break abort" -ex run -ex "thread apply all -s bt 14" --args "$J" "-Dskiko.library.path=$LIB" -cp "$CP" com.alideniz.adtmusic.MainKt > /tmp/g.txt 2>&1
-          grep -nE "do_scan_is|do_is|signal handler" -A14 /tmp/g.txt | head -60

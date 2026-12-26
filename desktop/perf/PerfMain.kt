@@ -24,6 +24,8 @@ private fun frames(st: Array<StackTraceElement>): String {
 
 fun main() {
     log("main")
+    // Ölçüm aracının kendisi çökmesin: düzeltmesi olmayan sürümde de aynı ön yükleme yapılır
+    runCatching { com.sun.jna.NativeLibrary.getInstance("libstdc++.so.6", mapOf("open-flags" to 0x101)) }
     Thread {
         // Pencereye kadar: hangi iş ne kadar sürdü (10 ms'de bir örnek)
         val phases = LinkedHashMap<String, Int>()
