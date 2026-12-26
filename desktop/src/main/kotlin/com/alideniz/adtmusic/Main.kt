@@ -171,6 +171,12 @@ fun main() {
         val close: () -> Unit = {
             if (!closing) {
                 closing = true
+                // Kapanışta bir şey takılırsa uygulama görünmeden açık kalmasın: ayarlar yazılır, süreç biter
+                kotlin.concurrent.thread(isDaemon = true, name = "adt-kapanis-bekcisi") {
+                    Thread.sleep(8_000)
+                    runCatching { PrefStore.flush() }
+                    Runtime.getRuntime().halt(0)
+                }
                 // Pencere hemen kaybolur; kayıt ve eşitleme arkada biter (eskiden pencere 4 sn donuk kalabiliyordu)
                 scope.launch {
                     delay(30)
