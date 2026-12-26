@@ -156,6 +156,7 @@ fun main() {
     val warmup = startWarmup()
     val container = appContainer
     warmup.join(3_000)
+    com.alideniz.adtmusic.platform.setLinuxWindowClass(com.alideniz.adtmusic.platform.dbus.Mpris.DESKTOP_ENTRY)
 
     application {
         val windowState = rememberWindowState(placement = WindowPlacement.Maximized, size = DpSize(1280.dp, 820.dp))
@@ -216,6 +217,7 @@ fun main() {
             window.minimumSize = java.awt.Dimension(900, 620)
             com.alideniz.adtmusic.ui.components.DeskWindow.minimized = windowState.isMinimized
             LaunchedEffect(Unit) { container.player.connect() }
+            LaunchedEffect(Unit) { container.updater.requestExit = close }
             // Linux: klavye medya tuşları, panel ve kilit ekranındaki oynatıcı
             LaunchedEffect(Unit) {
                 com.alideniz.adtmusic.playback.runDesktopMedia(

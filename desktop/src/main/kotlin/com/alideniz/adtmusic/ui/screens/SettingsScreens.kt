@@ -819,7 +819,7 @@ fun UpdateContent(ui: com.alideniz.adtmusic.ui.AppUi) {
                     Box(Modifier.fillMaxWidth(progress).height(6.dp).background(c.accent))
                 }
                 Spacer(Modifier.height(6.dp))
-                Txt("İndiriliyor… %${(progress * 100).toInt()}", AdtTheme.type.caption, color = c.muted)
+                Txt(if (progress < 1f) "İndiriliyor… %${(progress * 100).toInt()}" else "Kuruluyor, uygulama birazdan yeniden açılacak", AdtTheme.type.caption, color = c.muted)
             } else {
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     com.alideniz.adtmusic.ui.components.Btn("Sonra", { ui.dismiss() }, Modifier.weight(1f), style = com.alideniz.adtmusic.ui.components.BtnStyle.OUTLINE)
