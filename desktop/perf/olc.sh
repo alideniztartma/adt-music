@@ -10,15 +10,15 @@ ticks() { awk '{print $14+$15}' "/proc/$1/stat"; }
 run() { # ad
   local log="$OUT/$TAG-$1.log"
   "$APP" > "$log" 2>&1 & local p=$!
-  sleep 45
+  for i in $(seq 32); do sleep 1; kill -0 $p 2>/dev/null || { echo "COKTU $TAG $1"; head -c 6000 "$log"; return 1; }; done
   local a b; a=$(ticks $p); local l0; l0=$(grep -c . "$log")
   echo "BOSTA BASLADI satir=$l0" >> "$log"
-  sleep 20
+  sleep 12
   b=$(ticks $p)
-  echo "BOSTA_CPU $(awk -v d=$((b-a)) -v hz=$HZ 'BEGIN{printf "%.1f", d/hz/20*100}')% (tek cekirdek)" >> "$log"
+  echo "BOSTA_CPU $(awk -v d=$((b-a)) -v hz=$HZ 'BEGIN{printf "%.1f", d/hz/12*100}')% (tek cekirdek)" >> "$log"
   ffmpeg -loglevel error -y -f x11grab -video_size 1920x1200 -i "$DISPLAY" -frames:v 1 "$OUT/$TAG-$1.png" < /dev/null
   kill $p; sleep 2; kill -9 $p 2>/dev/null
 }
-run ilk
+run ilk || exit 1
 python3 "$HERE/tohum.py" "$XDG_DATA_HOME/adt-music/adt_music.db" "$XDG_DATA_HOME/adt-music/settings.properties" keep
 for i in 1 2 3; do run "dolu$i"; done

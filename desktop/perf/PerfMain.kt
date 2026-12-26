@@ -28,7 +28,7 @@ fun main() {
         while (Window.getWindows().none { it.isShowing }) Thread.sleep(5)
         log("PENCERE")
         val edt = Thread.getAllStackTraces().keys.first { it.name.startsWith("AWT-EventQueue") }
-        val stopAt = System.getProperty("perf.watchMs", "30000").toLong()
+        val stopAt = System.getProperty("perf.watchMs", "25000").toLong()
         val begin = System.nanoTime()
         while ((System.nanoTime() - begin) / 1_000_000 < stopAt) {
             val latch = CountDownLatch(1)
