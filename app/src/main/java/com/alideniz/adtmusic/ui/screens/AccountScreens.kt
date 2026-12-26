@@ -110,7 +110,6 @@ fun WelcomeOverlay(onChoice: (String?) -> Unit) {
         Btn("Hesap aç", { onChoice("signup") }, Modifier.fillMaxWidth(), icon = AdtIcons.Account, style = BtnStyle.ACCENT, height = 54.dp)
         Spacer(Modifier.height(10.dp))
         Btn("Giriş yap", { onChoice("login") }, Modifier.fillMaxWidth(), style = BtnStyle.OUTLINE, height = 54.dp)
-        Spacer(Modifier.height(18.dp))
         Spacer(Modifier.height(10.dp))
         Btn("Misafir olarak devam et", { onChoice(null) }, Modifier.fillMaxWidth(), style = BtnStyle.OUTLINE, height = 54.dp)
         Spacer(Modifier.height(10.dp))

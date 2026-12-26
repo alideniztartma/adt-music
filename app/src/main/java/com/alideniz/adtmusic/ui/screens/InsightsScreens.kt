@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -188,8 +189,8 @@ fun BadgesScreen() {
             }
             val pairs = badges.sortedByDescending { it.unlocked }.chunked(2)
             itemsIndexed(pairs) { _, pair ->
-                Row(Modifier.padding(horizontal = 20.dp, vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    pair.forEach { b -> BadgeCard(b, Modifier.weight(1f)) }
+                Row(Modifier.padding(horizontal = 20.dp, vertical = 6.dp).height(androidx.compose.foundation.layout.IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    pair.forEach { b -> BadgeCard(b, Modifier.weight(1f).fillMaxHeight()) }
                     if (pair.size == 1) Spacer(Modifier.weight(1f))
                 }
             }
@@ -216,6 +217,7 @@ private fun BadgeCard(b: Badge, modifier: Modifier) {
         Spacer(Modifier.height(10.dp))
         Txt(b.title, AdtTheme.type.bodyStrong, color = if (b.unlocked) c.ink else c.muted)
         Txt(b.description, AdtTheme.type.caption, color = c.muted, maxLines = 2)
+        Spacer(Modifier.weight(1f))
         Spacer(Modifier.height(10.dp))
         Box(Modifier.fillMaxWidth().height(4.dp).clip(AdtTheme.smallShape).background(c.line)) {
             Box(Modifier.fillMaxWidth(b.progress).height(4.dp).clip(AdtTheme.smallShape).background(if (b.unlocked) c.accent else c.ink))

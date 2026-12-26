@@ -270,7 +270,8 @@ fun MomentsScreen() {
     val ui = LocalAppUi.current
     val c = AdtTheme.colors
     val scope = rememberCoroutineScope()
-    val moments by remember { app.dao.moments() }.collectAsState(initial = emptyList())
+    val stored by remember { app.dao.moments() }.collectAsState(initial = null)
+    val moments = stored.orEmpty()
     var tab by remember { mutableStateOf(0) }
     var filter by remember { mutableStateOf<String?>(null) }
     val now = System.currentTimeMillis()
@@ -288,13 +289,15 @@ fun MomentsScreen() {
         }
         if (tab == 0) {
             item {
-                LazyRow(contentPadding = PaddingValues(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                LazyRow(contentPadding = PaddingValues(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                     item { Chip("Hepsi", filter == null, { filter = null }) }
                     items(MOMENT_MOODS) { m -> MoodPill(m, filter == m.key) { filter = if (filter == m.key) null else m.key } }
                 }
                 Spacer(Modifier.height(10.dp))
             }
-            if (shown.isEmpty()) {
+            if (stored == null) {
+                item { com.alideniz.adtmusic.ui.components.SkeletonRows(4) }
+            } else if (shown.isEmpty()) {
                 item {
                     if (filter != null && moments.isNotEmpty()) MessageBlock(
                         "Bu duyguda anı yok",
