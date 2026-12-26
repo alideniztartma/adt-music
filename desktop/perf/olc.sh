@@ -25,11 +25,11 @@ mkdir -p "$DATA/downloads"; ffmpeg -loglevel error -y -f lavfi -i "sine=frequenc
 for i in $(seq 0 59); do ln -f /tmp/ton.mp3 "$DATA/downloads/perf$(printf %07d $i).mp3" 2>/dev/null || cp /tmp/ton.mp3 "$DATA/downloads/perf$(printf %07d $i).mp3"; done
 ffmpeg -loglevel error -y -f lavfi -i "mandelbrot=size=600x600:rate=1" -frames:v 1 /tmp/kapak.png < /dev/null
 kapat() {
-  export JAVA_TOOL_OPTIONS="-Dskiko.renderApi=$1 -Dperf.watchMs=3000 -Dperf.play=1 -Dperf.close=4000"
-  local t=$(date +%s%N); timeout 40 "$APP" > "$OUT/$TAG-kapat-$1.log" 2>&1; local r=$?
-  echo "KAPAT $1 kod=$r toplam=$(( ($(date +%s%N)-t)/1000000 )) ms  $(grep -E 'KAPAT|GIZLENDI' "$OUT/$TAG-kapat-$1.log" | tr '\n' ' ')  $(grep -E '^last_(position|index)' "$DATA/settings.properties" | tr '\n' ' ')"
+  export JAVA_TOOL_OPTIONS="-Dskiko.renderApi=$1 -Dperf.watchMs=3000 -Dperf.play=$2 -Dperf.close=4000"
+  local t=$(date +%s%N); timeout 40 "$APP" > "$OUT/$TAG-kapat-$1-$2.log" 2>&1; local r=$?
+  echo "KAPAT $1 cal=$2 kod=$r toplam=$(( ($(date +%s%N)-t)/1000000 )) ms  $(grep -E 'KAPAT|GIZLENDI' "$OUT/$TAG-kapat-$1-$2.log" | tr '\n' ' ')  $(grep -E '^last_(position|index)' "$DATA/settings.properties" | tr '\n' ' ')"
 }
-if [ "${SENARYO:-}" = kapat ]; then kapat SOFTWARE_FAST; kapat OPENGL; exit 0; fi
+if [ "${SENARYO:-}" = kapat ]; then kapat SOFTWARE_FAST 0; kapat SOFTWARE_FAST 1; kapat OPENGL 1; exit 0; fi
 for i in 1 2 3 4 5; do run "acilis$i" 6000 0 9 0; done
 ffmpeg -loglevel error -y -f lavfi -i "mandelbrot=size=600x600:rate=1" -frames:v 1 /tmp/kapak.png < /dev/null
 run bosta 6000 0 18 10
