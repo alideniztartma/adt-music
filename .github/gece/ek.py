@@ -8,7 +8,7 @@ cokme("ana ekrana ekle")
 sh(f"am force-stop {PKG}"); sh(f"am start -W -n {PKG}/.MainActivity --es shortcut playlist:1"); time.sleep(5); resim("ek-33-kisayol")
 if dokun("Liste seçenekleri", bekle=1.5): dokun("Paylaş", True, 3); resim("ek-34-paylas"); geri()
 sh(f"am force-stop {PKG}")
-sh(f"am start -W -a android.intent.action.VIEW -p {PKG} -d 'https://www.youtube.com/watch_videos?video_ids=sample00003,sample00001,sample00005\\&title=Payla%C5%9F%C4%B1lan+deneme'"); time.sleep(7); resim("ek-35-paylasilan")
+sh(f"am start -W -a android.intent.action.VIEW -p {PKG} -d 'https://www.youtube.com/watch_videos?video_ids=sample00003,sample00001,sample00005&title=Payla%C5%9F%C4%B1lan+deneme'"); time.sleep(7); resim("ek-35-paylasilan")
 def _listeler():
     for e in ("", "-wal", "-shm"):
         try: os.remove("/tmp/q.db" + e)
