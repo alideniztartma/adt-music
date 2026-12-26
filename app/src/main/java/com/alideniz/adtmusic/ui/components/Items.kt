@@ -500,8 +500,8 @@ fun TextInput(
 }
 
 @Composable
-fun Avatar(text: String, modifier: Modifier = Modifier, size: Dp = 40.dp) {
-    val tone = AVATAR_TONES[(foldForSearch(text).hashCode() and 0x7fffffff) % AVATAR_TONES.size]
+fun Avatar(text: String, modifier: Modifier = Modifier, size: Dp = 40.dp, beside: String? = null) {
+    val tone = avatarTone(text, beside)
     // Sistemin yazı boyutu büyükken harfler daireden taşmasın: boy daireye göre
     val fontSize = with(androidx.compose.ui.platform.LocalDensity.current) { (size * if (initialsOf(text).length > 1) 0.36f else 0.42f).toSp() }
     Box(modifier.size(size).clip(CircleShape).background(tone), contentAlignment = Alignment.Center) {
@@ -511,6 +511,13 @@ fun Avatar(text: String, modifier: Modifier = Modifier, size: Dp = 40.dp) {
 
 /** Resmi olmayanların rengi: aynı ad her yerde aynı renkte. Hepsinin üstünde beyaz harf okunur. */
 private val AVATAR_TONES = listOf(0xFF2F6BFF, 0xFF1A8F58, 0xFFD7263D, 0xFF7B4DFF, 0xFFB96A00, 0xFF0B8793, 0xFFD13C72, 0xFF56657A).map { Color(it) }
+
+/** [beside]: yanında duran kişi; ikisine aynı renk düşerse bu kişininki bir yana kayar. */
+internal fun avatarTone(name: String, beside: String? = null): Color {
+    fun slot(s: String) = (foldForSearch(s).hashCode() and 0x7fffffff) % AVATAR_TONES.size
+    val i = slot(name)
+    return AVATAR_TONES[if (beside != null && slot(beside) == i) (i + 3) % AVATAR_TONES.size else i]
+}
 
 /** "Mert Yılmaz" → "MY", "Ada" → "A", "@ada.k" → "AK". */
 internal fun initialsOf(name: String): String {

@@ -100,10 +100,10 @@ import kotlinx.coroutines.withContext
 
 /** Profil resmi varsa onu, yoksa baş harfleri gösterir. */
 @Composable
-fun UserAvatar(name: String, avatar: String?, size: Dp = 40.dp, modifier: Modifier = Modifier, online: Boolean = false) {
+fun UserAvatar(name: String, avatar: String?, size: Dp = 40.dp, modifier: Modifier = Modifier, online: Boolean = false, beside: String? = null) {
     if (online) {
         Box(modifier) {
-            UserAvatar(name, avatar, size)
+            UserAvatar(name, avatar, size, beside = beside)
             Box(
                 Modifier.align(Alignment.BottomEnd).size(size * 0.3f).clip(CircleShape)
                     .background(androidx.compose.ui.graphics.Color(0xFF18B36B)).border(2.dp, AdtTheme.colors.paper, CircleShape)
@@ -118,7 +118,7 @@ fun UserAvatar(name: String, avatar: String?, size: Dp = 40.dp, modifier: Modifi
             modifier.size(size).clip(CircleShape).background(AdtTheme.colors.surface),
             contentScale = ContentScale.Crop,
         )
-    } else Avatar(name.ifBlank { "?" }, modifier, size)
+    } else Avatar(name.ifBlank { "?" }, modifier, size, beside)
 }
 
 private fun agoShort(ms: Long): String {

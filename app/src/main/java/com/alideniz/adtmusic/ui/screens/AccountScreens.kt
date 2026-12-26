@@ -280,7 +280,7 @@ private fun ProfileView(user: FirebaseApi.Session) {
         Spacer(Modifier.height(14.dp))
         Btn("Profili düzenle", { ui.navigate(Routes.PROFILE) }, Modifier.padding(horizontal = 20.dp).fillMaxWidth(), icon = AdtIcons.Edit, style = BtnStyle.OUTLINE)
         Spacer(Modifier.height(22.dp))
-        Line(color = c.ink)
+        Line()
 
         // Yedek
         Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 16.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -485,7 +485,7 @@ fun BlendsScreen() {
                     }
                     SectionTitle("Mixtape'lerin")
                     Spacer(Modifier.height(8.dp))
-                    Line(color = c.ink)
+                    Line()
                 }
                 when (val s = state) {
                     Load.Loading -> item { com.alideniz.adtmusic.ui.components.SkeletonRows(5, round = true) }
@@ -527,19 +527,15 @@ private fun BlendHero() {
 private fun AvatarPair(me: String, friend: String?, size: Dp = 40.dp, meAvatar: String? = null, friendAvatar: String? = null) {
     val c = AdtTheme.colors
     Box(Modifier.width(size * 1.6f).height(size)) {
-        UserAvatar(me, meAvatar, size)
-        if (friend != null && friendAvatar != null) {
+        UserAvatar(me, meAvatar, size, beside = friend)
+        if (friend != null) {
             UserAvatar(friend, friendAvatar, size, Modifier.offset(x = size * 0.6f).border(2.dp, c.paper, CircleShape))
             return@Box
         }
         Box(
-            Modifier.offset(x = size * 0.6f).size(size).clip(CircleShape).background(if (friend != null) c.accent else c.paper)
-                .border(2.dp, c.paper, CircleShape)
-                .then(if (friend == null) Modifier.border(1.5.dp, c.faint, CircleShape) else Modifier),
+            Modifier.offset(x = size * 0.6f).size(size).clip(CircleShape).background(c.paper).border(1.5.dp, c.faint, CircleShape),
             contentAlignment = Alignment.Center,
-        ) {
-            Txt(friend?.take(2)?.uppercase(java.util.Locale("tr")) ?: "?", AdtTheme.type.label, color = if (friend != null) c.onAccent else c.faint)
-        }
+        ) { Txt("?", AdtTheme.type.label, color = c.faint) }
     }
 }
 
@@ -609,7 +605,7 @@ fun BlendScreen(code: String) {
     when (val s = state) {
         Load.Loading -> Column(Modifier.fillMaxSize()) {
             ScreenHeader("Mixtape", null, onBack = { ui.back() })
-            LoadingBlock()
+            com.alideniz.adtmusic.ui.components.SkeletonRows(7)
         }
         is Load.Err -> Column(Modifier.fillMaxSize()) {
             ScreenHeader("Mixtape", null, onBack = { ui.back() })
@@ -670,7 +666,7 @@ fun BlendScreen(code: String) {
                     }
                     v.match?.let { m ->
                         Column(
-                            Modifier.padding(horizontal = 20.dp).fillMaxWidth().clip(AdtTheme.shape).background(c.accent)
+                            Modifier.padding(horizontal = 20.dp).fillMaxWidth().clip(premiumShape(22.dp)).background(c.accent)
                                 .press(label = "Uyumu tam ekranda gör") { showMatch = true }.padding(22.dp),
                             horizontalAlignment = Alignment.CenterHorizontally,
                         ) {
@@ -714,24 +710,13 @@ fun BlendScreen(code: String) {
                             t.from.first() == myUid -> myName
                             else -> v.friendName
                         }
-                        Box(
-                            Modifier.size(24.dp).clip(CircleShape).background(
-                                when {
-                                    who == null -> c.accent
-                                    t.from.first() == friendUid -> c.surface
-                                    else -> c.ink
-                                }
-                            ),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Txt(
-                                who?.take(1)?.uppercase(java.util.Locale("tr")) ?: "2", AdtTheme.type.caption,
-                                color = when {
-                                    who == null -> c.onAccent
-                                    t.from.first() == friendUid -> c.ink
-                                    else -> c.paper
-                                },
-                            )
+                        // İkinizin de sevdikleri: üst üste iki küçük resim; öbürleri kimdense onun resmi
+                        Box(Modifier.width(34.dp), contentAlignment = Alignment.CenterStart) {
+                            when (who) {
+                                null -> AvatarPair(myName, v.friendName, size = 20.dp, meAvatar = avatars[myUid], friendAvatar = avatars[friendUid])
+                                myName -> UserAvatar(myName, avatars[myUid], 24.dp, beside = v.friendName)
+                                else -> UserAvatar(v.friendName, avatars[friendUid], 24.dp)
+                            }
                         }
                         SongRow(
                             song = t.song,
@@ -751,7 +736,7 @@ fun BlendScreen(code: String) {
                 }
                 if (songs.isNotEmpty()) item {
                     Txt(
-                        "Daire, şarkının kimin zevkinden geldiğini gösterir. Turuncu \"2\": ikiniz de çok dinliyorsunuz. + ile ortak listenize ekleyin.",
+                        "Baştaki resim şarkının kimin zevkinden geldiğini gösterir; ikiniz birdenseniz ikiniz de çok dinliyorsunuz. + ile ortak listenize ekleyin.",
                         AdtTheme.type.caption, color = c.faint, modifier = Modifier.padding(20.dp),
                     )
                 }
@@ -774,7 +759,7 @@ fun BlendScreen(code: String) {
                         }
                     }
                     Spacer(Modifier.height(10.dp))
-                    Line(color = c.ink)
+                    Line()
                     if (sharedSongs.isEmpty()) Txt(
                         "Henüz boş. Yukarıdaki şarkılardan + ile ya da \"Çalanı ekle\" ile başlayın.",
                         AdtTheme.type.body, color = c.muted, modifier = Modifier.padding(20.dp),
