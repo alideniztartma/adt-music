@@ -19,14 +19,11 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.blur
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
-import coil3.compose.AsyncImage
 import com.alideniz.adtmusic.container
 import com.alideniz.adtmusic.platform.LocalContext
 import com.alideniz.adtmusic.ui.components.Txt
@@ -59,12 +56,7 @@ fun NowPlaying() {
             }
             Box(Modifier.weight(1f).fillMaxHeight()) {
                 // Kapaktan bulanık zemin
-                AsyncImage(
-                    model = song.thumbnail,
-                    contentDescription = null,
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier.fillMaxSize().blur(90.dp),
-                )
+                com.alideniz.adtmusic.ui.components.BlurredCover(song.thumbnail, 0.09f, Modifier.fillMaxSize())
                 Box(
                     Modifier.fillMaxSize().background(
                         Brush.verticalGradient(listOf(Color.Black.copy(alpha = 0.55f), Color.Black.copy(alpha = 0.78f)))

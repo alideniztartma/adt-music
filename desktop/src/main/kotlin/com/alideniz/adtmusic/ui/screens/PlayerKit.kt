@@ -576,9 +576,14 @@ fun backgroundMotionFactor(): Float {
 
 /** 0..1 arasında sürekli dönen zaman (arka plan animasyonları için). */
 @Composable
-fun rememberLoopTime(periodMs: Int, running: Boolean = true): Float {
+fun rememberLoopTime(periodMs: Int, running: Boolean = true): Float = rememberLoopTimeState(periodMs, running).value
+
+/** [rememberLoopTime]'ın durum hâli: yalnız çizim sırasında okunursa ekran her karede yeniden kurulmaz. */
+@Composable
+fun rememberLoopTimeState(periodMs: Int, running: Boolean = true): androidx.compose.runtime.State<Float> {
     val f = backgroundMotionFactor()
-    var t by remember { mutableFloatStateOf(0f) }
+    val state = remember { mutableFloatStateOf(0f) }
+    var t by state
     // Duraklatılınca olduğu yerde donar (her kare çizim yapılmasın, pil)
     LaunchedEffect(f, periodMs, running) {
         if (f == 0f || !running) return@LaunchedEffect
@@ -589,7 +594,7 @@ fun rememberLoopTime(periodMs: Int, running: Boolean = true): Float {
             last = now
         }
     }
-    return t
+    return state
 }
 
 // ------------------------------------------------------------ parçacık efektleri

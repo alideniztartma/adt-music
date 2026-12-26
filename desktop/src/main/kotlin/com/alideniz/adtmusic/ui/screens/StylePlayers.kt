@@ -383,15 +383,19 @@ fun GlassPlayerScreen() {
     AutoOpenLyrics(bits.song, placement)
     val accent = AdtTheme.colors.accent
     val colors = playerColors(AdtTheme.colors, Color(0xFF121212), Color.White, Color(0xFF1ED760).let { lerp(it, accent, 0.0f) }, true)
-    val drift = rememberLoopTime(30_000, bits.state.isPlaying)
+    val drift = rememberLoopTimeState(30_000, bits.state.isPlaying)
 
     StylePlayerFrame(colors, background = {
-        coil3.compose.AsyncImage(
-            model = bits.song.thumbnail, contentDescription = null, contentScale = ContentScale.Crop,
-            modifier = Modifier.fillMaxSize()
-                .graphicsLayer { scaleX = 1.3f + 0.08f * sin(drift * 2 * PI.toFloat()); scaleY = scaleX; rotationZ = 6f * sin(drift * 2 * PI.toFloat()) }
-                .blur((blurPref.coerceIn(0, 100) * 0.9f).dp),
-        )
+        val drifting = Modifier.fillMaxSize().graphicsLayer {
+            val s = sin(drift.value * 2 * PI.toFloat())
+            scaleX = 1.3f + 0.08f * s; scaleY = scaleX; rotationZ = 6f * s
+        }
+        val strength = blurPref.coerceIn(0, 100) * 0.0018f
+        if (strength < 0.01f) {
+            coil3.compose.AsyncImage(bits.song.thumbnail, null, drifting, contentScale = ContentScale.Crop)
+        } else {
+            com.alideniz.adtmusic.ui.components.BlurredCover(bits.song.thumbnail, strength, drifting)
+        }
         Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(lerp(accent, Color.Black, 0.35f).copy(alpha = 0.75f), Color(0xE6121212), Color(0xFF121212)))))
     }) {
         StyleTopBar(bits, "ŞU AN ÇALIYOR", Color.White)
