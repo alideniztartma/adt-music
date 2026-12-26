@@ -52,4 +52,11 @@ class GuncellemeTest {
 
     @Test
     fun `paketsiz calisirken kapali`() = assertNull(PortableUpdate.root("/usr/lib/jvm/java-21"))
+
+    @Test
+    fun `surum notunda yalniz degisiklikler gorunur`() {
+        val body = "Masaüstü: küçük pencere\r\n\r\n- **Hep üstte** duran `oynatıcı`\n- Hızlı açılış\n\nCo-Authored-By: Biri <a@b.c>\n\n---\n\n**Windows:** `.msi` indir"
+        assertEquals("Masaüstü: küçük pencere\n\n• Hep üstte duran oynatıcı\n• Hızlı açılış", com.alideniz.adtmusic.data.releaseNotes(body))
+        assertEquals("", com.alideniz.adtmusic.data.releaseNotes(""))
+    }
 }

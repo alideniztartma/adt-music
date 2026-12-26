@@ -68,7 +68,7 @@ class Updater(private val context: Context, private val client: OkHttpClient, pr
                 val a = assets.getJSONObject(j)
                 if (a.optString("name").endsWith(suffix)) {
                     if (build > currentBuild && currentBuild > 0) {
-                        info = UpdateInfo(build, o.optString("name", tag), o.optString("body").trim(),
+                        info = UpdateInfo(build, o.optString("name", tag), releaseNotes(o.optString("body")),
                             o.optString("html_url"), a.optLong("size"),
                             packageUrl = a.optString("browser_download_url").takeIf { portable && it.startsWith("https://github.com/$REPO/releases/download/") },
                             sha256 = a.optString("digest").substringAfter("sha256:", "").ifBlank { null })
@@ -145,3 +145,10 @@ class Updater(private val context: Context, private val client: OkHttpClient, pr
         const val REPO = "alideniztartma/adt-music"
     }
 }
+
+/** Sürüm sayfasındaki metinden yalnız "ne değişti" kısmı: "---" sonrası kurulum bilgisidir, imza satırları gösterilmez. */
+internal fun releaseNotes(body: String): String =
+    body.replace("\r", "").substringBefore("\n---").lines()
+        .filterNot { it.startsWith("Co-Authored-By:", ignoreCase = true) }
+        .joinToString("\n") { it.replace("**", "").replace("`", "").replace(Regex("^- "), "• ") }
+        .replace(Regex("\n{3,}"), "\n\n").trim()

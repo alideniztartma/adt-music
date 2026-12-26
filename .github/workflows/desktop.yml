@@ -115,11 +115,13 @@ jobs:
           make_latest: false
           files: dist/*
           body: |
+            ${{ github.event.head_commit.message }}
+
+            ---
+
             **Windows:** `.msi` (önerilen) ya da `.exe` kurulum dosyasını indir. Kurulum gerekmesin istersen `windows-portable.zip`.
             **Linux (Debian/Ubuntu/Mint):** `.deb` → `sudo apt install ./adt-music_*.deb` · **Fedora/openSUSE:** `.rpm`
             **Arch/CachyOS ve diğerleri:** `linux-x64.tar.gz` → bir klasöre aç, `ADT Music/bin/ADT Music` ile başlat. Menüye eklemek için içindeki `menuye-ekle.sh`. Bu paket kendini uygulama içinden günceller.
             Linux'ta ses için VLC gerekir (`sudo apt install vlc` · `sudo pacman -S vlc`). Windows paketinde VLC hazır gelir.
-
-            ${{ github.event.head_commit.message }}
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
