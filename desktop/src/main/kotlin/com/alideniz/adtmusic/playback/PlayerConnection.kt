@@ -311,11 +311,13 @@ class PlayerConnection(private val context: Context, private val scope: Coroutin
         c.toast(
             when {
                 offline -> "İnternet bağlantısı yok. İndirdiğin şarkıları dinleyebilirsin."
+                !playWhenReady -> "Bu şarkı şu an açılamadı."
                 else -> "Bu şarkı çalınamadı, sıradakine geçiliyor."
             }
         )
         buffering = false
-        if (!offline && index < queue.size - 1) {
+        // Duraklatılmışken (ör. açılışta) atlama: yoksa açılmayan her şarkıda bütün sıra sessizce tükeniyordu
+        if (!offline && playWhenReady && index < queue.size - 1) {
             index++
             load()
         } else refresh()

@@ -144,6 +144,11 @@ fun main() {
             .crossfade(220)
             .build()
     }
+    // Yalnız paketlemede (acilis-arsivi.sh): yüklenen sınıflar arşive yazılsın diye kısa süre açık kalıp kapanır
+    if (System.getProperty("adt.arsiv") != null) kotlin.concurrent.thread(isDaemon = true) {
+        Thread.sleep(15_000)
+        kotlin.system.exitProcess(0)
+    }
     // Veritabanı ve ayarlar burada, yazı tipleri ve arayüz sınıfları yan iş parçacığında: ikisi birlikte biter
     val warmup = startWarmup()
     val container = appContainer

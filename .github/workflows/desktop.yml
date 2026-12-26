@@ -2,7 +2,7 @@ name: Masaüstü derle (Windows + Linux)
 
 on:
   push:
-    branches: [ main, master, masaustu, masaustu-v2 ]
+    branches: [ main, master, masaustu-kasma ]
     paths: [ 'desktop/**', '.github/workflows/desktop.yml' ]
   workflow_dispatch:
 
@@ -32,7 +32,7 @@ jobs:
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: 17
+          java-version: 21
 
       - uses: gradle/actions/setup-gradle@v4
 
@@ -53,9 +53,9 @@ jobs:
           rm -f plugins.dat
           du -sh ..
 
-      - name: rpm aracı (Linux)
+      - name: rpm aracı ve sanal ekran (Linux)
         if: matrix.name == 'linux'
-        run: sudo apt-get update && sudo apt-get install -y rpm
+        run: sudo apt-get update && sudo apt-get install -y rpm xvfb libgl1
 
       - name: Derle ve paketle
         env:
@@ -63,7 +63,12 @@ jobs:
           FIREBASE_PROJECT_ID: ${{ secrets.FIREBASE_PROJECT_ID }}
         run: |
           chmod +x gradlew
-          ./gradlew ${{ matrix.tasks }} --stacktrace
+          ./gradlew test ${{ matrix.tasks }} --stacktrace
+
+      # Taşınabilir paket daha hızlı açılsın; olmazsa paket arşivsiz çıkar.
+      - name: Açılış arşivi
+        continue-on-error: true
+        run: bash acilis-arsivi.sh "build/compose/binaries/main/app/ADT Music"
 
       - name: Taşınabilir arşiv
         run: |
@@ -87,7 +92,8 @@ jobs:
 
   release:
     needs: build
-    if: github.event_name != 'pull_request'
+    # Yalnız main (ya da elle başlatma) yayınlar; deneme dalları sadece derlenir
+    if: github.event_name == 'workflow_dispatch' || github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/download-artifact@v4
