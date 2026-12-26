@@ -34,7 +34,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         with: { name: apk, path: app/build/outputs/apk/release/*.apk }
       - uses: actions/upload-artifact@v4
-        with: { name: deneme, path: .github/gece/deneme/build/outputs/apk/debug/*.apk }
+        with: { name: deneme, include-hidden-files: true, path: .github/gece/deneme/build/outputs/apk/debug/*.apk }
       - name: Sonuç dalı
         if: always()
         run: |
