@@ -6,6 +6,7 @@ import com.alideniz.adtmusic.data.Song
 import com.alideniz.adtmusic.data.StreamGuard
 import com.alideniz.adtmusic.data.db.HistoryEntity
 import com.alideniz.adtmusic.platform.Context
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -88,6 +89,11 @@ class PlayerConnection(private val context: Context, private val scope: Coroutin
 
     private lateinit var engine: VlcEngine
 
+    /** VLC arka planda kurulur (yüzlerce ms sürebilir, arayüz donmasın); hazır olunca tamamlanır. */
+    private val engineStarted = CompletableDeferred<Unit>()
+    /** Yüklenen şarkının başlayacağı yer: ses gelmeden kapatılırsa kalınan yer sıfırlanmasın. */
+    private var loadStart = 0L
+
     private val listener = object : VlcEngine.Listener {
         override fun onPlaying() = post { playing = true; buffering = false; startPlayClock(); refresh() }
         override fun onPaused() = post { playing = false; flushPlayTime(); saveQueue(); refresh() }
@@ -106,14 +112,18 @@ class PlayerConnection(private val context: Context, private val scope: Coroutin
         speed = c.settings.playbackSpeed.value.coerceIn(0.25f, 3f)
         semitones = c.settings.pitchSemitones.value.coerceIn(-12f, 12f)
         engine = VlcEngine(listener)
-        engine.start(semitones)
-        engine.setRate(speed)
-        c.effects.attach(engine)
         c.sleepTimer.attach(this)
-        engine.unavailableReason?.let { c.toast(it) }
         restoreIfEmpty()
         refresh()
         scope.launch {
+            val initial = semitones
+            withContext(Dispatchers.IO) { engine.start(initial) }
+            engine.setRate(speed)
+            // Motor kurulurken ton değiştirildiyse yenisiyle kur
+            if (semitones != initial) engine.setSemitones(semitones, resume = false, positionMs = 0)
+            c.effects.attach(engine)
+            engine.unavailableReason?.let { c.toast(it) }
+            engineStarted.complete(Unit)
             while (true) {
                 if (::engine.isInitialized && queue.isNotEmpty()) {
                     val len = engine.length
@@ -176,6 +186,7 @@ class PlayerConnection(private val context: Context, private val scope: Coroutin
     /** Geçerli şarkıyı yükler ve [playWhenReady] ise çalar. */
     private fun load(startMs: Long = 0, countPlay: Boolean = true, auto: Boolean = false) {
         val song = current() ?: return
+        loadStart = startMs
         flushPlayTime()
         ended = false
         buffering = true
@@ -192,6 +203,7 @@ class PlayerConnection(private val context: Context, private val scope: Coroutin
                 handleError(e)
                 return@launch
             }
+            engineStarted.await()
             if (token != loadToken) return@launch
             engine.play(source.mrl, source.options, startMs, paused = !playWhenReady)
             if (!playWhenReady) { buffering = false; refresh() }
@@ -244,6 +256,7 @@ class PlayerConnection(private val context: Context, private val scope: Coroutin
     }
 
     private fun startPlayClock() {
+        loadStart = 0
         if (playStartedAt <= 0) playStartedAt = System.currentTimeMillis()
     }
 
@@ -347,7 +360,7 @@ class PlayerConnection(private val context: Context, private val scope: Coroutin
         val end = (start + 200).coerceAtMost(queue.size)
         c.settings.lastQueue.set(queue.subList(start, end).toJson())
         c.settings.lastIndex.set(index - start)
-        c.settings.lastPosition.set(if (::engine.isInitialized) engine.time else 0L)
+        c.settings.lastPosition.set(if (::engine.isInitialized) engine.time.takeIf { it > 0 } ?: loadStart else 0L)
     }
 
     // ------------------------------------------------------------ eylemler

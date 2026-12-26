@@ -52,6 +52,8 @@ dependencies {
     implementation("androidx.room:room-runtime:$room")
     implementation("androidx.sqlite:sqlite-bundled:2.5.1")
     ksp("androidx.room:room-compiler:$room")
+
+    testImplementation(kotlin("test"))
 }
 
 ksp {
@@ -94,6 +96,11 @@ compose.desktop {
             }
         }
     }
+}
+
+// Paketle gelen Java'ya hazır sınıf arşivi (CDS) eklenir: uygulama daha hızlı açılır, içerik değişmez.
+tasks.withType<org.jetbrains.compose.desktop.application.tasks.AbstractJLinkTask>().configureEach {
+    freeArgs.add("--generate-cds-archive")
 }
 
 // Sürüm bilgisi (Android'deki BuildConfig karşılığı): uygulama içi güncelleme denetimi kullanır.

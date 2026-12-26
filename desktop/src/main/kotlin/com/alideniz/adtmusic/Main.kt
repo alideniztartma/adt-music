@@ -130,11 +130,10 @@ private var togglePanel: (SidePanel) -> Unit = {}
 fun main() {
     applyDisplayScale()
     System.setProperty("skiko.renderApi", System.getProperty("skiko.renderApi") ?: if (com.alideniz.adtmusic.platform.isWindows) "DIRECT3D" else "OPENGL")
-    val container = appContainer
 
     SingletonImageLoader.setSafe { ctx: PlatformContext ->
         ImageLoader.Builder(ctx)
-            .components { add(OkHttpNetworkFetcherFactory(callFactory = { container.httpClient })) }
+            .components { add(OkHttpNetworkFetcherFactory(callFactory = { appContainer.httpClient })) }
             .memoryCache { MemoryCache.Builder().maxSizePercent(ctx, 0.2).build() }
             .diskCache {
                 DiskCache.Builder()
@@ -145,6 +144,10 @@ fun main() {
             .crossfade(220)
             .build()
     }
+    // Veritabanı ve ayarlar burada, yazı tipleri ve arayüz sınıfları yan iş parçacığında: ikisi birlikte biter
+    val warmup = startWarmup()
+    val container = appContainer
+    warmup.join(3_000)
 
     application {
         val windowState = rememberWindowState(placement = WindowPlacement.Maximized, size = DpSize(1280.dp, 820.dp))
@@ -198,6 +201,7 @@ fun main() {
             },
         ) {
             window.minimumSize = java.awt.Dimension(900, 620)
+            com.alideniz.adtmusic.ui.components.DeskWindow.minimized = windowState.isMinimized
             LaunchedEffect(Unit) { container.player.connect() }
             // Pencere öndeyken arkadaş bildirimleri ve sohbet daha sık bakar (Android'deki onResume/onStop)
             LaunchedEffect(Unit) {

@@ -9,6 +9,7 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -29,12 +30,16 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shape
@@ -51,6 +56,7 @@ import coil3.compose.AsyncImage
 import com.alideniz.adtmusic.ui.icons.AdtIcon
 import com.alideniz.adtmusic.ui.icons.AdtIcons
 import com.alideniz.adtmusic.ui.theme.AdtTheme
+import kotlinx.coroutines.delay
 
 @Composable
 fun Txt(
@@ -259,35 +265,42 @@ fun Cover(
     }
 }
 
-/** Çalmakta olan şarkıyı gösteren üç çubuklu küçük animasyon. Duraklatılınca saat durur (boşta kare çizilmez). */
+/** Pencere simge durumundayken küçük göstergeler boşuna çizilmesin (Main.kt günceller). */
+object DeskWindow { @Volatile var minimized = false }
+
+/** Çubukların saati: saniyede 20 adım. Hepsi aynı anda ilerler, böylece ekranda kaç tane olursa olsun tek kare çizilir. */
+private const val BAR_STEP_MS = 50L
+
+/**
+ * Çalmakta olan şarkıyı gösteren üç çubuklu küçük animasyon. Müzik çalarken ekranın tamamı bunun yüzünden
+ * saniyede 60-120 kez çizilmesin diye kendi seyrek saatiyle ilerler; duraklatılınca tamamen durur.
+ */
 @Composable
 fun PlayingBars(color: Color, playing: Boolean, modifier: Modifier = Modifier) {
-    Row(modifier.size(18.dp), horizontalArrangement = Arrangement.spacedBy(3.dp), verticalAlignment = Alignment.Bottom) {
-        if (!playing) {
-            repeat(3) { Box(Modifier.width(4.dp).fillMaxHeightFraction(0.3f).background(color)) }
-            return@Row
-        }
-        val transition = rememberInfiniteTransition(label = "bars")
-        listOf(0, 180, 360).forEach { delay ->
-            val h = transition.animateFloat(
-                initialValue = 0.25f,
-                targetValue = 1f,
-                animationSpec = infiniteRepeatable(tween(520, delayMillis = delay, easing = FastOutSlowInEasing), RepeatMode.Reverse),
-                label = "bar$delay",
-            )
-            // Yükseklik yerine ölçek: yalnız çizim katmanı güncellenir, yeniden yerleşim yok
-            Box(
-                Modifier
-                    .width(4.dp)
-                    .height(18.dp)
-                    .graphicsLayer {
-                        scaleY = h.value
-                        transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0.5f, 1f)
-                    }
-                    .background(color)
-            )
+    val clock = remember { mutableLongStateOf(0L) }
+    if (playing) LaunchedEffect(Unit) {
+        while (true) {
+            val now = System.currentTimeMillis()
+            if (!DeskWindow.minimized) clock.longValue = now
+            delay(BAR_STEP_MS - now % BAR_STEP_MS)
         }
     }
+    Canvas(modifier.size(18.dp)) {
+        val w = 4.dp.toPx()
+        val gap = 3.dp.toPx()
+        val now = clock.longValue
+        repeat(3) { i ->
+            val h = size.height * if (playing) barLevel(now, i) else 0.3f
+            drawRect(color, Offset(i * (w + gap), size.height - h), Size(w, h))
+        }
+    }
+}
+
+/** [bar] numaralı çubuğun [timeMs] anındaki boyu (0,25–1): çubuklar farklı hızda inip çıkar. */
+internal fun barLevel(timeMs: Long, bar: Int): Float {
+    val half = 520L + bar * 180L
+    val t = (timeMs % (2 * half)).toFloat() / half
+    return 0.25f + 0.75f * FastOutSlowInEasing.transform(if (t <= 1f) t else 2f - t)
 }
 
 /**
@@ -301,8 +314,6 @@ fun rememberSpinAngle(periodMs: Int = 900): androidx.compose.runtime.State<Float
         infiniteRepeatable(tween(periodMs, easing = androidx.compose.animation.core.LinearEasing)),
         label = "spinAngle",
     )
-
-private fun Modifier.fillMaxHeightFraction(f: Float) = this.then(Modifier.height((18 * f).dp))
 
 @Composable
 fun LoadingBlock(modifier: Modifier = Modifier) {
