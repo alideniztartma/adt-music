@@ -1,20 +1,28 @@
+@file:androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
+
 package com.alideniz.adtmusic.playback
 
 import android.content.ComponentName
 import android.content.Context
+import android.os.Bundle
 import androidx.compose.runtime.Immutable
+import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackParameters
 import androidx.media3.common.Player
+import androidx.media3.common.Timeline
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
 import com.alideniz.adtmusic.container
+import com.alideniz.adtmusic.core.PlayOrder
 import com.alideniz.adtmusic.data.Song
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.guava.await
 import kotlinx.coroutines.launch
 
@@ -32,7 +40,18 @@ data class PlayerUiState(
     val hasPrevious: Boolean = false,
     val speed: Float = 1f,
     val pitch: Float = 1f,
+    /** Kullanıcı çalmasını istiyor (yüklenirken de true): düğmede "duraklat" gösterilir. */
+    val playWhenReady: Boolean = false,
+    /** Sıradaki yerler, çalınış düzenine göre (karıştırma kapalıyken 0, 1, 2…). */
+    val order: List<Int> = emptyList(),
 ) {
+    /** Çal/duraklat düğmesinin hâli: yüklenirken de "duraklat" görünür, dokununca durdurur. */
+    val active: Boolean get() = isPlaying || (playWhenReady && isBuffering)
+    /** Çalan şarkının çalma düzenindeki yeri. */
+    val orderPosition: Int get() = order.indexOf(index)
+    /** Gerçekten sırada olan şarkı (karıştırma açıkken de doğru). */
+    val upNext: Song? get() = order.getOrNull(orderPosition + 1)?.let { queue.getOrNull(it) }.takeIf { orderPosition >= 0 }
+
     /** Ton kaydırma, yarım ton cinsinden. */
     val semitones: Float get() = semitonesOf(pitch)
 }
@@ -58,13 +77,24 @@ class PlayerConnection(private val context: Context, private val scope: Coroutin
     private val _progress = MutableStateFlow(Progress())
     val progress: StateFlow<Progress> = _progress.asStateFlow()
 
+    /** Konum sıçradıkça (sarma, şarkı geçişi) artar: birlikte dinlemede dinleten bunu anında yayar. */
+    private val _jumps = MutableStateFlow(0)
+    val jumps: StateFlow<Int> = _jumps.asStateFlow()
+
     private val listener = object : Player.Listener {
         override fun onEvents(player: Player, events: Player.Events) {
-            refresh()
+            refresh(events.containsAny(Player.EVENT_TIMELINE_CHANGED, Player.EVENT_SHUFFLE_MODE_ENABLED_CHANGED))
+            if (events.contains(Player.EVENT_POSITION_DISCONTINUITY)) { tick(); _jumps.value++ }
         }
     }
 
+    /** Birlikte dinlemede kaymayı yumuşakça kapatmak için hıza uygulanan geçici çarpan (1 = yok). */
+    @Volatile private var syncFactor = 1f
+
     private var progressLoop = false
+
+    /** Arayüz ekranda mı: değilse ilerleme yoklanmaz (arka planda boşuna uyandırma olmasın). */
+    val uiVisible = MutableStateFlow(false)
 
     fun connect() {
         if (controller != null || connecting) return
@@ -76,14 +106,18 @@ class PlayerConnection(private val context: Context, private val scope: Coroutin
                     // Servis kapanır/öldürülürse ölü controller'la kalma: bir sonraki komutta yeniden bağlan
                     .setListener(object : MediaController.Listener {
                         override fun onDisconnected(c: MediaController) {
-                            if (controller === c) { c.removeListener(listener); controller = null }
+                            if (controller === c) {
+                                c.removeListener(listener)
+                                controller = null
+                                _state.update { it.copy(connected = false, isPlaying = false, isBuffering = false, playWhenReady = false) }
+                            }
                         }
                     })
                     .buildAsync().await()
             }.onSuccess { c ->
                 controller = c
                 c.addListener(listener)
-                refresh()
+                refresh(queueChanged = true)
                 restoreIfEmpty(c)
                 pending.toList().forEach { it(c) }
                 pending.clear()
@@ -96,17 +130,22 @@ class PlayerConnection(private val context: Context, private val scope: Coroutin
         if (progressLoop) return
         progressLoop = true
         scope.launch {
-            while (true) {
-                controller?.let { c ->
-                    _progress.value = Progress(
-                        position = c.currentPosition.coerceAtLeast(0),
-                        duration = c.duration.takeIf { it > 0 } ?: ((_state.value.current?.durationSec ?: 0L) * 1000L),
-                        buffered = c.bufferedPosition.coerceAtLeast(0),
-                    )
+            uiVisible.collectLatest { visible ->
+                while (visible) {
+                    tick()
+                    delay(if (_state.value.isPlaying) 200 else 600)
                 }
-                delay(if (_state.value.isPlaying) 200 else 600)
             }
         }
+    }
+
+    private fun tick() {
+        val c = controller ?: return
+        _progress.value = Progress(
+            position = c.currentPosition.coerceAtLeast(0),
+            duration = c.duration.takeIf { it > 0 } ?: ((_state.value.current?.durationSec ?: 0L).coerceAtLeast(0) * 1000L),
+            buffered = c.bufferedPosition.coerceAtLeast(0),
+        )
     }
 
     private fun restoreIfEmpty(c: MediaController) {
@@ -114,11 +153,11 @@ class PlayerConnection(private val context: Context, private val scope: Coroutin
         if (c.mediaItemCount > 0 || !settings.resumeOnStart.value) return
         val songs = songsFromJson(settings.lastQueue.value)
         if (songs.isEmpty()) return
-        c.setMediaItems(
-            songs.map { it.toMediaItem() },
-            settings.lastIndex.value.coerceIn(0, songs.size - 1),
-            settings.lastPosition.value,
-        )
+        val index = settings.lastIndex.value.coerceIn(0, songs.size - 1)
+        c.shuffleModeEnabled = settings.lastShuffle.value
+        c.repeatMode = settings.lastRepeat.value.coerceIn(Player.REPEAT_MODE_OFF, Player.REPEAT_MODE_ALL)
+        c.setMediaItems(songs.map { it.toMediaItem() }, index, LastPosition.read(context, songs[index].id, settings.lastPosition.value))
+        c.sendCustomCommand(PlaybackService.RESTORE_ORDER, Bundle.EMPTY)
         c.prepare()
     }
 
@@ -130,24 +169,40 @@ class PlayerConnection(private val context: Context, private val scope: Coroutin
         }
     }
 
-    private fun refresh() {
+    private var queueCache: List<Song> = emptyList()
+    private var orderCache: List<Int> = emptyList()
+
+    /** Sıra yalnızca gerçekten değişince yeniden okunur: 200 şarkılık listeyi her olayda kopyalamak takılma yapar. */
+    private fun refresh(queueChanged: Boolean = false) {
         val c = controller ?: return
-        val count = c.mediaItemCount
-        val queue = (0 until count).map { c.getMediaItemAt(it).toSong() }
+        if (queueChanged || queueCache.size != c.mediaItemCount) {
+            queueCache = (0 until c.mediaItemCount).map { c.getMediaItemAt(it).toSong() }
+            orderCache = c.currentTimeline.playOrder(c.shuffleModeEnabled).toList()
+        }
         _state.value = PlayerUiState(
             connected = true,
             isPlaying = c.isPlaying,
             isBuffering = c.playbackState == Player.STATE_BUFFERING,
             current = c.currentMediaItem?.toSong(),
             index = c.currentMediaItemIndex,
-            queue = queue,
+            queue = queueCache,
             shuffle = c.shuffleModeEnabled,
             repeatMode = c.repeatMode,
             hasNext = c.hasNextMediaItem(),
             hasPrevious = c.hasPreviousMediaItem() || c.currentPosition > 3000,
-            speed = c.playbackParameters.speed,
+            // Birlikte dinlerken yapılan küçük senkron düzeltmesi hız göstergesinde görünmesin
+            speed = c.playbackParameters.speed / syncFactor,
             pitch = c.playbackParameters.pitch,
+            playWhenReady = c.playWhenReady,
+            order = orderCache,
         )
+    }
+
+    /** Testler ve ekran görüntüleri için: oynatıcı bağlı olmadan arayüz durumu verir. */
+    @androidx.annotation.VisibleForTesting
+    fun showForTest(state: PlayerUiState, progress: Progress) {
+        _state.value = state
+        _progress.value = progress
     }
 
     // ------------------------------------------------------------ eylemler
@@ -171,6 +226,10 @@ class PlayerConnection(private val context: Context, private val scope: Coroutin
     /** Tek bir şarkıyı başlatır ve ardından benzer şarkılarla radyoya devam eder. */
     fun playRadio(song: Song) {
         play(listOf(song))
+        extendWithRadio(song)
+    }
+
+    private fun extendWithRadio(song: Song) {
         scope.launch {
             val more = runCatching { context.container.youtube.radio(song.id) }.getOrDefault(emptyList())
             withController { c ->
@@ -186,7 +245,12 @@ class PlayerConnection(private val context: Context, private val scope: Coroutin
         if (c.mediaItemCount == 0) {
             play(listOf(song)); return@withController
         }
-        c.addMediaItem(c.currentMediaItemIndex + 1, song.toMediaItem())
+        val at = c.currentMediaItemIndex + 1
+        c.addMediaItem(at, song.toMediaItem())
+        // Karıştırma açıkken yeni şarkı düzende rastgele yere düşer: gerçekten sıradaki yap
+        if (c.shuffleModeEnabled) {
+            c.sendCustomCommand(PlaybackService.PLACE_NEXT, Bundle().apply { putInt("at", at); putString("id", song.id) })
+        }
         context.container.toast("Sıradaki: ${song.title}")
     }
 
@@ -199,7 +263,9 @@ class PlayerConnection(private val context: Context, private val scope: Coroutin
     }
 
     fun togglePlay() = withController { c ->
-        if (c.isPlaying) c.pause() else {
+        // Yüklenirken de dokununca dursun (yalnızca isPlaying'e bakınca düğme işe yaramıyordu)
+        val busy = c.playWhenReady && (c.playbackState == Player.STATE_READY || c.playbackState == Player.STATE_BUFFERING)
+        if (busy) c.pause() else {
             if (c.playbackState == Player.STATE_IDLE) c.prepare()
             if (c.playbackState == Player.STATE_ENDED) c.seekTo(0)
             c.play()
@@ -210,18 +276,61 @@ class PlayerConnection(private val context: Context, private val scope: Coroutin
     fun resume() = withController { it.play() }
     /** Anlık çalma konumu (ms). Bağlı değilse 0. */
     fun positionMs(): Long = controller?.currentPosition ?: 0L
+
     fun next() = withController { it.seekToNext() }
     fun previous() = withController { it.seekToPrevious() }
     fun seekTo(ms: Long) = withController { it.seekTo(ms) }
     fun seekBy(deltaMs: Long) = withController { it.seekTo((it.currentPosition + deltaMs).coerceAtLeast(0)) }
     fun skipTo(index: Int) = withController { if (index in 0 until it.mediaItemCount) { it.seekTo(index, 0); it.play() } }
-    fun removeAt(index: Int) = withController { if (index in 0 until it.mediaItemCount) it.removeMediaItem(index) }
-    fun move(from: Int, to: Int) = withController {
-        if (from in 0 until it.mediaItemCount && to in 0 until it.mediaItemCount) it.moveMediaItem(from, to)
+    /** Sıradan çıkarır; yanlışlıkla olduysa "Geri al" ile aynı yerine döner. */
+    fun removeAt(index: Int) = withController { c ->
+        if (index !in 0 until c.mediaItemCount) return@withController
+        val item = c.getMediaItemAt(index)
+        val order = orderCache
+        c.removeMediaItem(index)
+        context.container.toastUndo("Sıradan çıkarıldı: ${item.mediaMetadata.title}") {
+            withController { p ->
+                val at = index.coerceAtMost(p.mediaItemCount)
+                p.addMediaItem(at, item)
+                sendOrder(p, order)
+            }
+        }
     }
+
+    /** Çalma düzeninde [from] konumundaki şarkıyı [to] konumuna taşır (sıra ekranı bu düzeni gösterir). */
+    fun move(from: Int, to: Int) = withController { c ->
+        val order = orderCache
+        if (from !in order.indices || to !in order.indices || from == to) return@withController
+        if (c.shuffleModeEnabled) sendOrder(c, PlayOrder.moved(order, from, to)) else c.moveMediaItem(from, to)
+    }
+
+    private fun sendOrder(c: MediaController, order: List<Int>) {
+        if (c.shuffleModeEnabled) {
+            c.sendCustomCommand(PlaybackService.SET_ORDER, Bundle().apply { putIntArray("order", order.toIntArray()) })
+        }
+    }
+
+    /** Çalan şarkıdan sonra çalınacakların hepsini çıkarır (karıştırma açıkken de doğru olanları). */
     fun clearUpcoming() = withController { c ->
-        val start = c.currentMediaItemIndex + 1
-        if (start < c.mediaItemCount) c.removeMediaItems(start, c.mediaItemCount)
+        val order = orderCache
+        val pos = order.indexOf(c.currentMediaItemIndex)
+        if (pos < 0 || pos >= order.size - 1) return@withController
+        val before = (0 until c.mediaItemCount).map { c.getMediaItemAt(it) }
+        val current = c.currentMediaItemIndex
+        // Sondan başa sil: yerler kaymasın
+        order.drop(pos + 1).sortedDescending().forEach { c.removeMediaItem(it) }
+        context.container.toastUndo("${order.size - pos - 1} şarkı sıradan çıkarıldı") {
+            withController { p ->
+                // Bu arada başka bir şey açıldıysa dokunma
+                if (p.currentMediaItem?.mediaId != before[current].mediaId) return@withController
+                val at = p.currentMediaItemIndex
+                if (at + 1 < p.mediaItemCount) p.removeMediaItems(at + 1, p.mediaItemCount)
+                if (at > 0) p.removeMediaItems(0, at)
+                p.addMediaItems(before.drop(current + 1))
+                p.addMediaItems(0, before.take(current))
+                sendOrder(p, order)
+            }
+        }
     }
     fun toggleShuffle() = withController { it.shuffleModeEnabled = !it.shuffleModeEnabled }
     fun cycleRepeat() = withController {
@@ -237,9 +346,26 @@ class PlayerConnection(private val context: Context, private val scope: Coroutin
     /** Tonu yarım ton cinsinden değiştirir; hız olduğu gibi kalır. */
     fun setSemitones(semitones: Float) = setSpeedAndPitch(_state.value.speed, semitones)
 
+    /**
+     * Birlikte dinleme için: hızı ve tonu kalıcı ayarlara yazmadan uygular. [nudge], kaymayı
+     * duyulmadan kapatmak için hıza eklenen küçük çarpandır (ör. 1,03 = %3 hızlı). Ton değişmez.
+     */
+    fun setSyncRate(speed: Float, semitones: Float, nudge: Float = 1f) = withController {
+        val sp = speed.coerceIn(0.25f, 3f)
+        val n = nudge.coerceIn(0.9f, 1.1f)
+        val want = PlaybackParameters((sp * n).coerceIn(0.25f, 3.3f), pitchOf(semitones.coerceIn(-12f, 12f)))
+        syncFactor = n
+        if (it.playbackParameters != want) {
+            it.playbackParameters = want
+        } else {
+            refresh(false)
+        }
+    }
+
     fun setSpeedAndPitch(speed: Float, semitones: Float) = withController {
         val sp = speed.coerceIn(0.25f, 3f)
         val st = semitones.coerceIn(-12f, 12f)
+        syncFactor = 1f
         it.playbackParameters = PlaybackParameters(sp, pitchOf(st))
         val settings = context.container.settings
         settings.playbackSpeed.set(sp)
@@ -254,6 +380,7 @@ class PlayerConnection(private val context: Context, private val scope: Coroutin
         c.clearMediaItems()
         c.stop()
         context.container.settings.lastQueue.set("")
+        context.container.settings.lastOrder.set("")
     }
 
     fun currentItem(): MediaItem? = controller?.currentMediaItem
@@ -262,6 +389,36 @@ class PlayerConnection(private val context: Context, private val scope: Coroutin
         controller?.removeListener(listener)
         controller?.release()
         controller = null
+    }
+}
+
+/** Sıradaki yerler, çalınış düzenine göre. */
+fun Timeline.playOrder(shuffle: Boolean): IntArray {
+    if (isEmpty) return IntArray(0)
+    if (!shuffle) return IntArray(windowCount) { it }
+    val out = ArrayList<Int>(windowCount)
+    var i = getFirstWindowIndex(true)
+    while (i != C.INDEX_UNSET && out.size < windowCount) {
+        out += i
+        i = getNextWindowIndex(i, Player.REPEAT_MODE_OFF, true)
+    }
+    return out.toIntArray()
+}
+
+/**
+ * Çalan şarkının konumu, sıradan ayrı küçük bir dosyada: çalarken birkaç saniyede bir yazılır.
+ * Android süreci aniden öldürse de kaldığın yer kaybolmaz.
+ */
+object LastPosition {
+    private fun prefs(context: Context) = context.getSharedPreferences("adt_position", Context.MODE_PRIVATE)
+
+    fun write(context: Context, songId: String, positionMs: Long) {
+        prefs(context).edit().putString("id", songId).putLong("ms", positionMs.coerceAtLeast(0)).apply()
+    }
+
+    fun read(context: Context, songId: String, fallback: Long): Long {
+        val p = prefs(context)
+        return if (p.getString("id", null) == songId) p.getLong("ms", fallback) else fallback
     }
 }
 

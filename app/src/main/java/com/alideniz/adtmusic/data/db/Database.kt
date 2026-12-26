@@ -339,6 +339,15 @@ abstract class AdtDao {
         orderedIds.forEachIndexed { index, id -> setPosition(playlistId, id, index) }
     }
 
+    /** Listenin içeriğini verilen sırayla değiştirir (eklenme tarihleri korunur). */
+    @Transaction
+    open suspend fun replacePlaylistSongs(playlistId: Long, songs: List<Song>) {
+        val keep = songs.map { it.id }.toSet()
+        playlistSongsOnce(playlistId).filter { it.id !in keep }.forEach { removeFromPlaylist(playlistId, it.id) }
+        songs.forEach { addToPlaylist(playlistId, it) }
+        reorderPlaylist(playlistId, songs.map { it.id })
+    }
+
     @Transaction
     open suspend fun createPlaylistWith(name: String, songs: List<Song>, sourceUrl: String?, description: String = ""): Long {
         val id = insertPlaylist(PlaylistEntity(name = name, sourceUrl = sourceUrl, description = description))

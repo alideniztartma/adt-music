@@ -14,12 +14,23 @@ import org.json.JSONObject
 /**
  * Telefon saatleri farklı olabilir; arkadaşlar arası zaman damgaları (çevrimiçi, mesaj sırası,
  * birlikte dinleme) için Firebase sunucusunun saatine göre düzeltilmiş saat kullanılır.
- * Fark, her yanıtın "Date" başlığından öğrenilir (1 sn çözünürlük yeterli).
+ *
+ * İki kaynak var:
+ * - Her yanıtın "Date" başlığı: yalnızca 1 sn çözünürlük (±0,5 sn hata). İki telefon arasında
+ *   bu, birlikte dinlerken ~1 sn kaymaya kadar çıkabiliyordu.
+ * - Firestore yazmalarının döndürdüğü "updateTime": mikrosaniye çözünürlük. Gidiş-dönüş süresi
+ *   en kısa olan ölçüm saklanır (NTP mantığı), hata gidiş-dönüşün yarısından azdır (~20-80 ms).
+ * Hassas ölçüm varken "Date" başlığı yalnızca telefonun saati elle değiştirildiyse dikkate alınır.
  */
 object CloudClock {
     @Volatile private var offset = 0L
     @Volatile var synced = false
         private set
+    /** Hassas (updateTime'dan) ölçüm alındı mı */
+    @Volatile var precise = false
+        private set
+    @Volatile private var bestRtt = Long.MAX_VALUE
+    @Volatile private var bestAt = 0L
 
     fun now(): Long = System.currentTimeMillis() + offset
 
@@ -32,9 +43,41 @@ object CloudClock {
         val server = dateHeader?.let { runCatching { synchronized(fmt) { fmt.parse(it)?.time } }.getOrNull() } ?: return
         val local = (sentAt + receivedAt) / 2
         val o = server + 500 - local // başlık saniyeyi aşağı yuvarlar: yarım saniye ekle
+        if (precise) {
+            // Hassas ölçüm varken 1 sn'lik başlık onu bozmasın; ancak saat elle değiştiyse (büyük fark) baştan öğren
+            if (kotlin.math.abs(o - offset) < 3_000) return
+            precise = false
+            bestRtt = Long.MAX_VALUE
+            offset = o
+            return
+        }
         offset = if (synced) (offset * 3 + o) / 4 else o
         synced = true
     }
+
+    /** Firestore yazmasının sunucu zamanı ([iso], ör. 2026-12-23T07:12:17.123456Z) ile hassas öğrenme. */
+    @Synchronized
+    fun learnPrecise(iso: String, sentAt: Long, receivedAt: Long) {
+        val server = isoToMillis(iso) ?: return
+        val rtt = receivedAt - sentAt
+        if (rtt < 0 || rtt > 4_000) return
+        val o = server - (sentAt + receivedAt) / 2
+        // Telefon saati elle değiştiyse ya da ağ değiştiyse eski "en iyi" ölçüme takılı kalma
+        val stale = receivedAt - bestAt > 10 * 60_000 || kotlin.math.abs(o - offset) > 3_000
+        if (!precise || stale || rtt <= bestRtt + bestRtt / 3) {
+            offset = o
+            bestRtt = if (!precise || stale) rtt else minOf(bestRtt, rtt)
+            bestAt = receivedAt
+            precise = true
+            synced = true
+        }
+    }
+
+    /** RFC 3339 zamanını milisaniyeye çevirir (mikrosaniyeler yuvarlanır); okunamazsa null. */
+    fun isoToMillis(iso: String): Long? = runCatching {
+        val i = java.time.Instant.parse(iso)
+        i.epochSecond * 1000 + (i.nano + 500_000) / 1_000_000
+    }.getOrNull()
 }
 
 /**
@@ -333,7 +376,16 @@ class FirebaseApi(private val http: OkHttpClient) {
 
     private fun execute(req: Request): JSONObject {
         val sent = System.currentTimeMillis()
-        return http.newCall(req).execute().use { r -> CloudClock.learn(r.header("Date"), sent, System.currentTimeMillis()); parse(r) }
+        return http.newCall(req).execute().use { r ->
+            val received = System.currentTimeMillis()
+            CloudClock.learn(r.header("Date"), sent, received)
+            val o = parse(r)
+            // Yazma yanıtındaki sunucu zamanı: saat farkını milisaniye hassasiyetiyle öğren
+            if (req.method == "PATCH" || req.method == "POST") {
+                o.optString("updateTime").takeIf { it.isNotEmpty() }?.let { CloudClock.learnPrecise(it, sent, received) }
+            }
+            o
+        }
     }
 
     private fun parse(r: okhttp3.Response): JSONObject {

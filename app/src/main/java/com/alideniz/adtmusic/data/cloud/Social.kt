@@ -110,6 +110,8 @@ data class LiveState(
     /** Dinletenin hız ve ton ayarı: dinleyen de tam aynısını duysun. */
     val speed: Float = 1f,
     val semitones: Float = 0f,
+    /** Dinletenin bu oturumda gönderdiği kalp sayısı (artınca dinleyende kalp uçar). */
+    val hearts: Int = 0,
 ) {
     val alive: Boolean get() = CloudClock.now() - at < 45_000
     fun expectedPosition(now: Long = CloudClock.now()): Long =
@@ -385,6 +387,7 @@ class Social(private val app: AppContainer) {
         api.add(t(), "friends/${f.id}/recs", song.fields() + mapOf(
             "from" to uid(), "note" to note.take(200), "at" to CloudClock.now(),
         ))
+        app.push.ping(f.id, f.other(uid()), Push.INBOX)
     }
 
     suspend fun shareMoment(f: Friendship, song: Song, positionMs: Long, note: String) {
@@ -416,7 +419,7 @@ class Social(private val app: AppContainer) {
     suspend fun writeLive(pair: String, s: LiveState) {
         api.set(t(), "friends/$pair/live/state", (s.song?.fields() ?: emptyMap()) + mapOf(
             "host" to s.host, "pos" to s.positionMs, "playing" to s.playing, "at" to s.at,
-            "speed" to s.speed.toDouble(), "semi" to s.semitones.toDouble(),
+            "speed" to s.speed.toDouble(), "semi" to s.semitones.toDouble(), "hh" to s.hearts.toLong(),
         ))
     }
 
@@ -425,6 +428,7 @@ class Social(private val app: AppContainer) {
             d.str("host"), d.song(), d.long("pos"), d.fields["playing"] == true, d.long("at"),
             speed = ((d.fields["speed"] as? Number)?.toFloat() ?: 1f).coerceIn(0.25f, 4f),
             semitones = ((d.fields["semi"] as? Number)?.toFloat() ?: 0f).coerceIn(-12f, 12f),
+            hearts = (d.fields["hh"] as? Number)?.toInt() ?: 0,
         )
     }
 
@@ -440,13 +444,40 @@ class Social(private val app: AppContainer) {
         Invite(d.str("from"), d.str("name"), d.long("at")).takeIf { CloudClock.now() - it.at < 30 * 60_000 }
     }
 
-    /** Davet edilenin cevabı: "joined", "declined" ya da "left". */
-    suspend fun writeGuest(pair: String, status: String) {
-        api.set(t(), "friends/$pair/live/guest", mapOf("uid" to uid(), "status" to status, "at" to CloudClock.now()))
+    /** Davet edilenin cevabı: "joined", "declined" ya da "left". [hearts]: bu oturumda gönderdiği kalp sayısı. */
+    suspend fun writeGuest(pair: String, status: String, hearts: Int = 0) {
+        api.set(t(), "friends/$pair/live/guest", mapOf("uid" to uid(), "status" to status, "at" to CloudClock.now(), "gh" to hearts.toLong()))
     }
 
-    suspend fun readGuest(pair: String): Pair<String, Long>? =
-        api.get(t(), "friends/$pair/live/guest")?.let { it.str("status") to it.long("at") }
+    data class GuestState(val status: String, val at: Long, val hearts: Int)
+
+    suspend fun readGuest(pair: String): GuestState? =
+        api.get(t(), "friends/$pair/live/guest")?.let { GuestState(it.str("status"), it.long("at"), (it.fields["gh"] as? Number)?.toInt() ?: 0) }
+
+    // ---- "Bizim şarkımız": friends/{pair}/live/ours → şarkı + kim seçti (iki tarafta da aynı görünür)
+    data class OurSong(val song: Song, val by: String, val at: Long)
+
+    suspend fun ourSong(pair: String): OurSong? = api.get(t(), "friends/$pair/live/ours")?.let { d ->
+        d.song()?.let { OurSong(it, d.str("by"), d.long("at")) }
+    }
+
+    suspend fun setOurSong(pair: String, song: Song) {
+        api.set(t(), "friends/$pair/live/ours", song.fields() + mapOf("by" to uid(), "at" to CloudClock.now()))
+        // Sohbette kısa bir bilgi satırı (sohbet teması gibi)
+        runCatching {
+            api.add(t(), "friends/$pair/msgs", mapOf("from" to uid(), "text" to "♥ Bizim şarkımız artık “${song.title.take(80)}”", "sys" to true, "at" to CloudClock.now()))
+        }
+    }
+
+    suspend fun clearOurSong(pair: String) = api.delete(t(), "friends/$pair/live/ours")
+
+    // ---- anlık uyandırma kanalı (Push): friends/{pair}/live/push_{uid} → yalnızca bu arkadaş görebilir
+    suspend fun writePushTopic(pair: String, topic: String) {
+        api.set(t(), "friends/$pair/live/push_${uid()}", mapOf("topic" to topic, "at" to CloudClock.now()))
+    }
+
+    suspend fun readPushTopic(pair: String, friendUid: String): String? =
+        api.get(t(), "friends/$pair/live/push_$friendUid")?.str("topic")?.ifBlank { null }
 
     suspend fun clearGuest(pair: String) = api.delete(t(), "friends/$pair/live/guest")
 
@@ -456,6 +487,8 @@ class Social(private val app: AppContainer) {
     suspend fun inviteToListen(f: Friendship) {
         val name = _me.value?.display ?: account.user.value?.name ?: "Arkadaşın"
         api.set(t(), "friends/${f.id}/live/invite", mapOf("from" to uid(), "name" to name, "at" to CloudClock.now()))
+        // Arkadaşın uygulaması açıksa ya da müzik çalıyorsa bildirim anında düşsün
+        app.push.ping(f.id, f.other(uid()), Push.INBOX)
     }
 
     @Immutable
@@ -463,12 +496,13 @@ class Social(private val app: AppContainer) {
 
     /**
      * [since]'ten sonra gelen davetler, öneriler ve arkadaşlık istekleri.
-     * Sunucu olmadığı için anlık push yok: uygulama açıkken 45 sn'de bir, kapalıyken 15 dk'da bir bakılır.
+     * Anlık sinyal Push (ntfy.sh) ile gelir; yedek olarak uygulama açıkken 2 dk'da bir, kapalıyken 15 dk'da bir bakılır.
      */
     suspend fun inbox(since: Long): List<InboxItem> {
         val me = uid()
         val out = mutableListOf<InboxItem>()
         val list = friendships()
+        runCatching { app.push.publish(list.filter { it.accepted }.map { it.id }) }
         for (f in list) {
             val other = f.other(me)
             if (!f.accepted) {

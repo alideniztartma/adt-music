@@ -8,6 +8,9 @@ import java.io.IOException
 /** YouTube bu ağı/oturumu geçici olarak sınırladığında atılır. */
 class YouTubeLimitedException(message: String, cause: Throwable? = null) : IOException(message, cause)
 
+/** Şarkı gerçekten çalınamıyor (silinmiş, bölge kısıtı, ses akışı yok…): yeniden denemek boşuna. */
+class UnplayableException(message: String) : IOException(message)
+
 data class GuardState(
     /** Bu zamana kadar arka plan istekleri (ön yükleme, bildirim taraması…) yapılmaz. */
     val limitedUntil: Long = 0,

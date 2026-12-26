@@ -203,7 +203,12 @@ private fun SongOptionsContent(spec: SheetSpec.SongOptions, ui: AppUi) {
         }
         if (spec.playlistId != null) {
             SheetItem(AdtIcons.Trash, "Bu listeden çıkar", {
-                scope.launch { app.dao.removeFromPlaylist(spec.playlistId, song.id) }
+                val list = spec.playlistId
+                app.appScope.launch {
+                    val before = app.dao.playlistSongsOnce(list).map { it.toSong() }
+                    app.dao.removeFromPlaylist(list, song.id)
+                    app.toastUndo("Listeden çıkarıldı: ${song.title}") { app.appScope.launch { app.dao.replacePlaylistSongs(list, before) } }
+                }
                 ui.dismiss()
             })
         }
@@ -274,7 +279,7 @@ private fun SleepTimerContent(ui: AppUi) {
         when (val r = remaining) {
             null -> "Müzik seçtiğin sürenin sonunda yavaşça kısılıp durur."
             SleepTimer.END_OF_SONG -> "Çalan şarkı bitince duracak."
-            else -> "Kalan süre: ${formatMs(r ?: 0L)}"
+            else -> "Kalan süre: ${formatMs(r ?: 0L)} · sonuna doğru yavaşça kısılır"
         },
         AdtTheme.type.body, color = c.muted,
         modifier = Modifier.padding(horizontal = 24.dp),
@@ -292,6 +297,7 @@ private fun SleepTimerContent(ui: AppUi) {
     }
     if (remaining != null) {
         Spacer(Modifier.height(12.dp))
+        if (remaining != SleepTimer.END_OF_SONG) SheetItem(AdtIcons.Plus, "10 dakika uzat", { app.sleepTimer.extend(10) })
         SheetItem(AdtIcons.Close, "Zamanlayıcıyı kapat", { app.sleepTimer.cancel(); ui.dismiss() }, tint = c.accent)
     }
     Spacer(Modifier.height(8.dp))
@@ -429,34 +435,51 @@ private fun QueueContent(ui: AppUi) {
     val c = AdtTheme.colors
     val state by app.player.state.collectAsState()
     val downloads by app.downloads.states.collectAsState()
-    val listState = rememberLazyListState()
-    val density = androidx.compose.ui.platform.LocalDensity.current
     val rowHeight = 60.dp
-    val rowPx = with(density) { rowHeight.toPx() }
-    LaunchedEffect(Unit) { listState.scrollToItem((state.index - 1).coerceAtLeast(0)) }
+    val rowPx = with(androidx.compose.ui.platform.LocalDensity.current) { rowHeight.toPx() }
+
+    // Liste, çalınacağı düzende gösterilir: karıştırma açıkken de "sıradaki" gerçekten sıradakidir.
+    // Anahtar: şarkı + kaçıncı kez geçtiği; satır çıkarılınca kalanlar yerine kayar, baştan kurulmaz.
+    val rows = remember(state.queue, state.order) {
+        val seen = HashMap<String, Int>()
+        state.order.mapNotNull { i ->
+            val song = state.queue.getOrNull(i) ?: return@mapNotNull null
+            val n = seen.merge(song.id, 1) { a, b -> a + b }
+            QueueRow("${song.id}#$n", i, song)
+        }
+    }
+    val position = rows.indexOfFirst { it.index == state.index }
+    val left = (rows.size - position - 1).coerceAtLeast(0)
+    val listState = rememberLazyListState(initialFirstVisibleItemIndex = (position - 1).coerceAtLeast(0))
 
     // Sürükle-bırak durumu
     var dragFrom by remember { mutableStateOf(-1) }
     var dragOffset by remember { mutableStateOf(0f) }
-    val dragTo = if (dragFrom >= 0) (dragFrom + kotlin.math.round(dragOffset / rowPx).toInt()).coerceIn(0, (state.queue.size - 1).coerceAtLeast(0)) else -1
+    val dragTo = if (dragFrom >= 0) (dragFrom + kotlin.math.round(dragOffset / rowPx).toInt()).coerceIn(0, (rows.size - 1).coerceAtLeast(0)) else -1
 
     Row(Modifier.padding(horizontal = 24.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
             Txt("Sıra", AdtTheme.type.headline)
-            Txt("${state.queue.size} şarkı · tutup sürükleyerek sırala", AdtTheme.type.caption, color = c.muted)
+            val minutes = rows.drop(position + 1).sumOf { it.song.durationSec.coerceAtLeast(0) } / 60
+            Txt(
+                if (left == 0) "Sırada başka şarkı yok" else "Sırada $left şarkı" + if (minutes > 0) " · $minutes dk" else "",
+                AdtTheme.type.caption, color = c.muted,
+            )
         }
-        IconBtn(AdtIcons.Shuffle, "Karıştır", { app.player.toggleShuffle() }, tint = if (state.shuffle) c.accent else c.ink)
-        Txt(
-            "TEMİZLE", AdtTheme.type.label,
-            modifier = Modifier.press(label = "Sırayı temizle") {
-                ui.show(SheetSpec.Confirm("Sıra temizlensin mi?", "Çalan şarkıdan sonraki ${(state.queue.size - state.index - 1).coerceAtLeast(0)} şarkı sıradan çıkar.", "Temizle") { app.player.clearUpcoming() })
-            }.padding(horizontal = 8.dp, vertical = 14.dp),
-        )
+        IconBtn(AdtIcons.Shuffle, if (state.shuffle) "Karıştırmayı kapat" else "Karıştır", { app.player.toggleShuffle() }, tint = if (state.shuffle) c.accent else c.ink)
+        if (left > 0) {
+            Txt(
+                "TEMİZLE", AdtTheme.type.label,
+                modifier = Modifier.press(label = "Sıradakileri temizle") { app.player.clearUpcoming(); ui.dismiss() }
+                    .padding(horizontal = 8.dp, vertical = 14.dp),
+            )
+        }
     }
     Line(Modifier.padding(top = 6.dp))
     LazyColumn(state = listState, modifier = Modifier.heightIn(max = 520.dp)) {
-        itemsIndexed(state.queue, key = { i, s -> "$i-${s.id}" }) { i, song ->
-            val current = i == state.index
+        itemsIndexed(rows, key = { _, r -> r.key }, contentType = { _, _ -> "song" }) { i, row ->
+            val song = row.song
+            val current = i == position
             val dragging = i == dragFrom
             // Sürüklenen satırın geçtiği yerdeki satırlar yer açar
             val shiftTarget = when {
@@ -465,18 +488,20 @@ private fun QueueContent(ui: AppUi) {
                 dragFrom > dragTo && i in dragTo until dragFrom -> rowPx
                 else -> 0f
             }
-            val shift by androidx.compose.animation.core.animateFloatAsState(shiftTarget, androidx.compose.animation.core.spring(stiffness = 600f), label = "shift")
+            val shift = androidx.compose.animation.core.animateFloatAsState(shiftTarget, androidx.compose.animation.core.spring(stiffness = 600f), label = "shift")
             Row(
                 Modifier
+                    .then(if (dragFrom < 0) Modifier.animateItem() else Modifier)
                     .fillMaxWidth()
                     .height(rowHeight)
                     .zIndex(if (dragging) 1f else 0f)
                     .graphicsLayer {
-                        translationY = if (dragging) dragOffset else shift
+                        // Bırakılınca satırlar zaten yeni yerinde: geri kayma animasyonu gösterme
+                        translationY = if (dragging) dragOffset else if (dragFrom < 0) 0f else shift.value
                         shadowElevation = if (dragging) 16f else 0f
                     }
                     .background(if (dragging || current) c.surface else c.paper)
-                    .press(label = song.title) { app.player.skipTo(i) }
+                    .press(label = song.title) { app.player.skipTo(row.index) }
                     .padding(start = 8.dp, end = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -484,12 +509,11 @@ private fun QueueContent(ui: AppUi) {
                 Box(
                     Modifier
                         .size(40.dp)
-                        .pointerInput(i, state.queue.size) {
+                        .pointerInput(i, rows.size) {
                             detectDragGestures(
                                 onDragStart = { dragFrom = i; dragOffset = 0f },
                                 onDragEnd = {
-                                    val size = app.player.state.value.queue.size
-                                    val to = (dragFrom + kotlin.math.round(dragOffset / rowPx).toInt()).coerceIn(0, (size - 1).coerceAtLeast(0))
+                                    val to = (dragFrom + kotlin.math.round(dragOffset / rowPx).toInt()).coerceIn(0, (rows.size - 1).coerceAtLeast(0))
                                     if (dragFrom >= 0 && to != dragFrom) app.player.move(dragFrom, to)
                                     dragFrom = -1; dragOffset = 0f
                                 },
@@ -499,12 +523,12 @@ private fun QueueContent(ui: AppUi) {
                         },
                     contentAlignment = Alignment.Center,
                 ) {
-                    AdtIcon(AdtIcons.DragHandle, "Sürükle", tint = c.faint, size = 20.dp)
+                    AdtIcon(AdtIcons.DragHandle, "Sürükleyerek sırala", tint = c.faint, size = 20.dp)
                 }
-                Cover(song.thumbnail, Modifier.size(44.dp))
+                Cover(song.thumbnail, Modifier.size(44.dp).graphicsLayer { alpha = if (i < position) 0.5f else 1f })
                 Spacer(Modifier.width(12.dp))
                 Column(Modifier.weight(1f)) {
-                    Txt(song.title, AdtTheme.type.bodyStrong, color = if (current) c.accent else c.ink, maxLines = 1)
+                    Txt(song.title, AdtTheme.type.bodyStrong, color = if (current) c.accent else if (i < position) c.muted else c.ink, maxLines = 1)
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         DownloadBadge(downloads[song.id])
                         Txt(song.artist, AdtTheme.type.caption, color = c.muted, maxLines = 1)
@@ -513,12 +537,15 @@ private fun QueueContent(ui: AppUi) {
                 if (current) {
                     PlayingBars(c.accent, state.isPlaying, Modifier.padding(horizontal = 12.dp))
                 } else {
-                    IconBtn(AdtIcons.Close, "Sıradan çıkar", { app.player.removeAt(i) }, size = 36.dp, iconSize = 18.dp, tint = c.muted)
+                    IconBtn(AdtIcons.Close, "Sıradan çıkar", { app.player.removeAt(row.index) }, size = 40.dp, iconSize = 18.dp, tint = c.muted)
                 }
             }
         }
     }
 }
+
+/** Sıra ekranındaki satır. [index]: oynatıcının sırasındaki yeri (karıştırma açıkken ekrandaki yerinden farklıdır). */
+private class QueueRow(val key: String, val index: Int, val song: com.alideniz.adtmusic.data.Song)
 
 @Composable
 private fun InputContent(spec: SheetSpec.Input, ui: AppUi) {

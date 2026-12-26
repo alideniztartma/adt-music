@@ -30,6 +30,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.FloatState
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -51,6 +52,7 @@ import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
@@ -113,7 +115,7 @@ fun VinylPlayerScreen() {
         Spacer(Modifier.height(8.dp))
         Crossfade(bits.ui.lyricsMode, label = "vinylLyrics", modifier = Modifier.weight(1f)) { lyrics ->
             if (lyrics) {
-                LyricsPane(bits.song, bits.progress, Modifier.fillMaxSize())
+                LyricsPane(bits.song, bits.progressSource, Modifier.fillMaxSize())
             } else {
                 BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     val side = minOf(maxWidth, maxHeight)
@@ -127,23 +129,38 @@ fun VinylPlayerScreen() {
                         )
                         // plak
                         SongTransition(bits.song, bits.state.index, Modifier.fillMaxSize().padding(side * 0.07f)) { song ->
-                            Box(Modifier.fillMaxSize().rotate(angle).press(label = if (bits.state.isPlaying) "Duraklat" else "Çal") { bits.app.player.togglePlay() }) {
+                            Box(Modifier.fillMaxSize().press(label = if (bits.state.active) "Duraklat" else "Çal") { bits.app.player.togglePlay() }) {
+                                // Plağın kendisi bir kez çizilir, sonra yalnızca katman döner
+                                Box(Modifier.fillMaxSize().graphicsLayer { rotationZ = angle.floatValue }) {
+                                    Canvas(Modifier.fillMaxSize()) {
+                                        val r = size.minDimension / 2
+                                        drawCircle(Color(0xFF0D0D0D), r)
+                                        for (i in 0 until 26) {
+                                            val rr = r * (0.42f + 0.56f * i / 26f)
+                                            drawCircle(Color.White.copy(alpha = if (i % 4 == 0) 0.07f else 0.03f), rr, style = Stroke(1f))
+                                        }
+                                    }
+                                    Cover(song.thumbnail, Modifier.fillMaxSize(0.38f).align(Alignment.Center), shape = CircleShape, contentDescription = song.title)
+                                }
+                                // ışık yansıması: plak dönerken yerinde durur
                                 Canvas(Modifier.fillMaxSize()) {
                                     val r = size.minDimension / 2
-                                    drawCircle(Color(0xFF0D0D0D), r)
-                                    for (i in 0 until 26) {
-                                        val rr = r * (0.42f + 0.56f * i / 26f)
-                                        drawCircle(Color.White.copy(alpha = if (i % 4 == 0) 0.07f else 0.03f), rr, style = Stroke(1f))
-                                    }
-                                    // ışık yansıması
-                                    rotate(-angle + 35f) {
-                                        drawArc(
-                                            Brush.sweepGradient(listOf(Color.Transparent, Color.White.copy(alpha = 0.12f), Color.Transparent)),
-                                            -20f, 40f, true, topLeft = Offset(center.x - r, center.y - r), size = Size(r * 2, r * 2),
-                                        )
+                                    val inner = r * 0.40f
+                                    clipPath(androidx.compose.ui.graphics.Path().apply {
+                                        addOval(androidx.compose.ui.geometry.Rect(center, r))
+                                        addOval(androidx.compose.ui.geometry.Rect(center, inner))
+                                        fillType = androidx.compose.ui.graphics.PathFillType.EvenOdd
+                                    }) {
+                                        listOf(35f, 215f).forEach { start ->
+                                            rotate(start) {
+                                                drawArc(
+                                                    Brush.sweepGradient(0f to Color.Transparent, 0.055f to Color.White.copy(alpha = 0.14f), 0.11f to Color.Transparent, 1f to Color.Transparent),
+                                                    0f, 40f, true, topLeft = Offset(center.x - r, center.y - r), size = Size(r * 2, r * 2),
+                                                )
+                                            }
+                                        }
                                     }
                                 }
-                                Cover(song.thumbnail, Modifier.fillMaxSize(0.38f).align(Alignment.Center), shape = CircleShape)
                                 Box(Modifier.size(10.dp).clip(CircleShape).background(Color(0xFFD9D4CC)).align(Alignment.Center))
                             }
                         }
@@ -178,7 +195,7 @@ fun VinylPlayerScreen() {
         Spacer(Modifier.height(10.dp))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
             RoundKnob(AdtIcons.Previous, "Önceki", 58.dp, Color(0xFFCFC8BD), Color(0xFF2B2B2B)) { bits.app.player.previous() }
-            RoundKnob(null, if (bits.state.isPlaying) "Duraklat" else "Çal", 78.dp, colors.accent, Color.White, playing = bits.state.isPlaying) { bits.app.player.togglePlay() }
+            RoundKnob(null, if (bits.state.active) "Duraklat" else "Çal", 78.dp, colors.accent, Color.White, playing = bits.state.active) { bits.app.player.togglePlay() }
             RoundKnob(AdtIcons.Next, "Sonraki", 58.dp, Color(0xFFCFC8BD), Color(0xFF2B2B2B), enabled = bits.state.hasNext || bits.state.repeatMode != Player.REPEAT_MODE_OFF) { bits.app.player.next() }
         }
         Spacer(Modifier.height(10.dp))
@@ -230,7 +247,6 @@ fun CassettePlayerScreen() {
     val paper = Color(0xFF1A1714)
     val colors = playerColors(AdtTheme.colors, paper, Color(0xFFF3E9DA), lerp(accent, Color(0xFFFFC14D), 0.3f), true)
     val spin = rememberSpin(bits.state.isPlaying, 210f)
-    val f = bits.progress.fraction
 
     StylePlayerFrame(colors, background = {
         Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF2A241F), paper, Color(0xFF0F0D0B)))))
@@ -249,10 +265,10 @@ fun CassettePlayerScreen() {
         StyleTopBar(bits, "KASETÇALAR · TARAF A")
         Spacer(Modifier.height(12.dp))
         Crossfade(bits.ui.lyricsMode, label = "tapeLyrics", modifier = Modifier.weight(1f)) { lyrics ->
-            if (lyrics) LyricsPane(bits.song, bits.progress, Modifier.fillMaxSize())
+            if (lyrics) LyricsPane(bits.song, bits.progressSource, Modifier.fillMaxSize())
             else Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 SongTransition(bits.song, bits.state.index, Modifier.fillMaxWidth().aspectRatio(1.58f)) { song ->
-                    Cassette(song.title, song.artist, song.thumbnail, shell, spin, f, colors.accent)
+                    Cassette(song.title, song.artist, song.thumbnail, shell, spin, { bits.progress.fraction }, colors.accent)
                 }
             }
         }
@@ -263,11 +279,7 @@ fun CassettePlayerScreen() {
                 Modifier.clip(RoundedCornerShape(4.dp)).background(Color.Black).border(1.dp, Color.White.copy(alpha = 0.15f), RoundedCornerShape(4.dp))
                     .padding(horizontal = 10.dp, vertical = 4.dp)
             ) {
-                Txt(
-                    "%03d".format((bits.progress.position / 1000) % 1000),
-                    AdtTheme.type.title.copy(fontFamily = FontFamily.Monospace, letterSpacing = 2.sp),
-                    color = Color(0xFFFFB347),
-                )
+                TapeCounter(bits)
             }
             Spacer(Modifier.width(12.dp))
             StyleTitle(bits, AdtTheme.type.title, AdtTheme.type.caption, colors.ink, colors.muted, Modifier.weight(1f))
@@ -280,7 +292,7 @@ fun CassettePlayerScreen() {
         // teyp tuşları
         Row(Modifier.fillMaxWidth().height(64.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             TapeKey(AdtIcons.Previous, "Önceki şarkı", Modifier.weight(1f)) { bits.app.player.previous() }
-            TapeKey(if (bits.state.isPlaying) AdtIcons.Pause else AdtIcons.Play, if (bits.state.isPlaying) "Duraklat" else "Çal", Modifier.weight(1.4f), down = bits.state.isPlaying, accent = colors.accent) { bits.app.player.togglePlay() }
+            TapeKey(if (bits.state.active) AdtIcons.Pause else AdtIcons.Play, if (bits.state.active) "Duraklat" else "Çal", Modifier.weight(1.4f), down = bits.state.active, accent = colors.accent) { bits.app.player.togglePlay() }
             TapeKey(AdtIcons.Next, "Sonraki şarkı", Modifier.weight(1f)) { bits.app.player.next() }
             TapeKey(AdtIcons.Shuffle, "Karıştır", Modifier.weight(1f), down = bits.state.shuffle, accent = colors.accent) { bits.app.player.toggleShuffle() }
         }
@@ -290,9 +302,18 @@ fun CassettePlayerScreen() {
     }
 }
 
+@Composable
+private fun TapeCounter(bits: PlayerBits) {
+    Txt(
+        "%03d".format((bits.progress.position / 1000) % 1000),
+        AdtTheme.type.title.copy(fontFamily = FontFamily.Monospace, letterSpacing = 2.sp),
+        color = Color(0xFFFFB347),
+    )
+}
+
 /** Dönen makaralı kaset; sol makara biterken incelir, sağdaki kalınlaşır. */
 @Composable
-private fun Cassette(title: String, artist: String, thumb: String?, shell: Color, spin: Float, fraction: Float, accent: Color) {
+private fun Cassette(title: String, artist: String, thumb: String?, shell: Color, spin: FloatState, fractionOf: () -> Float, accent: Color) {
     Box(
         Modifier.fillMaxSize().shadow(16.dp, RoundedCornerShape(14.dp)).clip(RoundedCornerShape(14.dp)).background(shell)
             .border(2.dp, Color.Black.copy(alpha = 0.35f), RoundedCornerShape(14.dp))
@@ -318,6 +339,7 @@ private fun Cassette(title: String, artist: String, thumb: String?, shell: Color
                 Spacer(Modifier.height(6.dp))
                 // makara penceresi
                 Canvas(Modifier.fillMaxWidth().weight(1f)) {
+                    val fraction = fractionOf()
                     val h = size.height
                     val w = size.width
                     drawRoundRect(Color(0xFF2A2A2A), Offset(w * 0.12f, 0f), Size(w * 0.76f, h), CornerRadius(h / 2))
@@ -331,7 +353,7 @@ private fun Cassette(title: String, artist: String, thumb: String?, shell: Color
                     drawCircle(Color(0xFF4A3426), rightR, rc)
                     listOf(lc, rc).forEach { c ->
                         drawCircle(Color(0xFFEDE6DA), h * 0.17f, c)
-                        rotate(spin, c) {
+                        rotate(spin.floatValue, c) {
                             for (k in 0 until 6) {
                                 val a = k / 6f * 2 * PI.toFloat()
                                 drawLine(Color(0xFF6B6B6B), c, Offset(c.x + h * 0.15f * cos(a), c.y + h * 0.15f * sin(a)), 2.dp.toPx())
@@ -389,7 +411,7 @@ fun GlassPlayerScreen() {
         coil.compose.AsyncImage(
             model = bits.song.thumbnail, contentDescription = null, contentScale = ContentScale.Crop,
             modifier = Modifier.fillMaxSize()
-                .graphicsLayer { scaleX = 1.3f + 0.08f * sin(drift * 2 * PI.toFloat()); scaleY = scaleX; rotationZ = 6f * sin(drift * 2 * PI.toFloat()) }
+                .graphicsLayer { val d = sin(drift.floatValue * 2 * PI.toFloat()); scaleX = 1.3f + 0.08f * d; scaleY = scaleX; rotationZ = 6f * d }
                 .blur((blurPref.coerceIn(0, 100) * 0.9f).dp),
         )
         Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(lerp(accent, Color.Black, 0.35f).copy(alpha = 0.75f), Color(0xE6121212), Color(0xFF121212)))))
@@ -399,7 +421,7 @@ fun GlassPlayerScreen() {
         Crossfade(bits.ui.lyricsMode, label = "glassLyrics", modifier = Modifier.weight(1f)) { lyrics ->
             if (lyrics) {
                 Box(Modifier.fillMaxSize().clip(RoundedCornerShape(18.dp)).background(lerp(accent, Color.Black, 0.25f)).padding(18.dp)) {
-                    LyricsPane(bits.song, bits.progress, Modifier.fillMaxSize())
+                    LyricsPane(bits.song, bits.progressSource, Modifier.fillMaxSize())
                 }
             } else {
                 BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -426,9 +448,9 @@ fun GlassPlayerScreen() {
             StyleIcon(AdtIcons.Previous, "Önceki", Color.White, size = 32.dp, box = 56.dp) { bits.app.player.previous() }
             Box(
                 Modifier.size(70.dp).clip(CircleShape).background(Color.White)
-                    .press(label = if (bits.state.isPlaying) "Duraklat" else "Çal") { bits.app.player.togglePlay() },
+                    .press(label = if (bits.state.active) "Duraklat" else "Çal") { bits.app.player.togglePlay() },
                 contentAlignment = Alignment.Center,
-            ) { PlayPauseIcon(bits.state.isPlaying, Color.Black, 32.dp) }
+            ) { PlayPauseIcon(bits.state.active, Color.Black, 32.dp) }
             StyleIcon(AdtIcons.Next, "Sonraki", Color.White, size = 32.dp, box = 56.dp) { bits.app.player.next() }
             StyleIcon(
                 if (bits.state.repeatMode == Player.REPEAT_MODE_ONE) AdtIcons.RepeatOne else AdtIcons.Repeat, "Tekrarla",
@@ -443,7 +465,7 @@ fun GlassPlayerScreen() {
                     .border(1.dp, Color.White.copy(alpha = 0.12f), RoundedCornerShape(14.dp))
                     .padding(horizontal = 14.dp, vertical = 8.dp)
             ) {
-                LyricLinePreview(bits.song, bits.progress) { bits.ui.lyricsMode = true }
+                LyricLinePreview(bits.song, bits.progressSource) { bits.ui.lyricsMode = true }
                 UpNextLine(bits, Color.White)
             }
         }
@@ -470,7 +492,9 @@ fun NeonPlayerScreen() {
     val second = if (neonPref == "cyan") Color(0xFFFF2BD6) else Color(0xFF00E5FF)
     val colors = playerColors(AdtTheme.colors, Color(0xFF07040F), Color.White, neon, true)
     val t = rememberLoopTime(3_000, bits.state.isPlaying)
-    val pulse = if (bits.state.isPlaying) (sin(t * 2 * PI.toFloat() * 2) + 1f) / 2f else 0.3f
+    val playing = bits.state.isPlaying
+    // Çizim içinde okunur: ekran her karede yeniden kurulmaz
+    val pulseOf = remember(playing, t) { { if (playing) (sin(t.floatValue * 2 * PI.toFloat() * 2) + 1f) / 2f else 0.3f } }
     val spin = rememberSpin(bits.state.isPlaying, 40f)
     val glow = Shadow(neon, Offset.Zero, 24f)
 
@@ -485,7 +509,7 @@ fun NeonPlayerScreen() {
             drawRect(Color(0xFF07040F), Offset(0f, horizon), Size(size.width, size.height - horizon))
             val lines = 14
             for (i in 0 until lines) {
-                val p = ((i + t) / lines)
+                val p = ((i + t.floatValue) / lines)
                 val y = horizon + (size.height - horizon) * p * p
                 drawLine(neon.copy(alpha = 0.15f + 0.5f * p), Offset(0f, y), Offset(size.width, y), 1.5f)
             }
@@ -499,14 +523,15 @@ fun NeonPlayerScreen() {
         StyleTopBar(bits, "◢ NEON ◣", neon)
         Spacer(Modifier.height(8.dp))
         Crossfade(bits.ui.lyricsMode, label = "neonLyrics", modifier = Modifier.weight(1f)) { lyrics ->
-            if (lyrics) LyricsPane(bits.song, bits.progress, Modifier.fillMaxSize())
+            if (lyrics) LyricsPane(bits.song, bits.progressSource, Modifier.fillMaxSize())
             else BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 val side = minOf(maxWidth, maxHeight) * 0.86f
                 Box(Modifier.size(side), contentAlignment = Alignment.Center) {
                     Canvas(Modifier.fillMaxSize()) {
                         val r = size.minDimension / 2
+                        val pulse = pulseOf()
                         drawCircle(neon.copy(alpha = 0.10f + 0.15f * pulse), r)
-                        rotate(spin) {
+                        rotate(spin.floatValue) {
                             drawArc(
                                 Brush.sweepGradient(listOf(neon, second, neon)), 0f, 300f, false,
                                 topLeft = Offset(6.dp.toPx(), 6.dp.toPx()), size = Size(r * 2 - 12.dp.toPx(), r * 2 - 12.dp.toPx()),
@@ -533,7 +558,7 @@ fun NeonPlayerScreen() {
         SoundInfo(bits, Color.White)
         Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
             NeonButton(AdtIcons.Previous, "Önceki", 54.dp, second) { bits.app.player.previous() }
-            NeonButton(null, if (bits.state.isPlaying) "Duraklat" else "Çal", 76.dp, neon, playing = bits.state.isPlaying, pulse = pulse) { bits.app.player.togglePlay() }
+            NeonButton(null, if (bits.state.active) "Duraklat" else "Çal", 76.dp, neon, playing = bits.state.active, pulseOf = pulseOf) { bits.app.player.togglePlay() }
             NeonButton(AdtIcons.Next, "Sonraki", 54.dp, second) { bits.app.player.next() }
         }
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -545,9 +570,10 @@ fun NeonPlayerScreen() {
 }
 
 @Composable
-private fun NeonButton(icon: ImageVector?, desc: String, size: Dp, color: Color, playing: Boolean = false, pulse: Float = 0.5f, onClick: () -> Unit) {
+private fun NeonButton(icon: ImageVector?, desc: String, size: Dp, color: Color, playing: Boolean = false, pulseOf: () -> Float = { 0.5f }, onClick: () -> Unit) {
     Box(
         Modifier.size(size).drawBehind {
+            val pulse = pulseOf()
             drawCircle(color.copy(alpha = 0.18f + 0.2f * pulse), size.toPx() / 2 + 8.dp.toPx() * pulse)
             drawCircle(color, size.toPx() / 2 - 2.dp.toPx(), style = Stroke(2.5.dp.toPx()))
         }.clip(CircleShape).press(label = desc, onClick = onClick),
@@ -597,7 +623,7 @@ fun IpodPlayerScreen() {
                 Modifier.fillMaxWidth().background(Brush.verticalGradient(listOf(Color(0xFFF7F9FB), Color(0xFFC9D3DD)))).padding(horizontal = 10.dp, vertical = 4.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                PlayPauseIcon(bits.state.isPlaying, lcdInk, 12.dp)
+                PlayPauseIcon(bits.state.active, lcdInk, 12.dp)
                 Txt("Şu An Çalıyor", AdtTheme.type.caption.copy(fontWeight = FontWeight.Bold), color = lcdInk, modifier = Modifier.weight(1f), align = TextAlign.Center)
                 // pil
                 Box(Modifier.size(width = 22.dp, height = 10.dp).border(1.dp, lcdInk).padding(1.5.dp)) {
@@ -607,7 +633,7 @@ fun IpodPlayerScreen() {
             Box(Modifier.fillMaxWidth().height(1.dp).background(Color(0xFF9AA8B5)))
             Crossfade(bits.ui.lyricsMode, label = "ipodLyrics", modifier = Modifier.weight(1f)) { lyrics ->
                 if (lyrics) {
-                    Box(Modifier.fillMaxSize().padding(12.dp)) { LyricsPane(bits.song, bits.progress, Modifier.fillMaxSize()) }
+                    Box(Modifier.fillMaxSize().padding(12.dp)) { LyricsPane(bits.song, bits.progressSource, Modifier.fillMaxSize()) }
                 } else {
                     Column(Modifier.fillMaxSize().padding(12.dp)) {
                         Txt("${bits.state.index + 1} / ${bits.state.queue.size}", AdtTheme.type.caption, color = lcdInk.copy(alpha = 0.7f))
@@ -629,22 +655,7 @@ fun IpodPlayerScreen() {
                             }
                         }
                         Spacer(Modifier.weight(1f))
-                        // iPod ilerleme çubuğu
-                        Box(
-                            Modifier.fillMaxWidth().height(10.dp).border(1.dp, lcdInk.copy(alpha = 0.6f))
-                                .pointerInput(bits.progress.duration) {
-                                    detectTapGestures { p ->
-                                        if (bits.progress.duration > 0) bits.app.player.seekTo((p.x / size.width * bits.progress.duration).toLong())
-                                    }
-                                }
-                        ) {
-                            Box(Modifier.fillMaxHeight().fillMaxWidth(bits.progress.fraction).background(Brush.verticalGradient(listOf(Color(0xFF8EC5FF), Color(0xFF2E7CF6)))))
-                        }
-                        Row(Modifier.fillMaxWidth().padding(top = 2.dp)) {
-                            Txt(formatMs(bits.progress.position), AdtTheme.type.caption, color = lcdInk)
-                            Spacer(Modifier.weight(1f))
-                            Txt("-" + formatMs((bits.progress.duration - bits.progress.position).coerceAtLeast(0)), AdtTheme.type.caption, color = lcdInk)
-                        }
+                        IpodProgress(bits, lcdInk)
                     }
                 }
             }
@@ -653,6 +664,25 @@ fun IpodPlayerScreen() {
         ClickWheel(bits, wheel, wheelText, Modifier.fillMaxWidth(0.82f).aspectRatio(1f).align(Alignment.CenterHorizontally))
         Spacer(Modifier.height(10.dp))
         StyleToolbar(bits, if (darkBody) Color.White else lcdInk, Color(0xFF2E7CF6), Modifier.padding(bottom = 8.dp))
+    }
+}
+
+/** iPod ilerleme çubuğu ve süreler. */
+@Composable
+private fun IpodProgress(bits: PlayerBits, lcdInk: Color) {
+    val p = bits.progress
+    Box(
+        Modifier.fillMaxWidth().height(10.dp).border(1.dp, lcdInk.copy(alpha = 0.6f))
+            .pointerInput(p.duration) {
+                detectTapGestures { at -> if (p.duration > 0) bits.app.player.seekTo((at.x / size.width * p.duration).toLong()) }
+            }
+    ) {
+        Box(Modifier.fillMaxHeight().fillMaxWidth(p.fraction).background(Brush.verticalGradient(listOf(Color(0xFF8EC5FF), Color(0xFF2E7CF6)))))
+    }
+    Row(Modifier.fillMaxWidth().padding(top = 2.dp)) {
+        Txt(formatMs(p.position), AdtTheme.type.caption, color = lcdInk)
+        Spacer(Modifier.weight(1f))
+        Txt("-" + formatMs((p.duration - p.position).coerceAtLeast(0)), AdtTheme.type.caption, color = lcdInk)
     }
 }
 
@@ -669,7 +699,7 @@ private fun ClickWheel(bits: PlayerBits, face: Color, text: Color, modifier: Mod
             .shadow(10.dp, CircleShape)
             .clip(CircleShape)
             .background(Brush.radialGradient(listOf(face, lerp(face, Color.Black, 0.06f))))
-            .pointerInput(bits.progress.duration) {
+            .pointerInput(bits.song.id) {
                 detectDragGestures(
                     onDragStart = { p -> lastAngle = atan2(p.y - size.height / 2f, p.x - size.width / 2f); spun = 0f },
                     onDragEnd = {
@@ -700,7 +730,7 @@ private fun ClickWheel(bits: PlayerBits, face: Color, text: Color, modifier: Mod
             AdtIcon(AdtIcons.Next, "Sonraki", tint = text, size = 22.dp)
         }
         Box(Modifier.align(Alignment.BottomCenter).padding(bottom = 16.dp).press(label = "Çal / duraklat") { bits.app.player.togglePlay() }.padding(10.dp)) {
-            PlayPauseIcon(bits.state.isPlaying, text, 16.dp)
+            PlayPauseIcon(bits.state.active, text, 16.dp)
         }
         Box(
             Modifier.align(Alignment.Center).fillMaxSize(0.38f).shadow(3.dp, CircleShape).clip(CircleShape)
@@ -758,7 +788,7 @@ fun BrutalPlayerScreen() {
         Spacer(Modifier.height(14.dp))
         Crossfade(bits.ui.lyricsMode, label = "brutalLyrics", modifier = Modifier.weight(1f)) { lyrics ->
             if (lyrics) {
-                BrutalBox(Modifier.fillMaxSize(), fill = Color.White) { Box(Modifier.fillMaxSize().padding(16.dp)) { LyricsPane(bits.song, bits.progress, Modifier.fillMaxSize()) } }
+                BrutalBox(Modifier.fillMaxSize(), fill = Color.White) { Box(Modifier.fillMaxSize().padding(16.dp)) { LyricsPane(bits.song, bits.progressSource, Modifier.fillMaxSize()) } }
             } else {
                 BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     val side = minOf(maxWidth, maxHeight) - 8.dp
@@ -794,7 +824,7 @@ fun BrutalPlayerScreen() {
         Spacer(Modifier.height(8.dp))
         Row(Modifier.fillMaxWidth().height(64.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             BrutalBox(Modifier.weight(1f).fillMaxHeight(), onClick = { bits.app.player.previous() }, label = "Önceki") { AdtIcon(AdtIcons.Previous, null, tint = ink, size = 26.dp) }
-            BrutalBox(Modifier.weight(1.6f).fillMaxHeight(), fill = ink, onClick = { bits.app.player.togglePlay() }, label = "Çal / duraklat") { PlayPauseIcon(bits.state.isPlaying, bg, 30.dp) }
+            BrutalBox(Modifier.weight(1.6f).fillMaxHeight(), fill = ink, onClick = { bits.app.player.togglePlay() }, label = "Çal / duraklat") { PlayPauseIcon(bits.state.active, bg, 30.dp) }
             BrutalBox(Modifier.weight(1f).fillMaxHeight(), onClick = { bits.app.player.next() }, label = "Sonraki") { AdtIcon(AdtIcons.Next, null, tint = ink, size = 26.dp) }
         }
         Spacer(Modifier.height(8.dp))

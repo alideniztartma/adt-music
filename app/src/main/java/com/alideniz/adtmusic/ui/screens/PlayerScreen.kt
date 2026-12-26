@@ -76,6 +76,16 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.media3.common.Player
+import androidx.compose.foundation.Canvas
+import androidx.compose.runtime.LongState
+import androidx.compose.runtime.State
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.withFrameMillis
+import androidx.compose.ui.geometry.Size
+import com.alideniz.adtmusic.core.Lrc
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import com.alideniz.adtmusic.container
 import com.alideniz.adtmusic.data.Lyrics
 import com.alideniz.adtmusic.data.Song
@@ -127,7 +137,8 @@ private fun MinimalPlayerScreen() {
     val ui = LocalAppUi.current
     val c = AdtTheme.colors
     val state by app.player.state.collectAsState()
-    val progress by app.player.progress.collectAsState()
+    // Saniyede 5 kez değişir: burada okunmaz, gösteren parçalara kaynak olarak verilir
+    val progress = app.player.progress.collectAsState()
     val song = state.current ?: return
     val likedIds by app.likedIds.collectAsState()
     val downloads by app.downloads.states.collectAsState()
@@ -138,15 +149,7 @@ private fun MinimalPlayerScreen() {
     val songMomentsAll by remember(song.id) { app.dao.momentsForSong(song.id) }.collectAsState(initial = emptyList())
     val nowMs = System.currentTimeMillis()
     val songMoments = songMomentsAll.filter { it.revealAt == null || it.revealed || it.revealAt <= nowMs }
-    // Çalarken bir anının saniyesine gelince notunu kısaca göster.
-    val shownMoments = remember(song.id) { mutableSetOf<Long>() }
-    LaunchedEffect(progress.position / 1000, song.id) {
-        val pos = progress.position
-        songMoments.firstOrNull { it.id !in shownMoments && pos in it.positionMs..(it.positionMs + 1500) }?.let { m ->
-            shownMoments += m.id
-            app.toast("✦ ${moodOf(m.mood).label}" + if (m.note.isNotBlank()) " · ${m.note}" else "")
-        }
-    }
+    MomentToaster(song, songMoments, progress)
     val bgStyle by app.settings.playerBackground.flow.collectAsState()
     val coverSize by app.settings.coverSize.flow.collectAsState()
     val placement by app.settings.lyricsPlacement.flow.collectAsState()
@@ -157,7 +160,7 @@ private fun MinimalPlayerScreen() {
     )
     val heartScale = remember { Animatable(1f) }
     var heartFirst by remember(song.id) { mutableStateOf(true) }
-    LaunchedEffect(liked) {
+    LaunchedEffect(liked, song.id) {
         // Oynatıcı açılınca (zaten beğenilmişse) kalp zıplamasın; yalnızca beğenilince
         if (heartFirst) { heartFirst = false; return@LaunchedEffect }
         if (liked) {
@@ -191,7 +194,7 @@ private fun MinimalPlayerScreen() {
             }
     ) {
         if (bgStyle == "mesh") {
-            MeshBackground(song.thumbnail, c.paper.copy(alpha = if (c.isDark) 0.52f else 0.66f))
+            MeshBackground(song.thumbnail, c.paper.copy(alpha = if (c.isDark) 0.52f else 0.66f), running = state.isPlaying)
         }
         if (bgStyle == "blur") {
             coil.compose.AsyncImage(
@@ -298,38 +301,7 @@ private fun MinimalPlayerScreen() {
             Spacer(Modifier.height(18.dp))
 
             // ---- ilerleme
-            var dragPreview by remember { mutableStateOf<Float?>(null) }
-            MomentMarkers(songMoments, progress.duration) { m ->
-                app.player.seekTo(m.positionMs)
-                app.toast("✦ ${moodOf(m.mood).label}" + if (m.note.isNotBlank()) " · ${m.note}" else "")
-            }
-            SeekBar(
-                fraction = progress.fraction,
-                bufferedFraction = if (progress.duration > 0) progress.buffered.toFloat() / progress.duration else 0f,
-                onSeek = { app.player.seekTo((it * progress.duration).toLong()) },
-                color = c.ink,
-                onDragChange = { dragPreview = it },
-            )
-            Row(Modifier.fillMaxWidth()) {
-                val shown = dragPreview?.let { (it * progress.duration).toLong() } ?: progress.position
-                Txt(formatMs(shown), AdtTheme.type.caption, color = c.muted)
-                Spacer(Modifier.weight(1f))
-                if (state.isBuffering) {
-                    Txt("YÜKLENİYOR", AdtTheme.type.label, color = c.accent)
-                } else if (soundChanged) {
-                    val st = kotlin.math.round(state.semitones).toInt()
-                    Txt(
-                        listOfNotNull(
-                            if (state.speed != 1f) "%.2fx".format(state.speed) else null,
-                            if (st != 0) (if (st > 0) "+$st TON" else "$st TON") else null,
-                        ).joinToString(" · "),
-                        AdtTheme.type.label, color = c.accent,
-                        modifier = Modifier.press(label = "Hız ve ton") { ui.show(SheetSpec.Speed) },
-                    )
-                }
-                Spacer(Modifier.weight(1f))
-                Txt(formatMs(progress.duration), AdtTheme.type.caption, color = c.muted)
-            }
+            MinimalProgress(state, progress, songMoments, soundChanged)
             Spacer(Modifier.height(18.dp))
 
             // ---- ana kontroller: büyük kare çal düğmesi, önceki, sonraki
@@ -339,10 +311,10 @@ private fun MinimalPlayerScreen() {
                         .size(76.dp)
                         .clip(AdtTheme.shape)
                         .background(c.accent)
-                        .press(label = if (state.isPlaying) "Duraklat" else "Çal") { app.player.togglePlay() },
+                        .press(label = if (state.active) "Duraklat" else "Çal") { app.player.togglePlay() },
                     contentAlignment = Alignment.Center,
                 ) {
-                    PlayPauseIcon(state.isPlaying, c.onAccent, 32.dp)
+                    PlayPauseIcon(state.active, c.onAccent, 32.dp)
                 }
                 Spacer(Modifier.width(12.dp))
                 OutlinedControl(AdtIcons.Previous, "Önceki") { app.player.previous() }
@@ -386,13 +358,75 @@ private fun MinimalPlayerScreen() {
                         else -> { app.downloads.download(song); app.toast("İndirme başladı") }
                     }
                 }, iconSize = 20.dp, size = 40.dp)
-                IconBtn(AdtIcons.Moment, "Anı oluştur", { ui.show(SheetSpec.AddMoment(song, progress.position)) }, tint = if (songMoments.isNotEmpty()) c.accent else c.ink, iconSize = 20.dp, size = 40.dp)
+                IconBtn(AdtIcons.Moment, "Anı oluştur", { ui.show(SheetSpec.AddMoment(song, progress.value.position)) }, tint = if (songMoments.isNotEmpty()) c.accent else c.ink, iconSize = 20.dp, size = 40.dp)
                 Box(contentAlignment = Alignment.Center) {
                     IconBtn(AdtIcons.Speed, "Hız ve ton", { ui.show(SheetSpec.Speed) }, tint = if (soundChanged) c.accent else c.ink, iconSize = 20.dp, size = 40.dp)
                 }
                 IconBtn(AdtIcons.Moon, "Uyku zamanlayıcısı", { ui.show(SheetSpec.SleepTimer) }, tint = if (sleep != null) c.accent else c.ink, iconSize = 20.dp, size = 40.dp)
             }
             Spacer(Modifier.height(12.dp))
+        }
+    }
+}
+
+/** İlerleme çubuğu ve süreler: oynatıcının saniyede birkaç kez yenilenen tek parçası. */
+@Composable
+private fun MinimalProgress(
+    state: PlayerUiState,
+    source: State<Progress>,
+    songMoments: List<com.alideniz.adtmusic.data.db.MomentEntity>,
+    soundChanged: Boolean,
+) {
+    val app = LocalContext.current.container
+    val ui = LocalAppUi.current
+    val c = AdtTheme.colors
+    val progress = source.value
+    val online by app.network.online.collectAsState()
+    var dragPreview by remember { mutableStateOf<Float?>(null) }
+    MomentMarkers(songMoments, progress.duration) { m ->
+        app.player.seekTo(m.positionMs)
+        app.toast("✦ ${moodOf(m.mood).label}" + if (m.note.isNotBlank()) " · ${m.note}" else "")
+    }
+    SeekBar(
+        fraction = progress.fraction,
+        bufferedFraction = if (progress.duration > 0) progress.buffered.toFloat() / progress.duration else 0f,
+        onSeek = { app.player.seekTo((it * progress.duration).toLong()) },
+        color = c.ink,
+        onDragChange = { dragPreview = it },
+    )
+    Row(Modifier.fillMaxWidth()) {
+        val shown = dragPreview?.let { (it * progress.duration).toLong() } ?: progress.position
+        Txt(formatMs(shown), AdtTheme.type.caption, color = c.muted)
+        Spacer(Modifier.weight(1f))
+        if (state.isBuffering) {
+            Txt(if (online) "YÜKLENİYOR" else "İNTERNET BEKLENİYOR", AdtTheme.type.label, color = c.accent)
+        } else if (soundChanged) {
+            val st = kotlin.math.round(state.semitones).toInt()
+            Txt(
+                listOfNotNull(
+                    if (state.speed != 1f) "%.2fx".format(state.speed) else null,
+                    if (st != 0) (if (st > 0) "+$st TON" else "$st TON") else null,
+                ).joinToString(" · "),
+                AdtTheme.type.label, color = c.accent,
+                modifier = Modifier.press(label = "Hız ve ton") { ui.show(SheetSpec.Speed) },
+            )
+        }
+        Spacer(Modifier.weight(1f))
+        Txt(formatMs(progress.duration), AdtTheme.type.caption, color = c.muted)
+    }
+}
+
+/** Çalarken bir anının saniyesine gelince notunu kısaca gösterir. */
+@Composable
+private fun MomentToaster(song: Song, moments: List<com.alideniz.adtmusic.data.db.MomentEntity>, progress: State<Progress>) {
+    if (moments.isEmpty()) return
+    val app = LocalContext.current.container
+    val shown = remember(song.id) { mutableSetOf<Long>() }
+    LaunchedEffect(song.id, moments) {
+        snapshotFlow { progress.value.position }.collect { pos ->
+            val m = moments.firstOrNull { it.id !in shown && pos in it.positionMs..(it.positionMs + 1500) } ?: return@collect
+            shown += m.id
+            app.toast("✦ ${moodOf(m.mood).label}" + if (m.note.isNotBlank()) " · ${m.note}" else "")
         }
     }
 }
@@ -443,7 +477,7 @@ private fun SwipeCover(song: Song, state: PlayerUiState, modifier: Modifier = Mo
     }
     val beatActive by app.spectrum.active.collectAsState()
     val level = app.spectrum.level.collectAsState()
-    val breath = if (mode != "off") {
+    val breath = if (mode != "off" && (state.isPlaying || amount > 0f)) { // dururken boşuna kare istemesin
         rememberInfiniteTransition(label = "breath").animateFloat(
             0f, 1f,
             infiniteRepeatable(tween(2400, easing = FastOutSlowInEasing), RepeatMode.Reverse),
@@ -616,7 +650,7 @@ private fun PlayerVisualizer(playing: Boolean) {
 
 /** Senkron sözler: çalan satır kayan bir dolguyla vurgulanır, satıra dokununca oraya atlar. */
 @Composable
-fun LyricsPane(song: Song, progress: Progress, modifier: Modifier = Modifier, animationOverride: String? = null) {
+fun LyricsPane(song: Song, progress: State<Progress>, modifier: Modifier = Modifier, animationOverride: String? = null) {
     val app = LocalContext.current.container
     val ui = LocalAppUi.current
     val c = AdtTheme.colors
@@ -670,7 +704,7 @@ fun LyricsPane(song: Song, progress: Progress, modifier: Modifier = Modifier, an
 
 @OptIn(androidx.compose.ui.text.ExperimentalTextApi::class)
 @Composable
-private fun SyncedLyrics(song: Song, lyrics: Lyrics, progress: Progress, textSize: Int, animationOverride: String? = null) {
+private fun SyncedLyrics(song: Song, lyrics: Lyrics, progress: State<Progress>, textSize: Int, animationOverride: String? = null) {
     val app = LocalContext.current.container
     val ui = LocalAppUi.current
     val c = AdtTheme.colors
@@ -688,8 +722,10 @@ private fun SyncedLyrics(song: Song, lyrics: Lyrics, progress: Progress, textSiz
     val textAlign = if (align == "center") TextAlign.Center else TextAlign.Start
     val listState = rememberLazyListState()
     val lines = lyrics.lines
-    val pos = progress.position + 250 // küçük bir öne alma: satır geçişi daha doğal görünür
-    val currentIndex = lines.indexOfLast { it.timeMs <= pos }
+    val times = remember(lyrics) { LongArray(lines.size) { lines[it].timeMs } }
+    val position = rememberSmoothPosition(progress)
+    // Satırlar yalnızca çalan satır değişince yeniden kurulur (küçük öne alma: geçiş daha doğal görünür)
+    val currentIndex by remember(lyrics) { derivedStateOf { Lrc.indexAt(times, position.longValue + LYRIC_LEAD_MS) } }
     val density = LocalDensity.current
     var userScrolling by remember { mutableStateOf(false) }
     val dragged by listState.interactionSource.collectIsDraggedAsState()
@@ -731,7 +767,10 @@ private fun SyncedLyrics(song: Song, lyrics: Lyrics, progress: Progress, textSiz
             )
             val text = line.text.ifBlank { "♪" }.let { if (upper) it.uppercase(java.util.Locale("tr")) else it }
             val next = lines.getOrNull(i + 1)?.timeMs ?: (line.timeMs + 4000)
-            val f = if (isCurrent) ((pos - line.timeMs).toFloat() / (next - line.timeMs).coerceAtLeast(1)).coerceIn(0f, 1f) else 0f
+            // Satırın ne kadarı söylendi: yalnızca çalan satır her karede okur
+            val sung: () -> Float = {
+                ((position.longValue + LYRIC_LEAD_MS - line.timeMs).toFloat() / Lrc.singMs(line.text, next - line.timeMs)).coerceIn(0f, 1f)
+            }
 
             val targetScale = when {
                 animation == "apple" -> if (isCurrent) 1f else 0.965f
@@ -768,68 +807,111 @@ private fun SyncedLyrics(song: Song, lyrics: Lyrics, progress: Progress, textSiz
 
             val pastColor = if (animation == "fill" || animation == "word") c.faint else c.muted
             when {
-                isCurrent && animation == "fill" -> {
-                    val brush = Brush.horizontalGradient(
-                        0f to hi, f to hi, (f + 0.02f).coerceAtMost(1f) to c.ink, 1f to c.ink,
-                    )
-                    androidx.compose.foundation.text.BasicText(text, modifier, style = baseStyle.merge(TextStyle(brush = brush)))
-                }
-                isCurrent && animation == "word" -> {
-                    // Kelime kelime: süre, harf sayısına göre kelimelere paylaştırılır.
-                    val words = text.split(" ")
-                    val total = words.sumOf { it.length + 1 }.coerceAtLeast(1)
-                    val annotated = androidx.compose.ui.text.buildAnnotatedString {
-                        var acc = 0
-                        words.forEachIndexed { wi, w ->
-                            val start = acc.toFloat() / total
-                            acc += w.length + 1
-                            val end = acc.toFloat() / total
-                            val color = when {
-                                f >= end -> hi
-                                f > start -> androidx.compose.ui.graphics.lerp(c.ink, hi, ((f - start) / (end - start)).coerceIn(0f, 1f))
-                                else -> c.ink
-                            }
-                            withStyle(androidx.compose.ui.text.SpanStyle(color = color)) { append(w) }
-                            if (wi < words.size - 1) append(" ")
-                        }
-                    }
-                    androidx.compose.foundation.text.BasicText(annotated, modifier, style = baseStyle)
-                }
-                isCurrent && animation == "apple" -> {
-                    // Apple Music: kelimeler sırayla soluktan parlağa döner
-                    val words = text.split(" ")
-                    val total = words.sumOf { it.length + 1 }.coerceAtLeast(1)
-                    val annotated = androidx.compose.ui.text.buildAnnotatedString {
-                        var acc = 0
-                        words.forEachIndexed { wi, w ->
-                            val start = acc.toFloat() / total
-                            acc += w.length + 1
-                            val end = acc.toFloat() / total
-                            val t = ((f - start) / (end - start)).coerceIn(0f, 1f)
-                            withStyle(androidx.compose.ui.text.SpanStyle(color = androidx.compose.ui.graphics.lerp(c.ink.copy(alpha = 0.38f), c.ink, t))) { append(w) }
-                            if (wi < words.size - 1) append(" ")
-                        }
-                    }
-                    androidx.compose.foundation.text.BasicText(
-                        annotated, modifier,
-                        style = baseStyle.copy(shadow = androidx.compose.ui.graphics.Shadow(c.ink.copy(alpha = 0.25f * f), blurRadius = 18f)),
-                    )
-                }
-                isCurrent && animation == "glow" -> {
-                    androidx.compose.foundation.text.BasicText(
-                        text, modifier,
-                        style = baseStyle.copy(
-                            color = hi,
-                            shadow = androidx.compose.ui.graphics.Shadow(hi.copy(alpha = 0.7f), blurRadius = 28f),
-                        ),
-                    )
-                }
+                isCurrent && animation in SUNG_STYLES -> SungLine(text, animation, sung, hi, baseStyle, modifier)
                 isCurrent -> Txt(text, baseStyle, modifier = modifier, color = c.ink)
                 animation == "apple" -> Txt(text, baseStyle, modifier = modifier, color = c.ink)
                 else -> Txt(text, baseStyle, modifier = modifier, color = if (i < currentIndex) pastColor else c.muted)
             }
         }
     }
+}
+
+private const val LYRIC_LEAD_MS = 250L
+private val SUNG_STYLES = setOf("fill", "word", "apple", "glow")
+
+/** Çalan satır: her karede yalnızca bu bileşen yenilenir, listenin kalanı yerinde durur. */
+@Composable
+private fun SungLine(text: String, animation: String, sung: () -> Float, hi: Color, baseStyle: TextStyle, modifier: Modifier) {
+    val c = AdtTheme.colors
+    val f = if (animation == "glow") 1f else sung()
+    when {
+        animation == "fill" -> {
+            val brush = Brush.horizontalGradient(
+                0f to hi, f to hi, (f + 0.02f).coerceAtMost(1f) to c.ink, 1f to c.ink,
+            )
+            androidx.compose.foundation.text.BasicText(text, modifier, style = baseStyle.merge(TextStyle(brush = brush)))
+        }
+        animation == "word" -> {
+            // Kelime kelime: süre, harf sayısına göre kelimelere paylaştırılır.
+            val words = text.split(" ")
+            val total = words.sumOf { it.length + 1 }.coerceAtLeast(1)
+            val annotated = androidx.compose.ui.text.buildAnnotatedString {
+                var acc = 0
+                words.forEachIndexed { wi, w ->
+                    val start = acc.toFloat() / total
+                    acc += w.length + 1
+                    val end = acc.toFloat() / total
+                    val color = when {
+                        f >= end -> hi
+                        f > start -> androidx.compose.ui.graphics.lerp(c.ink, hi, ((f - start) / (end - start)).coerceIn(0f, 1f))
+                        else -> c.ink
+                    }
+                    withStyle(androidx.compose.ui.text.SpanStyle(color = color)) { append(w) }
+                    if (wi < words.size - 1) append(" ")
+                }
+            }
+            androidx.compose.foundation.text.BasicText(annotated, modifier, style = baseStyle)
+        }
+        animation == "apple" -> {
+            // Apple Music: kelimeler sırayla soluktan parlağa döner
+            val words = text.split(" ")
+            val total = words.sumOf { it.length + 1 }.coerceAtLeast(1)
+            val annotated = androidx.compose.ui.text.buildAnnotatedString {
+                var acc = 0
+                words.forEachIndexed { wi, w ->
+                    val start = acc.toFloat() / total
+                    acc += w.length + 1
+                    val end = acc.toFloat() / total
+                    val t = ((f - start) / (end - start)).coerceIn(0f, 1f)
+                    withStyle(androidx.compose.ui.text.SpanStyle(color = androidx.compose.ui.graphics.lerp(c.ink.copy(alpha = 0.38f), c.ink, t))) { append(w) }
+                    if (wi < words.size - 1) append(" ")
+                }
+            }
+            androidx.compose.foundation.text.BasicText(
+                annotated, modifier,
+                style = baseStyle.copy(shadow = androidx.compose.ui.graphics.Shadow(c.ink.copy(alpha = 0.25f * f), blurRadius = 18f)),
+            )
+        }
+        animation == "glow" -> {
+            androidx.compose.foundation.text.BasicText(
+                text, modifier,
+                style = baseStyle.copy(
+                    color = hi,
+                    shadow = androidx.compose.ui.graphics.Shadow(hi.copy(alpha = 0.7f), blurRadius = 28f),
+                ),
+            )
+        }
+    }
+}
+
+/**
+ * Oynatıcının konumu saniyede 5 kez gelir; söz dolgusu akıcı olsun diye aradaki kareler
+ * geçen süreye (ve çalma hızına) göre doldurulur.
+ */
+@Composable
+private fun rememberSmoothPosition(progress: State<Progress>): LongState {
+    val app = LocalContext.current.container
+    val out = remember { mutableLongStateOf(progress.value.position) }
+    val playing by remember { app.player.state.map { it.isPlaying to it.speed }.distinctUntilChanged() }
+        .collectAsState(app.player.state.value.let { it.isPlaying to it.speed })
+    LaunchedEffect(playing) {
+        val (run, speed) = playing
+        if (!run) {
+            snapshotFlow { progress.value.position }.collect { out.longValue = it }
+            return@LaunchedEffect
+        }
+        var anchor = progress.value
+        var anchorAt = withFrameMillis { it }
+        while (true) {
+            val now = withFrameMillis { it }
+            val p = progress.value
+            if (p !== anchor) { anchor = p; anchorAt = now }
+            val guess = anchor.position + ((now - anchorAt).coerceAtMost(600) * speed).toLong()
+            // Küçük geri düzeltmelerde titreme olmasın; gerçek sarma anında uygulanır
+            out.longValue = if (guess < out.longValue && out.longValue - guess < 220) out.longValue else guess
+        }
+    }
+    return out
 }
 
 @Composable
@@ -851,12 +933,13 @@ fun MiniPlayer(modifier: Modifier = Modifier) {
     val ui = LocalAppUi.current
     val c = AdtTheme.colors
     val state by app.player.state.collectAsState()
-    val progress by app.player.progress.collectAsState()
+    val progress = app.player.progress.collectAsState()
     val song = state.current ?: return
     val scope = rememberCoroutineScope()
     val offset = remember { Animatable(0f) }
     val dragY = remember { Animatable(0f) }
     val showProgress by app.settings.miniPlayerProgress.flow.collectAsState()
+    val online by app.network.online.collectAsState()
 
     Column(
         modifier
@@ -892,8 +975,12 @@ fun MiniPlayer(modifier: Modifier = Modifier) {
             }
     ) {
         if (showProgress) {
-            Box(Modifier.fillMaxWidth().height(2.dp).background(c.line)) {
-                Box(Modifier.fillMaxHeight().fillMaxWidth(progress.fraction).background(c.accent))
+            val fill = c.accent
+            val track = c.line
+            // Yalnızca çizimde okunur: çubuk ilerlerken mini oynatıcı yeniden kurulmaz
+            Canvas(Modifier.fillMaxWidth().height(2.dp)) {
+                drawRect(track)
+                drawRect(fill, size = Size(size.width * progress.value.fraction, size.height))
             }
         }
         Row(
@@ -937,14 +1024,14 @@ fun MiniPlayer(modifier: Modifier = Modifier) {
                 Spacer(Modifier.width(12.dp))
                 Column(Modifier.weight(1f)) {
                     Txt(song.title, AdtTheme.type.bodyStrong, maxLines = 1)
-                    Txt(if (state.isBuffering) "Yükleniyor…" else song.artist, AdtTheme.type.caption, color = c.muted, maxLines = 1)
+                    Txt(if (state.isBuffering) (if (online) "Yükleniyor…" else "İnternet bekleniyor…") else song.artist, AdtTheme.type.caption, color = c.muted, maxLines = 1)
                 }
             }
             Box(
-                Modifier.size(48.dp).clip(AdtTheme.shape).background(c.ink).press(label = if (state.isPlaying) "Duraklat" else "Çal") { app.player.togglePlay() },
+                Modifier.size(48.dp).clip(AdtTheme.shape).background(c.ink).press(label = if (state.active) "Duraklat" else "Çal") { app.player.togglePlay() },
                 contentAlignment = Alignment.Center,
             ) {
-                PlayPauseIcon(state.isPlaying, c.paper, 22.dp)
+                PlayPauseIcon(state.active, c.paper, 22.dp)
             }
             IconBtn(AdtIcons.Next, "Sonraki", { app.player.next() }, enabled = state.hasNext || state.repeatMode != androidx.media3.common.Player.REPEAT_MODE_OFF)
         }

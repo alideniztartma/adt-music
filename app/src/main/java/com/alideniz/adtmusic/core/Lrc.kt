@@ -1,0 +1,117 @@
+package com.alideniz.adtmusic.core
+
+/** LRC ayrıştırma, başlık temizleme ve en uygun söz seçimi. Android'den bağımsız. */
+object Lrc {
+
+    /** Zamanı (ms) ve metni olan bir satır. */
+    data class Line(val timeMs: Long, val text: String)
+
+    private val TIME = Regex("\\[(\\d{1,3}):(\\d{1,2})(?:[.:](\\d{1,3}))?]")
+    private val OFFSET = Regex("\\[offset:\\s*([+-]?\\d+)\\s*]", RegexOption.IGNORE_CASE)
+    /** Gelişmiş LRC'deki kelime zamanları: <00:12.34> */
+    private val WORD_TIME = Regex("<\\d{1,3}:\\d{1,2}(?:[.:]\\d{1,3})?>")
+    private val SPACES = Regex("[ \\t]{2,}")
+
+    fun parse(lrc: String): List<Line> {
+        // Artı değer sözleri öne alır (LRC kuralı)
+        val offset = OFFSET.find(lrc)?.groupValues?.get(1)?.toLongOrNull() ?: 0L
+        val out = mutableListOf<Line>()
+        lrc.removePrefix("\uFEFF").lineSequence().forEach { raw ->
+            val stamps = TIME.findAll(raw).toList()
+            if (stamps.isEmpty()) return@forEach
+            val text = raw.substring(stamps.last().range.last + 1)
+                .replace(WORD_TIME, " ").replace(SPACES, " ").trim()
+            stamps.forEach { m ->
+                val (min, sec, frac) = m.destructured
+                val ms = when (frac.length) {
+                    0 -> 0L
+                    1 -> frac.toLong() * 100
+                    2 -> frac.toLong() * 10
+                    else -> frac.toLong()
+                }
+                val t = min.toLong() * 60_000 + sec.toLong() * 1000 + ms - offset
+                out += Line(t.coerceAtLeast(0), text)
+            }
+        }
+        return out.sortedBy { it.timeMs }
+    }
+
+    /** [positionMs] anında söylenen satır; henüz başlamadıysa -1. Satırlar zamana göre sıralı olmalı. */
+    fun indexAt(times: LongArray, positionMs: Long): Int {
+        var lo = 0
+        var hi = times.size - 1
+        var found = -1
+        while (lo <= hi) {
+            val mid = (lo + hi) ushr 1
+            if (times[mid] <= positionMs) { found = mid; lo = mid + 1 } else hi = mid - 1
+        }
+        return found
+    }
+
+    /**
+     * Satırın söylenme süresi: sonraki satıra kadar olan süre, ama araya giren çalgı bölümü sayılmaz.
+     * Yoksa kısa bir satırın dolgusu 20 saniye boyunca sürünerek ilerler.
+     */
+    fun singMs(text: String, untilNext: Long): Long =
+        minOf(untilNext, 1_200L + text.length * 110L).coerceAtLeast(1)
+
+    // ------------------------------------------------------------ başlık temizleme
+
+    private const val EXTRA =
+        "official|resmi|lyric|lyrics|audio|video|visualizer|visualiser|music video|klip|hd|4k|remaster(ed)?|prod\\.?|ft\\.?|feat\\.?|live|canlı|akustik|acoustic"
+    private val BRACKETS = Regex("\\s*[(\\[]\\s*($EXTRA)(?!\\p{L})[^)\\]]*[)\\]]", RegexOption.IGNORE_CASE)
+    private val YEAR_BRACKETS = Regex("\\s*[(\\[]\\s*\\d{4}\\s+remaster[^)\\]]*[)\\]]", RegexOption.IGNORE_CASE)
+    private val FEAT = Regex("\\s+(ft|feat)\\.?\\s.*$", RegexOption.IGNORE_CASE)
+    /** " - Remastered 2011", " - Live at…", " - Radio Edit" gibi ekler: şarkı adı solda kalır. */
+    private val SUFFIX = Regex(
+        "^(\\d{4}\\s+)?(remaster(ed)?|live|canlı|acoustic|akustik|radio edit|single|mono|stereo|extended|instrumental|official|lyric|audio|bonus|deluxe|edit|version|sped up|slowed)(?!\\p{L})",
+        RegexOption.IGNORE_CASE,
+    )
+
+    fun cleanTitle(title: String, artist: String = ""): String {
+        var t = title.replace(BRACKETS, "").replace(YEAR_BRACKETS, "")
+        val cut = t.indexOf(" - ")
+        if (cut > 0) {
+            val left = t.substring(0, cut).trim()
+            val right = t.substring(cut + 3).trim()
+            t = when {
+                SUFFIX.containsMatchIn(right) -> left
+                // "Şarkı - Sanatçı" biçimi
+                artist.isNotBlank() && same(right, artist) -> left
+                // "Sanatçı - Şarkı" biçimindeki video başlığı
+                else -> right
+            }
+        }
+        return t.replace(FEAT, "").trim().ifBlank { title.trim() }
+    }
+
+    fun cleanArtist(artist: String): String =
+        artist.removeSuffix(" - Topic").replace("VEVO", "").split(",", "&", " x ").first().trim()
+
+    private fun same(a: String, b: String): Boolean {
+        fun n(s: String) = s.lowercase().filter { it.isLetterOrDigit() }
+        val x = n(a)
+        val y = n(b)
+        return x.isNotEmpty() && y.isNotEmpty() && (x == y || x.contains(y) || y.contains(x))
+    }
+
+    // ------------------------------------------------------------ arama sonucundan seçim
+
+    data class Candidate(val durationSec: Double, val hasSynced: Boolean, val hasPlain: Boolean)
+
+    /** Senkron sözler yalnızca süre bu kadar yakınsa kullanılır; yoksa satırlar kayar. */
+    const val SYNC_TOLERANCE_SEC = 7.0
+
+    /** En uygun adayın yeri ve senkron sözüne güvenilip güvenilmeyeceği; uygun yoksa null. */
+    fun choose(songSec: Long, list: List<Candidate>): Pair<Int, Boolean>? {
+        val scored = list.mapIndexedNotNull { i, c ->
+            if (!c.hasSynced && !c.hasPlain) return@mapIndexedNotNull null
+            val known = songSec > 0 && c.durationSec > 0
+            val diff = if (known) kotlin.math.abs(c.durationSec - songSec) else 5.0
+            val syncOk = c.hasSynced && diff <= SYNC_TOLERANCE_SEC
+            if (!syncOk && !c.hasPlain) return@mapIndexedNotNull null
+            Triple(i, syncOk, diff + if (syncOk) 0.0 else 1000.0)
+        }
+        return scored.minByOrNull { it.third }?.let { it.first to it.second }
+    }
+}

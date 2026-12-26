@@ -4,21 +4,26 @@ package com.alideniz.adtmusic.playback
 
 import android.content.Context
 import android.net.Uri
+import androidx.media3.common.C
 import androidx.media3.database.StandaloneDatabaseProvider
 import androidx.media3.datasource.DataSource
 import androidx.media3.datasource.DataSpec
 import androidx.media3.datasource.ResolvingDataSource
 import androidx.media3.datasource.cache.CacheDataSource
 import androidx.media3.datasource.cache.ContentMetadata
+import androidx.media3.datasource.cache.ContentMetadataMutations
 import androidx.media3.datasource.cache.CacheKeyFactory
 import androidx.media3.datasource.cache.CacheWriter
 import androidx.media3.datasource.cache.LeastRecentlyUsedCacheEvictor
 import androidx.media3.datasource.cache.NoOpCacheEvictor
 import androidx.media3.datasource.cache.SimpleCache
 import androidx.media3.datasource.okhttp.OkHttpDataSource
+import com.alideniz.adtmusic.core.StreamFormat
+import com.alideniz.adtmusic.core.StreamUrl
 import com.alideniz.adtmusic.data.NewPipeDownloader
 import com.alideniz.adtmusic.data.ResolvedStream
 import com.alideniz.adtmusic.data.Settings
+import com.alideniz.adtmusic.data.YouTubeLimitedException
 import com.alideniz.adtmusic.data.YouTubeRepository
 import okhttp3.Interceptor
 import okhttp3.OkHttpClient
@@ -34,9 +39,11 @@ import kotlinx.coroutines.launch
 /**
  * Oynatıcının veri katmanı:
  *
- *  adt://<videoId>  →  [indirmeler önbelleği]  →  [akıllı çalma önbelleği]  →  YouTube akışı
+ *  adt://<videoId>  →  indirildiyse [indirmeler]  |  değilse [akıllı çalma önbelleği]  →  YouTube akışı
  *
  * Şarkı indirildiyse ya da yakın zamanda dinlendiyse internet hiç kullanılmaz.
+ * Her önbellek kaydı tek bir akışa (itag + boyut) aittir: yarım kalan şarkı aynı akıştan tamamlanır,
+ * Wi-Fi'da yüksek kalite başlayıp mobil veride düşük kaliteyle sürerek bozulmaz.
  */
 class MediaStack(
     private val context: Context,
@@ -79,7 +86,10 @@ class MediaStack(
                 b.header("Origin", "https://www.youtube.com")
                 b.header("Referer", "https://www.youtube.com/")
             }
-            chain.proceed(b.build())
+            val response = chain.proceed(b.build())
+            // Adresin süresi doldu ya da ağ değişti (adresler IP'ye bağlıdır): unut ki yeniden denemede tazesi alınsın
+            if (response.code == 403 || response.code == 410) forgetUrl(url)
+            response
         })
         .apply { dataUsage?.let { addNetworkInterceptor(it.interceptor) } }
         .build()
@@ -88,34 +98,76 @@ class MediaStack(
         spec.key ?: spec.uri.host ?: spec.uri.toString()
     }
 
-    private val resolver = object : ResolvingDataSource.Resolver {
+    private val resolveLocks = ConcurrentHashMap<String, Any>()
+
+    private fun forgetUrl(url: String) {
+        resolved.entries.filter { StreamUrl.sameAddress(it.value.url, url) }.forEach { resolved.remove(it.key); youtube.invalidateStream(it.key) }
+    }
+
+    /** Önbellekteki (yarım) verinin hangi akıştan geldiği. */
+    private fun storedFormat(cache: SimpleCache, id: String): StreamFormat {
+        if (cache.getCachedBytes(id, 0, C.LENGTH_UNSET.toLong()) <= 0) return StreamFormat.UNKNOWN
+        val meta = cache.getContentMetadata(id)
+        return StreamFormat(
+            itag = meta.get(META_ITAG, 0L).toInt(),
+            length = meta.get(META_LENGTH, meta.get(ContentMetadata.KEY_CONTENT_LENGTH, 0L)),
+        )
+    }
+
+    /** Geçerli akış adresi: bellekte varsa o, yoksa YouTube'dan çözülür. Aynı şarkı iki kez aynı anda çözülmez. */
+    private fun streamFor(id: String, want: StreamFormat): ResolvedStream =
+        synchronized(resolveLocks.getOrPut(id) { Any() }) {
+            val cached = resolved[id]
+            if (cached != null && cached.expiresAtMs - 120_000 > System.currentTimeMillis() &&
+                want.compatibleWith(StreamFormat.of(cached.url))
+            ) return@synchronized cached
+            youtube.resolveBlocking(id, effectiveQuality(), want).also {
+                if (resolved.size > 200) resolved.clear()
+                resolved[id] = it
+            }
+        }
+
+    private fun resolverFor(cache: SimpleCache, download: Boolean) = object : ResolvingDataSource.Resolver {
         override fun resolveDataSpec(dataSpec: DataSpec): DataSpec {
             val uri = dataSpec.uri
             if (uri.scheme != SCHEME) return dataSpec
             val id = uri.host ?: throw IOException("Geçersiz şarkı adresi")
-            val now = System.currentTimeMillis()
-            val cached = resolved[id]
-            val stream = if (cached != null && cached.expiresAtMs - 120_000 > now) {
-                cached
-            } else {
-                try {
-                    youtube.resolveBlocking(id, effectiveQuality())
-                } catch (e: Exception) {
-                    throw IOException("Akış çözülemedi: ${e.message}", e)
-                }.also { resolved[id] = it }
+            // YouTube sınırlamışken indirme kuyruğu her şarkı için yeni istek atıp süreyi uzatmasın
+            if (download && !youtube.guard.backgroundAllowed) throw YouTubeLimitedException("YouTube sınırladı, indirme bekliyor")
+            val want = storedFormat(cache, id)
+            val stream = try {
+                streamFor(id, want)
+            } catch (e: Exception) {
+                throw IOException("Akış çözülemedi: ${e.message}", e)
+            }
+            val got = StreamFormat.of(stream.url)
+            if (want.known && !want.compatibleWith(got)) {
+                // Eski akış artık yok: yarım veri işe yaramaz
+                cache.removeResource(id)
+                if (dataSpec.position > 0) throw StreamChangedException()
+            }
+            if (got.known && (want.itag != got.itag || !want.known)) {
+                cache.applyContentMetadataMutations(
+                    id,
+                    ContentMetadataMutations().set(META_ITAG, got.itag.toLong()).set(META_LENGTH, got.length),
+                )
             }
             return dataSpec.withUri(Uri.parse(stream.url))
         }
     }
 
-    /** Ağdan okuyan, adt:// adreslerini gerçek akışa çeviren kaynak. */
     private val okHttpFactory = OkHttpDataSource.Factory(mediaClient)
 
-    val upstreamFactory: DataSource.Factory =
-        ResolvingDataSource.Factory(
-            DataSource.Factory { ChunkedDataSource(okHttpFactory.createDataSource()) },
-            resolver,
-        )
+    private fun upstream(cache: SimpleCache, download: Boolean): DataSource.Factory = ResolvingDataSource.Factory(
+        DataSource.Factory { ChunkedDataSource(okHttpFactory.createDataSource()) },
+        resolverFor(cache, download),
+    )
+
+    /** Çalma için: ağdan okur, adt:// adreslerini gerçek akışa çevirir. */
+    private val playerUpstream: DataSource.Factory = upstream(playerCache, download = false)
+
+    /** İndirmeler için aynı kaynak; yarım kalan indirmeyi aynı akıştan sürdürür. */
+    val downloadUpstream: DataSource.Factory = upstream(downloadCache, download = true)
 
     private val prefetchScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val prefetching = ConcurrentHashMap.newKeySet<String>()
@@ -129,11 +181,11 @@ class MediaStack(
         if (!prefetching.add(id)) return
         prefetchScope.launch {
             try {
-                if (downloadCache.getCachedBytes(id, 0, bytes) >= bytes) return@launch
+                if (isDownloaded(id) || isFullyCached(id)) return@launch
                 if (playerCache.getCachedBytes(id, 0, bytes) >= bytes) return@launch
                 val ds = CacheDataSource.Factory()
                     .setCache(playerCache)
-                    .setUpstreamDataSourceFactory(upstreamFactory)
+                    .setUpstreamDataSourceFactory(playerUpstream)
                     .setCacheKeyFactory(cacheKeyFactory)
                     .createDataSource()
                 val spec = DataSpec.Builder()
@@ -167,23 +219,24 @@ class MediaStack(
         if (!youtube.guard.backgroundAllowed) return
         prefetchScope.launch {
             runCatching {
-                if (resolved[id] == null) resolved[id] = youtube.resolveBlocking(id, effectiveQuality())
+                if (!isDownloaded(id) && !isFullyCached(id)) streamFor(id, storedFormat(playerCache, id))
             }
         }
     }
 
-    /** Oynatıcının kullandığı kaynak zinciri. */
+    /** Oynatıcının kullandığı kaynak zinciri: indirilmişse yalnızca o dosya, değilse akıllı önbellek + ağ. */
     fun playerDataSourceFactory(): DataSource.Factory {
-        val playerCacheFactory = CacheDataSource.Factory()
+        val online = CacheDataSource.Factory()
             .setCache(playerCache)
-            .setUpstreamDataSourceFactory(upstreamFactory)
+            .setUpstreamDataSourceFactory(playerUpstream)
             .setCacheKeyFactory(cacheKeyFactory)
             .setFlags(CacheDataSource.FLAG_IGNORE_CACHE_ON_ERROR)
-        return CacheDataSource.Factory()
+        val downloaded = CacheDataSource.Factory()
             .setCache(downloadCache)
-            .setUpstreamDataSourceFactory(playerCacheFactory)
+            .setUpstreamDataSourceFactory(playerUpstream)
             .setCacheWriteDataSinkFactory(null)
             .setCacheKeyFactory(cacheKeyFactory)
+        return DataSource.Factory { DownloadFirstDataSource({ downloaded.createDataSource() }, { online.createDataSource() }, ::isDownloaded) }
     }
 
     /** Süresi dolmuş (403) akış adresini unut; bir sonraki istekte yeniden çözülür. */
@@ -192,13 +245,22 @@ class MediaStack(
         youtube.invalidateStream(id)
     }
 
-    fun isFullyCached(id: String, lengthHint: Long = -1): Boolean {
-        val inDownloads = downloadCache.getCachedBytes(id, 0, -1L)
-        if (inDownloads > 0 && downloadCache.getContentMetadata(id).get(ContentMetadata.KEY_CONTENT_LENGTH, -1L).let { it > 0 && it <= inDownloads }) return true
-        val inPlayer = playerCache.getCachedBytes(id, 0, -1L)
-        val len = playerCache.getContentMetadata(id).get(ContentMetadata.KEY_CONTENT_LENGTH, lengthHint)
-        return len > 0 && inPlayer >= len
+    private fun complete(cache: SimpleCache, id: String): Boolean {
+        val have = cache.getCachedBytes(id, 0, C.LENGTH_UNSET.toLong())
+        if (have <= 0) return false
+        val meta = cache.getContentMetadata(id)
+        val length = meta.get(ContentMetadata.KEY_CONTENT_LENGTH, meta.get(META_LENGTH, -1L))
+        return length > 0 && have >= length
     }
+
+    /** Bütünüyle indirilmiş mi (yarım indirme sayılmaz)? */
+    fun isDownloaded(id: String): Boolean = complete(downloadCache, id) || markedDone(id)
+
+    /** İndirme yöneticisinin "bitti" dediği şarkılar ([DownloadTracker] bağlar). */
+    var markedDone: (String) -> Boolean = { false }
+
+    /** İnternetsiz baştan sona çalınabilir mi? */
+    fun isFullyCached(id: String): Boolean = isDownloaded(id) || complete(playerCache, id)
 
     fun playerCacheBytes(): Long = playerCache.cacheSpace
     fun downloadCacheBytes(): Long = downloadCache.cacheSpace
@@ -210,6 +272,8 @@ class MediaStack(
     companion object {
         const val SCHEME = "adt"
         const val PREFETCH_BYTES = 1_200_000L
+        private const val META_ITAG = "adt_itag"
+        private const val META_LENGTH = "adt_len"
         fun uriFor(id: String): Uri = Uri.parse("$SCHEME://$id")
     }
 }

@@ -45,6 +45,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -383,6 +388,7 @@ fun FriendScreen(friendUid: String) {
     val user by app.account.user.collectAsState()
     val me by app.social.me.collectAsState()
     val session by app.listen.session.collectAsState()
+    val lovedSet by app.listen.loved.collectAsState()
     val player by app.player.state.collectAsState()
     var reload by remember { mutableIntStateOf(0) }
     var live by remember { mutableStateOf<LiveState?>(null) }
@@ -390,6 +396,26 @@ fun FriendScreen(friendUid: String) {
     var dismissedInvite by remember { mutableStateOf(0L) }
     var mixBusy by remember { mutableStateOf(false) }
     var inviteBusy by remember { mutableStateOf(false) }
+    // Kalp patlaması: başlıktaki kalbin ve karttaki yerinin ekrandaki konumları
+    val reduceMotion = AdtTheme.reduceMotion
+    val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
+    var heartOrigin by remember { mutableStateOf(Offset.Zero) }
+    var badgeCenter by remember { mutableStateOf(Offset.Zero) }
+    var layerOrigin by remember { mutableStateOf(Offset.Zero) }
+    var burstKey by remember { mutableIntStateOf(0) }
+    var bursting by remember { mutableStateOf(false) }
+    val burst = remember { androidx.compose.animation.core.Animatable(0f) }
+    LaunchedEffect(burstKey) {
+        if (burstKey == 0) return@LaunchedEffect
+        bursting = true
+        burst.snapTo(0f)
+        launch {
+            delay((HEART_BURST_MS * 0.22f).toLong())
+            haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress)
+        }
+        burst.animateTo(1f, androidx.compose.animation.core.tween(HEART_BURST_MS, easing = androidx.compose.animation.core.LinearEasing))
+        bursting = false
+    }
 
     if (user == null) { NeedAccount("Arkadaş", "Önce giriş yap."); return }
     val myUid = user!!.uid
@@ -428,16 +454,55 @@ fun FriendScreen(friendUid: String) {
             val d = s.data
             val name = d.p?.display ?: "Arkadaşın"
             val inSession = session?.pair == pair
+            /** Davet et ve dinletmeye başla. [justStarted]: şarkı az önce açıldı (oynatıcı durumu henüz gelmemiş olabilir). */
+            fun startInvite(justStarted: Boolean) {
+                if (inSession) return // zaten birlikte dinleniyor: yeni şarkı arkadaşta da kendiliğinden açılır
+                if (!justStarted && player.current == null) { app.toast("Önce bir şarkı çal, $name de onu dinlesin"); return }
+                if (inviteBusy) return
+                inviteBusy = true
+                // Önce davet gitsin; gidemezse oturum hiç başlamasın ("bekleniyor"da asılı kalmasın)
+                app.appScope.launch {
+                    runCatching { app.social.inviteToListen(d.f) }
+                        .onSuccess {
+                            app.listen.startHosting(pair, friendUid, name)
+                            app.toast("Davet gönderildi. $name katılınca burada göreceksin.")
+                        }
+                        .onFailure { app.toast(cloudMessage(it)) }
+                    inviteBusy = false
+                }
+            }
+            Box(Modifier.fillMaxSize().onGloballyPositioned { layerOrigin = it.boundsInRoot().topLeft }) {
             LazyColumn(Modifier.fillMaxSize()) {
                 item {
                     ScreenHeader(name, d.p?.let { listOfNotNull("@${it.username}", it.presence.ifBlank { null }).joinToString(" · ") }, onBack = { ui.back() }) {
+                        // Sevgilim işareti (yalnızca bu telefonda): başlıkta küçük kalp. Basınca ekranda kalp patlar,
+                        // sonra profil kartındaki yerine uçup oturur. Yazı yok.
+                        val isLoved = friendUid in lovedSet
+                        IconBtn(
+                            if (isLoved) AdtIcons.HeartFilled else AdtIcons.Heart, if (isLoved) "Sevgilim işaretini kaldır" else "Sevgilim olarak işaretle",
+                            {
+                                app.listen.setLoved(friendUid, !isLoved)
+                                if (!isLoved && !reduceMotion) burstKey++
+                            },
+                            modifier = Modifier.onGloballyPositioned { heartOrigin = it.boundsInRoot().center },
+                            tint = if (isLoved) c.accent else c.ink,
+                        )
                         IconBtn(AdtIcons.Comment, "Mesaj", { ui.navigate(Routes.chat(friendUid)) })
                         IconBtn(AdtIcons.Refresh, "Yenile", { reload++ })
                     }
-                    Row(Modifier.padding(horizontal = 20.dp), verticalAlignment = Alignment.CenterVertically) {
-                        UserAvatar(name, d.p?.avatar, 84.dp, online = d.p?.online == true)
-                        UserAvatar(me?.display ?: "Sen", me?.avatar, 56.dp, Modifier.offset(x = (-14).dp).border(3.dp, c.paper, CircleShape))
-                    }
+                    Spacer(Modifier.height(6.dp))
+                    FriendHero(
+                        name = name,
+                        subtitle = d.p?.let { listOfNotNull("@${it.username}", it.presence.ifBlank { null }).joinToString(" · ") },
+                        friendAvatar = d.p?.avatar,
+                        online = d.p?.online == true,
+                        myName = me?.display ?: "Sen",
+                        myAvatar = me?.avatar,
+                        loved = friendUid in lovedSet,
+                        // Kalp uçarken kartta henüz görünmesin; uçuşun sonunda yerine "oturur"
+                        showBadge = !bursting || burst.value > 0.86f,
+                        onBadgePlaced = { badgeCenter = it },
+                    )
                     Spacer(Modifier.height(18.dp))
                     d.p?.top?.takeIf { it.isNotEmpty() }?.let {
                         TopArtists("${name.uppercase(java.util.Locale("tr"))} EN ÇOK BUNLARI DİNLİYOR", it)
@@ -454,15 +519,26 @@ fun FriendScreen(friendUid: String) {
                                 "joined" -> "$name katıldı · birlikte dinliyorsunuz" to "Sen şarkı seçiyorsun, aynısı onda da çalıyor."
                                 "declined" -> "$name davetini reddetti" to "Bitir'e basıp sonra yeniden davet edebilirsin."
                                 "left" -> "$name ayrıldı" to "Bitir'e basıp yeniden davet edebilirsin."
-                                else -> "Davet gönderildi · bekleniyor" to "${name.yonelme()} bildirim gider (uygulaması açıksa ~1 dk, kapalıysa en geç ~15 dk). \"Katıl\" deyince burada \"katıldı\" yazar."
+                                else -> "Davet gönderildi · bekleniyor" to "${name.yonelme()} bildirim gider: uygulaması açıksa ya da müzik dinliyorsa birkaç saniyede, tamamen kapalıysa en geç ~15 dk'da (onun Ayarlar'ında \"Davetler her zaman anında\" açıksa yine birkaç saniyede). \"Katıl\" deyince burada \"katıldı\" yazar."
                             }
-                            ListenStatusCard(title, sub, ses.guest == "joined", primary = "Bitir" to { app.listen.stop() })
+                            ListenStatusCard(title, sub, ses.guest == "joined", primary = "Bitir" to { app.listen.stop() }) {
+                                if (ses.guest == "joined") Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Txt("Kalp gönder", AdtTheme.type.caption, color = androidx.compose.ui.graphics.Color(0xBFF4F2EE), modifier = Modifier.weight(1f))
+                                    HeartButton(tint = if (c.isLove) c.accent else androidx.compose.ui.graphics.Color(0xFFFF3D6E), size = 26.dp)
+                                }
+                            }
                         }
                         inSession && ses != null -> ListenStatusCard(
                             "$name ile birlikte dinliyorsunuz",
-                            (l?.song?.let { "Şu an: ${it.title} · ${it.artist}. " } ?: "") + "Şarkıyı $name yönetir; sen durdurursan ya da sararsan birkaç saniyede tekrar ona uyar.",
+                            (l?.song?.let { "Şu an: ${it.title} · ${it.artist}. " } ?: "") + "Şarkıyı $name yönetir; sen durdurursan ya da sararsan hemen tekrar ona uyar.",
                             true, primary = "Ayrıl" to { app.listen.stop() },
-                        )
+                        ) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Txt("Kalp gönder", AdtTheme.type.caption, color = androidx.compose.ui.graphics.Color(0xBFF4F2EE), modifier = Modifier.weight(1f))
+                                HeartButton(tint = if (c.isLove) c.accent else androidx.compose.ui.graphics.Color(0xFFFF3D6E), size = 26.dp)
+                            }
+                            SyncFineTune()
+                        }
                         inv != null && inv.from == friendUid && inv.at > maxOf(dismissedInvite, app.social.inviteDismissedAt(pair)) && l != null && l.host == friendUid -> ListenStatusCard(
                             "$name seni birlikte dinlemeye çağırıyor",
                             l.song?.let { "Şu an çalıyor: ${it.title} · ${it.artist}" } ?: "Katılınca onun çaldığı şarkı sende de çalar.",
@@ -477,24 +553,15 @@ fun FriendScreen(friendUid: String) {
                         )
                     }
 
+                    // Love: sevgilim işareti, bizim şarkımız, birlikte geçen süre
+                    LoveSection(pair, friendUid, name, onListenTogether = { startInvite(true) })
+
                     // İşlemler
                     Column(Modifier.padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                             Btn(if (inSession) (if (session?.hosting == true) "Bitir" else "Ayrıl") else "Birlikte dinle", {
                                 if (inSession) { app.listen.stop(); return@Btn }
-                                if (player.current == null) { app.toast("Önce bir şarkı çal, $name de onu dinlesin"); return@Btn }
-                                if (inviteBusy) return@Btn
-                                inviteBusy = true
-                                // Önce davet gitsin; gidemezse oturum hiç başlamasın ("bekleniyor"da asılı kalmasın)
-                                app.appScope.launch {
-                                    runCatching { app.social.inviteToListen(d.f) }
-                                        .onSuccess {
-                                            app.listen.startHosting(pair, friendUid, name)
-                                            app.toast("Davet gönderildi. $name katılınca burada göreceksin.")
-                                        }
-                                        .onFailure { app.toast(cloudMessage(it)) }
-                                    inviteBusy = false
-                                }
+                                startInvite(false)
                             }, Modifier.weight(1f), icon = AdtIcons.Radio, style = BtnStyle.ACCENT)
                             Btn(if (mixBusy) "…" else "Mixtape", {
                                 if (mixBusy) return@Btn
@@ -543,7 +610,7 @@ fun FriendScreen(friendUid: String) {
                         }
                     }
                     if (!inSession) Txt(
-                        "Birlikte dinle: sen şarkı seçersin, ${name.tamlayan()} telefonunda da aynısı neredeyse aynı anda (1 sn içinde) çalar; hız ve ton da aynı olur. Ona bildirim gider (uygulaması kapalıysa en geç ~15 dk sürebilir); katılınca burada \"katıldı\" yazar.",
+                        "Birlikte dinle: sen şarkı seçersin, ${name.tamlayan()} telefonunda da aynısı neredeyse aynı anda çalar; küçük kaymalar duyulmadan kapanır, hız ve ton da aynı olur. Davet bildirimi, uygulaması açıksa ya da müzik dinliyorsa birkaç saniyede gider; tamamen kapalıysa en geç ~15 dk sürebilir (onun Ayarlar'ında \"Davetler her zaman anında\" açıksa yine birkaç saniye). Katılınca burada \"katıldı\" yazar.",
                         AdtTheme.type.caption, color = c.muted, modifier = Modifier.padding(horizontal = 20.dp, vertical = 10.dp),
                     )
                     Spacer(Modifier.height(14.dp))
@@ -586,6 +653,14 @@ fun FriendScreen(friendUid: String) {
                     Spacer(Modifier.height(LocalBottomInset.current + 24.dp))
                 }
             }
+            // Kalp patlaması (Sevgilim işaretlenince; dokunmaları engellemez)
+            if (bursting) HeartBurstLayer(
+                burst.value,
+                origin = heartOrigin - layerOrigin,
+                target = (if (badgeCenter != Offset.Zero) badgeCenter else heartOrigin) - layerOrigin,
+                modifier = Modifier.fillMaxSize(),
+            )
+            }
         }
     }
 }
@@ -597,27 +672,45 @@ private fun ListenStatusCard(
     live: Boolean,
     primary: Pair<String, () -> Unit>,
     secondary: Pair<String, () -> Unit>? = null,
+    extra: (@Composable () -> Unit)? = null,
 ) {
     val c = AdtTheme.colors
     val pulse = androidx.compose.animation.core.rememberInfiniteTransition(label = "live")
     val dot by pulse.animateFloat(0.35f, 1f, androidx.compose.animation.core.infiniteRepeatable(androidx.compose.animation.core.tween(700), androidx.compose.animation.core.RepeatMode.Reverse), label = "dot")
-    Column(Modifier.padding(horizontal = 20.dp).padding(bottom = 14.dp).fillMaxWidth().clip(AdtTheme.shape).background(c.ink).padding(16.dp)) {
+    // Premium: koyu degrade zemin, köşede vurgu renginde yumuşak ışık; Love'da gül/şarap
+    val love = c.isLove
+    val bg = if (love) androidx.compose.ui.graphics.Brush.linearGradient(listOf(androidx.compose.ui.graphics.Color(0xFF2A0A15), androidx.compose.ui.graphics.Color(0xFF5E0B24)))
+    else androidx.compose.ui.graphics.Brush.linearGradient(listOf(androidx.compose.ui.graphics.Color(0xFF141414), androidx.compose.ui.graphics.Color(0xFF242424)))
+    val fg = androidx.compose.ui.graphics.Color(0xFFF4F2EE)
+    val glow = c.accent
+    Column(
+        Modifier.padding(horizontal = 16.dp).padding(bottom = 14.dp).fillMaxWidth().clip(premiumShape()).background(bg)
+            .drawBehind {
+                drawCircle(androidx.compose.ui.graphics.Brush.radialGradient(listOf(glow.copy(alpha = 0.35f), androidx.compose.ui.graphics.Color.Transparent), Offset(size.width, 0f), size.width * 0.7f), size.width * 0.7f, Offset(size.width, 0f))
+            }
+            .padding(18.dp)
+    ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(10.dp).clip(CircleShape).background(if (live) c.accent.copy(alpha = dot) else c.paper.copy(alpha = 0.5f * dot)))
+            if (live) com.alideniz.adtmusic.ui.components.PlayingBars(c.accent, playing = true, modifier = Modifier.size(14.dp))
+            else Box(Modifier.size(10.dp).clip(CircleShape).background(fg.copy(alpha = 0.5f * dot)))
             Spacer(Modifier.width(8.dp))
-            Txt(if (live) "CANLI" else "BİRLİKTE DİNLE", AdtTheme.type.label, color = if (live) c.accent else c.paper.copy(alpha = 0.7f))
+            Txt(if (live) "CANLI" else "BİRLİKTE DİNLE", AdtTheme.type.label, color = if (live) c.accent else fg.copy(alpha = 0.7f))
         }
-        Spacer(Modifier.height(8.dp))
-        Txt(title, AdtTheme.type.title, color = c.paper)
-        Txt(subtitle, AdtTheme.type.caption, color = c.paper.copy(alpha = 0.75f))
-        Spacer(Modifier.height(12.dp))
+        Spacer(Modifier.height(10.dp))
+        Txt(title, AdtTheme.type.title, color = fg)
+        Txt(subtitle, AdtTheme.type.caption, color = fg.copy(alpha = 0.72f))
+        if (extra != null) {
+            Spacer(Modifier.height(10.dp))
+            extra()
+        }
+        Spacer(Modifier.height(14.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Box(Modifier.clip(AdtTheme.shape).background(c.accent).press(label = primary.first, onClick = primary.second).padding(horizontal = 18.dp, vertical = 10.dp)) {
-                Txt(primary.first.uppercase(java.util.Locale("tr")), AdtTheme.type.label, color = c.onAccent)
+            Box(Modifier.clip(CircleShape).background(c.accent).press(label = primary.first, onClick = primary.second).padding(horizontal = 20.dp, vertical = 11.dp)) {
+                Txt(primary.first, AdtTheme.type.bodyStrong, color = c.onAccent)
             }
             secondary?.let { (label, act) ->
-                Box(Modifier.clip(AdtTheme.shape).border(1.dp, c.paper.copy(alpha = 0.5f), AdtTheme.shape).press(label = label, onClick = act).padding(horizontal = 18.dp, vertical = 10.dp)) {
-                    Txt(label.uppercase(java.util.Locale("tr")), AdtTheme.type.label, color = c.paper)
+                Box(Modifier.clip(CircleShape).border(1.dp, fg.copy(alpha = 0.45f), CircleShape).press(label = label, onClick = act).padding(horizontal = 20.dp, vertical = 11.dp)) {
+                    Txt(label, AdtTheme.type.bodyStrong, color = fg)
                 }
             }
         }
@@ -695,34 +788,55 @@ fun RecommendContent(spec: SheetSpec.Recommend, ui: AppUi) {
 
 // ================================================================== birlikte dinleme şeridi
 
-/** Birlikte dinlerken mini oynatıcının üstünde duran ince şerit. */
+/** Birlikte dinlerken mini oynatıcının üstünde duran ince şerit. Sevgiliyle dinlerken gül renkli ve kalpli. */
 @Composable
 fun ListenBanner(modifier: Modifier = Modifier) {
     val app = LocalContext.current.container
     val ui = LocalAppUi.current
     val c = AdtTheme.colors
     val s by app.listen.session.collectAsState()
+    val loved by app.listen.loved.collectAsState()
     val session = s ?: return
+    val love = c.isLove || session.friendUid in loved
+    val fg = if (love) androidx.compose.ui.graphics.Color.White else c.onAccent
+    val together = !session.hosting || session.guest == "joined"
+    val reduce = AdtTheme.reduceMotion
+    // Love: kalp atışı gibi atan simge
+    val beat = androidx.compose.animation.core.rememberInfiniteTransition(label = "beat")
+    val pulse by beat.animateFloat(
+        1f, 1.18f,
+        androidx.compose.animation.core.infiniteRepeatable(
+            androidx.compose.animation.core.keyframes {
+                durationMillis = 1100
+                1f at 0; 1.18f at 140; 1f at 280; 1.12f at 420; 1f at 600
+            },
+        ), label = "pulse",
+    )
     Row(
-        modifier.padding(horizontal = 12.dp).fillMaxWidth().clip(AdtTheme.shape).background(c.accent)
+        modifier.padding(horizontal = 12.dp).fillMaxWidth().clip(AdtTheme.shape)
+            .then(if (love) Modifier.background(LoveGradient) else Modifier.background(c.accent))
             .press(label = "Arkadaş sayfası") { ui.navigate(Routes.friend(session.friendUid)) }
-            .padding(horizontal = 14.dp, vertical = 8.dp),
+            .padding(start = 14.dp, end = 6.dp, top = 4.dp, bottom = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        AdtIcon(AdtIcons.Radio, null, tint = c.onAccent, size = 18.dp)
+        AdtIcon(
+            if (love) AdtIcons.HeartFilled else AdtIcons.Radio, null, tint = fg, size = 18.dp,
+            modifier = Modifier.graphicsLayer { val k = if (love && !reduce) pulse else 1f; scaleX = k; scaleY = k },
+        )
         Spacer(Modifier.width(10.dp))
         Txt(
             when {
-                !session.hosting -> "${session.friendName} ile birlikte dinliyorsunuz · o seçiyor"
-                session.guest == "joined" -> "${session.friendName} katıldı · birlikte dinliyorsunuz"
+                !session.hosting -> if (love) "${session.friendName} ile birlikte dinliyorsunuz ♥" else "${session.friendName} ile birlikte dinliyorsunuz · o seçiyor"
+                session.guest == "joined" -> if (love) "${session.friendName} burada · birlikte dinliyorsunuz ♥" else "${session.friendName} katıldı · birlikte dinliyorsunuz"
                 session.guest == "declined" -> "${session.friendName} davetini reddetti"
                 session.guest == "left" -> "${session.friendName} ayrıldı"
                 else -> "Davet gönderildi · ${session.friendName} bekleniyor…"
             },
-            AdtTheme.type.caption, color = c.onAccent, maxLines = 1, modifier = Modifier.weight(1f),
+            AdtTheme.type.caption, color = fg, maxLines = 1, modifier = Modifier.weight(1f),
         )
+        if (together) HeartButton(tint = fg, size = 18.dp)
         val endLabel = if (session.hosting) "BİTİR" else "AYRIL"
-        Txt(endLabel, AdtTheme.type.label, color = c.onAccent, modifier = Modifier.press(label = endLabel) { app.listen.stop() }.padding(start = 10.dp))
+        Txt(endLabel, AdtTheme.type.label, color = fg, modifier = Modifier.press(label = endLabel) { app.listen.stop() }.padding(horizontal = 8.dp, vertical = 8.dp))
     }
 }
 

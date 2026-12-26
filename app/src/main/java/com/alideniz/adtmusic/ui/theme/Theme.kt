@@ -43,6 +43,8 @@ data class AdtColors(
     val accent: Color,
     val onAccent: Color,
     val isDark: Boolean,
+    /** Love teması açık mı (sevgiliyle birlikte dinlerken ya da elle seçilince): kalpli dokunuşlar için. */
+    val isLove: Boolean = false,
 )
 
 fun lightAdtColors(accent: Color = AdtOrange) = AdtColors(
@@ -67,6 +69,34 @@ fun darkAdtColors(accent: Color = AdtOrange, pureBlack: Boolean = false) = AdtCo
     accent = accent,
     onAccent = if (accent.luminance() > 0.18f) Color(0xFF111111) else Color(0xFFF4F2EE), // okunabilirlik (WCAG kontrastı)
     isDark = true,
+)
+
+/** Love teması: gül kurusu kâğıt, şarap rengi mürekkep, gül vurgu. Gece için koyu bordo zemin. */
+val LoveRose = Color(0xFFC9244F)
+val LoveRoseNight = Color(0xFFFF5C82)
+
+fun loveAdtColors(dark: Boolean) = if (dark) AdtColors(
+    paper = Color(0xFF160A0F),
+    surface = Color(0xFF241219),
+    ink = Color(0xFFFBEFF1),
+    muted = Color(0xFFCBA4AD),
+    faint = Color(0xFF80606A),
+    line = Color(0xFF3A222B),
+    accent = LoveRoseNight,
+    onAccent = Color(0xFF1A0A10),
+    isDark = true,
+    isLove = true,
+) else AdtColors(
+    paper = Color(0xFFF9EEF0),
+    surface = Color(0xFFF2DFE3),
+    ink = Color(0xFF2B0F18),
+    muted = Color(0xFF70474F),
+    faint = Color(0xFFA6858D),
+    line = Color(0xFFEBCFD5),
+    accent = LoveRose,
+    onAccent = Color(0xFFFFF4F6),
+    isDark = false,
+    isLove = true,
 )
 
 val Archivo = FontFamily(
@@ -123,6 +153,8 @@ fun AdtTheme(
     corner: Dp = 0.dp,
     fontScale: Float = 1f,
     reduceMotion: Boolean = false,
+    /** Love paleti (vurgu rengi ve kapak rengi yerine sabit gül rengi). */
+    love: Boolean = false,
     content: @Composable () -> Unit,
 ) {
     val dark = when (themeMode) {
@@ -132,8 +164,12 @@ fun AdtTheme(
     }
     // Not: vurgu rengi bilerek animasyonsuz değişir; tüm arayüzün her karede
     // yeniden çizilmesini önler (akıcılık için).
-    val colors = remember(dark, accent, pureBlack) {
-        if (dark) darkAdtColors(accent, pureBlack) else lightAdtColors(accent)
+    val colors = remember(dark, accent, pureBlack, love) {
+        when {
+            love -> loveAdtColors(dark)
+            dark -> darkAdtColors(accent, pureBlack)
+            else -> lightAdtColors(accent)
+        }
     }
     val type = remember(fontScale) { adtType(fontScale) }
     val shape = remember(corner) { if (corner <= 0.dp) RectangleShape else RoundedCornerShape(corner) }

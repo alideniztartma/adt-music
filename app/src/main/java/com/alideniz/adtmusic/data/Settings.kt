@@ -27,6 +27,7 @@ class Settings(context: Context) {
         }
 
         fun set(v: T) {
+            if (state.value == v) return // aynı değer: diske boşuna yazma
             prefs.edit().apply {
                 when (v) {
                     is Boolean -> putBoolean(key, v)
@@ -41,7 +42,14 @@ class Settings(context: Context) {
     }
 
     /** "system", "light" veya "dark" */
+    /** "system", "light", "dark" ya da "love" (Love: gece/gündüz sisteme uyar) */
     val theme = Pref("theme", "system")
+    /** Sevgilim olarak işaretlenen arkadaşla birlikte dinlerken Love teması kendiliğinden açılsın */
+    val loveAuto = Pref("love_auto", true)
+    /** Love temasında ekranda arada süzülen kalpler ve beğenince kalp patlaması. */
+    val loveHearts = Pref("love_hearts", true)
+    /** Müzik çalmıyorken ve uygulama kapalıyken de davetler anında gelsin (küçük bir ön plan servisiyle) */
+    val instantAlways = Pref("instant_always", false)
     val dynamicColor = Pref("dynamic_color", true)
     /** "high", "normal" veya "low" */
     val audioQuality = Pref("audio_quality", "high")
@@ -204,4 +212,9 @@ class Settings(context: Context) {
     val lastQueue = Pref("last_queue", "")
     val lastIndex = Pref("last_index", 0)
     val lastPosition = Pref("last_position", 0L)
+    val lastShuffle = Pref("last_shuffle", false)
+    /** Player.REPEAT_MODE_* */
+    val lastRepeat = Pref("last_repeat", 0)
+    /** Karıştırma açıkken çalma düzeni (virgülle ayrılmış yerler). */
+    val lastOrder = Pref("last_order", "")
 }

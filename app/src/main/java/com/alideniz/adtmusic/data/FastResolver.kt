@@ -1,5 +1,7 @@
 package com.alideniz.adtmusic.data
 
+import com.alideniz.adtmusic.core.StreamFormat
+import com.alideniz.adtmusic.core.StreamUrl
 import com.grack.nanojson.JsonArray
 import com.grack.nanojson.JsonObject
 import com.grack.nanojson.JsonParser
@@ -59,10 +61,11 @@ class FastResolver(private val settings: Settings) {
 
     /**
      * Ses akışını çözer. YouTube sınırladıysa [YouTubeLimitedException],
-     * şarkı gerçekten çalınamıyorsa [IllegalStateException] atar.
+     * şarkı gerçekten çalınamıyorsa [UnplayableException] atar.
+     * [prefer] biliniyorsa (önbellekte yarım veri varsa) aynı akış seçilir; kaliteler karışmaz.
      * Beklenmedik bir yanıtta null döner (çağıran tam çıkarıma düşer).
      */
-    fun resolve(id: String, quality: String): ResolvedStream? {
+    fun resolve(id: String, quality: String, prefer: StreamFormat = StreamFormat.UNKNOWN): ResolvedStream? {
         val loc = NewPipe.getPreferredLocalization()
         val country = NewPipe.getPreferredContentCountry()
         val info = InnertubeClientRequestInfo.ofVisionOsClient()
@@ -97,7 +100,7 @@ class FastResolver(private val settings: Settings) {
             }
             if (status == "LOGIN_REQUIRED") return null // yaş sınırı vb.: tam çıkarım denesin
             if (status == "UNPLAYABLE" || status == "ERROR") {
-                throw IllegalStateException(play.getString("reason", "Bu şarkı çalınamıyor") ?: "Bu şarkı çalınamıyor")
+                throw UnplayableException(play.getString("reason", "Bu şarkı çalınamıyor") ?: "Bu şarkı çalınamıyor")
             }
             return null
         }
@@ -112,7 +115,8 @@ class FastResolver(private val settings: Settings) {
             }
         if (audio.isEmpty()) return null
 
-        val pick = when (quality) {
+        val same = if (prefer.known) audio.firstOrNull { StreamFormat.of(it.getString("url", "")).compatibleWith(prefer) } else null
+        val pick = same ?: when (quality) {
             "low" -> audio.minByOrNull { it.getInt("bitrate", Int.MAX_VALUE) }
             "normal" -> audio.minByOrNull { kotlin.math.abs(it.getInt("averageBitrate", it.getInt("bitrate", 128_000)) - 128_000) }
             else -> audio.maxByOrNull { it.getInt("averageBitrate", it.getInt("bitrate", 0)) }
@@ -122,12 +126,11 @@ class FastResolver(private val settings: Settings) {
         streamUrl = YoutubeJavaScriptPlayerManager.getUrlWithThrottlingParameterDeobfuscated(id, streamUrl)
         streamUrl += "&cpn=$cpn"
 
-        val expire = Regex("[?&]expire=(\\d+)").find(streamUrl)?.groupValues?.get(1)?.toLongOrNull()
         return ResolvedStream(
             url = streamUrl,
             mimeType = pick.getString("mimeType", "").substringBefore(';').ifBlank { null },
             bitrate = pick.getInt("averageBitrate", pick.getInt("bitrate", 0)),
-            expiresAtMs = expire?.times(1000) ?: (System.currentTimeMillis() + 3 * 3600_000L),
+            expiresAtMs = StreamUrl.expiresAtMs(streamUrl) ?: (System.currentTimeMillis() + 3 * 3600_000L),
         )
     }
 

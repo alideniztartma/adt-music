@@ -1,0 +1,54 @@
+package com.alideniz.adtmusic.core
+
+import kotlin.math.abs
+
+/**
+ * Birlikte dinlemede dinleyenin konumunu dinletene yaklaştırma kuralları (saf mantık, testli).
+ *
+ * Eskiden 0,8 sn'yi aşan her kayma sarmayla (seek) kapatılıyordu: ses kısa kısa takılıyordu.
+ * Şimdi küçük kaymalar hızı en fazla %4 oynatarak duyulmadan kapanır; yalnızca büyük kaymada sarılır.
+ */
+object SyncMath {
+
+    /** Bu kadar yakınsa dokunma (ms). */
+    const val DEAD_ZONE = 30L
+    /** Bundan büyük kayma sarılarak kapatılır (ms). */
+    const val HARD = 650L
+    /** Hızla kapatılacak kayma için en büyük hız farkı (%4: tonu korunduğu için duyulmaz). */
+    const val MAX_NUDGE = 0.04f
+    /** Kaymanın kabaca kaç ms'de kapanacağı (yumuşaklık). */
+    const val SETTLE_MS = 3_000f
+    /** İki sarma arası en az süre: sarmadan sonraki tamponlama yeni sarma sanılmasın. */
+    const val SEEK_COOLDOWN = 2_500L
+
+    sealed interface Fix {
+        /** Hızı bu çarpanla uygula (1 = normal). */
+        data class Nudge(val factor: Float) : Fix
+        /** Hedefe sar. */
+        data object Seek : Fix
+    }
+
+    /**
+     * [drift]: dinleyenin konumu eksi olması gereken konum (artı = dinleyen önde).
+     * [playing]: dinleten çalıyor mu. [buffering]: dinleyen şu an tamponluyor mu.
+     */
+    fun decide(drift: Long, playing: Boolean, buffering: Boolean, sinceSeekMs: Long): Fix {
+        val d = abs(drift)
+        if (!playing) return if (d > 250 && sinceSeekMs > 600) Fix.Seek else Fix.Nudge(1f)
+        if (buffering) return Fix.Nudge(1f)
+        if (d > HARD) return if (sinceSeekMs > SEEK_COOLDOWN) Fix.Seek else Fix.Nudge(nudgeFor(drift))
+        if (d <= DEAD_ZONE) return Fix.Nudge(1f)
+        return Fix.Nudge(nudgeFor(drift))
+    }
+
+    /** Öndeysek yavaşla, gerideysek hızlan; kayma küçüldükçe 1'e yaklaşır (aşmaz). */
+    fun nudgeFor(drift: Long): Float =
+        (1f - drift / SETTLE_MS).coerceIn(1f - MAX_NUDGE, 1f + MAX_NUDGE)
+
+    /**
+     * Sarmadan ya da yeni şarkı açılınca ne kadar ileri hedeflenmeli (yükleme payı), ölçüme göre öğrenilir.
+     * [lead]: şimdiki pay, [driftAfter]: o sarmadan sonra ölçülen kayma.
+     */
+    fun learnLead(lead: Long, driftAfter: Long, min: Long = 0, max: Long = 2_500): Long =
+        (lead - driftAfter / 2).coerceIn(min, max)
+}
