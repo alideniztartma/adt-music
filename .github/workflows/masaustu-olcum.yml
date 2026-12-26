@@ -2,6 +2,7 @@ name: Masaüstü ölçüm (geçici, yayınlamaz)
 on:
   push:
     branches: [ claude/masaustu-olcum ]
+    paths: [ desktop/perf/**, .github/workflows/masaustu-olcum.yml ]
 concurrency:
   group: masaustu-olcum
   cancel-in-progress: true

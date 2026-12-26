@@ -1,0 +1,51 @@
+name: Masaüstü çökme deneyi (geçici, yayınlamaz)
+on:
+  push:
+    branches: [ claude/masaustu-olcum ]
+    paths: [ .github/workflows/masaustu-cokme.yml ]
+permissions:
+  contents: read
+jobs:
+  dene:
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ ubuntu-24.04 ]
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: masaustu-kasma }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21 }
+      - uses: gradle/actions/setup-gradle@v4
+      - run: |
+          sudo apt-get -o Acquire::Retries=3 -o Acquire::http::Timeout=20 update -q
+          sudo apt-get -o Acquire::Retries=3 -o Acquire::http::Timeout=20 install -y -q xvfb vlc-bin vlc-plugin-base libgl1 libgl1-mesa-dri libglx-mesa0 libegl1 gdb binutils
+      - working-directory: desktop
+        run: chmod +x gradlew && { ./gradlew createDistributable -q || ./gradlew createDistributable; }
+      - name: Dene
+        run: |
+          set +e
+          APP="$PWD/desktop/build/compose/binaries/main/app/ADT Music"; LIB="$APP/lib/app"
+          SK=$(find "$LIB" -name 'libskiko-linux-x64.so' | head -1); echo "skiko: $SK"
+          echo "--- launcher"; ldd "$APP/bin/ADT Music" | grep -i "stdc\|gcc"; ldd "$APP/lib/libapplauncher.so" 2>/dev/null | grep -i stdc
+          echo "--- skiko"; ldd "$SK" | grep -i "stdc\|gcc"; nm -D "$SK" | grep -c " u "; nm -D "$SK" | grep -E " [uVWT] " | grep -E "ctype|locale" | head -12; nm -D --defined-only "$SK" | grep -c "_ZNSt"
+          export XDG_DATA_HOME=$(mktemp -d) XDG_CACHE_HOME=$(mktemp -d)
+          CP=$(ls "$LIB"/*.jar | tr '\n' ':')
+          deneme() { # ad komut...
+            local ad="$1"; shift; local ok=0 bad=0
+            for i in 1 2 3; do timeout -k 2 9 "$@" > /tmp/o.txt 2>&1; r=$?; if [ $r -eq 124 ] || [ $r -eq 137 ] || [ $r -eq 143 ]; then ok=$((ok+1)); else bad=$((bad+1)); fi; done
+            echo "SONUC $ad: calisti=$ok coktu=$bad son_kod=$r $(grep -m1 -A1 Problematic /tmp/o.txt | tail -1 | cut -c1-120)"
+          }
+          Xvfb :77 -screen 0 1600x1000x24 +extension GLX & export DISPLAY=:77; sleep 2
+          J="$JAVA_HOME/bin/java"; ORT="-Dskiko.library.path=$LIB -Dcompose.application.configure.swing.globals=true"
+          deneme "launcher OPENGL" "$APP/bin/ADT Music"
+          deneme "java OPENGL" "$J" "-Dskiko.library.path=$LIB" -cp "$CP" com.alideniz.adtmusic.MainKt
+          deneme "launcher + LD_PRELOAD libstdc++" env LD_PRELOAD=libstdc++.so.6 "$APP/bin/ADT Music"
+          deneme "java + LD_PRELOAD skiko" env LD_PRELOAD="$SK" "$J" "-Dskiko.library.path=$LIB" -cp "$CP" com.alideniz.adtmusic.MainKt
+          deneme "launcher + RTLD bind now" env LD_BIND_NOW=1 "$APP/bin/ADT Music"
+          deneme "launcher LC_ALL=C" env LC_ALL=C "$APP/bin/ADT Music"
+          JAVA_TOOL_OPTIONS=-Dskiko.renderApi=SOFTWARE deneme "launcher SOFTWARE" "$APP/bin/ADT Music"
+          echo "--- gdb"
+          timeout 60 gdb -batch -ex "handle SIGSEGV nostop noprint pass" -ex "break abort" -ex run -ex "thread apply all -s bt 14" --args "$J" "-Dskiko.library.path=$LIB" -cp "$CP" com.alideniz.adtmusic.MainKt > /tmp/g.txt 2>&1
+          grep -nE "do_scan_is|do_is|signal handler" -A14 /tmp/g.txt | head -60
