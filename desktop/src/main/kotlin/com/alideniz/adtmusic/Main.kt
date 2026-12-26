@@ -28,7 +28,9 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -39,6 +41,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.key.Key
@@ -91,6 +94,7 @@ import com.alideniz.adtmusic.ui.components.Txt
 import com.alideniz.adtmusic.ui.components.press
 import com.alideniz.adtmusic.ui.desktop.DeskUi
 import com.alideniz.adtmusic.ui.desktop.LocalDeskUi
+import com.alideniz.adtmusic.ui.desktop.MiniWindow
 import com.alideniz.adtmusic.ui.desktop.NavMark
 import com.alideniz.adtmusic.ui.desktop.PlayerBar
 import com.alideniz.adtmusic.ui.desktop.SidePanel
@@ -156,32 +160,36 @@ fun main() {
     val warmup = startWarmup()
     val container = appContainer
     warmup.join(3_000)
+    com.alideniz.adtmusic.platform.setLinuxWindowClass(com.alideniz.adtmusic.platform.dbus.Mpris.DESKTOP_ENTRY)
 
     application {
-        val windowState = rememberWindowState(placement = WindowPlacement.Maximized, size = DpSize(1280.dp, 820.dp))
+        val windowState = rememberWindowState(placement = WindowPlacement.Maximized, size = DpSize(1280.dp, 820.dp) * com.alideniz.adtmusic.ui.components.DeskWindow.extraScale)
         val playerState by container.player.state.collectAsState()
         val song = playerState.current
         val scope = rememberCoroutineScope()
         var closing by remember { mutableStateOf(false) }
-        Window(
-            onCloseRequest = {
-                if (!closing) {
-                    closing = true
-                    // Pencere hemen kaybolur; kayıt ve eşitleme arkada biter (eskiden pencere 4 sn donuk kalabiliyordu)
-                    scope.launch {
-                        delay(30)
-                        runCatching { container.player.shutdown() }
-                        // Son dinlemeler öbür cihaza geçsin: en fazla 4 sn bekle
-                        if (container.account.signedIn) kotlinx.coroutines.withTimeoutOrNull(4_000) {
-                            runCatching { container.social.touchPresence(active = false) }
-                            runCatching { container.account.sync() }
-                        } else delay(150)
-                        kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { PrefStore.flush() }
-                        exitApplication()
-                    }
+        val close: () -> Unit = {
+            if (!closing) {
+                closing = true
+                // Pencere hemen kaybolur; kayıt ve eşitleme arkada biter (eskiden pencere 4 sn donuk kalabiliyordu)
+                scope.launch {
+                    delay(30)
+                    runCatching { container.player.shutdown() }
+                    // Son dinlemeler öbür cihaza geçsin: en fazla 4 sn bekle
+                    if (container.account.signedIn) kotlinx.coroutines.withTimeoutOrNull(4_000) {
+                        runCatching { container.social.touchPresence(active = false) }
+                        runCatching { container.account.sync() }
+                    } else delay(150)
+                    kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { PrefStore.flush() }
+                    exitApplication()
                 }
-            },
-            visible = !closing,
+            }
+        }
+        com.alideniz.adtmusic.ui.components.DeskWindow.minimized = windowState.isMinimized || MiniWindow.open
+        if (MiniWindow.open && !closing) MiniWindow(container)
+        Window(
+            onCloseRequest = close,
+            visible = !closing && !MiniWindow.open,
             state = windowState,
             title = if (song != null) "${song.title} · ${song.artist} — ADT Music" else "ADT Music",
             icon = painterResource("icon.png"),
@@ -199,6 +207,7 @@ fun main() {
                     }
                     e.isAltPressed && e.key == Key.DirectionLeft -> { globalBack(); true }
                     e.isCtrlPressed && (e.key == Key.K || e.key == Key.F) -> { focusSearch(); true }
+                    e.isCtrlPressed && e.key == Key.M -> { if (p.state.value.current != null) MiniWindow.open = true; true }
                     e.isCtrlPressed && e.key == Key.L -> { togglePanel(SidePanel.LYRICS); true }
                     e.isCtrlPressed && e.key == Key.Q -> { togglePanel(SidePanel.QUEUE); true }
                     e.isCtrlPressed && e.key == Key.Spacebar -> { p.togglePlay(); true }
@@ -212,55 +221,79 @@ fun main() {
                 }
             },
         ) {
-            window.minimumSize = java.awt.Dimension(900, 620)
-            com.alideniz.adtmusic.ui.components.DeskWindow.minimized = windowState.isMinimized
+            window.minimumSize = com.alideniz.adtmusic.ui.components.DeskWindow.extraScale.let { java.awt.Dimension((900 * it).toInt(), (620 * it).toInt()) }
             LaunchedEffect(Unit) { container.player.connect() }
+            LaunchedEffect(Unit) { container.updater.requestExit = close }
+            // Linux: klavye medya tuşları, panel ve kilit ekranındaki oynatıcı
+            LaunchedEffect(Unit) {
+                com.alideniz.adtmusic.playback.runDesktopMedia(
+                    container.player,
+                    raise = { MiniWindow.open = false; windowState.isMinimized = false; window.toFront(); window.requestFocus() },
+                    quit = close,
+                )
+            }
             // Pencere öndeyken arkadaş bildirimleri ve sohbet daha sık bakar (Android'deki onResume/onStop)
             LaunchedEffect(Unit) {
                 container.social.foreground = window.isFocused || window.isActive
+                val desk = com.alideniz.adtmusic.ui.components.DeskWindow
                 window.addWindowFocusListener(object : java.awt.event.WindowFocusListener {
                     override fun windowGainedFocus(e: java.awt.event.WindowEvent?) {
                         container.social.foreground = true
+                        desk.focused = true
                         if (container.account.signedIn) container.appScope.launch { runCatching { container.social.touchPresence() } }
                     }
                     override fun windowLostFocus(e: java.awt.event.WindowEvent?) {
                         container.social.foreground = false
+                        desk.focused = false
                         if (container.account.signedIn) container.appScope.launch { container.account.autoSync() }
                     }
                 })
             }
-            val settings = container.settings
-            val themeMode by settings.theme.flow.collectAsState()
-            val dynamic by settings.dynamicColor.flow.collectAsState()
-            val accentInt by settings.accentColor.flow.collectAsState()
-            val pureBlack by settings.pureBlack.flow.collectAsState()
-            val cornerStyle by settings.cornerStyle.flow.collectAsState()
-            val fontScale by settings.fontScale.flow.collectAsState()
-            val reduceMotion by settings.reduceMotion.flow.collectAsState()
-            val fixedAccent = Color(accentInt)
-            val coverAccent = rememberCoverAccent(playerState.current?.thumbnail, fallback = fixedAccent)
-
             Box(
                 Modifier.fillMaxSize().onPointerEvent(PointerEventType.Press) { ev ->
                     // Farenin "geri" düğmesi
                     if (ev.button == PointerButton.Back) { if (!BackDispatcher.dispatch()) globalBack() }
                 }
             ) {
-                AdtTheme(
-                    themeMode = themeMode,
-                    accent = if (dynamic) coverAccent else fixedAccent,
-                    pureBlack = pureBlack,
-                    corner = when (cornerStyle) {
-                        "soft" -> 10.dp
-                        "round" -> 22.dp
-                        else -> 0.dp
-                    },
-                    fontScale = fontScale,
-                    reduceMotion = reduceMotion,
-                ) {
+                DeskTheme(container) {
                     DesktopRoot()
                 }
             }
+        }
+    }
+}
+
+/** Ayarlardaki tema; ana pencere ve küçük pencere aynı görünsün. */
+@Composable
+internal fun DeskTheme(container: AppContainer, content: @Composable () -> Unit) {
+    val settings = container.settings
+    val playerState by container.player.state.collectAsState()
+    val themeMode by settings.theme.flow.collectAsState()
+    val dynamic by settings.dynamicColor.flow.collectAsState()
+    val accentInt by settings.accentColor.flow.collectAsState()
+    val pureBlack by settings.pureBlack.flow.collectAsState()
+    val cornerStyle by settings.cornerStyle.flow.collectAsState()
+    val fontScale by settings.fontScale.flow.collectAsState()
+    val reduceMotion by settings.reduceMotion.flow.collectAsState()
+    val fixedAccent = Color(accentInt)
+    val coverAccent = rememberCoverAccent(playerState.current?.thumbnail, fallback = fixedAccent)
+
+    val base = androidx.compose.ui.platform.LocalDensity.current
+    val density = androidx.compose.ui.unit.Density(base.density * com.alideniz.adtmusic.ui.components.DeskWindow.extraScale, base.fontScale)
+    CompositionLocalProvider(androidx.compose.ui.platform.LocalDensity provides density) {
+        AdtTheme(
+            themeMode = themeMode,
+            accent = if (dynamic) coverAccent else fixedAccent,
+            pureBlack = pureBlack,
+            corner = when (cornerStyle) {
+                "soft" -> 10.dp
+                "round" -> 22.dp
+                else -> 0.dp
+            },
+            fontScale = fontScale,
+            reduceMotion = reduceMotion,
+        ) {
+            content()
         }
     }
 }
@@ -270,6 +303,9 @@ fun main() {
  * ölçek ayarını görmez ve her şeyi 1x, yani çok küçük çizer. Ölçek sırayla şuradan okunur:
  * ADT_SCALE ortam değişkeni → KDE'nin XWayland ölçeği → GDK_SCALE / QT_SCALE_FACTOR → Xft.dpi.
  * Windows ve macOS ölçeği zaten doğru bildirir, onlara dokunulmaz.
+ *
+ * Java Linux'ta yalnız tam sayı ölçek bilir, 1,75'i 1'e yuvarlar. Tam kısmı Java'ya, kalanı [DeskWindow.extraScale]
+ * ile arayüzün kendisine verilir.
  */
 private fun applyDisplayScale() {
     if (com.alideniz.adtmusic.platform.isWindows) return
@@ -297,9 +333,17 @@ private fun applyDisplayScale() {
             Regex("""Xft\.dpi:\s*([0-9.]+)""").find(out)?.groupValues?.get(1)?.toFloatOrNull()?.div(96f)
         }.getOrNull()
     if (scale != null && scale > 1.05f) {
-        System.setProperty("sun.java2d.uiScale", "%.2f".format(java.util.Locale.US, scale))
+        val (whole, extra) = splitScale(scale)
+        System.setProperty("sun.java2d.uiScale", "$whole")
         System.setProperty("sun.java2d.uiScale.enabled", "true")
+        com.alideniz.adtmusic.ui.components.DeskWindow.extraScale = extra
     }
+}
+
+/** 1,75 → (1, 1,75) · 2,5 → (2, 1,25) · 2 → (2, 1) */
+internal fun splitScale(scale: Float): Pair<Int, Float> {
+    val whole = scale.toInt().coerceAtLeast(1)
+    return whole to scale / whole
 }
 
 /** Kenar çubuğundaki ana bölümler: bunlara gidince yığın sıfırlanır. */
@@ -415,8 +459,10 @@ private fun DesktopRoot() {
             val panelInline = maxWidth >= 1240.dp
             val collapsed = desk.sidebarCollapsed || narrow
             val panel = desk.panel
+            // Tam ekran oynatıcı her yeri kapladığında altındaki sayfa çizilmez (yoksa her karede boşuna çiziliyordu)
+            var covered by remember { mutableStateOf(false) }
 
-            Column(Modifier.fillMaxSize()) {
+            Column(Modifier.fillMaxSize().drawWithContent { if (!covered) drawContent() }) {
                 Row(Modifier.weight(1f).fillMaxWidth()) {
                     Sidebar(mark, collapsed, onNavigate = { ui.navigate(it) })
                     VLine()
@@ -471,7 +517,7 @@ private fun DesktopRoot() {
                     }
                 }
                 Box(Modifier.fillMaxWidth().height(1.dp).background(c.line))
-                PlayerBar()
+                PlayerBar(wide = panelInline)
             }
 
             // Dar pencerede sağ panel içeriğin üstünde açılır
@@ -484,7 +530,7 @@ private fun DesktopRoot() {
                 ) {
                     var last by remember { mutableStateOf(SidePanel.QUEUE) }
                     panel?.let { last = it }
-                    Row(Modifier.shadow(24.dp)) {
+                    Row(Modifier.drawWithContent { if (!covered) drawContent() }.shadow(24.dp)) {
                         VLine()
                         SidePanelView(last, Modifier.width(360.dp))
                     }
@@ -499,6 +545,10 @@ private fun DesktopRoot() {
                 exit = if (reduce) fadeOut(tween(120)) else
                     slideOutVertically(spring(dampingRatio = 1f, stiffness = 520f)) { it / 3 } + fadeOut(tween(200)),
             ) {
+                val open = androidx.compose.animation.EnterExitState.Visible
+                val full = transition.currentState == open && transition.targetState == open
+                SideEffect { covered = full }
+                DisposableEffect(Unit) { onDispose { covered = false } }
                 val nowComments by app.social.nowComments.collectAsState()
                 val prog by app.player.progress.collectAsState()
                 val markers = remember(nowComments, prog.duration, playerState.current?.id) {

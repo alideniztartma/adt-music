@@ -2,12 +2,7 @@ package com.alideniz.adtmusic.ui.screens
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
@@ -305,9 +300,7 @@ fun StyleSeek(
     val fraction = if (dragging) dragFraction else progress.fraction
     val playing = bits.state.isPlaying
     val phase = if (style == "wave" && playing && !AdtTheme.reduceMotion) {
-        rememberInfiniteTransition(label = "wave").animateFloat(
-            0f, (2 * PI).toFloat(), infiniteRepeatable(tween(1400, easing = LinearEasing)), label = "waveP",
-        ).value
+        com.alideniz.adtmusic.ui.components.rememberPhase(1400, running = true, gapMs = 16).value * (2 * PI).toFloat()
     } else 0f
     val amp by animateFloatAsState(if (playing) 1f else 0.15f, tween(400), label = "waveAmp")
     val h = when (style) { "thick" -> 30.dp; "pill" -> 34.dp; "wave" -> 30.dp; else -> 26.dp }
@@ -557,8 +550,8 @@ fun rememberSpin(playing: Boolean, degreesPerSecond: Float): Float {
         if (!playing || reduce) return@LaunchedEffect
         var last = withFrameMillis { it }
         while (true) {
-            val now = withFrameMillis { it }
-            angle = (angle + (now - last) / 1000f * degreesPerSecond) % 360f
+            val now = com.alideniz.adtmusic.ui.components.ambientFrame(16)
+            angle = (angle + (now - last).coerceAtMost(250) / 1000f * degreesPerSecond) % 360f
             last = now
         }
     }
@@ -581,20 +574,8 @@ fun rememberLoopTime(periodMs: Int, running: Boolean = true): Float = rememberLo
 /** [rememberLoopTime]'ın durum hâli: yalnız çizim sırasında okunursa ekran her karede yeniden kurulmaz. */
 @Composable
 fun rememberLoopTimeState(periodMs: Int, running: Boolean = true): androidx.compose.runtime.State<Float> {
-    val f = backgroundMotionFactor()
-    val state = remember { mutableFloatStateOf(0f) }
-    var t by state
     // Duraklatılınca olduğu yerde donar (her kare çizim yapılmasın, pil)
-    LaunchedEffect(f, periodMs, running) {
-        if (f == 0f || !running) return@LaunchedEffect
-        var last = withFrameMillis { it }
-        while (true) {
-            val now = withFrameMillis { it }
-            t = (t + (now - last) * f / periodMs) % 1f
-            last = now
-        }
-    }
-    return state
+    return com.alideniz.adtmusic.ui.components.rememberPhase(periodMs, running, speed = backgroundMotionFactor())
 }
 
 // ------------------------------------------------------------ parçacık efektleri
@@ -627,7 +608,7 @@ fun ParticleCanvas(effect: String, amount: Int, modifier: Modifier) {
         List(count) { FloatArray(6) { r.nextFloat() } }
     }
     var now by remember { mutableLongStateOf(0L) }
-    LaunchedEffect(Unit) { while (true) now = withFrameMillis { it } }
+    LaunchedEffect(Unit) { while (true) now = com.alideniz.adtmusic.ui.components.ambientFrame(16) }
     val palette = listOf(accent, Color(0xFFFFD166), Color(0xFF06D6A0), Color(0xFF118AB2), Color(0xFFEF476F), Color.White)
     Canvas(modifier.fillMaxSize()) {
         val t = now / 1000f
