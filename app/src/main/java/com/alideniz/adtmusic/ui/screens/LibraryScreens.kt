@@ -166,7 +166,7 @@ fun LibraryScreen() {
                         Row(
                             Modifier
                                 .fillMaxWidth()
-                                .pressRow(label = p.playlist.name) { ui.navigate(Routes.playlist(p.playlist.id)) }
+                                .pressRow(label = p.playlist.name, onLongClick = { ui.show(SheetSpec.PlaylistMenu(p.playlist.id, fromLibrary = true)) }) { ui.navigate(Routes.playlist(p.playlist.id)) }
                                 .padding(horizontal = 12.dp, vertical = 10.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {

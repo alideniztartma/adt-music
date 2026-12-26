@@ -177,6 +177,7 @@ fun SheetHost(ui: AppUi) {
                     is SheetSpec.AddMoment -> com.alideniz.adtmusic.ui.screens.AddMomentContent(s, ui)
                     is SheetSpec.Capsule -> com.alideniz.adtmusic.ui.screens.CapsuleContent(s, ui)
                     SheetSpec.Update -> com.alideniz.adtmusic.ui.screens.UpdateContent(ui)
+                    is SheetSpec.PlaylistMenu -> com.alideniz.adtmusic.ui.screens.PlaylistMenuContent(s, ui)
                     is SheetSpec.Confirm -> ConfirmContent(s, ui)
                     is SheetSpec.EditPlaylist -> com.alideniz.adtmusic.ui.screens.EditPlaylistContent(s, ui)
                     is SheetSpec.SortPlaylist -> com.alideniz.adtmusic.ui.screens.SortPlaylistContent(s, ui)
@@ -193,7 +194,7 @@ fun SheetHost(ui: AppUi) {
 }
 
 @Composable
-private fun SheetItem(icon: ImageVector, label: String, onClick: () -> Unit, tint: Color = AdtTheme.colors.ink) {
+internal fun SheetItem(icon: ImageVector, label: String, onClick: () -> Unit, tint: Color = AdtTheme.colors.ink) {
     Row(
         Modifier
             .fillMaxWidth()

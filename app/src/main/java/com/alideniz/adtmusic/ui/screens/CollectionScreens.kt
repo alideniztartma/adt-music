@@ -529,14 +529,7 @@ fun LocalPlaylistScreen(id: Long) {
         item { Spacer(Modifier.height(LocalBottomInset.current + if (selection.active) 110.dp else 24.dp)) }
     }
     DetailBar(name, listState, { ui.back() }, from = 280.dp, fillFrom = 8.dp) {
-        IconBtn(AdtIcons.Palette, "Kapak oluştur", { editCover() })
-        IconBtn(AdtIcons.Edit, "Düzenle", { ui.show(SheetSpec.EditPlaylist(id, name, playlist?.description.orEmpty())) })
-        IconBtn(AdtIcons.Trash, "Listeyi sil", {
-            ui.show(SheetSpec.Confirm("Liste silinsin mi?", "\"$name\" kalıcı olarak silinecek. Şarkılar beğenilerinde ve indirmelerinde kalır.", "Sil") {
-                app.appScope.launch { app.dao.deletePlaylist(id) } // ekran kapansa da silme yarıda kalmasın
-                ui.back()
-            })
-        })
+        IconBtn(AdtIcons.More, "Liste seçenekleri", { ui.show(SheetSpec.PlaylistMenu(id, onDeleted = { ui.back() })) })
     }
     SelectionBars(selection, shownSongs, songs, RemoveAction("Çıkar", AdtIcons.Trash) { picked ->
         app.appScope.launch {

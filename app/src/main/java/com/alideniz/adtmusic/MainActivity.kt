@@ -382,6 +382,10 @@ private fun AdtRoot(
             "weekly" -> ui.navigate(Routes.STATS)
             "friends" -> ui.navigate(Routes.FRIENDS)
             else -> when {
+                sc.startsWith("playlist:") -> app.appScope.launch {
+                    val id = sc.removePrefix("playlist:").toLongOrNull()
+                    if (id != null && app.dao.playlistsOnce().any { it.id == id }) ui.navigate(Routes.playlist(id)) else app.toast("Bu liste artık yok")
+                }
                 sc.startsWith("friend:") -> ui.navigate(Routes.friend(sc.removePrefix("friend:")))
                 sc.startsWith("chat:") -> ui.navigate(Routes.chat(sc.removePrefix("chat:")))
                 // "settings" ya da "settings:bildirimler": Ayarlar'ı (istenirse bir kategorisiyle) açar
@@ -442,6 +446,10 @@ private fun AdtRoot(
             app.blends.pendingInvite.value = code
             app.account.onboarded = true
             ui.navigate(Routes.BLENDS)
+            return@LaunchedEffect
+        }
+        com.alideniz.adtmusic.core.SharedList.parse(link)?.let { shared ->
+            app.appScope.launch { com.alideniz.adtmusic.ui.screens.openSharedList(app, ui, shared) }
             return@LaunchedEffect
         }
         val list = YouTubeRepository.playlistIdOf(link)
