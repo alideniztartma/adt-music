@@ -814,6 +814,7 @@ class PlaybackService : MediaLibraryService() {
                     browsableItem(NODE_RECENT, "Son dinlenenler"),
                     browsableItem(NODE_DOWNLOADS, "İndirilenler"),
                     browsableItem(NODE_PLAYLISTS, "Çalma listelerin"),
+                    browsableItem(NODE_MIXES, "Karışımlar"),
                     browsableItem(NODE_TRENDING, "Trendler"),
                 )
                 parentId == NODE_LIKED -> c.dao.likedSongs().first().map { it.toSong().toMediaItem() }
@@ -829,6 +830,11 @@ class PlaybackService : MediaLibraryService() {
                     val id = parentId.removePrefix(PREFIX_PLAYLIST).toLongOrNull() ?: -1
                     c.dao.playlistSongsOnce(id).map { it.toSong().toMediaItem() }
                 }
+                parentId == NODE_MIXES -> com.alideniz.adtmusic.data.Mixes.MIXES.map { browsableItem("$PREFIX_MIX${it.kind}", it.title, it.subtitle) } +
+                    com.alideniz.adtmusic.data.Mixes.SMART.map { browsableItem("$PREFIX_SMART${it.kind}", it.title, it.subtitle) }
+                // Ağ yoksa boş dönsün, servis çökmesin
+                parentId.startsWith(PREFIX_MIX) -> runCatching { c.mixes.mix(parentId.removePrefix(PREFIX_MIX)) }.getOrDefault(emptyList()).map { it.toMediaItem() }
+                parentId.startsWith(PREFIX_SMART) -> runCatching { c.mixes.smart(parentId.removePrefix(PREFIX_SMART)) }.getOrDefault(emptyList()).map { it.toMediaItem() }
                 parentId == NODE_TRENDING -> runCatching { c.youtube.trending() }.getOrDefault(emptyList())
                     .map { it.toMediaItem() }
                 else -> emptyList()
@@ -898,6 +904,9 @@ class PlaybackService : MediaLibraryService() {
         private const val NODE_DOWNLOADS = "downloads"
         private const val NODE_PLAYLISTS = "playlists"
         private const val NODE_TRENDING = "trending"
+        private const val NODE_MIXES = "mixes"
         private const val PREFIX_PLAYLIST = "pl:"
+        private const val PREFIX_MIX = "mix:"
+        private const val PREFIX_SMART = "smart:"
     }
 }
