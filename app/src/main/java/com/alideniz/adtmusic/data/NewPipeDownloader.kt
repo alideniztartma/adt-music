@@ -1,6 +1,6 @@
 package com.alideniz.adtmusic.data
 
-import okhttp3.OkHttpClient
+import okhttp3.Call
 import okhttp3.RequestBody.Companion.toRequestBody
 import org.schabi.newpipe.extractor.downloader.Downloader
 import org.schabi.newpipe.extractor.downloader.Request
@@ -11,7 +11,7 @@ import org.schabi.newpipe.extractor.exceptions.ReCaptchaException
  * NewPipeExtractor'ın ağ isteklerini OkHttp ile yapan köprü.
  * Hiçbir çerez, kimlik ya da analiz verisi saklanmaz.
  */
-class NewPipeDownloader(private val client: OkHttpClient) : Downloader() {
+class NewPipeDownloader(private val client: Call.Factory) : Downloader() {
 
     override fun execute(request: Request): Response {
         val body = request.dataToSend()?.toRequestBody()

@@ -79,12 +79,12 @@ data class WrappedData(
 )
 
 private val DAYS_MON = listOf("Pazartesi", "Salı", "Çarşamba", "Perşembe", "Cuma", "Cumartesi", "Pazar")
-private val MONTHS = listOf("Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran", "Temmuz", "Ağustos", "Eylül", "Ekim", "Kasım", "Aralık")
+internal val MONTHS = listOf("Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran", "Temmuz", "Ağustos", "Eylül", "Ekim", "Kasım", "Aralık")
 val MONTHS_SHORT = listOf("Oca", "Şub", "Mar", "Nis", "May", "Haz", "Tem", "Ağu", "Eyl", "Eki", "Kas", "Ara")
 
 private const val DAY = 86_400_000L
 
-private fun epochDay(ms: Long): Long = (ms + TimeZone.getDefault().getOffset(ms)) / DAY
+internal fun epochDay(ms: Long): Long = (ms + TimeZone.getDefault().getOffset(ms)) / DAY
 
 /** Bir epoch gününün yerel gece yarısı (ms). */
 fun dayStartMs(epochDay: Long): Long {
@@ -116,9 +116,9 @@ fun wrappedSince(period: WrappedPeriod, now: Long = System.currentTimeMillis()):
 }
 
 /** Bir çalmada gerçekten dinlenen süre (eski kayıtlarda bilinmez: 0). */
-private fun HistoryRow.ms(): Long = listenedMs.coerceAtLeast(0L)
+internal fun HistoryRow.ms(): Long = listenedMs.coerceAtLeast(0L)
 
-private fun HistoryRow.valid() = listenedMs < 0 || listenedMs >= 30_000L
+internal fun HistoryRow.valid() = listenedMs < 0 || listenedMs >= 30_000L
 
 /**
  * @param all Bütün dinleme geçmişi (keşifleri bulmak için gerekir).

@@ -6,7 +6,7 @@ import com.alideniz.adtmusic.data.db.LyricsEntity
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import okhttp3.HttpUrl.Companion.toHttpUrl
-import okhttp3.OkHttpClient
+import okhttp3.Call
 import okhttp3.Request
 import org.json.JSONArray
 import org.json.JSONObject
@@ -19,7 +19,7 @@ import org.json.JSONObject
  * uygulamalarda senkron sözleri göstermeye izin vermediği için kullanılmadı.
  */
 class LyricsRepository(
-    private val client: OkHttpClient,
+    private val client: Call.Factory,
     private val dao: AdtDao,
 ) {
 

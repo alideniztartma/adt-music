@@ -94,13 +94,16 @@ fun SongRow(
     showCover: Boolean = true,
     /** Sağa kaydırınca sıraya ekler. Yatay kayan rafların içinde kapalı olmalı. */
     swipe: Boolean = true,
+    /** Birden çok seçerken satır seçili mi (null: seçim kipi kapalı). */
+    selected: Boolean? = null,
 ) {
     val c = AdtTheme.colors
     val app = LocalContext.current.container
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .then(if (swipe) Modifier.swipeAction { app.player.addToQueue(listOf(song)) } else Modifier)
+            .then(if (swipe && selected == null) Modifier.swipeAction { app.player.addToQueue(listOf(song)) } else Modifier)
+            .then(if (selected == true) Modifier.background(c.accent.copy(alpha = 0.10f)) else Modifier)
             .pressRow(onLongClick = onMore, label = song.title, onClick = onClick)
             .padding(start = 20.dp, end = 12.dp, top = 8.dp, bottom = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -137,7 +140,8 @@ fun SongRow(
                 )
             }
         }
-        IconBtn(AdtIcons.More, "Seçenekler", onMore, tint = c.muted, size = 40.dp, iconSize = 20.dp)
+        if (selected != null) SelectMark(selected)
+        else IconBtn(AdtIcons.More, "Seçenekler", onMore, tint = c.muted, size = 40.dp, iconSize = 20.dp)
     }
 }
 
@@ -496,11 +500,30 @@ fun TextInput(
 }
 
 @Composable
-fun Avatar(text: String, modifier: Modifier = Modifier, size: Dp = 40.dp) {
-    val c = AdtTheme.colors
-    Box(modifier.size(size).clip(CircleShape).background(c.ink), contentAlignment = Alignment.Center) {
-        Txt(text.take(2).uppercase(java.util.Locale("tr")), AdtTheme.type.label, color = c.paper)
+fun Avatar(text: String, modifier: Modifier = Modifier, size: Dp = 40.dp, beside: String? = null) {
+    val tone = avatarTone(text, beside)
+    // Sistemin yazı boyutu büyükken harfler daireden taşmasın: boy daireye göre
+    val fontSize = with(androidx.compose.ui.platform.LocalDensity.current) { (size * if (initialsOf(text).length > 1) 0.36f else 0.42f).toSp() }
+    Box(modifier.size(size).clip(CircleShape).background(tone), contentAlignment = Alignment.Center) {
+        Txt(initialsOf(text), AdtTheme.type.title.copy(fontSize = fontSize, lineHeight = fontSize), color = Color.White, maxLines = 1)
     }
+}
+
+/** Resmi olmayanların rengi: aynı ad her yerde aynı renkte. Hepsinin üstünde beyaz harf okunur. */
+private val AVATAR_TONES = listOf(0xFF2F6BFF, 0xFF1A8F58, 0xFFD7263D, 0xFF7B4DFF, 0xFFB96A00, 0xFF0B8793, 0xFFD13C72, 0xFF56657A).map { Color(it) }
+
+/** [beside]: yanında duran kişi; ikisine aynı renk düşerse bu kişininki bir yana kayar. */
+internal fun avatarTone(name: String, beside: String? = null): Color {
+    fun slot(s: String) = (foldForSearch(s).hashCode() and 0x7fffffff) % AVATAR_TONES.size
+    val i = slot(name)
+    return AVATAR_TONES[if (beside != null && slot(beside) == i) (i + 3) % AVATAR_TONES.size else i]
+}
+
+/** "Mert Yılmaz" → "MY", "Ada" → "A", "@ada.k" → "AK". */
+internal fun initialsOf(name: String): String {
+    val words = name.split(' ', '.', '_', '-').map { w -> w.filter { it.isLetterOrDigit() } }.filter { it.isNotEmpty() }
+    val letters = when (words.size) { 0 -> "?"; 1 -> words[0].take(1); else -> words.first().take(1) + words.last().take(1) }
+    return letters.uppercase(java.util.Locale("tr"))
 }
 
 // ============================================================ liste içi arama

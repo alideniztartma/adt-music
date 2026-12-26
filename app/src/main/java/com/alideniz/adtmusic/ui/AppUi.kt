@@ -12,8 +12,14 @@ import com.alideniz.adtmusic.data.CollectionKind
 import com.alideniz.adtmusic.data.Song
 
 sealed interface SheetSpec {
-    data class SongOptions(val song: Song, val playlistId: Long? = null, val queueIndex: Int? = null) : SheetSpec
-    data class AddToPlaylist(val songs: List<Song>) : SheetSpec
+    data class SongOptions(
+        val song: Song,
+        val playlistId: Long? = null,
+        val queueIndex: Int? = null,
+        /** Doluysa menüde "Birden çok seç" görünür. */
+        val onSelect: (() -> Unit)? = null,
+    ) : SheetSpec
+    data class AddToPlaylist(val songs: List<Song>, val onDone: () -> Unit = {}) : SheetSpec
     data object SleepTimer : SheetSpec
     data object Speed : SheetSpec
     data object Queue : SheetSpec
@@ -40,6 +46,8 @@ sealed interface SheetSpec {
         val confirm: String,
         val placeholder: String = "Ad yaz",
         val password: Boolean = false,
+        /** Panel bir şarkıyla ilgiliyse: başlığın üstünde kapağıyla görünür. */
+        val song: Song? = null,
         val onConfirm: (String) -> Unit,
     ) : SheetSpec
     data class Confirm(

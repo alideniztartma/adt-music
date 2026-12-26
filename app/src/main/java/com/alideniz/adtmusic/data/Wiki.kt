@@ -6,7 +6,7 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.withContext
 import okhttp3.HttpUrl.Companion.toHttpUrl
-import okhttp3.OkHttpClient
+import okhttp3.Call
 import okhttp3.Request
 import org.json.JSONObject
 import java.io.File
@@ -26,7 +26,7 @@ data class Bio(
  * Önce Türkçe Vikipedi denenir, yoksa ya da çok kısaysa İngilizce'ye düşülür.
  * Sonuçlar 14 gün önbellekte tutulur.
  */
-class Wiki(private val context: Context, private val client: OkHttpClient) {
+class Wiki(private val context: Context, private val client: Call.Factory) {
 
     // "bio2": eski sürümlerin "bulunamadı" önbelleği atlanır
     private val dir by lazy { File(context.cacheDir, "bio5").apply { mkdirs() } }

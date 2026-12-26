@@ -1,5 +1,9 @@
 package com.alideniz.adtmusic.ui.screens
 
+import android.content.Intent
+import android.speech.RecognizerIntent
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -121,15 +125,19 @@ class SearchViewModel(private val app: AppContainer) : ViewModel() {
         }
         localJob = viewModelScope.launch {
             delay(80)
-            val words = queryWords(q)
-            local = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
-                app.dao.allSongsOnce().map { it.toSong() }.filter { it.matchesQuery(words) }.take(4)
-            }
+            local = libraryMatches(q, 4)
         }
         if (!app.settings.searchSuggestions.value) return
         suggestJob = viewModelScope.launch {
             delay(220)
             suggestions = app.youtube.suggestions(q)
+        }
+    }
+
+    private suspend fun libraryMatches(q: String, limit: Int): List<com.alideniz.adtmusic.data.Song> {
+        val words = queryWords(q)
+        return kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+            app.dao.allSongsOnce().map { it.toSong() }.filter { it.matchesQuery(words) }.take(limit)
         }
     }
 
@@ -184,8 +192,8 @@ class SearchViewModel(private val app: AppContainer) : ViewModel() {
             val albumJob = if (f == null) async { app.youtube.searchCollections(q, SearchFilter.ALBUMS) } else null
             runCatching { app.youtube.search(q, f ?: SearchFilter.SONGS) }
                 .onSuccess {
-                    val artist = withTimeoutOrNull(2_500) { artistJob?.await() }?.firstNotNullOfOrNull { a -> (a as? SearchItem.ArtistItem)?.ref }
-                    val found = withTimeoutOrNull(1_500) { albumJob?.await() }.orEmpty()
+                    // Şarkılar gelmişken ekran boş beklemesin: en üstteki sanatçı için az beklenir, albümler sonradan yerine oturur
+                    val artist = withTimeoutOrNull(900) { artistJob?.await() }?.firstNotNullOfOrNull { a -> (a as? SearchItem.ArtistItem)?.ref }
                     if (gen != generation) return@onSuccess
                     // Yalnızca gerçekten aranan sanatçıysa göster (şarkı adı aramasında alakasız biri çıkmasın)
                     val wanted = queryWords(q)
@@ -194,14 +202,22 @@ class SearchViewModel(private val app: AppContainer) : ViewModel() {
                         val name = queryWords(a.name)
                         name.any { w -> w in wanted } || (name.isNotEmpty() && queryWords(firstArtist).containsAll(name))
                     }
-                    albums = found.distinctBy { a -> a.url }.take(10)
                     results = it.items
                     cursor = it.cursor
                     correction = it.correction
+                    loading = false
+                    val found = withTimeoutOrNull(8_000) { albumJob?.await() }.orEmpty()
+                    if (gen == generation) albums = found.distinctBy { a -> a.url }.take(10)
                 }
                 .onFailure {
                     // İptal edilen eski arama yeni aramanın üstüne hata yazmasın
-                    if (gen == generation && it !is kotlinx.coroutines.CancellationException) error = com.alideniz.adtmusic.util.friendlyError(it)
+                    if (gen == generation && it !is kotlinx.coroutines.CancellationException) {
+                        // İnternet yoksa kütüphanedekiler yine bulunur
+                        val mine = libraryMatches(q, 30)
+                        if (gen != generation) return@onFailure
+                        local = mine
+                        error = com.alideniz.adtmusic.util.friendlyError(it)
+                    }
                 }
             artistJob?.cancel(); albumJob?.cancel()
             if (gen == generation) loading = false
@@ -275,6 +291,11 @@ fun SearchScreen() {
         app.pendingSearch.value = null
         vm.submit(q, ui)
     }
+    // Telefonun kendi ses tanıması: izin istemez, söyleneni yazıya çevirip arar
+    val canSpeak = remember { speechIntent().resolveActivity(activity.packageManager) != null }
+    val speech = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { r ->
+        r.data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull()?.takeIf { it.isNotBlank() }?.let { vm.submit(it, ui) }
+    }
     val listState = rememberLazyListState()
     val scope = rememberCoroutineScope()
 
@@ -310,7 +331,7 @@ fun SearchScreen() {
                 TextInput(
                     value = vm.query,
                     onValueChange = vm::onQueryChange,
-                    placeholder = "Şarkı, sanatçı, albüm ya da bağlantı",
+                    placeholder = if (canSpeak) "Şarkı, sanatçı ya da albüm" else "Şarkı, sanatçı, albüm ya da bağlantı",
                     modifier = Modifier.padding(horizontal = 20.dp),
                     style = AdtTheme.type.bodyStrong,
                     focusRequester = focus,
@@ -321,6 +342,10 @@ fun SearchScreen() {
                     leading = { AdtIcon(AdtIcons.Search, null, size = 20.dp) },
                     trailing = {
                         if (vm.query.isNotEmpty()) IconBtn(AdtIcons.Close, "Temizle", { vm.clear(); runCatching { focus.requestFocus() } }, size = 36.dp, iconSize = 18.dp)
+                        else if (canSpeak) IconBtn(AdtIcons.Mic, "Sesle ara", {
+                            focusManager.clearFocus()
+                            runCatching { speech.launch(speechIntent()) }.onFailure { app.toast("Ses tanıma açılamadı") }
+                        }, tint = c.muted, size = 36.dp, iconSize = 20.dp)
                     },
                 )
             }
@@ -378,8 +403,27 @@ fun SearchScreen() {
                 }
                 when {
                     vm.loading -> item { SkeletonRows(8, round = vm.filter == SearchFilter.ARTISTS) }
-                    vm.error != null -> item {
-                        MessageBlock("Arama yapılamadı", vm.error ?: "", icon = AdtIcons.Offline, action = "Tekrar dene", onAction = { vm.submit(vm.submitted, ui) })
+                    vm.error != null -> {
+                        if (vm.local.isNotEmpty()) {
+                            item(key = "yerel") { Txt("KÜTÜPHANENDE", AdtTheme.type.label, color = c.muted, modifier = Modifier.padding(horizontal = 20.dp, vertical = 6.dp)) }
+                            itemsIndexed(vm.local, key = { _, s -> "y-${s.id}" }) { i, s ->
+                                SongRow(
+                                    song = s,
+                                    onClick = { app.player.play(vm.local, i) },
+                                    onMore = { ui.show(SheetSpec.SongOptions(s)) },
+                                    isCurrent = player.current?.id == s.id,
+                                    isPlaying = player.isPlaying,
+                                    liked = s.id in likedIds,
+                                    download = downloads[s.id],
+                                )
+                            }
+                        }
+                        item {
+                            MessageBlock(
+                                if (vm.local.isEmpty()) "Arama yapılamadı" else "YouTube'da aranamadı", vm.error ?: "",
+                                icon = AdtIcons.Offline, action = "Tekrar dene", onAction = { vm.submit(vm.submitted, ui) },
+                            )
+                        }
                     }
                     vm.results.isEmpty() -> item {
                         MessageBlock("Sonuç yok", "“${vm.submitted}” için ${(vm.filter ?: SearchFilter.SONGS).label.lowercase(java.util.Locale("tr"))} bulunamadı. Başka bir filtre dene.")
@@ -509,3 +553,7 @@ private fun MoodTile(mood: Mood, modifier: Modifier, onClick: () -> Unit) {
             .padding(14.dp),
     ) { Txt(mood.label, AdtTheme.type.title, maxLines = 1) }
 }
+
+private fun speechIntent() = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
+    .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_WEB_SEARCH)
+    .putExtra(RecognizerIntent.EXTRA_PROMPT, "Şarkı, sanatçı ya da albüm söyle")

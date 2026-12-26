@@ -207,11 +207,11 @@ class PlayerConnection(private val context: Context, private val scope: Coroutin
 
     // ------------------------------------------------------------ eylemler
 
-    fun play(songs: List<Song>, startIndex: Int = 0, shuffle: Boolean = false) = withController { c ->
+    fun play(songs: List<Song>, startIndex: Int = 0, shuffle: Boolean = false, positionMs: Long = 0) = withController { c ->
         if (songs.isEmpty()) return@withController
         c.shuffleModeEnabled = shuffle
         val start = if (shuffle) songs.indices.random() else startIndex.coerceIn(0, songs.size - 1)
-        c.setMediaItems(songs.map { it.toMediaItem() }, start, 0)
+        c.setMediaItems(songs.map { it.toMediaItem() }, start, positionMs.coerceAtLeast(0))
         c.prepare()
         c.play()
     }

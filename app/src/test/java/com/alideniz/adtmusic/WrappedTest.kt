@@ -7,7 +7,10 @@ import com.alideniz.adtmusic.data.CollectionRef
 import com.alideniz.adtmusic.data.Insights
 import com.alideniz.adtmusic.data.Song
 import com.alideniz.adtmusic.data.WrappedPeriod
+import com.alideniz.adtmusic.data.StatsPeriod
+import com.alideniz.adtmusic.data.computeStats
 import com.alideniz.adtmusic.data.computeWrapped
+import com.alideniz.adtmusic.data.statsSince
 import com.alideniz.adtmusic.data.db.HistoryRow
 import com.alideniz.adtmusic.data.db.SongEntity
 import org.junit.Assert.assertEquals
@@ -73,5 +76,42 @@ class WrappedTest {
         val back = HomeCache.decode(HomeCache.encode(feed, 77))
         assertEquals(feed, back.feed)
         assertEquals(77L, back.at)
+    }
+
+    // ---------------------------------------------------------------- istatistik sayfası
+
+    @Test fun haftaIstatistigi() {
+        val rows = listOf(
+            row("a", "Biri", at(20, 20), 600_000), row("a", "Biri", at(20, 21, -30), 300_000), row("b", "Öteki", at(18, 21), 300_000),
+            row("c", "Öteki", at(14, 9), 60_000), row("k", "Biri", at(20, 19), 5_000), // atlanan şarkı çalma sayılmaz, süresi sayılır
+            row("z", "Eski", at(13, 9), 120_000), // önceki 7 gün
+        )
+        val s = computeStats(rows, StatsPeriod.WEEK, now)!!
+        assertEquals(7, s.bars.size)
+        assertEquals("Bugün", s.bars.last().title)
+        assertEquals(905_000L, s.bars.last().ms)
+        assertEquals(60_000L, s.bars.first().ms)
+        assertEquals("Ct", s.bars.first().label) // 14 Mart 2026 cumartesi
+        assertEquals(1_265_000L, s.totalMs)
+        assertEquals(120_000L, s.previousMs)
+        assertEquals(1_265_000L / 7, s.dailyMs)
+        assertEquals(4, s.plays)
+        assertEquals(3, s.songCount)
+        assertEquals("a", s.topSongs.first().song.id)
+        assertEquals(true, s.peakHour!! in 19..20)
+    }
+
+    @Test fun yeniKullanicidaOrtalamaVeAylar() {
+        val rows = listOf(row("a", "Biri", at(19, 10), 600_000), row("a", "Biri", at(20, 10), 600_000))
+        val w = computeStats(rows, StatsPeriod.MONTH, now)!!
+        assertNull(w.previousMs)
+        assertEquals("Uygulama iki gündür kullanılıyor: 30'a bölünmez", 600_000L, w.dailyMs)
+        val all = computeStats(rows, StatsPeriod.ALL, now)!!
+        assertEquals("Yeni kullanıcıda son 6 ay yeter", 6, all.bars.size)
+        assertEquals("Mart 2026", all.bars.last().title)
+        assertEquals("Ekim 2025", all.bars.first().title)
+        assertEquals(1_200_000L, all.bars.last().ms)
+        assertNull(computeStats(emptyList(), StatsPeriod.WEEK, now))
+        assertEquals(true, statsSince(StatsPeriod.WEEK, now) <= at(7, 0))
     }
 }

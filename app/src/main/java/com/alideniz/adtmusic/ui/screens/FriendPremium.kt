@@ -129,7 +129,7 @@ fun FriendHero(
             Box(contentAlignment = Alignment.Center) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     // Ben solda, arkadaş sağda (üstte çizilir: çevrimiçi noktası örtülmesin)
-                    Ringed(av, if (loved) Color.White.copy(alpha = 0.85f) else c.paper) { UserAvatar(myName, myAvatar, av) }
+                    Ringed(av, if (loved) Color.White.copy(alpha = 0.85f) else c.paper) { UserAvatar(myName, myAvatar, av, beside = name) }
                     Ringed(av, if (loved) Color.White.copy(alpha = 0.85f) else c.paper, Modifier.offset(x = (-20).dp)) { UserAvatar(name, friendAvatar, av, online = online) }
                 }
                 // İki avatarın kesiştiği yerde kalp

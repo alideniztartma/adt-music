@@ -26,6 +26,7 @@ import com.alideniz.adtmusic.data.Settings
 import com.alideniz.adtmusic.data.YouTubeLimitedException
 import com.alideniz.adtmusic.data.YouTubeRepository
 import okhttp3.Interceptor
+import okhttp3.Call
 import okhttp3.OkHttpClient
 import org.schabi.newpipe.extractor.services.youtube.YoutubeParsingHelper
 import java.io.File
@@ -49,7 +50,7 @@ class MediaStack(
     private val context: Context,
     private val settings: Settings,
     private val youtube: YouTubeRepository,
-    baseClient: OkHttpClient,
+    baseClient: () -> OkHttpClient,
     private val dataUsage: DataUsage? = null,
 ) {
     val databaseProvider = StandaloneDatabaseProvider(context)
@@ -71,7 +72,7 @@ class MediaStack(
     private val resolved = ConcurrentHashMap<String, ResolvedStream>()
 
     /** googlevideo.com istekleri için YouTube'un beklediği başlıklar. */
-    private val mediaClient: OkHttpClient = baseClient.newBuilder()
+    private val mediaClient: OkHttpClient by lazy { baseClient().newBuilder()
         .addInterceptor(Interceptor { chain ->
             val req = chain.request()
             val url = req.url.toString()
@@ -93,6 +94,7 @@ class MediaStack(
         })
         .apply { dataUsage?.let { addNetworkInterceptor(it.interceptor) } }
         .build()
+    }
 
     val cacheKeyFactory = CacheKeyFactory { spec: DataSpec ->
         spec.key ?: spec.uri.host ?: spec.uri.toString()
@@ -156,7 +158,7 @@ class MediaStack(
         }
     }
 
-    private val okHttpFactory = OkHttpDataSource.Factory(mediaClient)
+    private val okHttpFactory = OkHttpDataSource.Factory(Call.Factory { mediaClient.newCall(it) })
 
     private fun upstream(cache: SimpleCache, download: Boolean): DataSource.Factory = ResolvingDataSource.Factory(
         DataSource.Factory { ChunkedDataSource(okHttpFactory.createDataSource()) },

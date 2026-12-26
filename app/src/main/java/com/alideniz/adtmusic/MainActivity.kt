@@ -1,6 +1,8 @@
 package com.alideniz.adtmusic
 
 import android.Manifest
+import android.app.SearchManager
+import android.provider.MediaStore
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Color as AndroidColor
@@ -289,9 +291,21 @@ class MainActivity : ComponentActivity() {
         val link = when (intent.action) {
             Intent.ACTION_VIEW -> intent.dataString
             Intent.ACTION_SEND -> intent.getStringExtra(Intent.EXTRA_TEXT)
+            // "Ok Google, ADT Music'te … çal"
+            MediaStore.INTENT_ACTION_MEDIA_PLAY_FROM_SEARCH -> { playSpoken(intent.getStringExtra(SearchManager.QUERY).orEmpty()); null }
             else -> null
         }
         if (!link.isNullOrBlank()) pendingLink = link
+    }
+
+    private fun playSpoken(spoken: String) {
+        val app = container
+        pendingOpenPlayer = true
+        app.appScope.launch {
+            val found = com.alideniz.adtmusic.playback.VoiceRequest(app).find(spoken)
+            if (found == null) app.toast(if (spoken.isBlank()) "Çalacak bir şey bulunamadı" else "\"$spoken\" bulunamadı")
+            else app.player.play(found.songs, found.index, positionMs = found.positionMs)
+        }
     }
 
     companion object {

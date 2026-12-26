@@ -31,6 +31,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
+import okhttp3.Call
 import okhttp3.OkHttpClient
 import org.schabi.newpipe.extractor.NewPipe
 import org.schabi.newpipe.extractor.localization.ContentCountry
@@ -48,6 +49,7 @@ class AdtApp : Application(), ImageLoaderFactory {
         container = AppContainer(this)
         // Zamanlanmış işler ilk ekranı bekletmesin
         container.appScope.launch(Dispatchers.Default) {
+            runCatching { container.httpClient } // ilk istek beklemesin
             runCatching { com.alideniz.adtmusic.playback.Watcher.schedule(this@AdtApp) }
             runCatching { com.alideniz.adtmusic.data.cloud.FriendInbox.schedule(this@AdtApp) }
         }
@@ -60,7 +62,7 @@ class AdtApp : Application(), ImageLoaderFactory {
     }
 
     override fun newImageLoader(): ImageLoader = ImageLoader.Builder(this)
-        .okHttpClient(container.httpClient)
+        .okHttpClient { container.httpClient }
         .memoryCache { MemoryCache.Builder(this).maxSizePercent(0.2).build() }
         .diskCache {
             DiskCache.Builder()
@@ -85,11 +87,16 @@ class AppContainer(val context: Context) {
     val settings = Settings(context)
     val network = com.alideniz.adtmusic.util.NetworkMonitor(context, appScope)
 
-    val httpClient: OkHttpClient = OkHttpClient.Builder()
-        .connectTimeout(15, TimeUnit.SECONDS)
-        .readTimeout(30, TimeUnit.SECONDS)
-        .retryOnConnectionFailure(true)
-        .build()
+    /** Kurulumu (güvenlik sertifikaları) açılışı bekletir: ilk istekte ya da arka planda kurulur. */
+    val httpClient: OkHttpClient by lazy {
+        OkHttpClient.Builder()
+            .connectTimeout(15, TimeUnit.SECONDS)
+            .readTimeout(30, TimeUnit.SECONDS)
+            .retryOnConnectionFailure(true)
+            .build()
+    }
+    /** İstemciyi kurdurmadan elden ele verilebilen hâli. */
+    val http: Call.Factory = Call.Factory { httpClient.newCall(it) }
 
     /** İsteğe bağlı hesap (Firebase, sunucusuz) ve arkadaşla ortak liste (Blend). */
     val account = com.alideniz.adtmusic.data.cloud.Account(context, this)
@@ -118,14 +125,14 @@ class AppContainer(val context: Context) {
     /** YouTube sınırlamasına karşı geri çekilme ve durum bilgisi. */
     val guard = com.alideniz.adtmusic.data.StreamGuard()
     val youtube = YouTubeRepository(com.alideniz.adtmusic.data.FastResolver(settings), guard)
-    val lyrics = LyricsRepository(httpClient, dao)
+    val lyrics = LyricsRepository(http, dao)
     val mixes = com.alideniz.adtmusic.data.Mixes(dao, youtube)
     val homeCache = com.alideniz.adtmusic.data.HomeCache(java.io.File(context.filesDir, "home_feed.json"))
-    val updater = com.alideniz.adtmusic.data.Updater(context, httpClient, settings)
-    val wiki = com.alideniz.adtmusic.data.Wiki(context, httpClient)
+    val updater = com.alideniz.adtmusic.data.Updater(context, http, settings)
+    val wiki = com.alideniz.adtmusic.data.Wiki(context, http)
 
     val dataUsage = com.alideniz.adtmusic.playback.DataUsage(context, settings)
-    val media = MediaStack(context, settings, youtube, httpClient, dataUsage)
+    val media = MediaStack(context, settings, youtube, { httpClient }, dataUsage)
     val downloads = DownloadTracker(context, media, settings, dao, appScope)
     val effects = AudioEffects(settings)
     val spectrum = com.alideniz.adtmusic.playback.Spectrum(context)
@@ -181,7 +188,7 @@ class AppContainer(val context: Context) {
             }
         }
         NewPipe.init(
-            NewPipeDownloader(httpClient),
+            NewPipeDownloader(http),
             Localization("tr", "TR"),
             ContentCountry(settings.contentCountry.value),
         )
