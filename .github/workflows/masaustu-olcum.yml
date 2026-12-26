@@ -28,7 +28,7 @@ jobs:
         run: |
           mkdir -p src/main/kotlin/perf && cp ../../arac/desktop/perf/PerfMain.kt src/main/kotlin/perf/
           sed -i 's/com.alideniz.adtmusic.MainKt/perf.PerfMainKt/' build.gradle.kts
-          chmod +x gradlew && if [ -d src/test ]; then ./gradlew test -q || ./gradlew test; fi && { ./gradlew createDistributable -q || ./gradlew createDistributable; }
+          chmod +x gradlew && if [ -d src/test ]; then ./gradlew test -q || ./gradlew test; fi && { ./gradlew createDistributable || ./gradlew createDistributable; }
       - name: Ölç
         run: |
           pulseaudio --start --exit-idle-time=-1 || true; pactl load-module module-null-sink || true
