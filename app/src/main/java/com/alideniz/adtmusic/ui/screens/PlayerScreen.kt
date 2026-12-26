@@ -188,6 +188,7 @@ private fun MinimalPlayerScreen() {
                 }
             }
         } else {
+            val tall = maxHeight > 600.dp
             Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().padding(horizontal = 24.dp)) {
                 PlayerTopBar(state, song)
                 Spacer(Modifier.height(if (short) 4.dp else 10.dp))
@@ -232,7 +233,7 @@ private fun MinimalPlayerScreen() {
                 Spacer(Modifier.height(if (short) 6.dp else 14.dp))
                 PlayerControls(state, compact = short)
                 Spacer(Modifier.height(if (short) 8.dp else 20.dp))
-                PlayerTools(state, song, progress, songMoments.isNotEmpty(), soundChanged, labels = maxHeight > 600.dp)
+                PlayerTools(state, song, progress, songMoments.isNotEmpty(), soundChanged, labels = tall)
                 Spacer(Modifier.height(if (short) 6.dp else 12.dp))
             }
         }
