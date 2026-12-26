@@ -8,7 +8,7 @@ import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.media3.common.Player
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
@@ -240,9 +240,13 @@ class ScreenshotTest {
 
     @Test fun equalizer() {
         com.alideniz.adtmusic.ui.screens.SettingsSection.next = "calma"
+        app.settings.eqEnabled.set(true)
         shot("80-ekolayzer") {
             tap("Ayarlar"); settle(6)
-            rule.onNode(androidx.compose.ui.test.hasText("Ekolayzer") and hasClickAction()).performScrollTo().performClick()
+            app.effects.showForTest(listOf(60, 230, 910, 3600, 14000), listOf(600, 300, -150, 200, 450))
+            // Ekranın altında kalan satır: kaydırmadan, eylemi doğrudan çalıştır (sahte saatte kaydırma bitmiyor)
+            rule.onNode(androidx.compose.ui.test.hasText("Ekolayzer") and hasClickAction())
+                .performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
         }
     }
     @Test fun settingsAbout() = settingsAt("hakkinda", "81-ayarlar-hakkinda", dark = true)

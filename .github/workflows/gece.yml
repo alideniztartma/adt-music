@@ -70,6 +70,7 @@ jobs:
   resim:
     if: "!contains(github.event.head_commit.message, '[resimsiz]')"
     runs-on: ubuntu-latest
+    timeout-minutes: 14
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4

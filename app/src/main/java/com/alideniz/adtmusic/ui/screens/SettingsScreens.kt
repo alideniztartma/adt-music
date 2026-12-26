@@ -13,6 +13,13 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.layout
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.progressBarRangeInfo
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.setProgress
 import androidx.compose.ui.graphics.Color
 import androidx.compose.animation.core.animateFloat
 import com.alideniz.adtmusic.data.Backup
@@ -99,61 +106,135 @@ fun EqualizerScreen() {
                 icon = AdtIcons.Equalizer,
             )
         }
-        Txt("ÖN AYARLAR", AdtTheme.type.label, color = c.muted, modifier = Modifier.padding(horizontal = 20.dp))
-        Spacer(Modifier.height(10.dp))
-        FlowRow(
-            Modifier.padding(horizontal = 20.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            AudioEffects.PRESETS.keys.forEach { name ->
-                Chip(name, name == preset, {
-                    if (!enabled) fx.setEnabled(true)
-                    fx.applyPreset(name)
-                })
-            }
-            if (preset == "Özel") Chip("Özel", true, {})
-        }
-        Spacer(Modifier.height(26.dp))
-        Txt("BANTLAR", AdtTheme.type.label, color = c.muted, modifier = Modifier.padding(horizontal = 20.dp))
-        Spacer(Modifier.height(4.dp))
-        bands.forEachIndexed { i, band ->
-            val level = levels.getOrNull(i) ?: 0
-            Row(
-                Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 2.dp),
-                verticalAlignment = Alignment.CenterVertically,
+        Group("Bantlar") {
+            EqCurve(bands.map { it.centerHz }, levels, bands.firstOrNull()?.minMb ?: -1500, bands.firstOrNull()?.maxMb ?: 1500, enabled) { i, v -> fx.setBand(i, v) }
+            Line()
+            FlowRow(
+                Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                Txt(
-                    if (band.centerHz >= 1000) { val k = band.centerHz / 1000f; if (k % 1f == 0f) "${k.toInt()} kHz" else "%.1f kHz".format(k) } else "${band.centerHz} Hz",
-                    AdtTheme.type.caption, color = c.muted, modifier = Modifier.width(64.dp),
-                )
-                AdtSlider(
-                    value = level.toFloat(),
-                    onChange = { fx.setBand(i, it.toInt()) },
-                    range = band.minMb.toFloat()..band.maxMb.toFloat(),
-                    centered = true,
-                    enabled = enabled,
-                    modifier = Modifier.weight(1f),
-                )
-                Txt(
-                    "%+.0f dB".format(level / 100f), AdtTheme.type.caption,
-                    modifier = Modifier.width(56.dp).padding(start = 8.dp),
-                )
+                AudioEffects.PRESETS.keys.forEach { name ->
+                    Chip(name, name == preset, {
+                        if (!enabled) fx.setEnabled(true)
+                        fx.applyPreset(name)
+                    })
+                }
+                if (preset == "Özel") Chip("Özel", true, {})
             }
+            Line()
         }
-        Spacer(Modifier.height(26.dp))
-        Txt("EFEKTLER", AdtTheme.type.label, color = c.muted, modifier = Modifier.padding(horizontal = 20.dp))
-        EffectSlider("Bas güçlendirme", bass, enabled) { fx.setBass(it) }
-        EffectSlider("Sanal surround", virt, enabled) { fx.setVirtualizer(it) }
-        EffectSlider("Ses yükseltme", boostEq, true) { fx.setVolumeBoost(it) }
+        Group("Efektler") {
+            EffectSlider("Bas güçlendirme", bass, enabled) { fx.setBass(it) }
+            Line()
+            EffectSlider("Sanal surround", virt, enabled) { fx.setVirtualizer(it) }
+            Line()
+            EffectSlider("Ses yükseltme", boostEq, true) { fx.setVolumeBoost(it) }
+            Line()
+        }
         Spacer(Modifier.height(LocalBottomInset.current + 24.dp))
     }
 }
 
+/**
+ * Ekolayzer eğrisi: noktaları (ya da üstündeki herhangi bir yeri) yukarı aşağı sürükleyerek ayarlanır.
+ * [levels] ve sınırlar milibel; yazılar desibel.
+ */
+@Composable
+private fun EqCurve(hz: List<Int>, levels: List<Int>, min: Int, max: Int, enabled: Boolean, onChange: (Int, Int) -> Unit) {
+    if (hz.isEmpty()) return
+    val c = AdtTheme.colors
+    val n = hz.size
+    val change by androidx.compose.runtime.rememberUpdatedState(onChange)
+    val on by androidx.compose.runtime.rememberUpdatedState(enabled)
+    // Ön ayar değişince eğri yeni şekline akar; sürüklerken gecikmez
+    var dragging by remember { mutableStateOf(-1) }
+    val shown = List(n) { i ->
+        val target = (levels.getOrNull(i) ?: 0).toFloat()
+        androidx.compose.animation.core.animateFloatAsState(
+            target,
+            if (dragging >= 0) androidx.compose.animation.core.snap() else androidx.compose.animation.core.spring(dampingRatio = 0.75f, stiffness = 300f),
+            label = "bant",
+        )
+    }
+    val line = if (enabled) c.accent else c.faint
+    Column(Modifier.padding(horizontal = 8.dp).padding(top = 14.dp, bottom = 12.dp)) {
+        Box(Modifier.fillMaxWidth().height(190.dp)) {
+            androidx.compose.foundation.Canvas(
+                Modifier.matchParentSize().pointerInput(n, min, max) {
+                    awaitEachGesture {
+                        val down = awaitFirstDown()
+                        if (!on) return@awaitEachGesture
+                        val i = (down.position.x / (size.width / n.toFloat())).toInt().coerceIn(0, n - 1)
+                        fun set(y: Float) {
+                            val f = 1f - (y / size.height).coerceIn(0f, 1f)
+                            // Yarım desibellik adımlar; sıfıra yakınken sıfıra oturur
+                            val v = (kotlin.math.round((min + f * (max - min)) / 50f) * 50).toInt()
+                            change(i, if (kotlin.math.abs(v) <= 50) 0 else v)
+                        }
+                        down.consume(); dragging = i; set(down.position.y)
+                        try {
+                            while (true) {
+                                val e = awaitPointerEvent()
+                                val p = e.changes.firstOrNull { it.id == down.id } ?: break
+                                if (!p.pressed) break
+                                p.consume(); set(p.position.y)
+                            }
+                        } finally { dragging = -1 }
+                    }
+                },
+            ) {
+                val w = size.width / n
+                fun y(v: Float) = size.height * (1f - (v - min) / (max - min).toFloat())
+                val pts = List(n) { androidx.compose.ui.geometry.Offset(w * (it + 0.5f), y(shown[it].value)) }
+                for (k in 0..4) {
+                    val gy = size.height * k / 4f
+                    drawLine(c.line, androidx.compose.ui.geometry.Offset(0f, gy), androidx.compose.ui.geometry.Offset(size.width, gy), if (k == 2) 2.dp.toPx() else 1.dp.toPx())
+                }
+                val path = androidx.compose.ui.graphics.Path().apply {
+                    moveTo(0f, pts[0].y); lineTo(pts[0].x, pts[0].y)
+                    for (k in 1 until n) { val a = pts[k - 1]; val b = pts[k]; val m = (a.x + b.x) / 2; cubicTo(m, a.y, m, b.y, b.x, b.y) }
+                    lineTo(size.width, pts.last().y)
+                }
+                val fill = androidx.compose.ui.graphics.Path().apply { addPath(path); lineTo(size.width, size.height); lineTo(0f, size.height); close() }
+                drawPath(fill, androidx.compose.ui.graphics.Brush.verticalGradient(listOf(line.copy(alpha = 0.38f), line.copy(alpha = 0.03f))))
+                drawPath(path, line, style = androidx.compose.ui.graphics.drawscope.Stroke(3.dp.toPx(), cap = androidx.compose.ui.graphics.StrokeCap.Round))
+                pts.forEachIndexed { i, p ->
+                    drawCircle(line, (if (i == dragging) 11.dp else 7.dp).toPx(), p)
+                    drawCircle(c.surface, (if (i == dragging) 5.dp else 3.dp).toPx(), p)
+                }
+            }
+            // Ekran okuyucu her bandı ayrı bir sürgü olarak görür
+            Row(Modifier.matchParentSize()) {
+                hz.forEachIndexed { i, h ->
+                    Box(Modifier.weight(1f).fillMaxHeight().semantics {
+                        contentDescription = bandName(h)
+                        progressBarRangeInfo = androidx.compose.ui.semantics.ProgressBarRangeInfo((levels.getOrNull(i) ?: 0) / 100f, min / 100f..max / 100f)
+                        setProgress { v -> if (on) { change(i, (v * 100).toInt()); true } else false }
+                    })
+                }
+            }
+        }
+        Spacer(Modifier.height(10.dp))
+        Row(Modifier.fillMaxWidth()) {
+            hz.forEachIndexed { i, h ->
+                Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+                    val db = (levels.getOrNull(i) ?: 0) / 100f
+                    Txt(if (db == 0f) "0" else "%+.1f".format(db).removeSuffix(",0").removeSuffix(".0"), AdtTheme.type.bodyStrong, color = if (i == dragging) c.accent else c.ink, maxLines = 1)
+                    Txt(bandName(h), AdtTheme.type.caption, color = c.muted, maxLines = 1)
+                }
+            }
+        }
+    }
+}
+
+private fun bandName(hz: Int): String =
+    if (hz >= 1000) { val k = hz / 1000f; if (k % 1f == 0f) "${k.toInt()} kHz" else "%.1f kHz".format(k) } else "$hz Hz"
+
 @Composable
 private fun EffectSlider(label: String, value: Int, enabled: Boolean, onChange: (Int) -> Unit) {
     val c = AdtTheme.colors
-    Column(Modifier.padding(horizontal = 20.dp, vertical = 8.dp)) {
+    Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
         Row {
             Txt(label, AdtTheme.type.bodyStrong, modifier = Modifier.weight(1f))
             Txt("%${value / 10}", AdtTheme.type.caption, color = c.muted)
