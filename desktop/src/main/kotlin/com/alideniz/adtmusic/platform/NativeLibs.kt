@@ -37,3 +37,17 @@ fun setLinuxWindowClass(name: String) {
         unsafe.putObject(unsafe.staticFieldBase(field), unsafe.staticFieldOffset(field), name)
     }
 }
+
+/**
+ * Süreci bitirir; kaydedilecek her şey yazıldıktan sonra çağrılır.
+ *
+ * Linux'ta olağan çıkış (halt dahil) C kitaplıklarının kapanış işlerini de çalıştırır. libGLX orada X11 kilidini
+ * bekler; Java o anda kilidi tutan iş parçacığını dondurmuşsa ikisi birbirini sonsuza dek bekler ve uygulama
+ * pencere kapandığı hâlde arkada açık kalır (yaklaşık 12 kapanışta 1). _exit bu işleri atlar.
+ */
+fun exitNow() {
+    if (System.getProperty("os.name").orEmpty().startsWith("Linux")) runCatching {
+        NativeLibrary.getInstance("c").getFunction("_exit").invoke(arrayOf<Any>(0))
+    }
+    Runtime.getRuntime().halt(0)
+}

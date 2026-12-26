@@ -171,6 +171,12 @@ fun main() {
         val close: () -> Unit = {
             if (!closing) {
                 closing = true
+                // Kapanışta bir şey takılırsa uygulama görünmeden açık kalmasın: ayarlar yazılır, süreç biter
+                kotlin.concurrent.thread(isDaemon = true, name = "adt-kapanis-bekcisi") {
+                    Thread.sleep(8_000)
+                    runCatching { PrefStore.flush() }
+                    com.alideniz.adtmusic.platform.exitNow()
+                }
                 // Pencere hemen kaybolur; kayıt ve eşitleme arkada biter (eskiden pencere 4 sn donuk kalabiliyordu)
                 scope.launch {
                     delay(30)
@@ -181,7 +187,7 @@ fun main() {
                         runCatching { container.account.sync() }
                     } else delay(150)
                     kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { PrefStore.flush() }
-                    exitApplication()
+                    if (com.alideniz.adtmusic.platform.isWindows) exitApplication() else com.alideniz.adtmusic.platform.exitNow()
                 }
             }
         }
