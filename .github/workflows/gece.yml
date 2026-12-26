@@ -2,7 +2,7 @@
 name: Telefon denemesi (geçici, yayınlamaz)
 on:
   push:
-    branches: [ 'claude/telefon-2.0' ]
+    branches: [ 'claude/telefon-2.0*' ]
 permissions:
   contents: write
 concurrency:
