@@ -10,7 +10,7 @@ ticks() { awk '{print $14+$15}' "/proc/$1/stat"; }
 run() { # ad izleme_ms cal(0/1) bekle_sn olc_sn
   local log="$OUT/$TAG-$1.log"
   export JAVA_TOOL_OPTIONS="-Dskiko.fps.enabled=true -Dskiko.fps.periodSeconds=1.0 -Dskiko.renderApi=SOFTWARE_FAST -Dperf.watchMs=$2 -Dperf.play=$3"
-  "$APP" > "$log" 2>&1 & local p=$!
+  : > "$log"; "$APP" >> "$log" 2>&1 & local p=$!
   for i in $(seq "$4"); do sleep 1; kill -0 $p 2>/dev/null || { echo "COKTU $TAG $1"; tail -40 "$log"; return 1; }; done
   if [ "$5" -gt 0 ]; then
     local a b; a=$(ticks $p); echo "OLCUM BASLADI" >> "$log"; sleep "$5"; b=$(ticks $p)
