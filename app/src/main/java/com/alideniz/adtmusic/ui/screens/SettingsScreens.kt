@@ -622,8 +622,8 @@ fun SettingsScreen() {
                 SwitchRow("Animasyonları azalt", "Geçişler sade ve kısa olur.", reduceMotion) { s.reduceMotion.set(it) }
                 SwitchRow("Dokunma titreşimi", "Düğmelere basınca hafif titreşim.", haptics) { s.haptics.set(it) }
 
-                AnimationSettings()
             }
+            AnimationSettings()
 
         }
         if (sec == "calma") {

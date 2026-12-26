@@ -90,7 +90,7 @@ jobs:
       - name: Sonuç dalı
         if: always()
         run: |
-          mkdir -p /tmp/s && cp /tmp/resim.log /tmp/s/; mkdir /tmp/s/resim && cp -r app/build/shots/. /tmp/s/resim/ 2>/dev/null || true
+          mkdir -p /tmp/s && cp /tmp/resim.log /tmp/s/; cp -r app/build/test-results/testReleaseUnitTest /tmp/s/x 2>/dev/null || true; mkdir /tmp/s/resim && cp -r app/build/shots/. /tmp/s/resim/ 2>/dev/null || true
           cd /tmp/s && git init -q -b gece-sonuc && git add -A
           git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm "Sonuç: ${{ github.sha }}"
           git push -qf "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" gece-sonuc

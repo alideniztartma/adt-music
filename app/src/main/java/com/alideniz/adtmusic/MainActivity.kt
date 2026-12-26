@@ -472,14 +472,15 @@ private fun AdtRoot(
             NavHost(
                 navController = nav,
                 startDestination = Routes.HOME,
+                // Eski sayfa önce söner, yenisi hemen ardından belirir: iki sayfa üst üste bulanık görünmez
                 enterTransition = {
                     when (if (tabSwitch()) "tab" else pageKind) {
                         "tab" -> fadeIn(tween(d(210), delayMillis = d(60))) + androidx.compose.animation.scaleIn(tween(d(270), delayMillis = d(60), easing = emphasized), initialScale = 0.985f)
                         "none" -> androidx.compose.animation.EnterTransition.None
                         "fade" -> fadeIn(tween(d(220)))
-                        "zoom" -> androidx.compose.animation.scaleIn(tween(d(340), easing = emphasized), initialScale = 0.92f) + fadeIn(tween(d(260)))
-                        "rise" -> slideInVertically(tween(d(380), easing = emphasized)) { it / 8 } + fadeIn(tween(d(260)))
-                        else -> slideInHorizontally(tween(d(380), easing = emphasized)) { it / 5 } + fadeIn(tween(d(260)))
+                        "zoom" -> androidx.compose.animation.scaleIn(tween(d(340), easing = emphasized), initialScale = 0.92f) + fadeIn(tween(d(230), delayMillis = d(70)))
+                        "rise" -> slideInVertically(tween(d(380), easing = emphasized)) { it / 8 } + fadeIn(tween(d(230), delayMillis = d(70)))
+                        else -> slideInHorizontally(tween(d(380), easing = emphasized)) { it / 5 } + fadeIn(tween(d(230), delayMillis = d(70)))
                     }
                 },
                 exitTransition = {
@@ -487,9 +488,9 @@ private fun AdtRoot(
                         "tab" -> fadeOut(tween(d(90)))
                         "none" -> androidx.compose.animation.ExitTransition.None
                         "fade" -> fadeOut(tween(d(160)))
-                        "zoom" -> androidx.compose.animation.scaleOut(tween(d(340), easing = emphasized), targetScale = 1.06f) + fadeOut(tween(d(200)))
-                        "rise" -> fadeOut(tween(d(200)))
-                        else -> slideOutHorizontally(tween(d(380), easing = emphasized)) { -it / 12 } + fadeOut(tween(d(200)))
+                        "zoom" -> androidx.compose.animation.scaleOut(tween(d(340), easing = emphasized), targetScale = 1.06f) + fadeOut(tween(d(110)))
+                        "rise" -> fadeOut(tween(d(110)))
+                        else -> slideOutHorizontally(tween(d(380), easing = emphasized)) { -it / 12 } + fadeOut(tween(d(110)))
                     }
                 },
                 popEnterTransition = {
@@ -497,9 +498,9 @@ private fun AdtRoot(
                         "tab" -> fadeIn(tween(d(210), delayMillis = d(60)))
                         "none" -> androidx.compose.animation.EnterTransition.None
                         "fade" -> fadeIn(tween(d(220)))
-                        "zoom" -> androidx.compose.animation.scaleIn(tween(d(340), easing = emphasized), initialScale = 1.06f) + fadeIn(tween(d(260)))
-                        "rise" -> fadeIn(tween(d(260)))
-                        else -> slideInHorizontally(tween(d(380), easing = emphasized)) { -it / 12 } + fadeIn(tween(d(260)))
+                        "zoom" -> androidx.compose.animation.scaleIn(tween(d(340), easing = emphasized), initialScale = 1.06f) + fadeIn(tween(d(230), delayMillis = d(70)))
+                        "rise" -> fadeIn(tween(d(230), delayMillis = d(70)))
+                        else -> slideInHorizontally(tween(d(380), easing = emphasized)) { -it / 12 } + fadeIn(tween(d(230), delayMillis = d(70)))
                     }
                 },
                 popExitTransition = {
@@ -507,9 +508,9 @@ private fun AdtRoot(
                         "tab" -> fadeOut(tween(d(90)))
                         "none" -> androidx.compose.animation.ExitTransition.None
                         "fade" -> fadeOut(tween(d(160)))
-                        "zoom" -> androidx.compose.animation.scaleOut(tween(d(300), easing = emphasized), targetScale = 0.92f) + fadeOut(tween(d(200)))
-                        "rise" -> slideOutVertically(tween(d(320), easing = emphasized)) { it / 8 } + fadeOut(tween(d(200)))
-                        else -> slideOutHorizontally(tween(d(320), easing = emphasized)) { it / 5 } + fadeOut(tween(d(200)))
+                        "zoom" -> androidx.compose.animation.scaleOut(tween(d(300), easing = emphasized), targetScale = 0.92f) + fadeOut(tween(d(110)))
+                        "rise" -> slideOutVertically(tween(d(320), easing = emphasized)) { it / 8 } + fadeOut(tween(d(110)))
+                        else -> slideOutHorizontally(tween(d(320), easing = emphasized)) { it / 5 } + fadeOut(tween(d(110)))
                     }
                 },
                 modifier = Modifier.fillMaxSize(),
