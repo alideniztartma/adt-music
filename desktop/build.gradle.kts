@@ -52,6 +52,8 @@ dependencies {
     implementation("androidx.room:room-runtime:$room")
     implementation("androidx.sqlite:sqlite-bundled:2.5.1")
     ksp("androidx.room:room-compiler:$room")
+
+    testImplementation(kotlin("test"))
 }
 
 ksp {
@@ -67,7 +69,8 @@ compose.desktop {
             targetFormats(TargetFormat.Msi, TargetFormat.Exe, TargetFormat.Deb, TargetFormat.Rpm)
             packageName = "ADT Music"
             packageVersion = appVersion
-            description = "Reklamsız YouTube Music istemcisi"
+            // Windows kurulum aracı (WiX) burada ı, ş, ğ kabul etmiyor: metin bu harfler olmadan yazıldı
+            description = "Reklam içermeyen YouTube Music istemcisi"
             vendor = "Ali Deniz Tartma"
             copyright = "GPL-3.0"
             licenseFile.set(project.file("../LICENSE"))
@@ -93,6 +96,29 @@ compose.desktop {
                 debMaintainer = "alideniztartma@users.noreply.github.com"
             }
         }
+    }
+}
+
+// Paketle gelen Java'ya hazır sınıf arşivi (CDS) eklenir: uygulama daha hızlı açılır. jlink bunu paketten
+// çıkarılan `java` komutu olmadan yapamadığı için komut bir anlığına kopyalanır, arşiv yazılınca silinir.
+// Olmazsa derleme durmaz; yalnız açılış eskisi hızında kalır.
+tasks.withType<org.jetbrains.compose.desktop.application.tasks.AbstractJLinkTask>().configureEach {
+    doLast {
+        val image = destinationDir.get().asFile
+        val name = if (System.getProperty("os.name").startsWith("Windows")) "java.exe" else "java"
+        val bin = File(image, "bin")
+        val hadBin = bin.isDirectory
+        val java = File(bin, name)
+        runCatching {
+            File(javaHome.get(), "bin/$name").copyTo(java, overwrite = true)
+            java.setExecutable(true)
+            val p = ProcessBuilder(java.absolutePath, "-Xshare:dump").redirectErrorStream(true).start()
+            val out = p.inputStream.bufferedReader().readText()
+            check(p.waitFor() == 0) { out.takeLast(2000) }
+            logger.lifecycle("CDS arşivi: " + image.walkTopDown().filter { it.extension == "jsa" }.joinToString { "${it.name} ${it.length() / 1024} KB" })
+        }.onFailure { logger.warn("CDS arşivi eklenemedi: ${it.message}") }
+        java.delete()
+        if (!hadBin) bin.delete()
     }
 }
 

@@ -9,13 +9,9 @@ import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -58,6 +54,7 @@ import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameMillis
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -132,12 +129,14 @@ private object CoverColors {
     }
 }
 
+private const val TWO_PI = (2 * Math.PI).toFloat()
+
 /**
  * Kapağın renklerinden oluşan, yavaşça dalgalanan zemin (Apple Music tarzı).
  * [scrim] üstüne çekilen karartma/aydınlatma katmanıdır.
  */
 @Composable
-fun MeshBackground(url: String?, scrim: Color, modifier: Modifier = Modifier) {
+fun MeshBackground(url: String?, scrim: Color, modifier: Modifier = Modifier, running: Boolean = true) {
     val context = LocalContext.current
     val colors by produceState<IntArray?>(null, url) {
         value = runCatching { CoverColors.of(context, url) }.getOrNull() ?: value
@@ -148,14 +147,18 @@ fun MeshBackground(url: String?, scrim: Color, modifier: Modifier = Modifier) {
     val c1 by animateColorAsState(Color(cs[1]), tween(900), label = "m1")
     val c2 by animateColorAsState(Color(cs[2]), tween(900), label = "m2")
     val c3 by animateColorAsState(Color(cs[3]), tween(900), label = "m3")
-    val still = AdtTheme.reduceMotion
-    val t = if (still) null else rememberInfiniteTransition(label = "mesh").animateFloat(
-        0f, (2 * Math.PI).toFloat(),
-        infiniteRepeatable(tween(26_000, easing = LinearEasing), RepeatMode.Restart),
-        label = "meshT",
-    )
+    // Duraklatılınca zemin olduğu yerde durur (boşta her kare çizilmesin), çalınca kaldığı yerden sürer
+    val phase = remember { mutableFloatStateOf(0.8f) }
+    if (running && !AdtTheme.reduceMotion) LaunchedEffect(Unit) {
+        var last = withFrameMillis { it }
+        while (true) {
+            val now = withFrameMillis { it }
+            phase.floatValue = (phase.floatValue + (now - last) / 26_000f * TWO_PI) % TWO_PI
+            last = now
+        }
+    }
     Canvas(modifier.fillMaxSize()) {
-        val a = t?.value ?: 0.8f
+        val a = phase.floatValue
         val w = size.width
         val h = size.height
         val r = maxOf(w, h) * 0.75f
@@ -233,7 +236,7 @@ fun ApplePlayerScreen() {
                     )
                 }
         ) {
-            MeshBackground(song.thumbnail, Color.Black.copy(alpha = 0.32f))
+            MeshBackground(song.thumbnail, Color.Black.copy(alpha = 0.32f), running = state.isPlaying)
             Column(
                 Modifier
                     .fillMaxSize()

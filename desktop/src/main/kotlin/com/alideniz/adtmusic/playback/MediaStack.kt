@@ -65,7 +65,8 @@ class MediaStack(
 
     /** Çalmak için kaynağı bulur. Engelleyici; IO iş parçacığında çağrılmalı. */
     fun sourceFor(id: String): PlaySource {
-        localFile(id)?.let { return PlaySource(it.toURI().toASCIIString(), emptyArray(), local = true) }
+        // Düz dosya yolu: vlcj yalnız "://" içerenleri adres sayar, Java'nın "file:/..." biçimini yol sanıp bulamıyordu
+        localFile(id)?.let { return PlaySource(it.absolutePath, emptyArray(), local = true) }
         val stream = resolve(id)
         val h = headersFor(stream.url)
         val opts = mutableListOf(":http-user-agent=" + h["User-Agent"])

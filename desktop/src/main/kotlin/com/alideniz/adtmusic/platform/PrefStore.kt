@@ -75,6 +75,8 @@ class PrefStore(private val file: File) {
     companion object {
         private val writer = Executors.newSingleThreadExecutor { r -> Thread(r, "adt-prefs").apply { isDaemon = true } }
         private val stores = ConcurrentHashMap<String, PrefStore>()
+        /** Bekleyen yazmaların bitmesini bekler (uygulama kapanmadan önce). */
+        fun flush() { runCatching { writer.submit {}.get(2, java.util.concurrent.TimeUnit.SECONDS) } }
         fun named(dir: File, name: String): PrefStore = stores.getOrPut(name) { PrefStore(File(dir, "$name.properties")) }
     }
 }
