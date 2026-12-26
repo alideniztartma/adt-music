@@ -579,6 +579,21 @@ private fun QueueContent(ui: AppUi) {
             )
         }
     }
+    val previous by app.player.previousQueue.collectAsState()
+    previous?.takeIf { !app.listen.following }?.let { q ->
+        Row(
+            Modifier.padding(horizontal = 20.dp, vertical = 6.dp).fillMaxWidth().clip(AdtTheme.shape).background(c.surface)
+                .press(label = "Önceki sırana dön") { app.player.restorePreviousQueue(); ui.dismiss() }.padding(horizontal = 14.dp, vertical = 11.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            AdtIcon(AdtIcons.Reply, null, tint = c.accent, size = 20.dp)
+            Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f)) {
+                Txt("Önceki sırana dön", AdtTheme.type.bodyStrong, maxLines = 1)
+                Txt("${q.title} · ${q.count} şarkı", AdtTheme.type.caption, color = c.muted, maxLines = 1)
+            }
+        }
+    }
     Line(Modifier.padding(top = 6.dp))
     ReorderList(
         rows, key = { it.key }, rowHeight = rowHeight, state = listState,

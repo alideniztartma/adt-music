@@ -209,6 +209,7 @@ class PlayerConnection(private val context: Context, private val scope: Coroutin
 
     fun play(songs: List<Song>, startIndex: Int = 0, shuffle: Boolean = false, positionMs: Long = 0) = withController { c ->
         if (songs.isEmpty()) return@withController
+        keepQueue(c, songs.map { it.id })
         c.shuffleModeEnabled = shuffle
         val start = if (shuffle) songs.indices.random() else startIndex.coerceIn(0, songs.size - 1)
         c.setMediaItems(songs.map { it.toMediaItem() }, start, positionMs.coerceAtLeast(0))
@@ -218,6 +219,7 @@ class PlayerConnection(private val context: Context, private val scope: Coroutin
 
     /** Şarkıyı belli bir saniyeden başlatır (ör. bir anıdan). */
     fun playAt(song: Song, positionMs: Long) = withController { c ->
+        keepQueue(c, listOf(song.id))
         c.setMediaItems(listOf(song.toMediaItem()), 0, positionMs.coerceAtLeast(0))
         c.prepare()
         c.play()
@@ -424,6 +426,42 @@ class PlayerConnection(private val context: Context, private val scope: Coroutin
                 if (playing) p.play()
             }
         }
+    }
+
+    /** Yeni bir şey açılınca yerinden olan sıra. [title]: o sırada çalan şarkı. */
+    class PreviousQueue internal constructor(
+        val title: String,
+        val count: Int,
+        internal val items: List<MediaItem>,
+        internal val order: List<Int>,
+        internal val index: Int,
+        internal val positionMs: Long,
+        internal val shuffle: Boolean,
+    )
+
+    private val _previousQueue = MutableStateFlow<PreviousQueue?>(null)
+    val previousQueue: StateFlow<PreviousQueue?> = _previousQueue.asStateFlow()
+
+    /** Yanlışlıkla başka bir şarkıya dokununca hazırladığın sıra kaybolmasın: bir öncekini sakla. */
+    private fun keepQueue(c: Player, next: List<String>) {
+        val n = c.mediaItemCount
+        val i = c.currentMediaItemIndex
+        if (n < 3 || i !in 0 until n) return
+        val items = (0 until n).map { c.getMediaItemAt(it) }
+        if (items.map { it.mediaId } == next) return // aynı liste, başka şarkısından
+        _previousQueue.value = PreviousQueue(items[i].mediaMetadata.title?.toString().orEmpty(), n, items, orderCache, i, c.currentPosition.coerceAtLeast(0), c.shuffleModeEnabled)
+    }
+
+    /** Önceki sıraya kaldığı yerden döner; şimdiki sıra da onun yerine saklanır. */
+    fun restorePreviousQueue() = withController { c ->
+        val q = _previousQueue.value ?: return@withController
+        _previousQueue.value = null
+        keepQueue(c, q.items.map { it.mediaId })
+        c.shuffleModeEnabled = q.shuffle
+        c.setMediaItems(q.items, q.index, q.positionMs)
+        if (q.shuffle) sendOrder(c, q.order)
+        c.prepare()
+        c.play()
     }
 
     fun currentItem(): MediaItem? = controller?.currentMediaItem

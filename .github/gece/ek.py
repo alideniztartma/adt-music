@@ -20,6 +20,15 @@ if dokun("Liste seçenekleri", bekle=1.5) and dokun("İnternetsiz hazır tut", b
     resim("ek-36-hazir-tut"); yaz("ayar:", sh(f"grep offline_lists {DATA}/shared_prefs/adt_settings.xml").strip())
     yaz("indirme sırası:", re.findall(r"[0-9]+ şarkı indiriliyor", sh("dumpsys notification --noredact"))[:2])
     dokun("Liste seçenekleri", bekle=1.5); resim("ek-37-hazir-menu"); dokun("İnternetsiz hazır tutuluyor", bekle=1); cokme("hazır tut")
+# Önceki sıraya dönüş (internet kapalı; indirilen iki şarkı çalar, sıra yine kurulur)
+ag(False); sh(f"am force-stop {PKG}"); ac(); time.sleep(4); dokun("Kütüphane", True, 2)
+if dokun("Yolda", bekle=2.5) and dokun("Çal", True, 4):
+    geri(); dokun("Beğenilenler", bekle=2); dokun("Çal", True, 4); _m = bul("Oynatıcıyı aç")
+    if _m: sh(f"input tap 400 {_m[1]}"); time.sleep(2.5)
+    if dokun("Sıra", True, 2):
+        resim("ek-40-sira"); dokun("Önceki sırana dön", bekle=4); resim("ek-41-donuldu")
+        if dokun("Sıra", True, 2): resim("ek-42-sira-sonra")
+ag(True); cokme("önceki sıra")
 # Liste sıralama ve sağa kaydırıp sıraya ekleme gerçekten çalışıyor mu
 def _sira():
     sh(f"am force-stop {PKG}"); time.sleep(1)
