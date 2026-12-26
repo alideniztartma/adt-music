@@ -55,7 +55,7 @@ import kotlinx.coroutines.launch
  * solda şarkı, ortada kontroller ve ilerleme, sağda sözler / sıra / ses.
  */
 @Composable
-fun PlayerBar(modifier: Modifier = Modifier) {
+fun PlayerBar(modifier: Modifier = Modifier, wide: Boolean = true) {
     val app = LocalContext.current.container
     val ui = LocalAppUi.current
     val desk = LocalDeskUi.current
@@ -197,6 +197,7 @@ fun PlayerBar(modifier: Modifier = Modifier) {
                 modifier = Modifier.width(104.dp),
             )
             Spacer(Modifier.width(6.dp))
+            if (wide) BarIcon(AdtIcons.MiniWindow, "Küçük pencere (Ctrl+M)", tint = c.muted, enabled = song != null) { MiniWindow.open = true }
             BarIcon(AdtIcons.Album, "Tam ekran oynatıcı", tint = c.muted, enabled = song != null) { ui.openPlayer() }
         }
     }

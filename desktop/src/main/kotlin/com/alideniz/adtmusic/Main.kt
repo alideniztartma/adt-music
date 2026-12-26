@@ -94,6 +94,7 @@ import com.alideniz.adtmusic.ui.components.Txt
 import com.alideniz.adtmusic.ui.components.press
 import com.alideniz.adtmusic.ui.desktop.DeskUi
 import com.alideniz.adtmusic.ui.desktop.LocalDeskUi
+import com.alideniz.adtmusic.ui.desktop.MiniWindow
 import com.alideniz.adtmusic.ui.desktop.NavMark
 import com.alideniz.adtmusic.ui.desktop.PlayerBar
 import com.alideniz.adtmusic.ui.desktop.SidePanel
@@ -184,9 +185,11 @@ fun main() {
                 }
             }
         }
+        com.alideniz.adtmusic.ui.components.DeskWindow.minimized = windowState.isMinimized || MiniWindow.open
+        if (MiniWindow.open && !closing) MiniWindow(container)
         Window(
             onCloseRequest = close,
-            visible = !closing,
+            visible = !closing && !MiniWindow.open,
             state = windowState,
             title = if (song != null) "${song.title} · ${song.artist} — ADT Music" else "ADT Music",
             icon = painterResource("icon.png"),
@@ -204,6 +207,7 @@ fun main() {
                     }
                     e.isAltPressed && e.key == Key.DirectionLeft -> { globalBack(); true }
                     e.isCtrlPressed && (e.key == Key.K || e.key == Key.F) -> { focusSearch(); true }
+                    e.isCtrlPressed && e.key == Key.M -> { if (p.state.value.current != null) MiniWindow.open = true; true }
                     e.isCtrlPressed && e.key == Key.L -> { togglePanel(SidePanel.LYRICS); true }
                     e.isCtrlPressed && e.key == Key.Q -> { togglePanel(SidePanel.QUEUE); true }
                     e.isCtrlPressed && e.key == Key.Spacebar -> { p.togglePlay(); true }
@@ -218,14 +222,13 @@ fun main() {
             },
         ) {
             window.minimumSize = java.awt.Dimension(900, 620)
-            com.alideniz.adtmusic.ui.components.DeskWindow.minimized = windowState.isMinimized
             LaunchedEffect(Unit) { container.player.connect() }
             LaunchedEffect(Unit) { container.updater.requestExit = close }
             // Linux: klavye medya tuşları, panel ve kilit ekranındaki oynatıcı
             LaunchedEffect(Unit) {
                 com.alideniz.adtmusic.playback.runDesktopMedia(
                     container.player,
-                    raise = { windowState.isMinimized = false; window.toFront(); window.requestFocus() },
+                    raise = { MiniWindow.open = false; windowState.isMinimized = false; window.toFront(); window.requestFocus() },
                     quit = close,
                 )
             }
@@ -246,39 +249,48 @@ fun main() {
                     }
                 })
             }
-            val settings = container.settings
-            val themeMode by settings.theme.flow.collectAsState()
-            val dynamic by settings.dynamicColor.flow.collectAsState()
-            val accentInt by settings.accentColor.flow.collectAsState()
-            val pureBlack by settings.pureBlack.flow.collectAsState()
-            val cornerStyle by settings.cornerStyle.flow.collectAsState()
-            val fontScale by settings.fontScale.flow.collectAsState()
-            val reduceMotion by settings.reduceMotion.flow.collectAsState()
-            val fixedAccent = Color(accentInt)
-            val coverAccent = rememberCoverAccent(playerState.current?.thumbnail, fallback = fixedAccent)
-
             Box(
                 Modifier.fillMaxSize().onPointerEvent(PointerEventType.Press) { ev ->
                     // Farenin "geri" düğmesi
                     if (ev.button == PointerButton.Back) { if (!BackDispatcher.dispatch()) globalBack() }
                 }
             ) {
-                AdtTheme(
-                    themeMode = themeMode,
-                    accent = if (dynamic) coverAccent else fixedAccent,
-                    pureBlack = pureBlack,
-                    corner = when (cornerStyle) {
-                        "soft" -> 10.dp
-                        "round" -> 22.dp
-                        else -> 0.dp
-                    },
-                    fontScale = fontScale,
-                    reduceMotion = reduceMotion,
-                ) {
+                DeskTheme(container) {
                     DesktopRoot()
                 }
             }
         }
+    }
+}
+
+/** Ayarlardaki tema; ana pencere ve küçük pencere aynı görünsün. */
+@Composable
+internal fun DeskTheme(container: AppContainer, content: @Composable () -> Unit) {
+    val settings = container.settings
+    val playerState by container.player.state.collectAsState()
+    val themeMode by settings.theme.flow.collectAsState()
+    val dynamic by settings.dynamicColor.flow.collectAsState()
+    val accentInt by settings.accentColor.flow.collectAsState()
+    val pureBlack by settings.pureBlack.flow.collectAsState()
+    val cornerStyle by settings.cornerStyle.flow.collectAsState()
+    val fontScale by settings.fontScale.flow.collectAsState()
+    val reduceMotion by settings.reduceMotion.flow.collectAsState()
+    val fixedAccent = Color(accentInt)
+    val coverAccent = rememberCoverAccent(playerState.current?.thumbnail, fallback = fixedAccent)
+
+    AdtTheme(
+        themeMode = themeMode,
+        accent = if (dynamic) coverAccent else fixedAccent,
+        pureBlack = pureBlack,
+        corner = when (cornerStyle) {
+            "soft" -> 10.dp
+            "round" -> 22.dp
+            else -> 0.dp
+        },
+        fontScale = fontScale,
+        reduceMotion = reduceMotion,
+    ) {
+        content()
     }
 }
 
@@ -490,7 +502,7 @@ private fun DesktopRoot() {
                     }
                 }
                 Box(Modifier.fillMaxWidth().height(1.dp).background(c.line))
-                PlayerBar()
+                PlayerBar(wide = panelInline)
             }
 
             // Dar pencerede sağ panel içeriğin üstünde açılır

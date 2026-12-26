@@ -91,6 +91,9 @@ object AdtIcons {
     val Share = stroke("share", "M4 12v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7", "M16 6l-4-4-4 4", "M12 2v13")
     val Plus = stroke("plus", "M12 5v14", "M5 12h14")
     val Close = stroke("close", "M6 6l12 12", "M18 6L6 18")
+    /** Küçük pencereye geç / büyük pencereye dön. */
+    val MiniWindow = mixed("mini", strokes = listOf("M11 19H3V5h18v6"), fills = listOf("M13 13h9v7h-9z"))
+    val Expand = stroke("expand", "M14 4h6v6", "M20 4l-7 7", "M10 20H4v-6", "M4 20l7-7")
     /** Ayarlar: iki kaydırıcı düğmesi (modern "ince ayar" simgesi). */
     val Settings = mixed(
         "settings",
