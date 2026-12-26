@@ -231,7 +231,7 @@ internal fun ActionTile(icon: ImageVector, label: String, modifier: Modifier = M
     ) {
         AdtIcon(icon, null, tint = c.accent, size = 24.dp)
         Spacer(Modifier.height(8.dp))
-        Txt(label, AdtTheme.type.caption, maxLines = 1)
+        Txt(label, AdtTheme.type.caption, maxLines = 2, align = androidx.compose.ui.text.style.TextAlign.Center)
     }
 }
 

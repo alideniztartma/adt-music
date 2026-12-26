@@ -219,6 +219,12 @@ class ScreenshotTest {
     @Test @Config(sdk = [34], qualifiers = "w360dp-h640dp-xhdpi", fontScale = 1.3f)
     fun smallBigTextLibrary() { shot("36-kucuk-ekran-buyuk-yazi-kutuphane") { tap("Kütüphane") } }
 
+    @Test @Config(sdk = [34], qualifiers = "w360dp-h640dp-xhdpi", fontScale = 1.3f)
+    fun smallBigTextMenu() { playing(); shot("37-kucuk-ekran-buyuk-yazi-menu") { tap("Kütüphane"); settle(8); tap("Beğenilenler"); settle(8); tap("Seçenekler") } }
+
+    @Test @Config(sdk = [34], qualifiers = "w360dp-h640dp-xhdpi", fontScale = 1.3f)
+    fun smallBigTextStats() { shot("38-kucuk-ekran-buyuk-yazi-istatistik", shortcut = "weekly") }
+
     // ------------------------------------------------------------ ayrıntı sayfaları ve paneller
 
     @Test fun playlistDetail() { playing(); shot("70-liste") { tap("Kütüphane"); settle(8); tap("Yolda") } }
