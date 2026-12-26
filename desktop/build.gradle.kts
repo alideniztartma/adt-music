@@ -98,9 +98,27 @@ compose.desktop {
     }
 }
 
-// Paketle gelen Java'ya hazır sınıf arşivi (CDS) eklenir: uygulama daha hızlı açılır, içerik değişmez.
+// Paketle gelen Java'ya hazır sınıf arşivi (CDS) eklenir: uygulama daha hızlı açılır. jlink bunu paketten
+// çıkarılan `java` komutu olmadan yapamadığı için komut bir anlığına kopyalanır, arşiv yazılınca silinir.
+// Olmazsa derleme durmaz; yalnız açılış eskisi hızında kalır.
 tasks.withType<org.jetbrains.compose.desktop.application.tasks.AbstractJLinkTask>().configureEach {
-    freeArgs.add("--generate-cds-archive")
+    doLast {
+        val image = destinationDir.get().asFile
+        val name = if (System.getProperty("os.name").startsWith("Windows")) "java.exe" else "java"
+        val bin = File(image, "bin")
+        val hadBin = bin.isDirectory
+        val java = File(bin, name)
+        runCatching {
+            File(javaHome.get(), "bin/$name").copyTo(java, overwrite = true)
+            java.setExecutable(true)
+            val p = ProcessBuilder(java.absolutePath, "-Xshare:dump").redirectErrorStream(true).start()
+            val out = p.inputStream.bufferedReader().readText()
+            check(p.waitFor() == 0) { out.takeLast(2000) }
+            logger.lifecycle("CDS arşivi: " + image.walkTopDown().filter { it.extension == "jsa" }.joinToString { "${it.name} ${it.length() / 1024} KB" })
+        }.onFailure { logger.warn("CDS arşivi eklenemedi: ${it.message}") }
+        java.delete()
+        if (!hadBin) bin.delete()
+    }
 }
 
 // Sürüm bilgisi (Android'deki BuildConfig karşılığı): uygulama içi güncelleme denetimi kullanır.
