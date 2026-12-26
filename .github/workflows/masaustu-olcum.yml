@@ -11,15 +11,15 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { ad: main, ref: main }
-          - { ad: kasma, ref: masaustu-kasma }
+          - { ad: main, ref: main, java: 17 }
+          - { ad: kasma, ref: masaustu-kasma, java: 21 }
     steps:
       - uses: actions/checkout@v4
         with: { path: arac }
       - uses: actions/checkout@v4
         with: { path: kod, ref: "${{ matrix.ref }}" }
       - uses: actions/setup-java@v4
-        with: { distribution: temurin, java-version: 17 }
+        with: { distribution: temurin, java-version: "${{ matrix.java }}" }
       - uses: gradle/actions/setup-gradle@v4
       - name: Araçlar
         run: sudo apt-get update -q && sudo apt-get install -y -q xvfb vlc-bin vlc-plugin-base libgl1 libgl1-mesa-dri libglx-mesa0 ffmpeg libegl1 pulseaudio x11-utils
@@ -29,6 +29,8 @@ jobs:
           mkdir -p src/main/kotlin/perf && cp ../../arac/desktop/perf/PerfMain.kt src/main/kotlin/perf/
           sed -i 's/com.alideniz.adtmusic.MainKt/perf.PerfMainKt/' build.gradle.kts
           chmod +x gradlew && if [ -d src/test ]; then ./gradlew test -q || ./gradlew test; fi && { ./gradlew createDistributable || ./gradlew createDistributable; }
+      - name: Açılış arşivi
+        run: if [ -f kod/desktop/acilis-arsivi.sh ]; then bash kod/desktop/acilis-arsivi.sh "kod/desktop/build/compose/binaries/main/app/ADT Music"; fi
       - name: Ölç
         run: |
           pulseaudio --start --exit-idle-time=-1 || true; pactl load-module module-null-sink || true

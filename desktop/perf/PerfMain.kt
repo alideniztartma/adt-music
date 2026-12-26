@@ -27,7 +27,7 @@ fun main() {
     Thread {
         // Pencereye kadar: hangi iş ne kadar sürdü (10 ms'de bir örnek)
         val phases = LinkedHashMap<String, Int>()
-        while (Window.getWindows().none { it.isShowing }) {
+        while (Window.getWindows().isEmpty()) {
             Thread.getAllStackTraces().forEach { (t, st) ->
                 if (t.name == "main" || t.name.startsWith("AWT-EventQueue") || t.name == "adt-isinma") {
                     if (st.isEmpty() || st[0].methodName in setOf("park", "wait", "wait0")) return@forEach
@@ -37,9 +37,10 @@ fun main() {
             }
             Thread.sleep(10)
         }
-        log("PENCERE")
+        log("PENCERE NESNESI")
         phases.entries.sortedByDescending { it.value }.take(14).forEach { println("PERF ONCE   %3dx %s".format(it.value, it.key)) }
         val edt = Thread.getAllStackTraces().keys.first { it.name.startsWith("AWT-EventQueue") }
+        val shown = java.util.concurrent.atomic.AtomicBoolean(false)
         val stopAt = System.getProperty("perf.watchMs", "25000").toLong()
         val begin = System.nanoTime()
         while ((System.nanoTime() - begin) / 1_000_000 < stopAt) {
@@ -56,6 +57,7 @@ fun main() {
                 log("DONMA %d ms (baslangic %d)".format(ms, at))
                 samples.entries.sortedByDescending { it.value }.take(8).forEach { println("PERF        %3dx %s".format(it.value, it.key)) }
             }
+            if (!shown.get() && Window.getWindows().any { it.isShowing }) { shown.set(true); log("HAZIR") }
             Thread.sleep(4)
         }
         log("IZLEME BITTI")

@@ -22,7 +22,7 @@ run() { # ad izleme_ms cal(0/1) bekle_sn olc_sn
 run ilk 6000 0 9 0
 python3 "$HERE/tohum.py" "$DATA/adt_music.db" "$DATA/settings.properties" keep
 mkdir -p "$DATA/downloads"; ffmpeg -loglevel error -y -f lavfi -i "sine=frequency=330:duration=240" -b:a 96k /tmp/ton.mp3 < /dev/null
-for i in 2 3 4 5; do cp /tmp/ton.mp3 "$DATA/downloads/perf000000$i.mp3"; done
+for i in $(seq 0 59); do ln -f /tmp/ton.mp3 "$DATA/downloads/perf$(printf %07d $i).mp3" 2>/dev/null || cp /tmp/ton.mp3 "$DATA/downloads/perf$(printf %07d $i).mp3"; done
 for i in 1 2 3 4 5; do run "acilis$i" 6000 0 9 0; done
 run bosta 6000 0 22 10
 run calarken 6000 1 22 10
