@@ -29,7 +29,7 @@ fun cloudMessage(e: Throwable): String = when (e) {
  */
 class Account(context: Context, private val app: AppContainer) {
 
-    val api = FirebaseApi(app.httpClient)
+    val api = FirebaseApi(app.http)
     private val prefs = context.getSharedPreferences("adt_account", Context.MODE_PRIVATE)
     private val tokenLock = Mutex()
     private val syncLock = Mutex()
