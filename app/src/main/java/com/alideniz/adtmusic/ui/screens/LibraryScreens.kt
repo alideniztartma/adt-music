@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -58,7 +57,6 @@ import com.alideniz.adtmusic.ui.icons.AdtIcon
 import com.alideniz.adtmusic.ui.icons.AdtIcons
 import com.alideniz.adtmusic.ui.theme.AdtTheme
 import com.alideniz.adtmusic.util.formatBytes
-import com.alideniz.adtmusic.util.formatListenTime
 import kotlinx.coroutines.launch
 import androidx.compose.foundation.lazy.rememberLazyListState
 import com.alideniz.adtmusic.ui.components.SkeletonRows
@@ -483,89 +481,6 @@ private fun dayLabel(at: Long, format: SimpleDateFormat): String {
         0L -> "Bugün"
         1L -> "Dün"
         else -> format.format(Date(at))
-    }
-}
-
-@Composable
-fun StatsScreen() {
-    val app = LocalContext.current.container
-    val ui = LocalAppUi.current
-    val c = AdtTheme.colors
-    val plays by remember { app.dao.totalPlays() }.collectAsState(initial = 0)
-    val listenMs by remember { app.dao.totalListenMs() }.collectAsState(initial = 0L)
-    val distinct by remember { app.dao.distinctSongs() }.collectAsState(initial = 0)
-    val topSongs by remember { app.dao.topSongs(10) }.collectAsState(initial = null)
-    val topArtists by remember { app.dao.topArtists(8) }.collectAsState(initial = emptyList())
-    val songs = remember(topSongs) { topSongs.orEmpty().map { it.toSong() } }
-
-    LazyColumn(Modifier.fillMaxSize()) {
-        item {
-            ScreenHeader("İstatistikler", "Tamamen cihazında hesaplanır", onBack = { ui.back() })
-            Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                BigNumber(formatListenTime(listenMs), "dinleme", Modifier.weight(1f))
-                BigNumber(plays.toString(), "çalma", Modifier.weight(1f))
-                BigNumber(distinct.toString(), "şarkı", Modifier.weight(1f))
-            }
-            Spacer(Modifier.height(32.dp))
-        }
-        if (topArtists.isNotEmpty()) {
-            item {
-                Txt("En çok dinlediğin sanatçılar", AdtTheme.type.headline, modifier = Modifier.padding(horizontal = 20.dp))
-                Spacer(Modifier.height(12.dp))
-            }
-            val max = topArtists.maxOf { it.plays }.coerceAtLeast(1)
-            itemsIndexed(topArtists, key = { _, a -> "a-${a.artist}" }) { i, a ->
-                Column(
-                    Modifier
-                        .fillMaxWidth()
-                        .pressRow(label = a.artist) { ui.navigate(Routes.artist(a.artist, null)) }
-                        .padding(horizontal = 20.dp, vertical = 8.dp)
-                ) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Txt("%02d".format(i + 1), AdtTheme.type.caption, color = c.faint, modifier = Modifier.width(30.dp))
-                        Txt(a.artist, AdtTheme.type.bodyStrong, modifier = Modifier.weight(1f), maxLines = 1)
-                        Txt("${a.plays}", AdtTheme.type.caption, color = c.muted)
-                    }
-                    Spacer(Modifier.height(6.dp))
-                    Box(Modifier.padding(start = 30.dp).fillMaxWidth().height(6.dp).clip(AdtTheme.smallShape).background(c.surface)) {
-                        Box(Modifier.fillMaxHeight().fillMaxWidth(a.plays.toFloat() / max).clip(AdtTheme.smallShape).background(if (i == 0) c.accent else c.ink))
-                    }
-                }
-            }
-            item { Spacer(Modifier.height(28.dp)) }
-        }
-        if (songs.isNotEmpty()) {
-            item {
-                Txt("En çok dinlediğin şarkılar", AdtTheme.type.headline, modifier = Modifier.padding(horizontal = 20.dp))
-                Spacer(Modifier.height(8.dp))
-            }
-            itemsIndexed(songs, key = { _, s -> "ts-${s.id}" }) { i, s ->
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Box(Modifier.weight(1f)) {
-                        SongRow(
-                            song = s,
-                            onClick = { app.player.play(songs, i) },
-                            onMore = { ui.show(SheetSpec.SongOptions(s)) },
-                            index = i + 1,
-                        )
-                    }
-                }
-            }
-        } else if (topSongs == null) {
-            item { SkeletonRows(6) }
-        } else {
-            item { MessageBlock("Henüz veri yok", "Biraz müzik dinle, istatistiklerin burada oluşsun.", icon = AdtIcons.Stats) }
-        }
-        item { Spacer(Modifier.height(LocalBottomInset.current + 24.dp)) }
-    }
-}
-
-@Composable
-private fun BigNumber(value: String, label: String, modifier: Modifier = Modifier) {
-    val c = AdtTheme.colors
-    Column(modifier.clip(AdtTheme.shape).background(c.surface).padding(14.dp)) {
-        Txt(value, AdtTheme.type.title, maxLines = 1)
-        Txt(label.uppercase(java.util.Locale("tr")), AdtTheme.type.label, color = c.muted, maxLines = 1)
     }
 }
 

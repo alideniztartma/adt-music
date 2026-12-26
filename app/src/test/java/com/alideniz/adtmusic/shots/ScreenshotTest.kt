@@ -284,6 +284,8 @@ class ScreenshotTest {
         }
     }
 
+    @Test fun statsMonthDark() { dark(); shot("08b-istatistik-ay-koyu", shortcut = "weekly") { tap("30 gün"); settle(12) } }
+    @Test fun statsAll() { shot("08c-istatistik-tumu", shortcut = "weekly") { tap("Tümü"); settle(12) } }
     @Test fun selectSongs() { playing(); shot("85-coklu-secim") { select() } }
     @Test fun selectSongsDark() { dark(); playing(); shot("86-coklu-secim-koyu") { select() } }
     private fun select() {
