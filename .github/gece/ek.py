@@ -16,6 +16,7 @@ cokme("araba")
 sh(f"am force-stop {PKG}"); yaz(sh(f"am start -W -a android.media.action.MEDIA_PLAY_FROM_SEARCH -p {PKG} --es query \"'Gece Vapuru çal'\"").strip()[-200:]); time.sleep(6); yaz("asistan:", calma()); resim("ek-20-asistan")
 ag(True); cokme("asistan")
 sh(f"am force-stop {PKG}"); ac(); time.sleep(4); dokun("Ara", True, 2); resim("ek-21-ara")
+ag(False); sh("input tap 500 480"); time.sleep(1); sh("input text gece"); time.sleep(1); sh("input keyevent 66"); time.sleep(6); resim("ek-22-ara-internetsiz"); ag(True); cokme("ara")
 # Liste sıralama ve sağa kaydırıp sıraya ekleme gerçekten çalışıyor mu
 def _sira():
     sh(f"am force-stop {PKG}"); time.sleep(1)
