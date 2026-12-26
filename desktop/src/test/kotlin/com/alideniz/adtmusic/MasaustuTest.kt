@@ -86,4 +86,13 @@ class MasaustuTest {
         // Yarıçap resimden büyük olsa da taşmaz
         assertEquals(6, com.alideniz.adtmusic.ui.components.boxBlur(IntArray(6) { -1 }, 3, 2, 9).size)
     }
+
+    @Test
+    fun `kusuratli olcek kaybolmaz`() {
+        for (scale in listOf(1.1f, 1.25f, 1.5f, 1.75f, 2f, 2.5f, 3f)) {
+            val (whole, extra) = splitScale(scale)
+            assertEquals(scale, whole * extra, 0.001f)
+            assertTrue(whole >= 1 && extra in 1f..2f)
+        }
+    }
 }

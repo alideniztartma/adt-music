@@ -17,6 +17,9 @@ object DeskWindow {
     @Volatile var minimized = false
     @Volatile var focused = true
 
+    /** Java'nın uygulayamadığı küsuratlı ekran ölçeği (Linux). Pencere boyları bununla çarpılır. */
+    var extraScale = 1f
+
     /** Küçük göstergelerin ortak saati (saniyede 15). Hepsi aynı anda ilerler ki tek kare yetsin. */
     private const val TICK_MS = 66L
 

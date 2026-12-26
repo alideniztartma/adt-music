@@ -163,7 +163,7 @@ fun main() {
     com.alideniz.adtmusic.platform.setLinuxWindowClass(com.alideniz.adtmusic.platform.dbus.Mpris.DESKTOP_ENTRY)
 
     application {
-        val windowState = rememberWindowState(placement = WindowPlacement.Maximized, size = DpSize(1280.dp, 820.dp))
+        val windowState = rememberWindowState(placement = WindowPlacement.Maximized, size = DpSize(1280.dp, 820.dp) * com.alideniz.adtmusic.ui.components.DeskWindow.extraScale)
         val playerState by container.player.state.collectAsState()
         val song = playerState.current
         val scope = rememberCoroutineScope()
@@ -221,7 +221,7 @@ fun main() {
                 }
             },
         ) {
-            window.minimumSize = java.awt.Dimension(900, 620)
+            window.minimumSize = com.alideniz.adtmusic.ui.components.DeskWindow.extraScale.let { java.awt.Dimension((900 * it).toInt(), (620 * it).toInt()) }
             LaunchedEffect(Unit) { container.player.connect() }
             LaunchedEffect(Unit) { container.updater.requestExit = close }
             // Linux: klavye medya tuşları, panel ve kilit ekranındaki oynatıcı
@@ -278,19 +278,23 @@ internal fun DeskTheme(container: AppContainer, content: @Composable () -> Unit)
     val fixedAccent = Color(accentInt)
     val coverAccent = rememberCoverAccent(playerState.current?.thumbnail, fallback = fixedAccent)
 
-    AdtTheme(
-        themeMode = themeMode,
-        accent = if (dynamic) coverAccent else fixedAccent,
-        pureBlack = pureBlack,
-        corner = when (cornerStyle) {
-            "soft" -> 10.dp
-            "round" -> 22.dp
-            else -> 0.dp
-        },
-        fontScale = fontScale,
-        reduceMotion = reduceMotion,
-    ) {
-        content()
+    val base = androidx.compose.ui.platform.LocalDensity.current
+    val density = androidx.compose.ui.unit.Density(base.density * com.alideniz.adtmusic.ui.components.DeskWindow.extraScale, base.fontScale)
+    CompositionLocalProvider(androidx.compose.ui.platform.LocalDensity provides density) {
+        AdtTheme(
+            themeMode = themeMode,
+            accent = if (dynamic) coverAccent else fixedAccent,
+            pureBlack = pureBlack,
+            corner = when (cornerStyle) {
+                "soft" -> 10.dp
+                "round" -> 22.dp
+                else -> 0.dp
+            },
+            fontScale = fontScale,
+            reduceMotion = reduceMotion,
+        ) {
+            content()
+        }
     }
 }
 
@@ -299,6 +303,9 @@ internal fun DeskTheme(container: AppContainer, content: @Composable () -> Unit)
  * ölçek ayarını görmez ve her şeyi 1x, yani çok küçük çizer. Ölçek sırayla şuradan okunur:
  * ADT_SCALE ortam değişkeni → KDE'nin XWayland ölçeği → GDK_SCALE / QT_SCALE_FACTOR → Xft.dpi.
  * Windows ve macOS ölçeği zaten doğru bildirir, onlara dokunulmaz.
+ *
+ * Java Linux'ta yalnız tam sayı ölçek bilir, 1,75'i 1'e yuvarlar. Tam kısmı Java'ya, kalanı [DeskWindow.extraScale]
+ * ile arayüzün kendisine verilir.
  */
 private fun applyDisplayScale() {
     if (com.alideniz.adtmusic.platform.isWindows) return
@@ -326,9 +333,17 @@ private fun applyDisplayScale() {
             Regex("""Xft\.dpi:\s*([0-9.]+)""").find(out)?.groupValues?.get(1)?.toFloatOrNull()?.div(96f)
         }.getOrNull()
     if (scale != null && scale > 1.05f) {
-        System.setProperty("sun.java2d.uiScale", "%.2f".format(java.util.Locale.US, scale))
+        val (whole, extra) = splitScale(scale)
+        System.setProperty("sun.java2d.uiScale", "$whole")
         System.setProperty("sun.java2d.uiScale.enabled", "true")
+        com.alideniz.adtmusic.ui.components.DeskWindow.extraScale = extra
     }
+}
+
+/** 1,75 → (1, 1,75) · 2,5 → (2, 1,25) · 2 → (2, 1) */
+internal fun splitScale(scale: Float): Pair<Int, Float> {
+    val whole = scale.toInt().coerceAtLeast(1)
+    return whole to scale / whole
 }
 
 /** Kenar çubuğundaki ana bölümler: bunlara gidince yığın sıfırlanır. */

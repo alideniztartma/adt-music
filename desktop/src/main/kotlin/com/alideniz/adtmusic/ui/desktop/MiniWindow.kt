@@ -47,6 +47,7 @@ import com.alideniz.adtmusic.DeskTheme
 import com.alideniz.adtmusic.data.Settings
 import com.alideniz.adtmusic.data.Song
 import com.alideniz.adtmusic.ui.components.Cover
+import com.alideniz.adtmusic.ui.components.DeskWindow
 import com.alideniz.adtmusic.ui.components.Txt
 import com.alideniz.adtmusic.ui.components.press
 import com.alideniz.adtmusic.ui.icons.AdtIcons
@@ -55,6 +56,9 @@ import kotlinx.coroutines.launch
 
 private const val WIDTH = 392
 private const val HEIGHT = 124
+
+/** Pencere sisteminin birimiyle boy (küsuratlı ölçekte daha büyük). */
+private fun win(v: Int) = (v * DeskWindow.extraScale).toInt()
 
 /** Küçük pencere: başka işle uğraşırken hep üstte duran oynatıcı. Açıkken ana pencere gizlenir ve hiç çizilmez. */
 object MiniWindow {
@@ -65,18 +69,18 @@ object MiniWindow {
         val env = java.awt.GraphicsEnvironment.getLocalGraphicsEnvironment()
         val x = s.miniWindowX.value
         val y = s.miniWindowY.value
-        if (x >= 0 && y >= 0 && env.screenDevices.any { it.defaultConfiguration.bounds.contains(x + WIDTH / 2, y + HEIGHT / 2) }) {
+        if (x >= 0 && y >= 0 && env.screenDevices.any { it.defaultConfiguration.bounds.contains(x + win(WIDTH) / 2, y + win(HEIGHT) / 2) }) {
             return WindowPosition(x.dp, y.dp)
         }
         val area = env.maximumWindowBounds
-        return WindowPosition((area.x + area.width - WIDTH - 24).dp, (area.y + area.height - HEIGHT - 24).dp)
+        return WindowPosition((area.x + area.width - win(WIDTH + 24)).dp, (area.y + area.height - win(HEIGHT + 24)).dp)
     }
 }
 
 @Composable
 fun MiniWindow(container: AppContainer) {
     val player = container.player
-    val state = rememberWindowState(size = DpSize(WIDTH.dp, HEIGHT.dp), position = remember { MiniWindow.position(container.settings) })
+    val state = rememberWindowState(size = DpSize(win(WIDTH).dp, win(HEIGHT).dp), position = remember { MiniWindow.position(container.settings) })
     val play by player.state.collectAsState()
     val song = play.current
     LaunchedEffect(song == null) { if (song == null) MiniWindow.open = false }
