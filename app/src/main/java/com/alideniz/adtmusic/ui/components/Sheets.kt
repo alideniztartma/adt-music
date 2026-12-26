@@ -290,7 +290,6 @@ private fun SongOptionsContent(spec: SheetSpec.SongOptions, ui: AppUi) {
 private fun AddToPlaylistContent(spec: SheetSpec.AddToPlaylist, ui: AppUi) {
     val app = LocalContext.current.container
     val c = AdtTheme.colors
-    val scope = rememberCoroutineScope()
     val playlists = app.library.playlists.collectAsState().value.orEmpty()
 
     SheetTitle("Çalma listesine ekle")
@@ -313,7 +312,8 @@ private fun AddToPlaylistContent(spec: SheetSpec.AddToPlaylist, ui: AppUi) {
                 Modifier
                     .fillMaxWidth()
                     .pressRow(label = p.playlist.name) {
-                        scope.launch {
+                        // Uygulama scope'u: panel kapanınca uzun listenin eklenmesi yarıda kalmasın
+                        app.appScope.launch {
                             spec.songs.forEach { app.dao.addToPlaylist(p.playlist.id, it) }
                             app.toast("${p.playlist.name} listesine eklendi")
                         }
