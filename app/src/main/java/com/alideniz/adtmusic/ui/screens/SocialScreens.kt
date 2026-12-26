@@ -530,7 +530,7 @@ fun FriendScreen(friendUid: String) {
                         }
                         inSession && ses != null -> ListenStatusCard(
                             "$name ile birlikte dinliyorsunuz",
-                            (l?.song?.let { "Şu an: ${it.title} · ${it.artist}. " } ?: "") + "Şarkıyı $name yönetir; sen durdurursan ya da sararsan hemen tekrar ona uyar.",
+                            (l?.song?.let { "Şu an: ${it.title} · ${it.artist}. " } ?: "") + "Şarkıyı $name yönetir; sen durdurursan ya da sararsan hemen tekrar ona uyar. Bir şarkıyı sıraya eklersen $name ile ortak sıraya girer.",
                             true, primary = "Ayrıl" to { app.listen.stop() },
                         ) {
                             Row(verticalAlignment = Alignment.CenterVertically) {

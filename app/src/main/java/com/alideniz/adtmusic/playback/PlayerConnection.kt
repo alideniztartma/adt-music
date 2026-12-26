@@ -241,7 +241,14 @@ class PlayerConnection(private val context: Context, private val scope: Coroutin
         }
     }
 
-    fun playNext(song: Song) = withController { c ->
+    /** [quiet]: şarkıyı arkadaş ekledi, bildirimini birlikte dinleme gösterir. */
+    fun playNext(song: Song, quiet: Boolean = false) {
+        // Arkadaşını dinliyorsan sıra onundur: şarkı onun sırasına gider
+        if (!quiet && context.container.listen.offerToHost(listOf(song), next = true)) return
+        insertNext(song, quiet)
+    }
+
+    private fun insertNext(song: Song, quiet: Boolean) = withController { c ->
         if (c.mediaItemCount == 0) {
             play(listOf(song)); return@withController
         }
@@ -251,15 +258,20 @@ class PlayerConnection(private val context: Context, private val scope: Coroutin
         if (c.shuffleModeEnabled) {
             c.sendCustomCommand(PlaybackService.PLACE_NEXT, Bundle().apply { putInt("at", at); putString("id", song.id) })
         }
-        context.container.toast("Sıradaki: ${song.title}")
+        if (!quiet) context.container.toast("Sıradaki: ${song.title}")
     }
 
-    fun addToQueue(songs: List<Song>) = withController { c ->
+    fun addToQueue(songs: List<Song>, quiet: Boolean = false) {
+        if (!quiet && context.container.listen.offerToHost(songs, next = false)) return
+        append(songs, quiet)
+    }
+
+    private fun append(songs: List<Song>, quiet: Boolean) = withController { c ->
         if (c.mediaItemCount == 0) {
             play(songs); return@withController
         }
         c.addMediaItems(songs.map { it.toMediaItem() })
-        context.container.toast(if (songs.size == 1) "Sıraya eklendi" else "${songs.size} şarkı sıraya eklendi")
+        if (!quiet) context.container.toast(if (songs.size == 1) "Sıraya eklendi" else "${songs.size} şarkı sıraya eklendi")
     }
 
     fun togglePlay() = withController { c ->
@@ -345,6 +357,22 @@ class PlayerConnection(private val context: Context, private val scope: Coroutin
 
     /** Tonu yarım ton cinsinden değiştirir; hız olduğu gibi kalır. */
     fun setSemitones(semitones: Float) = setSpeedAndPitch(_state.value.speed, semitones)
+
+    /**
+     * Birlikte dinlerken çalan şarkıdan sonra yalnızca dinletenin sıradaki şarkısı dursun: oynatıcı onu
+     * önceden yükler ve şarkı bitince beklemeden geçer. [song] null ise sırada bir şey kalmaz.
+     */
+    fun setSyncNext(song: Song?) = withController { c ->
+        if (c.mediaItemCount == 0) return@withController
+        if (c.shuffleModeEnabled) c.shuffleModeEnabled = false
+        if (c.repeatMode != Player.REPEAT_MODE_OFF) c.repeatMode = Player.REPEAT_MODE_OFF
+        val at = c.currentMediaItemIndex + 1
+        val after = c.mediaItemCount - at
+        val same = if (song == null) after == 0 else after == 1 && c.getMediaItemAt(at).mediaId == song.id
+        if (same) return@withController
+        if (after > 0) c.removeMediaItems(at, c.mediaItemCount)
+        if (song != null) c.addMediaItem(song.toMediaItem())
+    }
 
     /**
      * Birlikte dinleme için: hızı ve tonu kalıcı ayarlara yazmadan uygular. [nudge], kaymayı

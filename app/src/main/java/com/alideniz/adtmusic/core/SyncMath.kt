@@ -41,6 +41,25 @@ object SyncMath {
         return Fix.Nudge(nudgeFor(drift))
     }
 
+    /** Şarkı açıldıktan ya da sarıldıktan sonraki ilk ölçümde bundan büyük fark bir kez sarılarak kapatılır (ms). */
+    const val FIRST_FIX = 220L
+
+    /**
+     * Katılınca ya da şarkı yeni açılınca kalan yarım saniyelik farkı hızla kapatmak 10 saniyeyi aşıyordu.
+     * İlk ölçümde bir kereliğine sarılır; [corrected] ise (bir kez sarıldıysa) gerisi duyulmadan hızla kapanır.
+     */
+    fun needsFirstFix(drift: Long, corrected: Boolean): Boolean = !corrected && abs(drift) in (FIRST_FIX + 1)..4_000
+
+    /** Sıradaki şarkıya erken geçilince dinletenin de geçmesi en çok bu kadar beklenir (ms). */
+    const val EARLY_MS = 5_000L
+
+    /**
+     * Dinleyen, şarkı bitince sıradakine kendiliğinden geçti ama dinletenin haberi henüz gelmedi mi?
+     * Öyleyse eski şarkıya geri dönme: dinleten de birazdan aynı şarkıya geçecek, arada boşluk olmasın.
+     */
+    fun wentAhead(currentId: String?, hostId: String, hostNextId: String?, positionMs: Long): Boolean =
+        currentId != null && currentId != hostId && currentId == hostNextId && positionMs < EARLY_MS
+
     /** Öndeysek yavaşla, gerideysek hızlan; kayma küçüldükçe 1'e yaklaşır (aşmaz). */
     fun nudgeFor(drift: Long): Float =
         (1f - drift / SETTLE_MS).coerceIn(1f - MAX_NUDGE, 1f + MAX_NUDGE)

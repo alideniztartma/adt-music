@@ -99,6 +99,8 @@ class PlaybackService : MediaLibraryService() {
 
     /** Sıradaki şarkı beklemeden başlayabilir mi? İnternet yoksa ve şarkı cihazda değilse geçişe başlama. */
     private fun canCrossfade(): Boolean {
+        // Birlikte dinlerken geçişi dinleten yapar; dinleyen erken geçerse kayar
+        if (c.listen.following) return false
         if (c.sleepTimer.endingWithSong || player.repeatMode == Player.REPEAT_MODE_ONE || player.isCurrentMediaItemLive) return false
         val next = player.nextMediaItemIndex
         if (next == C.INDEX_UNSET || next == player.currentMediaItemIndex) return false
@@ -471,6 +473,8 @@ class PlaybackService : MediaLibraryService() {
     /** Sıra bitmek üzereyken çalan şarkıya benzeyenleri ekler (otomatik radyo). */
     private fun maybeExtendWithRadio(force: Boolean = false) {
         if (!c.settings.autoplay.value || radioLoading) return
+        // Arkadaşını dinlerken sırayı o belirler: şarkı bitince araya radyodan başka bir şarkı girmesin
+        if (c.listen.following) return
         if (!c.guard.backgroundAllowed) return
         if (player.repeatMode != Player.REPEAT_MODE_OFF || player.mediaItemCount == 0) return
         val remaining = player.mediaItemCount - 1 - player.currentMediaItemIndex
