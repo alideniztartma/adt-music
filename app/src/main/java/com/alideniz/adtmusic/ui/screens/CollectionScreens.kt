@@ -466,16 +466,6 @@ fun LocalPlaylistScreen(id: Long) {
                         },
                     )
                     Spacer(Modifier.height(8.dp))
-                } else if (playlist != null) {
-                    Txt(
-                        "+ AÇIKLAMA EKLE",
-                        AdtTheme.type.label,
-                        color = c.faint,
-                        modifier = Modifier
-                            .press(label = "Açıklama ekle") { ui.show(SheetSpec.EditPlaylist(id, name, "")) }
-                            .padding(vertical = 4.dp),
-                    )
-                    Spacer(Modifier.height(6.dp))
                 }
                 val total = songs.sumOf { it.durationSec.coerceAtLeast(0) }
                 Txt(
