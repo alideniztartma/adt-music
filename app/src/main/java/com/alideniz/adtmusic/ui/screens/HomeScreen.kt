@@ -103,8 +103,11 @@ class HomeViewModel(private val app: AppContainer) : ViewModel() {
     fun refreshWeekly(plays: Int) {
         if (plays == weeklyFor) return
         weeklyFor = plays
-        viewModelScope.launch(kotlinx.coroutines.Dispatchers.Default) {
-            weekly = runCatching { com.alideniz.adtmusic.data.Insights.weekly(app.dao.historySince(System.currentTimeMillis() - 15L * 86_400_000L)) }.getOrNull()
+        viewModelScope.launch {
+            // Hesap arka planda, atama ana iş parçacığında: liste ölçülürken durum değişirse uygulama çöker
+            weekly = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+                runCatching { com.alideniz.adtmusic.data.Insights.weekly(app.dao.historySince(System.currentTimeMillis() - 15L * 86_400_000L)) }.getOrNull()
+            }
         }
     }
 
