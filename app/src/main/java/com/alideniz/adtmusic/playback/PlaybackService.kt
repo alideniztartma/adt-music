@@ -75,6 +75,15 @@ class PlaybackService : MediaLibraryService() {
     private var currentId: String? = null
     private val searchResults = mutableMapOf<String, List<Song>>()
 
+    /** Arabada gösterilen son listeler (en yenisi sonda): seçilen şarkının hangi listeden olduğu bunlardan anlaşılır. */
+    private val shownLists = ArrayDeque<List<MediaItem>>()
+
+    private fun remember(items: List<MediaItem>) {
+        shownLists.removeAll { l -> l.size == items.size && l.firstOrNull()?.mediaId == items.firstOrNull()?.mediaId }
+        shownLists.addLast(items)
+        while (shownLists.size > 8) shownLists.removeFirst()
+    }
+
     private val likeCommand = SessionCommand(CMD_LIKE, Bundle.EMPTY)
     private val normalizer = Normalizer()
 
@@ -730,6 +739,40 @@ class PlaybackService : MediaLibraryService() {
         ): ListenableFuture<MutableList<MediaItem>> =
             Futures.immediateFuture(mediaItems.map { it.withPlayableUri() }.toMutableList())
 
+        /**
+         * Araba, saat ve asistan tek bir öğe gönderir: listeden seçilen şarkının kimliği ya da söylenen söz.
+         * Şarkı, seçildiği listeyle birlikte çalınır; yoksa bitince liste sürmezdi. Uygulamanın kendi istekleri aynen geçer.
+         */
+        override fun onSetMediaItems(
+            mediaSession: MediaSession,
+            controller: MediaSession.ControllerInfo,
+            mediaItems: MutableList<MediaItem>,
+            startIndex: Int,
+            startPositionMs: Long,
+        ): ListenableFuture<MediaSession.MediaItemsWithStartPosition> {
+            val one = mediaItems.singleOrNull()
+            if (one == null || controller.packageName == packageName) {
+                return super.onSetMediaItems(mediaSession, controller, mediaItems, startIndex, startPositionMs)
+            }
+            val spoken = one.requestMetadata.searchQuery
+            return scope.future {
+                if (spoken != null) {
+                    val found = VoiceRequest(c).find(spoken) ?: throw UnsupportedOperationException("Bulunamadı")
+                    player.shuffleModeEnabled = false
+                    MediaSession.MediaItemsWithStartPosition(found.songs.map { it.toMediaItem() }, found.index, found.positionMs)
+                } else {
+                    val list = shownLists.lastOrNull { l -> l.any { it.mediaId == one.mediaId } }
+                    if (list != null) {
+                        player.shuffleModeEnabled = false
+                        MediaSession.MediaItemsWithStartPosition(list, list.indexOfFirst { it.mediaId == one.mediaId }, 0)
+                    } else {
+                        val item = c.dao.song(one.mediaId)?.toSong()?.toMediaItem() ?: one.withPlayableUri()
+                        MediaSession.MediaItemsWithStartPosition(listOf(item), 0, startPositionMs)
+                    }
+                }
+            }
+        }
+
         override fun onPlaybackResumption(
             mediaSession: MediaSession,
             controller: MediaSession.ControllerInfo,
@@ -790,6 +833,7 @@ class PlaybackService : MediaLibraryService() {
                     .map { it.toMediaItem() }
                 else -> emptyList()
             }
+            if (items.any { it.mediaMetadata.isPlayable == true }) remember(items)
             val from = (page * pageSize).coerceAtMost(items.size)
             val to = (from + pageSize).coerceAtMost(items.size)
             LibraryResult.ofItemList(ImmutableList.copyOf(items.subList(from, to)), params)
@@ -833,6 +877,7 @@ class PlaybackService : MediaLibraryService() {
             params: LibraryParams?,
         ): ListenableFuture<LibraryResult<ImmutableList<MediaItem>>> = scope.future {
             val songs = searchResults[query] ?: c.youtube.searchSongs(query, 30)
+            remember(songs.map { it.toMediaItem() })
             val from = (page * pageSize).coerceAtMost(songs.size)
             val to = (from + pageSize).coerceAtMost(songs.size)
             LibraryResult.ofItemList(ImmutableList.copyOf(songs.subList(from, to).map { it.toMediaItem() }), params)

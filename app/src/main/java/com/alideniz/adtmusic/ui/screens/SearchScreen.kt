@@ -1,5 +1,9 @@
 package com.alideniz.adtmusic.ui.screens
 
+import android.content.Intent
+import android.speech.RecognizerIntent
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -275,6 +279,11 @@ fun SearchScreen() {
         app.pendingSearch.value = null
         vm.submit(q, ui)
     }
+    // Telefonun kendi ses tanıması: izin istemez, söyleneni yazıya çevirip arar
+    val canSpeak = remember { speechIntent().resolveActivity(activity.packageManager) != null }
+    val speech = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { r ->
+        r.data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull()?.takeIf { it.isNotBlank() }?.let { vm.submit(it, ui) }
+    }
     val listState = rememberLazyListState()
     val scope = rememberCoroutineScope()
 
@@ -321,6 +330,10 @@ fun SearchScreen() {
                     leading = { AdtIcon(AdtIcons.Search, null, size = 20.dp) },
                     trailing = {
                         if (vm.query.isNotEmpty()) IconBtn(AdtIcons.Close, "Temizle", { vm.clear(); runCatching { focus.requestFocus() } }, size = 36.dp, iconSize = 18.dp)
+                        else if (canSpeak) IconBtn(AdtIcons.Mic, "Sesle ara", {
+                            focusManager.clearFocus()
+                            runCatching { speech.launch(speechIntent()) }.onFailure { app.toast("Ses tanıma açılamadı") }
+                        }, tint = c.muted, size = 36.dp, iconSize = 20.dp)
                     },
                 )
             }
@@ -509,3 +522,7 @@ private fun MoodTile(mood: Mood, modifier: Modifier, onClick: () -> Unit) {
             .padding(14.dp),
     ) { Txt(mood.label, AdtTheme.type.title, maxLines = 1) }
 }
+
+private fun speechIntent() = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
+    .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_WEB_SEARCH)
+    .putExtra(RecognizerIntent.EXTRA_PROMPT, "Şarkı, sanatçı ya da albüm söyle")

@@ -1,3 +1,21 @@
+# Araba ve ses: başka bir uygulama gibi servise bağlan (internet kapalı; indirilen şarkılar çalabilir)
+yaz(adb("install", "-r", "-g", "deneme/deneme-debug.apk").strip())
+def araba(ad, *e):
+    sh(f"am force-stop com.alideniz.deneme"); sh("logcat -c"); sh("am start -W -n com.alideniz.deneme/.Araba " + " ".join(e)); time.sleep(10)
+    yaz(f"[{ad}]"); [yaz("   ", l.split("DENEME", 1)[1][:200]) for l in sh("logcat -d -s DENEME").splitlines() if "DENEME" in l and "beginning" not in l]
+ag(False); sh(f"am force-stop {PKG}")
+araba("indirilenlerden seç", "--es liste downloads --ei sira 0")
+araba("beğenilenlerden 3.", "--es liste liked --ei sira 2")
+araba("liste", "--es liste playlists")
+araba("söz: şarkı", "--es soz \"'Gece Vapuru çal'\"")
+araba("söz: liste", "--es soz \"'yolda listesini çal'\"")
+araba("söz: indirilenler", "--es soz \"'indirilenleri çal'\"")
+araba("söz: boş", "--es soz \"''\"")
+araba("söz: olmayan", "--es soz \"'Xyzq Bilinmeyen'\"")
+cokme("araba")
+sh(f"am force-stop {PKG}"); yaz(sh(f"am start -W -a android.media.action.MEDIA_PLAY_FROM_SEARCH -p {PKG} --es query \"'Gece Vapuru çal'\"").strip()[-200:]); time.sleep(6); yaz("asistan:", calma()); resim("ek-20-asistan")
+ag(True); cokme("asistan")
+sh(f"am force-stop {PKG}"); ac(); time.sleep(4); dokun("Ara", True, 2); resim("ek-21-ara")
 # Liste sıralama ve sağa kaydırıp sıraya ekleme gerçekten çalışıyor mu
 def _sira():
     sh(f"am force-stop {PKG}"); time.sleep(1)
@@ -50,19 +68,3 @@ if dokun("Kütüphane", True, 2) and dokun("Yolda", bekle=2.5):
         if dokun("Çıkar", True, .8): resim("ek-14-cikarildi"); sh("input tap 930 1902"); time.sleep(2); resim("ek-15-geri-alindi")
     yaz("çıkarıp geri alınca:", _sira())
 cokme("seçim")
-# Soğuk açılışta zaman nereye gidiyor: örnekleme izi
-import glob as _g
-sh(f"am force-stop {PKG}"); time.sleep(2)
-sh("rm -f /data/local/tmp/t.trace"); sh(f"am start -W -S --sampling 500 --start-profiler /data/local/tmp/t.trace -n {PKG}/.MainActivity"); time.sleep(4)
-sh(f"am profile stop {PKG}"); time.sleep(4)
-adb("pull", "/data/local/tmp/t.trace", "/tmp/t.trace")
-_d = (_g.glob("/usr/local/lib/android/sdk/platform-tools/dmtracedump") + _g.glob("/usr/local/lib/android/sdk/*/dmtracedump") + ["dmtracedump"])[0]
-try:
-    _r = subprocess.run([_d, "-o", "/tmp/t.trace"], capture_output=True, timeout=60)
-    yaz("iz", _d, len(_r.stdout), _r.stderr[:200])
-    import collections as _c
-    _s = open("/tmp/t.trace", "rb").read(); yaz("iz boyu", len(_s))
-    open(f"{CIKTI}/iz.txt", "wb").write(_r.stdout[:3_000_000])
-except Exception as e: yaz("iz okunamadı", e)
-import shutil as _sh
-_sh.copy("/tmp/t.trace", f"{CIKTI}/t.trace") if os.path.getsize("/tmp/t.trace") < 20_000_000 else None
