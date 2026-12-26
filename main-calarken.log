@@ -1,0 +1,82 @@
+Picked up JAVA_TOOL_OPTIONS: -Dskiko.fps.enabled=true -Dskiko.fps.periodSeconds=1.0 -Dskiko.renderApi=SOFTWARE_FAST -Dperf.watchMs=6000 -Dperf.play=1 
+PERF     64 main
+PERF    712 PENCERE NESNESI
+PERF ONCE    10x main AppContainer.<init>:52
+PERF ONCE     4x main AppContainer.<init>:48
+PERF ONCE     4x main Actuals_awtKt.setSystemLookAndFeel:16
+PERF ONCE     3x main AppContainer.<init>:44
+PERF ONCE     2x AWT-EventQueue-0 AppContainer$special$$inlined$map$1.collect:109
+PERF ONCE     2x main Library.load:63
+PERF ONCE     2x AWT-EventQueue-0 Application_desktopKt$awaitApplication$2$1$2.invokeSuspend:219
+PERF ONCE     1x main PlatformKt.<clinit>:59
+PERF ONCE     1x main Account.<init>:33
+PERF ONCE     1x main AppContainer.<init>:57
+PERF ONCE     1x main AdtDatabase$Companion.create:464
+PERF ONCE     1x main AdtDatabase$Companion.create:467
+PERF ONCE     1x main AdtDao_Impl.likedIds:565
+PERF ONCE     1x main AppContainer.<init>:77
+PERF   1899 DONMA 1183 ms (baslangic 714)
+PERF          4x app[] lib[CanvasLayersComposeScene_skikoKt.CanvasLayersComposeScene-3tKcejY] top[ClassLoader.defineClass1 < ClassLoader.defineClass < SecureClassLoader.defineClass < BuiltinClassLoader.defineClass]
+PERF          4x app[MainKt$DesktopRoot$6$1.invoke:416 < MainKt$DesktopRoot$6$1.invoke:397] lib[OverlayLayout_skikoKt$OverlayLayout$1.measure-3p2s80s] top[ClassLoader.defineClass1 < ClassLoader.defineClass < SecureClassLoader.defineClass < BuiltinClassLoader.defineClass]
+PERF          2x app[SidebarKt.Sidebar:97 < MainKt$DesktopRoot$6$1.invoke:405 < MainKt$DesktopRoot$6$1.invoke:397] lib[OverlayLayout_skikoKt$OverlayLayout$1.measure-3p2s80s] top[ClassLoader.defineClass1 < ClassLoader.defineClass < SecureClassLoader.defineClass < BuiltinClassLoader.defineClass]
+PERF          2x app[TopBarKt.TopBar:92 < MainKt$DesktopRoot$6$1.invoke:408 < MainKt$DesktopRoot$6$1.invoke:397] lib[OverlayLayout_skikoKt$OverlayLayout$1.measure-3p2s80s] top[CoreTextFieldKt.CoreTextField < BasicTextFieldKt.BasicTextField < TopBarKt.TopBar < MainKt$DesktopRoot$6$1.invoke]
+PERF          2x app[] lib[OverlayLayout_skikoKt$OverlayLayout$1.measure-3p2s80s] top[ClassLoader.defineClass1 < ClassLoader.defineClass < SecureClassLoader.defineClass < BuiltinClassLoader.defineClass]
+PERF          2x app[] lib[ParagraphKt._nLayout] top[ParagraphKt._nLayout < ParagraphKt.access$_nLayout < Paragraph.layout < ParagraphLayouter.layoutParagraph]
+PERF          1x app[] lib[CanvasLayersComposeScene_skikoKt.CanvasLayersComposeScene-3tKcejY] top[Inflater.inflateBytesBytes < Inflater.inflate < InflaterInputStream.read < Resource.getBytes]
+PERF          1x app[] lib[CanvasLayersComposeScene_skikoKt.CanvasLayersComposeScene-3tKcejY] top[JarFile.getEntry < JarFile.getJarEntry < URLClassPath$JarLoader.getResource < URLClassPath.getResource]
+[393529] FPS 2 (1-5)
+PERF   2027 DONMA 121 ms (baslangic 1906)
+PERF          1x app[] lib[-] top[AbstractCoroutine.<init> < StandaloneCoroutine.<init> < BuildersKt__Builders_commonKt.launch < BuildersKt.launch]
+PERF          1x app[] lib[SkiaLayer.update$skiko] top[CoroutineScheduler.getParkedWorkersStack$volatile$FU < CoroutineScheduler.parkedWorkersStackPop < CoroutineScheduler.tryUnpark < CoroutineScheduler.signalBlockingWork]
+PERF          1x app[] lib[SkiaLayer.update$skiko] top[ChangeList.pushRemoveCurrentGroup < ComposerChangeListWriter.removeCurrentGroup < ComposerImpl.recordDelete < ComposerImpl.startReplaceGroup]
+PERF          1x app[] lib[SkiaLayer.update$skiko] top[Modifier$Node.markAsDetached$ui < DelegatingNode.markAsDetached$ui < DelegatingNode.markAsDetached$ui < NodeChain.markAsDetached$ui]
+PERF          1x app[] lib[SkiaParagraphIntrinsics_skikoKt.ActualParagraphIntrinsics] top[ParagraphBuilder.build < ParagraphLayouter.layoutParagraph < SkiaParagraphIntrinsics.<init> < SkiaParagraphIntrinsics_skikoKt.ActualParagraphIntrinsics]
+PERF          1x app[] lib[SkiaLayer.update$skiko] top[Placeable.onMeasuredSizeChanged < Placeable.setMeasurementConstraints-BRTryo0 < NodeCoordinator.access$setMeasurementConstraints-BRTryo0 < LayoutModifierNodeCoordinator.measure-BRTryo0]
+PERF          1x app[] lib[PaintKt.Paint_nGetColor] top[PaintKt.Paint_nGetColor < PaintKt.access$Paint_nGetColor < Paint.getColor < SkiaBackedPaint.getAlpha]
+PERF          1x app[] lib[CanvasKt._nDrawPicture] top[CanvasKt._nDrawPicture < CanvasKt.access$_nDrawPicture < Canvas.drawPicture < Canvas.drawPicture$default]
+PERF   2028 HAZIR
+PERF   2157 DONMA 122 ms (baslangic 2034)
+PERF          1x app[] lib[SkiaLayer.update$skiko] top[MutableIntervalList.checkIndexBounds < MutableIntervalList.get < LazyLayoutIntervalContent.getContentType < LazyListItemProviderImpl.getContentType]
+PERF          1x app[] lib[AsyncImagePainter$onRemembered$1$1.invokeSuspend] top[CombinedContext.get < AbstractCoroutine.<init> < ScopeCoroutine.<init> < CoroutineScopeKt.coroutineScope]
+PERF          1x app[] lib[SkiaLayer.update$skiko] top[AccessibilityController.onLayoutChanged < ComposeSceneMediator$DesktopSemanticsOwnerListener.onLayoutChange < RootNodeOwner$OwnerImpl.onLayoutChange < NodeCoordinator.onMeasureResultChanged]
+PERF          1x app[] lib[Matrices_skikoKt.prepareTransformationMatrix-ao2toNE] top[Matrix.scale-impl < Matrix.scale-impl$default < Matrices_skikoKt.prepareTransformationMatrix-ao2toNE < RenderNodeLayer.updateMatrix]
+PERF          1x app[] lib[AWTKt.getDrawingSurfaceInfo] top[AWTKt.getDrawingSurfaceInfo < AWTKt.access$getDrawingSurfaceInfo < DrawingSurfaceInfo.<init> < DrawingSurface.getInfo]
+PERF          1x app[] lib[-] top[ZipFile$Source.getEntryPos < ZipFile.getEntry < JarFile.getEntry < JarFile.getJarEntry]
+PERF          1x app[] lib[-] top[PointerEventPass.values < SuspendingPointerInputModifierNodeImpl$WhenMappings.<clinit> < SuspendingPointerInputModifierNodeImpl.dispatchPointerEvent < SuspendingPointerInputModifierNodeImpl.onPointerEvent-H0pRuoY]
+PERF          1x app[] lib[HardwareLayer.setFullscreen] top[RandomAccessFile.seek0 < RandomAccessFile.seek < ZipFile$Source.readFullyAt < ZipFile$ZipFileInputStream.initDataOffset]
+PERF   2282 DONMA 117 ms (baslangic 2164)
+PERF          1x app[SidebarKt.Sidebar:290 < MainKt$DesktopRoot$6$1.invoke:405 < MainKt$DesktopRoot$6$1.invoke:397] lib[SkiaLayer.update$skiko] top[StaticValueHolder.equals < Intrinsics.areEqual < AbstractMap.containsEntry$kotlin_stdlib < AbstractMap.equals]
+PERF          1x app[MainKt$DesktopRoot$6$1.invoke:416 < MainKt$DesktopRoot$6$1.invoke:397] lib[SkiaLayer.update$skiko] top[RecomposeScopeImpl.updateScope < ComposableLambdaImpl.invoke < ComposableLambdaImpl.invoke < AnimatedContentKt$AnimatedContent$6$1$5.invoke]
+PERF          1x app[SidebarKt.NavItem-HYR8e34:201 < SidebarKt.access$NavItem-HYR8e34:1 < SidebarKt$Sidebar$1$3$1$1.invoke:102] lib[SkiaLayer.update$skiko] top[AbstractMap.containsEntry$kotlin_stdlib < AbstractMap.equals < Intrinsics.areEqual < Updater.set-impl]
+PERF          1x app[InsightsScreensKt.WeeklyCard:111 < HomeScreenKt$HomeScreen$1$1$3$1.invoke:202 < HomeScreenKt$HomeScreen$1$1$3$1.invoke:200] lib[SkiaLayer.update$skiko] top[TrieNodeBaseIterator.hasNextNode < PersistentHashMapBaseIterator.ensureNextEntryIsReady < PersistentHashMapBaseIterator.next < AbstractMap.equals]
+PERF          1x app[] lib[SkiaLayer.update$skiko] top[SnapshotKt$takeNewSnapshot$1.invoke < SnapshotKt$takeNewSnapshot$1.invoke < SnapshotKt.takeNewGlobalSnapshot < SnapshotKt.advanceGlobalSnapshot]
+PERF          1x app[] lib[SkiaLayer.update$skiko] top[ProvidableCompositionLocal.updatedStateOf$runtime < ComposerImpl.startProvider < CompositionLocalKt.CompositionLocalProvider < SaveableStateHolderImpl.SaveableStateProvider]
+PERF          1x app[] lib[CanvasKt._nDrawPicture] top[CanvasKt._nDrawPicture < CanvasKt.access$_nDrawPicture < Canvas.drawPicture < Canvas.drawPicture$default]
+[394540] FPS 47 (6-90)
+[395546] FPS 66 (62-82)
+[396554] FPS 66 (64-70)
+[397561] FPS 66 (64-71)
+PERF   6718 IZLEME BITTI
+[398575] FPS 65 (52-72)
+[399580] FPS 66 (62-70)
+[400593] FPS 66 (65-68)
+[401606] FPS 66 (65-69)
+[402619] FPS 66 (65-68)
+[403631] FPS 66 (64-73)
+[404644] FPS 66 (65-66)
+[405658] FPS 66 (65-66)
+[406671] FPS 66 (65-67)
+[407686] FPS 66 (64-66)
+[408700] FPS 66 (65-66)
+OLCUM BASLADI
+[409712] FPS 66 (65-69)
+[410727] FPS 66 (62-66)
+[411739] FPS 66 (65-67)
+[412752] FPS 66 (66-67)
+[413766] FPS 66 (65-67)
+[414779] FPS 66 (65-67)
+[415792] FPS 66 (65-66)
+[416804] FPS 66 (66-67)
+[417815] FPS 66 (66-67)
+[418827] FPS 66 (65-67)
+CPU calarken 35.2%

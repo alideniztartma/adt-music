@@ -1,0 +1,72 @@
+Picked up JAVA_TOOL_OPTIONS: -Dskiko.fps.enabled=true -Dskiko.fps.periodSeconds=1.0 -Dskiko.renderApi=SOFTWARE_FAST -Dperf.watchMs=6000 -Dperf.play=1 -Dperf.click=96,822
+PERF     73 main
+PERF    747 PENCERE NESNESI
+PERF ONCE    10x main AppContainer.<init>:52
+PERF ONCE     5x main Actuals_awtKt.setSystemLookAndFeel:16
+PERF ONCE     4x main AppContainer.<init>:48
+PERF ONCE     3x main AppContainer.<init>:44
+PERF ONCE     2x AWT-EventQueue-0 AppContainer$special$$inlined$map$1.collect:109
+PERF ONCE     2x main Library.load:63
+PERF ONCE     2x AWT-EventQueue-0 Application_desktopKt$awaitApplication$2$1$2.invokeSuspend:219
+PERF ONCE     1x main PlatformKt.<clinit>:57
+PERF ONCE     1x main Settings$Pref.<init>:16
+PERF ONCE     1x main AppContainer.<init>:56
+PERF ONCE     1x main AdtDatabase$Companion.create:494
+PERF ONCE     1x main AdtDatabase_Impl.<init>:30
+PERF ONCE     1x main AdtDatabase_Impl.getRequiredTypeConverterClasses:305
+PERF ONCE     1x main AdtDao_Impl.likedIds:565
+PERF   1939 DONMA 1188 ms (baslangic 750)
+PERF          5x app[TopBarKt.TopBar:92 < MainKt$DesktopRoot$6$1.invoke:408 < MainKt$DesktopRoot$6$1.invoke:397] lib[OverlayLayout_skikoKt$OverlayLayout$1.measure-3p2s80s] top[Inflater.inflateBytesBytes < Inflater.inflate < InflaterInputStream.read < Resource.getBytes]
+PERF          3x app[] lib[CanvasLayersComposeScene_skikoKt.CanvasLayersComposeScene-3tKcejY] top[ClassLoader.defineClass1 < ClassLoader.defineClass < SecureClassLoader.defineClass < BuiltinClassLoader.defineClass]
+PERF          3x app[] lib[OverlayLayout_skikoKt$OverlayLayout$1.measure-3p2s80s] top[ClassLoader.defineClass1 < ClassLoader.defineClass < SecureClassLoader.defineClass < BuiltinClassLoader.defineClass]
+PERF          2x app[MainKt$DesktopRoot$6$1.invoke:416 < MainKt$DesktopRoot$6$1.invoke:397] lib[OverlayLayout_skikoKt$OverlayLayout$1.measure-3p2s80s] top[Inflater.inflateBytesBytes < Inflater.inflate < InflaterInputStream.read < Resource.getBytes]
+PERF          2x app[] lib[OverlayLayout_skikoKt$OverlayLayout$1.measure-3p2s80s] top[ClassLoader.findLoadedClass0 < ClassLoader.findLoadedClass < BuiltinClassLoader.loadClassOrNull < BuiltinClassLoader.loadClassOrNull]
+PERF          1x app[] lib[CanvasLayersComposeScene_skikoKt.CanvasLayersComposeScene-3tKcejY] top[StateFlowKt.MutableStateFlow < Recomposer.<init> < ComposeSceneRecomposer.<init> < BaseComposeScene.<init>]
+PERF          1x app[] lib[CanvasLayersComposeScene_skikoKt.CanvasLayersComposeScene-3tKcejY] top[Inflater.inflateBytesBytes < Inflater.inflate < InflaterInputStream.read < Resource.getBytes]
+PERF          1x app[] lib[CanvasLayersComposeScene_skikoKt.CanvasLayersComposeScene-3tKcejY] top[RootNodeOwner$OwnerImpl.<init> < RootNodeOwner.<init> < RootNodeOwner.<init> < CanvasLayersComposeSceneImpl.<init>]
+[422238] FPS 2 (1-5)
+PERF   1995 DONMA 50 ms (baslangic 1944)
+PERF          1x app[] lib[-] top[EventQueue$4.run < EventQueue$4.run < AccessController.executePrivileged < AccessController.doPrivileged]
+PERF   1995 HAZIR
+PERF   2195 DONMA 195 ms (baslangic 2000)
+PERF          1x app[] lib[SkiaLayer.update$skiko] top[DelegatableNodeKt.addLayoutNodeChildren < DelegatableNodeKt.access$addLayoutNodeChildren < FocusInvalidationManager.invalidateNodes < FocusInvalidationManager.access$invalidateNodes]
+PERF          1x app[BasicsKt.LoadingBlock$lambda$24$lambda$23$lambda$20:732 < BasicsKt.LoadingBlock$lambda$24$lambda$23$lambda$22$lambda$21:307 < BasicsKt$$Lambda$448/0x00000001005448e0.invoke:-1] lib[SkiaLayer.update$skiko] top[MutableScatterMap.resizeStorage < MutableScatterMap.adjustStorage < MutableScatterMap.findInsertIndex < ScopeMap.add]
+PERF          1x app[] lib[CanvasKt._nDrawPicture] top[CanvasKt._nDrawPicture < CanvasKt.access$_nDrawPicture < Canvas.drawPicture < Canvas.drawPicture$default]
+PERF          1x app[] lib[-] top[CoroutineDispatcher.releaseInterceptedContinuation < ContinuationImpl.releaseIntercepted < BaseContinuationImpl.resumeWith < DispatchedTask.run]
+PERF          1x app[HomeScreenKt.HomeScreen$lambda$23$lambda$22:207 < HomeScreenKt$$Lambda$364/0x00000001004c2d80.invoke:-1] lib[SkiaLayer.update$skiko] top[ClassLoader.defineClass1 < ClassLoader.defineClass < SecureClassLoader.defineClass < BuiltinClassLoader.defineClass]
+PERF          1x app[] lib[SkiaLayer.update$skiko] top[RecomposeScopeImpl.release < ComposerKt.removeCurrentGroup < Operation$RemoveCurrentGroup.execute < Operations.executeAndFlushAllPendingOperations]
+PERF          1x app[HomeScreenKt$HomeScreen$1$1$5.invoke$lambda$8$lambda$7:476 < HomeScreenKt$HomeScreen$1$1$5$$Lambda$469/0x0000000100589fc8.invoke:-1] lib[SkiaLayer.update$skiko] top[HomeScreenKt$HomeScreen$1$1$5.invoke$lambda$8$lambda$7 < HomeScreenKt$HomeScreen$1$1$5$$Lambda$469/0x0000000100589fc8.invoke < LazyListIntervalContent.<init> < LazyListItemProviderKt$rememberLazyListItemProviderLambda$1$intervalContentState$1.invoke]
+PERF          1x app[] lib[SkiaLayer.update$skiko] top[SlotWriter.startGroup < SlotWriter.startGroup < ComposerImpl.start-BaiHCIY < ComposerImpl.startGroup]
+PERF   2315 DONMA 64 ms (baslangic 2250)
+PERF          1x app[BasicsKt.Txt-t4D0xhY:64 < BasicsKt.Chip:201 < HomeScreenKt$HomeScreen$1$1$1$invoke$lambda$13$lambda$12$$inlined$items$default$4.invoke:434] lib[SkiaLayer.update$skiko] top[PersistentHashMapEntriesIterator.<init> < PersistentHashMapEntries.iterator < AbstractMap.equals < Intrinsics.areEqual]
+PERF          1x app[] lib[SkiaLayer.update$skiko] top[MeasureAndLayoutDelegate.getMeasureAffectsParent < MeasureAndLayoutDelegate.forceMeasureTheSubtreeInternal < MeasureAndLayoutDelegate.forceMeasureTheSubtreeInternal < MeasureAndLayoutDelegate.forceMeasureTheSubtreeInternal]
+PERF          1x app[] lib[CanvasKt._nDrawPicture] top[CanvasKt._nDrawPicture < CanvasKt.access$_nDrawPicture < Canvas.drawPicture < Canvas.drawPicture$default]
+[423250] FPS 46 (6-82)
+[424258] FPS 65 (63-75)
+[425266] FPS 65 (64-68)
+[426273] FPS 66 (63-69)
+PERF   6752 IZLEME BITTI
+
+(ADT Music:5896): dbind-WARNING **: 22:07:52.251: AT-SPI: Error retrieving accessibility bus address: org.freedesktop.DBus.Error.ServiceUnknown: The name org.a11y.Bus was not provided by any .service files
+[427284] FPS 64 (26-77)
+[428307] FPS 16 (7-116)
+[429402] FPS 8 (8-8)
+[430490] FPS 8 (8-8)
+[431586] FPS 8 (8-8)
+[432682] FPS 8 (8-8)
+[433759] FPS 8 (8-8)
+[434826] FPS 8 (8-8)
+[435900] FPS 8 (8-8)
+[436974] FPS 8 (8-8)
+[438043] FPS 8 (8-8)
+OLCUM BASLADI
+[439121] FPS 8 (8-8)
+[440192] FPS 8 (8-8)
+[441261] FPS 8 (8-8)
+[442328] FPS 8 (8-9)
+[443399] FPS 8 (8-9)
+[444470] FPS 8 (8-9)
+[445548] FPS 8 (8-8)
+[446619] FPS 8 (8-8)
+[447697] FPS 8 (8-8)
+CPU oynatici 100.7%
