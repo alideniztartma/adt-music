@@ -46,8 +46,7 @@ class MasaustuTest {
         val dir = Files.createTempDirectory("adt").toFile()
         val f = File(dir, "ayar.properties")
         PrefStore(f).apply { put("sira", "ğüşiöç=:\n#"); put("konum", 42_000L) }
-        val until = System.currentTimeMillis() + 5_000
-        while (System.currentTimeMillis() < until && PrefStore(f).getLong("konum", 0) != 42_000L) Thread.sleep(20)
+        PrefStore.flush()
         val again = PrefStore(f)
         assertEquals("ğüşiöç=:\n#", again.getString("sira", null))
         assertEquals(42_000L, again.getLong("konum", 0))

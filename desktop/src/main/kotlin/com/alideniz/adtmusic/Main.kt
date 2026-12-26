@@ -33,6 +33,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
@@ -79,6 +80,7 @@ import com.alideniz.adtmusic.platform.BackDispatcher
 import com.alideniz.adtmusic.platform.BackHandler
 import com.alideniz.adtmusic.platform.Context
 import com.alideniz.adtmusic.platform.LocalContext
+import com.alideniz.adtmusic.platform.PrefStore
 import com.alideniz.adtmusic.ui.AppUi
 import com.alideniz.adtmusic.ui.LocalAppUi
 import com.alideniz.adtmusic.ui.LocalBottomInset
@@ -158,23 +160,27 @@ fun main() {
         val windowState = rememberWindowState(placement = WindowPlacement.Maximized, size = DpSize(1280.dp, 820.dp))
         val playerState by container.player.state.collectAsState()
         val song = playerState.current
+        val scope = rememberCoroutineScope()
+        var closing by remember { mutableStateOf(false) }
         Window(
             onCloseRequest = {
-                // Son dinlemeler öbür cihaza geçsin: en fazla 4 sn bekle
-                if (container.account.signedIn) {
-                    runCatching {
-                        kotlinx.coroutines.runBlocking {
-                            kotlinx.coroutines.withTimeoutOrNull(4_000) {
-                                runCatching { container.social.touchPresence(active = false) }
-                                runCatching { container.account.sync() }
-                            }
-                        }
+                if (!closing) {
+                    closing = true
+                    // Pencere hemen kaybolur; kayıt ve eşitleme arkada biter (eskiden pencere 4 sn donuk kalabiliyordu)
+                    scope.launch {
+                        delay(30)
+                        container.player.shutdown()
+                        // Son dinlemeler öbür cihaza geçsin: en fazla 4 sn bekle
+                        if (container.account.signedIn) kotlinx.coroutines.withTimeoutOrNull(4_000) {
+                            runCatching { container.social.touchPresence(active = false) }
+                            runCatching { container.account.sync() }
+                        } else delay(150)
+                        kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { PrefStore.flush() }
+                        exitApplication()
                     }
                 }
-                runCatching { container.dataUsage.flush() }
-                container.player.shutdown()
-                exitApplication()
             },
+            visible = !closing,
             state = windowState,
             title = if (song != null) "${song.title} · ${song.artist} — ADT Music" else "ADT Music",
             icon = painterResource("icon.png"),
