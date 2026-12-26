@@ -69,7 +69,8 @@ compose.desktop {
             targetFormats(TargetFormat.Msi, TargetFormat.Exe, TargetFormat.Deb, TargetFormat.Rpm)
             packageName = "ADT Music"
             packageVersion = appVersion
-            description = "Reklamsız YouTube Music istemcisi"
+            // Windows kurulum aracı (WiX) burada ı, ş, ğ kabul etmiyor: metin bu harfler olmadan yazıldı
+            description = "Reklam içermeyen YouTube Music istemcisi"
             vendor = "Ali Deniz Tartma"
             copyright = "GPL-3.0"
             licenseFile.set(project.file("../LICENSE"))
