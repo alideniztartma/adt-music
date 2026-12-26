@@ -1,0 +1,38 @@
+name: Masaüstü ölçüm (geçici, yayınlamaz)
+on:
+  push:
+    branches: [ claude/masaustu-olcum ]
+permissions:
+  contents: read
+jobs:
+  olc:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { ad: main, ref: main }
+          - { ad: kasma, ref: masaustu-kasma }
+    steps:
+      - uses: actions/checkout@v4
+        with: { path: arac }
+      - uses: actions/checkout@v4
+        with: { path: kod, ref: "${{ matrix.ref }}" }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Araçlar
+        run: sudo apt-get update -q && sudo apt-get install -y -q xvfb vlc-bin vlc-plugin-base libgl1 libgl1-mesa-dri libglx-mesa0 ffmpeg x11-utils
+      - name: Derle
+        working-directory: kod/desktop
+        run: |
+          mkdir -p src/main/kotlin/perf && cp ../../arac/desktop/perf/PerfMain.kt src/main/kotlin/perf/
+          sed -i 's/com.alideniz.adtmusic.MainKt/perf.PerfMainKt/' build.gradle.kts
+          chmod +x gradlew && ./gradlew createDistributable --stacktrace
+      - name: Ölç
+        run: |
+          xvfb-run -a -s "-screen 0 1920x1200x24 +extension GLX +render -noreset" bash arac/desktop/perf/olc.sh "$PWD/kod/desktop/build/compose/binaries/main/app/ADT Music" "$PWD/cikti" "${{ matrix.ad }}"
+          grep -hE "PERF|BOSTA|FPS|rror" cikti/*.log | cut -c1-400 | head -400
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: "olcum-${{ matrix.ad }}", path: cikti }
