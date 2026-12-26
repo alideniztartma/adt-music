@@ -28,7 +28,7 @@
             android:importantForAccessibility="no"
             android:scaleType="fitCenter"
             android:src="@drawable/widget_cover" />
-            <Space android:layout_width="0dp" android:layout_height="1dp" android:layout_weight="1" />
+            <FrameLayout android:layout_width="0dp" android:layout_height="1dp" android:layout_weight="1" />
             <FrameLayout
             android:id="@+id/w_play_box"
             android:layout_width="48dp"

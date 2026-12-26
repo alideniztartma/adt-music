@@ -240,7 +240,7 @@ private fun StatGrid(items: List<Pair<String, String>>) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 row.forEach { (k, v) ->
                     Column(
-                        Modifier.weight(1f).background(c.surface).padding(horizontal = 12.dp, vertical = 10.dp)
+                        Modifier.weight(1f).clip(AdtTheme.shape).background(c.surface).padding(horizontal = 12.dp, vertical = 10.dp)
                     ) {
                         Txt(k, AdtTheme.type.label, color = c.muted, maxLines = 1)
                         Spacer(Modifier.height(2.dp))

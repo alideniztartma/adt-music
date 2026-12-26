@@ -22,6 +22,8 @@ sealed interface SheetSpec {
     data object Update : SheetSpec
     data class SongInfo(val song: Song) : SheetSpec
     data class Comments(val song: Song) : SheetSpec
+    /** Listeyi elle ya da ada/sanatçıya göre sıralama. */
+    data class SortPlaylist(val id: Long, val name: String) : SheetSpec
     data class EditPlaylist(val id: Long, val name: String, val description: String) : SheetSpec
     data class PlaylistCover(
         val id: Long,

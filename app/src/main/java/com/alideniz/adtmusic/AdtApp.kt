@@ -46,8 +46,11 @@ class AdtApp : Application(), ImageLoaderFactory {
         super.onCreate()
         instance = this
         container = AppContainer(this)
-        runCatching { com.alideniz.adtmusic.playback.Watcher.schedule(this) }
-        runCatching { com.alideniz.adtmusic.data.cloud.FriendInbox.schedule(this) }
+        // Zamanlanmış işler ilk ekranı bekletmesin
+        container.appScope.launch(Dispatchers.Default) {
+            runCatching { com.alideniz.adtmusic.playback.Watcher.schedule(this@AdtApp) }
+            runCatching { com.alideniz.adtmusic.data.cloud.FriendInbox.schedule(this@AdtApp) }
+        }
         runCatching { container.push.start() }
     }
 

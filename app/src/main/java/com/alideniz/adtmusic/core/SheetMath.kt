@@ -27,4 +27,23 @@ object SheetMath {
     /** Yana kaydırmada direnç: [limit] aşılınca parmağın yalnızca dörtte biri kadar ilerler; sola gitmez. */
     fun rubber(value: Float, delta: Float, limit: Float): Float =
         (value + if (value > limit && delta > 0f) delta * 0.25f else delta).coerceAtLeast(0f)
+
+    /** Sürüklenen satır bırakılırsa kaçıncı sıraya girer. [top] satırın üst kenarı; ilk görünen satır [first], yeri [firstOffset]. */
+    fun dropIndex(top: Float, first: Int, firstOffset: Float, row: Float, count: Int): Int =
+        if (count <= 0 || row <= 0f) -1
+        else (first + kotlin.math.floor((top - firstOffset) / row + 0.5f).toInt()).coerceIn(0, count - 1)
+
+    /** Kenara yaklaşan satır için kendiliğinden kaydırma hızı (piksel/sn); kenara yakınlaştıkça artar. */
+    fun edgeScroll(top: Float, row: Float, viewport: Float): Float {
+        val zone = row * 0.8f
+        val max = row * 16f
+        val above = zone - top
+        val below = top + row - (viewport - zone)
+        return when {
+            viewport <= row * 2f -> 0f
+            above > 0f -> -max * (above / zone).coerceAtMost(1f)
+            below > 0f -> max * (below / zone).coerceAtMost(1f)
+            else -> 0f
+        }
+    }
 }

@@ -224,7 +224,7 @@ fun FriendsScreen() {
         }
         if (query.isNotBlank()) {
             when (val r = results) {
-                null, Load.Loading -> item { LoadingBlock() }
+                null, Load.Loading -> item { com.alideniz.adtmusic.ui.components.SkeletonRows(5, round = true) }
                 is Load.Err -> item { MessageBlock("Arama yapılamadı", r.message, icon = AdtIcons.Offline, action = "Tekrar dene", onAction = { searchTry++ }) }
                 is Load.Ok -> {
                     if (r.data.isEmpty()) item {
@@ -270,7 +270,7 @@ fun FriendsScreen() {
             Spacer(Modifier.height(16.dp))
         }
         when (val s = state) {
-            Load.Loading -> item { LoadingBlock() }
+            Load.Loading -> item { com.alideniz.adtmusic.ui.components.SkeletonRows(5, round = true) }
             is Load.Err -> item { MessageBlock("Yüklenemedi", s.message, icon = AdtIcons.Offline, action = "Tekrar dene", onAction = { reload++ }) }
             is Load.Ok -> {
                 val incoming = s.data.filter { !it.f.accepted && it.f.from != myUid }

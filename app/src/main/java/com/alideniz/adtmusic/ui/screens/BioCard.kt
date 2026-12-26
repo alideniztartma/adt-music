@@ -2,6 +2,7 @@ package com.alideniz.adtmusic.ui.screens
 
 import android.content.Intent
 import android.net.Uri
+import androidx.compose.ui.draw.clip
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
@@ -87,7 +88,8 @@ private fun BioCard(bio: Bio, label: String, modifier: Modifier) {
         modifier
             .padding(horizontal = 20.dp)
             .fillMaxWidth()
-            .border(1.dp, c.ink)
+            .clip(AdtTheme.shape)
+            .background(c.surface)
             .press(label = if (expanded) "Daralt" else "Devamını oku") { expanded = !expanded }
             .animateContentSize(spring(dampingRatio = 0.9f, stiffness = 500f))
             .padding(16.dp),

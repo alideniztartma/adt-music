@@ -60,10 +60,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.zIndex
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -182,6 +179,7 @@ fun SheetHost(ui: AppUi) {
                     SheetSpec.Update -> com.alideniz.adtmusic.ui.screens.UpdateContent(ui)
                     is SheetSpec.Confirm -> ConfirmContent(s, ui)
                     is SheetSpec.EditPlaylist -> com.alideniz.adtmusic.ui.screens.EditPlaylistContent(s, ui)
+                    is SheetSpec.SortPlaylist -> com.alideniz.adtmusic.ui.screens.SortPlaylistContent(s, ui)
                     is SheetSpec.PlaylistCover -> com.alideniz.adtmusic.ui.screens.PlaylistCoverContent(s, ui)
                     is SheetSpec.Comments -> com.alideniz.adtmusic.ui.screens.CommentsContent(s, ui)
                     is SheetSpec.SongInfo -> com.alideniz.adtmusic.ui.screens.SongInfoContent(s, ui)
@@ -502,7 +500,6 @@ private fun QueueContent(ui: AppUi) {
     val state by app.player.state.collectAsState()
     val downloads by app.downloads.states.collectAsState()
     val rowHeight = 60.dp
-    val rowPx = with(androidx.compose.ui.platform.LocalDensity.current) { rowHeight.toPx() }
 
     // Liste, çalınacağı düzende gösterilir: karıştırma açıkken de "sıradaki" gerçekten sıradakidir.
     // Anahtar: şarkı + kaçıncı kez geçtiği; satır çıkarılınca kalanlar yerine kayar, baştan kurulmaz.
@@ -517,11 +514,6 @@ private fun QueueContent(ui: AppUi) {
     val position = rows.indexOfFirst { it.index == state.index }
     val left = (rows.size - position - 1).coerceAtLeast(0)
     val listState = rememberLazyListState(initialFirstVisibleItemIndex = (position - 1).coerceAtLeast(0))
-
-    // Sürükle-bırak durumu
-    var dragFrom by remember { mutableStateOf(-1) }
-    var dragOffset by remember { mutableStateOf(0f) }
-    val dragTo = if (dragFrom >= 0) (dragFrom + kotlin.math.round(dragOffset / rowPx).toInt()).coerceIn(0, (rows.size - 1).coerceAtLeast(0)) else -1
 
     Row(Modifier.padding(horizontal = 24.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
@@ -556,53 +548,22 @@ private fun QueueContent(ui: AppUi) {
         }
     }
     Line(Modifier.padding(top = 6.dp))
-    LazyColumn(state = listState, modifier = Modifier.heightIn(max = 520.dp)) {
-        itemsIndexed(rows, key = { _, r -> r.key }, contentType = { _, _ -> "song" }) { i, row ->
+    ReorderList(
+        rows, key = { it.key }, rowHeight = rowHeight, state = listState,
+        onMove = { from, to -> app.player.move(from, to) },
+        modifier = Modifier.heightIn(max = 520.dp),
+    ) { i, row, dragging ->
             val song = row.song
             val current = i == position
-            val dragging = i == dragFrom
-            // Sürüklenen satırın geçtiği yerdeki satırlar yer açar
-            val shiftTarget = when {
-                dragFrom < 0 || dragging -> 0f
-                dragFrom < dragTo && i in (dragFrom + 1)..dragTo -> -rowPx
-                dragFrom > dragTo && i in dragTo until dragFrom -> rowPx
-                else -> 0f
-            }
-            val shift = androidx.compose.animation.core.animateFloatAsState(shiftTarget, androidx.compose.animation.core.spring(stiffness = 600f), label = "shift")
             Row(
                 Modifier
-                    .then(if (dragFrom < 0) Modifier.animateItem() else Modifier)
-                    .fillMaxWidth()
-                    .height(rowHeight)
-                    .zIndex(if (dragging) 1f else 0f)
-                    .graphicsLayer {
-                        // Bırakılınca satırlar zaten yeni yerinde: geri kayma animasyonu gösterme
-                        translationY = if (dragging) dragOffset else if (dragFrom < 0) 0f else shift.value
-                        shadowElevation = if (dragging) 16f else 0f
-                    }
+                    .fillMaxSize()
                     .background(if (dragging || current) c.surface else c.paper)
-                    .press(label = song.title) { app.player.skipTo(row.index) }
-                    .padding(start = 8.dp, end = 8.dp),
+                    .pressRow(label = song.title) { app.player.skipTo(row.index) }
+                    .padding(end = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                // Tutma kolu
-                Box(
-                    Modifier
-                        .size(40.dp)
-                        .pointerInput(i, rows.size) {
-                            detectDragGestures(
-                                onDragStart = { dragFrom = i; dragOffset = 0f },
-                                onDragEnd = {
-                                    val to = (dragFrom + kotlin.math.round(dragOffset / rowPx).toInt()).coerceIn(0, (rows.size - 1).coerceAtLeast(0))
-                                    if (dragFrom >= 0 && to != dragFrom) app.player.move(dragFrom, to)
-                                    dragFrom = -1; dragOffset = 0f
-                                },
-                                onDragCancel = { dragFrom = -1; dragOffset = 0f },
-                                onDrag = { change, amount -> change.consume(); dragOffset += amount.y },
-                            )
-                        },
-                    contentAlignment = Alignment.Center,
-                ) {
+                Box(Modifier.width(REORDER_HANDLE), contentAlignment = Alignment.Center) {
                     AdtIcon(AdtIcons.DragHandle, "Sürükleyerek sırala", tint = c.faint, size = 20.dp)
                 }
                 Cover(song.thumbnail, Modifier.size(44.dp).graphicsLayer { alpha = if (i < position) 0.5f else 1f }, shape = AdtTheme.smallShape)
@@ -620,7 +581,6 @@ private fun QueueContent(ui: AppUi) {
                     IconBtn(AdtIcons.Close, "Sıradan çıkar", { app.player.removeAt(row.index) }, size = 40.dp, iconSize = 18.dp, tint = c.muted)
                 }
             }
-        }
     }
 }
 

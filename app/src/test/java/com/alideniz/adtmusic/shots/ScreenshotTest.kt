@@ -8,6 +8,7 @@ import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.media3.common.Player
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
@@ -116,7 +117,7 @@ class ScreenshotTest {
     }
 
     private fun tap(description: String) {
-        rule.onAllNodes(hasContentDescription(description) and hasClickAction(), useUnmergedTree = false).onFirst().performClick()
+        rule.onAllNodes((hasContentDescription(description) or androidx.compose.ui.test.hasText(description)) and hasClickAction(), useUnmergedTree = false).onFirst().performClick()
     }
 
     private fun dark() = app.settings.theme.set("dark")
@@ -236,4 +237,16 @@ class ScreenshotTest {
         runBlocking { app.dao.clearHistoryAndStats(); app.dao.playlistsOnce().forEach { app.dao.deletePlaylist(it.id) } }
         shot("79-bos-ana")
     }
+
+    @Test fun equalizer() {
+        com.alideniz.adtmusic.ui.screens.SettingsSection.next = "calma"
+        shot("80-ekolayzer") {
+            tap("Ayarlar"); settle(6)
+            rule.onNode(androidx.compose.ui.test.hasText("Ekolayzer") and hasClickAction()).performScrollTo().performClick()
+        }
+    }
+    @Test fun settingsAbout() = settingsAt("hakkinda", "81-ayarlar-hakkinda", dark = true)
+    @Test fun settingsMotion() = settingsAt("animasyon", "82-ayarlar-animasyon")
+
+    @Test fun sortPlaylist() { playing(); shot("83-liste-sirala") { tap("Kütüphane"); settle(8); tap("Yolda"); settle(8); tap("Sırala") } }
 }

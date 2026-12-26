@@ -489,7 +489,7 @@ fun BlendsScreen() {
                     Line(color = c.ink)
                 }
                 when (val s = state) {
-                    Load.Loading -> item { LoadingBlock() }
+                    Load.Loading -> item { com.alideniz.adtmusic.ui.components.SkeletonRows(5, round = true) }
                     is Load.Err -> item { MessageBlock("Yüklenemedi", s.message, icon = AdtIcons.Offline, action = "Tekrar dene", onAction = { reload++ }) }
                     is Load.Ok -> {
                         // Yalnızca arkadaşın katıldığı (iki kişilik) Mixtape'ler; bekleyen davetler listede görünmez

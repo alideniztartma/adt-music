@@ -491,7 +491,7 @@ fun StatsScreen() {
             Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 BigNumber(formatListenTime(listenMs), "dinleme", Modifier.weight(1f))
                 BigNumber(plays.toString(), "çalma", Modifier.weight(1f))
-                BigNumber(distinct.toString(), "farklı şarkı", Modifier.weight(1f))
+                BigNumber(distinct.toString(), "şarkı", Modifier.weight(1f))
             }
             Spacer(Modifier.height(32.dp))
         }

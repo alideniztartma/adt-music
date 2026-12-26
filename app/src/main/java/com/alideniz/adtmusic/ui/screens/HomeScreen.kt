@@ -235,7 +235,8 @@ fun HomeScreen() {
                 }
             }
             Txt("${greeting()}.", AdtTheme.type.display, modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 14.dp, bottom = 14.dp))
-            QuickGrid(recent.orEmpty())
+            OfflineCard()
+            QuickGrid(hasHistory = !recent.isNullOrEmpty())
             LazyRow(
                 contentPadding = PaddingValues(horizontal = 20.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -417,7 +418,8 @@ fun HomeScreen() {
         item {
             Spacer(Modifier.height(40.dp))
             Txt(
-                "Takipçi yok. Analiz yok. Tüm verilerin bu cihazda.",
+                // Hesap açıksa yedek bulutta da durur: yanlış söz verme
+                if (app.account.signedIn) "Takipçi yok. Analiz yok." else "Takipçi yok. Analiz yok. Tüm verilerin bu cihazda.",
                 AdtTheme.type.caption, color = c.faint,
                 modifier = Modifier.padding(horizontal = 20.dp),
             )
@@ -446,11 +448,49 @@ fun ScrollTopEffect(state: LazyListState) {
     }
 }
 
+/** İnternet yokken: ne çalınabileceğini söyler ve indirilenleri tek dokunuşla başlatır. */
+@Composable
+private fun OfflineCard() {
+    val app = LocalContext.current.container
+    val ui = LocalAppUi.current
+    val c = AdtTheme.colors
+    val online by app.network.online.collectAsState()
+    val downloads by app.downloads.states.collectAsState()
+    val ready = remember(downloads) { downloads.filter { it.value.state == com.alideniz.adtmusic.playback.DlState.DONE }.keys }
+    androidx.compose.animation.AnimatedVisibility(!online) {
+        Row(
+            Modifier
+                .padding(horizontal = 20.dp).padding(bottom = 16.dp)
+                .fillMaxWidth()
+                .clip(AdtTheme.shape)
+                .background(c.surface)
+                .press(label = "İndirilenler") { ui.navigate(Routes.DOWNLOADS) }
+                .padding(start = 14.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            AdtIcon(AdtIcons.Offline, null, tint = c.accent, size = 22.dp)
+            Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f).padding(vertical = 4.dp)) {
+                Txt("Çevrimdışısın", AdtTheme.type.bodyStrong)
+                Txt(
+                    if (ready.isEmpty()) "Bağlanınca kaldığın yerden sürer." else "${ready.size} indirilen şarkı çalmaya hazır.",
+                    AdtTheme.type.caption, color = c.muted,
+                )
+            }
+            if (ready.isNotEmpty()) IconBtn(AdtIcons.Shuffle, "İndirilenleri karışık çal", {
+                app.appScope.launch {
+                    app.player.play(app.dao.songsByIds(ready.take(500)).map { it.toSong() }, shuffle = true)
+                }
+            }, tint = c.accent)
+        }
+    }
+}
+
 /**
- * Hızlı erişim: beğenilenler, indirilenler, son listeler ve en son dinlenenler. Çift sayıda, en çok altı kutu.
+ * Hızlı erişim: beğenilenler, indirilenler, son listeler ve karışımlar. Çift sayıda, en çok altı kutu.
  */
 @Composable
-private fun QuickGrid(recent: List<Song>) {
+private fun QuickGrid(hasHistory: Boolean) {
     val app = LocalContext.current.container
     val ui = LocalAppUi.current
     val c = AdtTheme.colors
@@ -462,7 +502,8 @@ private fun QuickGrid(recent: List<Song>) {
         if (likedIds.isNotEmpty()) add(QuickTile("Beğenilenler", null, AdtIcons.HeartFilled) { ui.navigate(Routes.LIKED) })
         if (hasDownloads) add(QuickTile("İndirilenler", null, AdtIcons.Download) { ui.navigate(Routes.DOWNLOADS) })
         playlists.orEmpty().take(4).forEach { p -> add(QuickTile(p.playlist.name, p.cover, AdtIcons.Note) { ui.navigate(Routes.playlist(p.playlist.id)) }) }
-        recent.take(6).forEachIndexed { i, s -> add(QuickTile(s.title, s.thumbnail, AdtIcons.Note) { app.player.play(recent, i) }) }
+        // Boş kalan yerleri kişisel karışımlar doldurur (son çalınanlar zaten hemen altta)
+        if (hasHistory) com.alideniz.adtmusic.data.Mixes.MIXES.take(3).forEach { m -> add(QuickTile(m.title, null, AdtIcons.Mix, m.color) { ui.navigate(Routes.mix(m.kind)) }) }
     }.take(6).let { it.take(it.size / 2 * 2) }
     if (tiles.isEmpty()) return
     Column(Modifier.padding(horizontal = 20.dp).padding(bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -474,8 +515,8 @@ private fun QuickGrid(recent: List<Song>) {
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         if (t.cover != null) Cover(t.cover, Modifier.size(56.dp), shape = androidx.compose.ui.graphics.RectangleShape)
-                        else Box(Modifier.size(56.dp).background(c.accent), contentAlignment = Alignment.Center) { AdtIcon(t.icon, null, tint = c.onAccent, size = 24.dp) }
-                        Txt(t.title, AdtTheme.type.caption.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Bold), maxLines = 2, modifier = Modifier.weight(1f).padding(horizontal = 10.dp))
+                        else Box(Modifier.size(56.dp).background(t.color ?: c.accent), contentAlignment = Alignment.Center) { AdtIcon(t.icon, null, tint = if (t.color != null) androidx.compose.ui.graphics.Color.White else c.onAccent, size = 24.dp) }
+                        Txt(t.title, AdtTheme.type.caption.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Bold), maxLines = if (' ' in t.title) 2 else 1, modifier = Modifier.weight(1f).padding(horizontal = 10.dp))
                     }
                 }
             }
@@ -483,7 +524,13 @@ private fun QuickGrid(recent: List<Song>) {
     }
 }
 
-private class QuickTile(val title: String, val cover: String?, val icon: androidx.compose.ui.graphics.vector.ImageVector, val onClick: () -> Unit)
+private class QuickTile(
+    val title: String,
+    val cover: String?,
+    val icon: androidx.compose.ui.graphics.vector.ImageVector,
+    val color: androidx.compose.ui.graphics.Color? = null,
+    val onClick: () -> Unit,
+)
 
 const val TRENDING_QUERY = "__trending__"
 

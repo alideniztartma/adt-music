@@ -31,6 +31,7 @@ fun Modifier.swipeAction(onAction: () -> Unit): Modifier = composed {
     val c = AdtTheme.colors
     val scope = rememberCoroutineScope()
     val haptic = LocalHapticFeedback.current
+    val hapticsOn by rememberUpdatedState(LocalHapticsEnabled.current)
     val action by rememberUpdatedState(onAction)
     val x = remember { Animatable(0f) }
     var armed by remember { mutableStateOf(false) }
@@ -41,7 +42,7 @@ fun Modifier.swipeAction(onAction: () -> Unit): Modifier = composed {
                 val next = SheetMath.rubber(x.value, dx, trigger)
                 scope.launch { x.snapTo(next) }
                 val now = next >= trigger
-                if (now && !armed) haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                if (now && !armed && hapticsOn) haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                 armed = now
             },
             Orientation.Horizontal,

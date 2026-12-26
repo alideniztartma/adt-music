@@ -217,8 +217,8 @@ private fun BadgeCard(b: Badge, modifier: Modifier) {
         Txt(b.title, AdtTheme.type.bodyStrong, color = if (b.unlocked) c.ink else c.muted)
         Txt(b.description, AdtTheme.type.caption, color = c.muted, maxLines = 2)
         Spacer(Modifier.height(10.dp))
-        Box(Modifier.fillMaxWidth().height(4.dp).background(c.line)) {
-            Box(Modifier.fillMaxWidth(b.progress).height(4.dp).background(if (b.unlocked) c.accent else c.ink))
+        Box(Modifier.fillMaxWidth().height(4.dp).clip(AdtTheme.smallShape).background(c.line)) {
+            Box(Modifier.fillMaxWidth(b.progress).height(4.dp).clip(AdtTheme.smallShape).background(if (b.unlocked) c.accent else c.ink))
         }
         Spacer(Modifier.height(4.dp))
         Txt(if (b.unlocked) "Kazanıldı ✓" else "${minOf(b.value, b.goal)} / ${b.goal}", AdtTheme.type.caption, color = if (b.unlocked) c.accent else c.faint)

@@ -239,7 +239,7 @@ fun ImportScreen() {
                 Spacer(Modifier.height(8.dp))
                 val f = if (st.total > 0) st.done.toFloat() / st.total else 0f
                 Box(Modifier.fillMaxWidth().height(6.dp).clip(AdtTheme.smallShape).background(c.line)) {
-                    Box(Modifier.fillMaxWidth(f).height(6.dp).background(c.accent))
+                    Box(Modifier.fillMaxWidth(f).height(6.dp).clip(AdtTheme.smallShape).background(c.accent))
                 }
                 Spacer(Modifier.height(6.dp))
                 Txt("${st.done} / ${st.total} şarkı tarandı · ${st.found} eşleşti", AdtTheme.type.caption, color = c.muted)

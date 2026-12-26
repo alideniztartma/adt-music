@@ -480,6 +480,7 @@ fun LocalPlaylistScreen(id: Long) {
                         app.toast("İndirme sırasına alındı")
                     })
                     IconBtn(AdtIcons.Queue, "Sıraya ekle", { app.player.addToQueue(songs) })
+                    if (songs.size > 1) IconBtn(AdtIcons.DragHandle, "Sırala", { ui.show(SheetSpec.SortPlaylist(id, name)) })
                 }
                 if (songs.size > 1) {
                     Spacer(Modifier.height(12.dp))

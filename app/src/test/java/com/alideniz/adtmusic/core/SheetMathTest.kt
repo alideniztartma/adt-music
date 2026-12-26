@@ -33,4 +33,19 @@ class SheetMathTest {
         assertEquals(110f, SheetMath.rubber(120f, -10f, 100f), 0.001f)
         assertEquals(0f, SheetMath.rubber(5f, -30f, 100f), 0.001f)
     }
+
+    @Test fun birakilanSatirDogruYereGirer() {
+        assertEquals(0, SheetMath.dropIndex(-40f, 0, 0f, 60f, 10))
+        assertEquals(1, SheetMath.dropIndex(35f, 0, 0f, 60f, 10))
+        assertEquals(7, SheetMath.dropIndex(130f, 5, -10f, 60f, 10)) // kaymış liste
+        assertEquals(9, SheetMath.dropIndex(5_000f, 5, 0f, 60f, 10))
+        assertEquals(-1, SheetMath.dropIndex(0f, 0, 0f, 60f, 0))
+    }
+
+    @Test fun kenardaKendiligindenKayar() {
+        assertEquals(0f, SheetMath.edgeScroll(200f, 60f, 600f), 0.001f)
+        assertEquals(true, SheetMath.edgeScroll(5f, 60f, 600f) < 0f)
+        assertEquals(true, SheetMath.edgeScroll(560f, 60f, 600f) > 0f)
+        assertEquals(true, SheetMath.edgeScroll(-50f, 60f, 600f) < SheetMath.edgeScroll(30f, 60f, 600f))
+    }
 }

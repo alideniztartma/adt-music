@@ -727,7 +727,7 @@ private fun BottomTabs(currentRoute: String?, labels: Boolean, onSelect: (String
                         .press(label = tab.label) { onSelect(tab.route) },
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
-                    Box(Modifier.width(barWidth).height(3.dp).background(c.accent))
+                    Box(Modifier.width(barWidth).height(3.dp).clip(AdtTheme.smallShape).background(c.accent))
                     Spacer(Modifier.height(if (labels) 9.dp else 15.dp))
                     AdtIcon(tab.icon, tab.label, tint = tint, size = if (labels) 22.dp else 26.dp)
                     if (labels) {
