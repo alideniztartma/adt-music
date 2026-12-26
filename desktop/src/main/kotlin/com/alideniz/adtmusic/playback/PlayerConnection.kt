@@ -148,8 +148,7 @@ class PlayerConnection(private val context: Context, private val scope: Coroutin
         flushPlayTime()
         saveQueue()
         c.sleepTimer.detach()
-        // VLC'nin durdurma çağrısı ara sıra hiç dönmüyor; pencere kapanıp uygulama arkada açık kalıyordu
-        kotlin.concurrent.thread(isDaemon = true, name = "adt-vlc-kapat") { engine.release() }.join(1_500)
+        engine.release()
     }
 
     val engineReady: Boolean get() = ::engine.isInitialized && engine.available

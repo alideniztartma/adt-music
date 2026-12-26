@@ -175,7 +175,7 @@ fun main() {
                 kotlin.concurrent.thread(isDaemon = true, name = "adt-kapanis-bekcisi") {
                     Thread.sleep(8_000)
                     runCatching { PrefStore.flush() }
-                    Runtime.getRuntime().halt(0)
+                    com.alideniz.adtmusic.platform.exitNow()
                 }
                 // Pencere hemen kaybolur; kayıt ve eşitleme arkada biter (eskiden pencere 4 sn donuk kalabiliyordu)
                 scope.launch {
@@ -187,7 +187,7 @@ fun main() {
                         runCatching { container.account.sync() }
                     } else delay(150)
                     kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { PrefStore.flush() }
-                    exitApplication()
+                    if (com.alideniz.adtmusic.platform.isWindows) exitApplication() else com.alideniz.adtmusic.platform.exitNow()
                 }
             }
         }
