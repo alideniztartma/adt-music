@@ -9,14 +9,10 @@ import androidx.compose.foundation.hoverable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
@@ -25,12 +21,15 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.input.pointer.PointerEventType
@@ -92,7 +91,7 @@ fun rememberHover(): Pair<MutableInteractionSource, Boolean> {
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
 fun DeskSlider(
-    value: Float,
+    value: () -> Float,
     onCommit: (Float) -> Unit,
     modifier: Modifier = Modifier,
     onChange: ((Float) -> Unit)? = null,
@@ -108,7 +107,7 @@ fun DeskSlider(
     val change by rememberUpdatedState(onChange)
     val scroll by rememberUpdatedState(onScroll)
     val active = hovered || dragging != null
-    BoxWithConstraints(
+    Box(
         modifier
             .height(height)
             .hoverable(source)
@@ -130,23 +129,21 @@ fun DeskSlider(
                     dragging = f
                     change?.invoke(f)
                 }
-            },
-        contentAlignment = Alignment.CenterStart,
-    ) {
-        val v = (dragging ?: value).coerceIn(0f, 1f)
-        val h = if (active) 5.dp else 3.dp
-        Box(Modifier.fillMaxWidth().height(h).clip(CircleShape).background(trackColor))
-        Box(Modifier.fillMaxWidth(v).height(h).clip(CircleShape).background(if (active) hoverColor else activeColor))
-        if (active) {
-            Box(
-                Modifier
-                    .offset(x = (maxWidth * v - 6.dp).coerceAtLeast(0.dp))
-                    .size(12.dp)
-                    .clip(CircleShape)
-                    .background(activeColor)
-            )
-        }
-    }
+            }
+            // Yalnız çizilir: konum saniyede birkaç kez değişirken yerleşim ve düzen yeniden hesaplanmasın
+            .drawBehind {
+                val v = (dragging ?: value()).coerceIn(0f, 1f)
+                val h = (if (active) 5.dp else 3.dp).toPx()
+                val top = (size.height - h) / 2
+                val round = CornerRadius(h / 2)
+                drawRoundRect(trackColor, Offset(0f, top), Size(size.width, h), round)
+                if (v > 0f) drawRoundRect(if (active) hoverColor else activeColor, Offset(0f, top), Size(size.width * v, h), round)
+                if (active) {
+                    val r = 6.dp.toPx()
+                    drawCircle(activeColor, r, Offset((size.width * v).coerceAtLeast(r), size.height / 2))
+                }
+            }
+    )
 }
 
 /** İnce dikey ayraç. */

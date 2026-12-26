@@ -44,7 +44,7 @@ fun BlurredCover(url: String?, strength: Float, modifier: Modifier = Modifier) {
         }.getOrNull()?.also { blurred.put(key, it) } ?: value
     }
     Crossfade(image, modifier, tween(220), label = "blurredCover") { img ->
-        if (img != null) Image(img, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop, filterQuality = FilterQuality.High)
+        if (img != null) Image(img, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop, filterQuality = FilterQuality.Medium)
     }
 }
 

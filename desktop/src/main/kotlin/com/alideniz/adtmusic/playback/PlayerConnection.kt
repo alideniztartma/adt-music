@@ -135,7 +135,8 @@ class PlayerConnection(private val context: Context, private val scope: Coroutin
                         buffered = len,
                     )
                 }
-                delay(if (playing) 200 else 600)
+                // Çalarken göstergelerin saatiyle ilerler: ikisi aynı karede çizilir
+                delay(if (playing) com.alideniz.adtmusic.ui.components.DeskWindow.untilTick(3) else 600)
             }
         }
     }

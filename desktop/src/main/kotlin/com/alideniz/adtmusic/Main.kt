@@ -28,7 +28,9 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -39,6 +41,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.key.Key
@@ -229,13 +232,16 @@ fun main() {
             // Pencere öndeyken arkadaş bildirimleri ve sohbet daha sık bakar (Android'deki onResume/onStop)
             LaunchedEffect(Unit) {
                 container.social.foreground = window.isFocused || window.isActive
+                val desk = com.alideniz.adtmusic.ui.components.DeskWindow
                 window.addWindowFocusListener(object : java.awt.event.WindowFocusListener {
                     override fun windowGainedFocus(e: java.awt.event.WindowEvent?) {
                         container.social.foreground = true
+                        desk.focused = true
                         if (container.account.signedIn) container.appScope.launch { runCatching { container.social.touchPresence() } }
                     }
                     override fun windowLostFocus(e: java.awt.event.WindowEvent?) {
                         container.social.foreground = false
+                        desk.focused = false
                         if (container.account.signedIn) container.appScope.launch { container.account.autoSync() }
                     }
                 })
@@ -426,8 +432,10 @@ private fun DesktopRoot() {
             val panelInline = maxWidth >= 1240.dp
             val collapsed = desk.sidebarCollapsed || narrow
             val panel = desk.panel
+            // Tam ekran oynatıcı her yeri kapladığında altındaki sayfa çizilmez (yoksa her karede boşuna çiziliyordu)
+            var covered by remember { mutableStateOf(false) }
 
-            Column(Modifier.fillMaxSize()) {
+            Column(Modifier.fillMaxSize().drawWithContent { if (!covered) drawContent() }) {
                 Row(Modifier.weight(1f).fillMaxWidth()) {
                     Sidebar(mark, collapsed, onNavigate = { ui.navigate(it) })
                     VLine()
@@ -495,7 +503,7 @@ private fun DesktopRoot() {
                 ) {
                     var last by remember { mutableStateOf(SidePanel.QUEUE) }
                     panel?.let { last = it }
-                    Row(Modifier.shadow(24.dp)) {
+                    Row(Modifier.drawWithContent { if (!covered) drawContent() }.shadow(24.dp)) {
                         VLine()
                         SidePanelView(last, Modifier.width(360.dp))
                     }
@@ -510,6 +518,10 @@ private fun DesktopRoot() {
                 exit = if (reduce) fadeOut(tween(120)) else
                     slideOutVertically(spring(dampingRatio = 1f, stiffness = 520f)) { it / 3 } + fadeOut(tween(200)),
             ) {
+                val open = androidx.compose.animation.EnterExitState.Visible
+                val full = transition.currentState == open && transition.targetState == open
+                SideEffect { covered = full }
+                DisposableEffect(Unit) { onDispose { covered = false } }
                 val nowComments by app.social.nowComments.collectAsState()
                 val prog by app.player.progress.collectAsState()
                 val markers = remember(nowComments, prog.duration, playerState.current?.id) {

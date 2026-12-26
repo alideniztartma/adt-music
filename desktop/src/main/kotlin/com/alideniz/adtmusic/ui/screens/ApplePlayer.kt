@@ -10,7 +10,6 @@ import androidx.compose.animation.Crossfade
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
@@ -152,8 +151,8 @@ fun MeshBackground(url: String?, scrim: Color, modifier: Modifier = Modifier, ru
     if (running && !AdtTheme.reduceMotion) LaunchedEffect(Unit) {
         var last = withFrameMillis { it }
         while (true) {
-            val now = withFrameMillis { it }
-            phase.floatValue = (phase.floatValue + (now - last) / 26_000f * TWO_PI) % TWO_PI
+            val now = com.alideniz.adtmusic.ui.components.ambientFrame(33)
+            phase.floatValue = (phase.floatValue + (now - last).coerceAtMost(250) / 26_000f * TWO_PI) % TWO_PI
             last = now
         }
     }

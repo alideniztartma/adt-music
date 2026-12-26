@@ -20,7 +20,9 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -59,7 +61,10 @@ fun PlayerBar(modifier: Modifier = Modifier) {
     val desk = LocalDeskUi.current
     val c = AdtTheme.colors
     val state by app.player.state.collectAsState()
-    val progress by app.player.progress.collectAsState()
+    // Konum saniyede 5 kez değişir: burada okunmaz ki bütün çubuk her seferinde yeniden kurulmasın
+    val progress = app.player.progress.collectAsState()
+    val elapsed by remember { derivedStateOf { mmss(progress.value.position) } }
+    val duration by remember { derivedStateOf { progress.value.duration } }
     val liked by app.likedIds.collectAsState()
     val volume by app.player.volume.collectAsState()
     val song = state.current
@@ -150,16 +155,16 @@ fun PlayerBar(modifier: Modifier = Modifier) {
             }
             Spacer(Modifier.height(4.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Txt(mmss(progress.position), AdtTheme.type.caption, color = c.muted, align = TextAlign.End, modifier = Modifier.width(52.dp))
+                Txt(elapsed, AdtTheme.type.caption, color = c.muted, align = TextAlign.End, modifier = Modifier.width(52.dp))
                 Spacer(Modifier.width(10.dp))
                 DeskSlider(
-                    value = progress.fraction,
-                    onCommit = { f -> if (progress.duration > 0) app.player.seekTo((f * progress.duration).toLong()) },
-                    onScroll = { d -> if (progress.duration > 0) app.player.seekBy(if (d > 0) 5_000 else -5_000) },
+                    value = { progress.value.fraction },
+                    onCommit = { f -> if (duration > 0) app.player.seekTo((f * duration).toLong()) },
+                    onScroll = { d -> if (duration > 0) app.player.seekBy(if (d > 0) 5_000 else -5_000) },
                     modifier = Modifier.weight(1f),
                 )
                 Spacer(Modifier.width(10.dp))
-                Txt(mmss(progress.duration), AdtTheme.type.caption, color = c.muted, modifier = Modifier.width(52.dp))
+                Txt(mmss(duration), AdtTheme.type.caption, color = c.muted, modifier = Modifier.width(52.dp))
             }
         }
 
@@ -185,7 +190,7 @@ fun PlayerBar(modifier: Modifier = Modifier) {
                 if (volume > 0.01f) { lastVolume.value = volume; app.player.setVolume(0f) } else app.player.setVolume(lastVolume.value.coerceAtLeast(0.3f))
             }
             DeskSlider(
-                value = volume,
+                value = { volume },
                 onCommit = { app.player.setVolume(it) },
                 onChange = { app.player.setVolume(it) },
                 onScroll = { d -> app.player.setVolume((volume + if (d > 0) 0.05f else -0.05f).coerceIn(0f, 1f)) },

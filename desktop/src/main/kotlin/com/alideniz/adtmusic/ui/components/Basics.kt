@@ -265,11 +265,6 @@ fun Cover(
     }
 }
 
-/** Pencere simge durumundayken küçük göstergeler boşuna çizilmesin (Main.kt günceller). */
-object DeskWindow { @Volatile var minimized = false }
-
-/** Çubukların saati: saniyede 20 adım. Hepsi aynı anda ilerler, böylece ekranda kaç tane olursa olsun tek kare çizilir. */
-private const val BAR_STEP_MS = 50L
 
 /**
  * Çalmakta olan şarkıyı gösteren üç çubuklu küçük animasyon. Müzik çalarken ekranın tamamı bunun yüzünden
@@ -280,9 +275,8 @@ fun PlayingBars(color: Color, playing: Boolean, modifier: Modifier = Modifier) {
     val clock = remember { mutableLongStateOf(0L) }
     if (playing) LaunchedEffect(Unit) {
         while (true) {
-            val now = System.currentTimeMillis()
-            if (!DeskWindow.minimized) clock.longValue = now
-            delay(BAR_STEP_MS - now % BAR_STEP_MS)
+            if (!DeskWindow.minimized) clock.longValue = System.currentTimeMillis()
+            delay(DeskWindow.untilTick(if (DeskWindow.focused) 1 else 3))
         }
     }
     Canvas(modifier.size(18.dp)) {
