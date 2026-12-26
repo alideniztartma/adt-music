@@ -19,7 +19,7 @@ sealed interface SheetSpec {
         /** Doluysa menüde "Birden çok seç" görünür. */
         val onSelect: (() -> Unit)? = null,
     ) : SheetSpec
-    data class AddToPlaylist(val songs: List<Song>) : SheetSpec
+    data class AddToPlaylist(val songs: List<Song>, val onDone: () -> Unit = {}) : SheetSpec
     data object SleepTimer : SheetSpec
     data object Speed : SheetSpec
     data object Queue : SheetSpec

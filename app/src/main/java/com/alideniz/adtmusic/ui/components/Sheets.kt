@@ -301,6 +301,7 @@ private fun AddToPlaylistContent(spec: SheetSpec.AddToPlaylist, ui: AppUi) {
                 app.appScope.launch {
                     app.dao.createPlaylistWith(name.ifBlank { "Yeni çalma listesi" }, spec.songs, null)
                     app.toast("\"$name\" oluşturuldu")
+                    spec.onDone()
                 }
             }
         )
@@ -316,6 +317,7 @@ private fun AddToPlaylistContent(spec: SheetSpec.AddToPlaylist, ui: AppUi) {
                             spec.songs.forEach { app.dao.addToPlaylist(p.playlist.id, it) }
                             app.toast("${p.playlist.name} listesine eklendi")
                         }
+                        spec.onDone()
                         ui.dismiss()
                     }
                     .padding(horizontal = 24.dp, vertical = 8.dp),

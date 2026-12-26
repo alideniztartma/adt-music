@@ -132,7 +132,10 @@ fun BoxScope.SelectionBars(sel: SongSelection, shown: List<Song>, all: List<Song
             val m = Modifier.weight(1f)
             SelectTool(AdtIcons.Play, "Çal", m) { act { app.player.play(it) } }
             SelectTool(AdtIcons.Queue, "Sıraya", m) { act { app.player.addToQueue(it) } }
-            SelectTool(AdtIcons.PlaylistAdd, "Listeye", m) { act { ui.show(SheetSpec.AddToPlaylist(it)) } }
+            SelectTool(AdtIcons.PlaylistAdd, "Listeye", m) {
+                // Vazgeçilirse seçim dursun; eklenince bitsin
+                if (picked.isEmpty()) app.toast("Önce şarkı seç") else ui.show(SheetSpec.AddToPlaylist(picked) { sel.clear() })
+            }
             SelectTool(AdtIcons.Download, "İndir", m) { act { app.downloads.downloadAll(it); app.toast("${it.size} şarkı indirme sırasına alındı") } }
             if (remove == null) SelectTool(if (allLiked) AdtIcons.HeartFilled else AdtIcons.Heart, if (allLiked) "Çıkar" else "Beğen", m) {
                 act { songs -> if (allLiked) unlike(app, songs) else like(app, songs) }
