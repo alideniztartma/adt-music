@@ -469,8 +469,30 @@ fun SettingsScreen() {
                     account?.email ?: "Giriş yap ya da hesap aç: kütüphanen yedeklensin, Mixtape yap",
                 ) { ui.navigate(if (account != null) Routes.account() else Routes.account("signup")) }
             }
-            SETTINGS_CLUSTERS.forEach { (label, keys) ->
+            var find by rememberSaveable { mutableStateOf("") }
+            com.alideniz.adtmusic.ui.components.TextInput(
+                value = find, onValueChange = { find = it }, placeholder = "Ayarlarda ara", style = AdtTheme.type.bodyStrong,
+                modifier = Modifier.padding(horizontal = 16.dp).padding(top = 6.dp),
+                leading = { AdtIcon(AdtIcons.Search, null, tint = c.muted, size = 18.dp) },
+                trailing = { if (find.isNotEmpty()) com.alideniz.adtmusic.ui.components.IconBtn(AdtIcons.Close, "Temizle", { find = "" }, size = 36.dp, iconSize = 18.dp) },
+            )
+            val words = remember(find) { com.alideniz.adtmusic.ui.components.queryWords(find) }
+            if (words.isEmpty()) SETTINGS_CLUSTERS.forEach { (label, keys) ->
                 SectionCluster(label, SETTINGS_SECTIONS.filter { it.key in keys }) { sec = it }
+            } else {
+                val hits = remember(words) {
+                    SETTINGS_INDEX.filter { (key, title) ->
+                        val hay = com.alideniz.adtmusic.ui.components.foldForSearch(title + " " + SETTINGS_SECTIONS.first { it.key == key }.let { it.title + " " + it.subtitle })
+                        words.all { it in hay }
+                    }.sortedBy { (_, title) -> if (words.all { it in com.alideniz.adtmusic.ui.components.foldForSearch(title) }) 0 else 1 }.take(12)
+                }
+                if (hits.isEmpty()) MessageBlock("Bulunamadı", "Başka bir sözcük dene, ör. \"kalite\" ya da \"köşe\".", icon = AdtIcons.Search)
+                else {
+                    Spacer(Modifier.height(16.dp))
+                    Column(Modifier.padding(horizontal = 16.dp).fillMaxWidth().clip(premiumShape(18.dp)).background(c.surface)) {
+                        hits.forEach { (key, title) -> NavRow(title, SETTINGS_SECTIONS.first { it.key == key }.title) { sec = key } }
+                    }
+                }
             }
         }
 
@@ -866,6 +888,97 @@ private val SETTINGS_SECTIONS = listOf(
     SettingsCategory("bildirimler", "Bildirimler", "Yeni çıkanlar, haftalık özet, davetler", AdtIcons.Comment),
     SettingsCategory("gizlilik", "Gizlilik", "Arama ve dinleme geçmişi", AdtIcons.Incognito),
     SettingsCategory("hakkinda", "Güncelleme ve hakkında", "Sürüm, güncelleme, kaynak kod", AdtIcons.Info),
+)
+
+/** Aramada bulunabilen ayarlar: bölüm ve başlık. Yeni ayar eklenince buraya da yaz (test denetler). */
+internal val SETTINGS_INDEX = listOf(
+    "gorunum" to "Tema",
+    "gorunum" to "Sevgilinle dinlerken Love",
+    "gorunum" to "Love'da kalpler",
+    "gorunum" to "Saf siyah (AMOLED)",
+    "gorunum" to "Renkleri kapaktan al",
+    "gorunum" to "Uygulama simgesi vurgu rengini izlesin",
+    "gorunum" to "Köşeler",
+    "gorunum" to "Yazı boyutu",
+    "gorunum" to "Açılış sayfası",
+    "gorunum" to "Tekrar dinle",
+    "gorunum" to "Takip ettiklerinden",
+    "gorunum" to "Trendler",
+    "gorunum" to "Albümler",
+    "gorunum" to "İçerik ülkesi (trendler)",
+    "oynatici" to "Oynatıcı arka planı",
+    "oynatici" to "Mini oynatıcıda ilerleme çizgisi",
+    "oynatici" to "Kapak boyutu",
+    "oynatici" to "Sözler nerede görünsün",
+    "oynatici" to "Ses çubuğu",
+    "oynatici" to "Kapak animasyonu",
+    "oynatici" to "Ses görselleştirici",
+    "sozler" to "Söz animasyonu",
+    "sozler" to "Hizalama",
+    "sozler" to "Söz yazı boyutu",
+    "sozler" to "Kalınlık",
+    "sozler" to "Satır aralığı",
+    "sozler" to "Çalan satırın rengi",
+    "sozler" to "BÜYÜK HARF",
+    "sozler" to "Uzak satırları bulanıklaştır",
+    "sozler" to "Sözler açıkken ekran kapanmasın",
+    "animasyon" to "Kare hızı",
+    "animasyon" to "Hız göstergesi",
+    "animasyon" to "Animasyonları azalt",
+    "animasyon" to "Dokunma titreşimi",
+    "calma" to "Wi-Fi'da ses kalitesi",
+    "calma" to "Mobil veride ses kalitesi",
+    "calma" to "Bluetooth bağlanınca çal",
+    "calma" to "Sıradaki şarkıyı önceden yükle",
+    "calma" to "Otomatik oynatma",
+    "calma" to "Şarkılar arası geçiş",
+    "calma" to "Ses dengeleme",
+    "calma" to "Kulaklık hareketleri",
+    "calma" to "Sessiz kısımları atla",
+    "calma" to "Kulaklık çıkınca durdur",
+    "calma" to "Kaldığın yerden devam",
+    "calma" to "Hız ve ton",
+    "calma" to "Ekolayzer",
+    "calma" to "Uyku zamanlayıcısı",
+    "depolama" to "Akıllı önbellek",
+    "depolama" to "Önbelleği temizle",
+    "depolama" to "Yalnızca Wi-Fi ile indir",
+    "depolama" to "Beğenilenleri otomatik indir",
+    "depolama" to "İndirilenler",
+    "kutuphane" to "Dinleme istatistiklerin",
+    "kutuphane" to "Rozetler ve seri",
+    "kutuphane" to "Spotify / YouTube listesi aktar",
+    "kutuphane" to "Kütüphaneyi yedekle",
+    "kutuphane" to "Yedekten geri yükle",
+    "bildirimler" to "Yeni çıkanlar",
+    "bildirimler" to "Haftalık özet",
+    "bildirimler" to "Davetler her zaman anında",
+    "gizlilik" to "Arama geçmişini kaydet",
+    "gizlilik" to "Arama önerileri",
+    "gizlilik" to "Gizli mod",
+    "gizlilik" to "Arama geçmişini temizle",
+    "gizlilik" to "Dinleme geçmişini temizle",
+    "hakkinda" to "Güncellemeleri otomatik denetle",
+    "hakkinda" to "Şimdi denetle",
+    "hakkinda" to "Sürüm",
+    "hakkinda" to "Bildirim ayarları",
+    "hakkinda" to "Kaynak kod",
+    "hakkinda" to "Sözler: LRCLIB",
+    "oynatici" to "Beğenince",
+    "oynatici" to "Uzun adlar kaysın",
+    "animasyon" to "Animasyon hızı",
+    "animasyon" to "Sayfa geçişi",
+    "animasyon" to "Oynatıcı açılışı",
+    "animasyon" to "Şarkı değişince kapak",
+    "animasyon" to "Düğmeye basınca",
+    "animasyon" to "Arka plan hareketi",
+    "animasyon" to "Alt menüde yazılar",
+    "gorunum" to "Vurgu rengi",
+    "oynatici" to "Oynatıcı stili",
+    "calma" to "Veri kullanımı",
+    "calma" to "YouTube bağlantısı",
+    "calma" to "Ses yükseltme",
+    "animasyon" to "Efektler (kar, yıldız, kalp)",
 )
 
 private val SETTINGS_CLUSTERS = listOf(

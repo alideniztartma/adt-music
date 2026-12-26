@@ -1,0 +1,27 @@
+package com.alideniz.adtmusic
+
+import com.alideniz.adtmusic.ui.screens.SETTINGS_INDEX
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import java.io.File
+
+/** "Ayarlarda ara" her ayarı bulabilmeli: ekrana eklenen yeni bir satır dizinde unutulursa bu sınama düşer. */
+class SettingsIndexTest {
+    // Yalnızca belli bir oynatıcıda ya da durumda görünenler: aranınca açılan sayfada olmayabilirler
+    private val muaf = setOf(
+        "Plak hızı", "Plak çalar zemini", "Kaset rengi", "Arka plan bulanıklığı",
+        "Neon rengi", "Kasa rengi", "Zemin rengi", "Yoğunluk",
+        "Pil kısıtlamasını kaldır", "İlerleme çubuğu", "Sıradaki şarkıyı göster",
+        // Dizinde daha açık bir adla duranlar
+        "Kapak", "Animasyon",
+    )
+
+    @Test fun herAyarAranabilir() {
+        val kaynak = File("src/main/java/com/alideniz/adtmusic/ui/screens/SettingsScreens.kt").readText()
+        val satirlar = Regex("(?:SwitchRow|NavRow|Choice|SliderRow)\\(\\s*\"((?:[^\"\\\\]|\\\\.)*)\"").findAll(kaynak).map { it.groupValues[1] }.toSet()
+        assertTrue(satirlar.size > 60)
+        val dizin = SETTINGS_INDEX.map { it.second }.toSet()
+        val eksik = satirlar.filter { it !in dizin && it !in muaf }
+        assertTrue("Dizinde olmayan ayarlar: $eksik", eksik.isEmpty())
+    }
+}

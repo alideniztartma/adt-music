@@ -9,6 +9,7 @@ import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.test.performTextInput
 import androidx.media3.common.Player
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
@@ -275,4 +276,11 @@ class ScreenshotTest {
     @Test fun sleepSheet() { playing(); shot("97-uyku", openPlayer = true) { tap("Uyku") } }
     @Test fun mixOffline() { shot("98-karisim-internetsiz", after = 30) { tap("Günlük Karışım"); settle(20) } }
     @Test fun welcome() { app.account.onboarded = false; shot("99-karsilama", after = 24) }
+    @Test fun settingsSearch() {
+        shot("84-ayarlarda-ara") {
+            tap("Ayarlar"); settle(6)
+            rule.onNode(androidx.compose.ui.test.hasSetTextAction()).performTextInput("kalite")
+            settle(6)
+        }
+    }
 }
