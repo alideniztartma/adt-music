@@ -736,7 +736,7 @@ fun BlendScreen(code: String) {
                 }
                 if (songs.isNotEmpty()) item {
                     Txt(
-                        "Baştaki resim şarkının kimin zevkinden geldiğini gösterir; ikiniz birdenseniz ikiniz de çok dinliyorsunuz. + ile ortak listenize ekleyin.",
+                        "Baştaki resim, şarkının kimin zevkinden geldiğini gösterir; iki resim varsa ikiniz de çok dinliyorsunuz. + ile ortak listenize ekleyin.",
                         AdtTheme.type.caption, color = c.faint, modifier = Modifier.padding(20.dp),
                     )
                 }
