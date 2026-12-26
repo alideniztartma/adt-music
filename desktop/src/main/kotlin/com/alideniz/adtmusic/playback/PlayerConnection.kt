@@ -592,7 +592,9 @@ class PlayerConnection(private val context: Context, private val scope: Coroutin
         engine.setRate(sp)
         if (st != this.semitones) {
             this.semitones = st
-            engine.setSemitones(st, resume = playWhenReady, positionMs = position())
+            loadStart = position() // Motor yeniden kurulunca VLC çalana kadar yine 0 der
+            startPending = true
+            engine.setSemitones(st, resume = playWhenReady, positionMs = loadStart)
             c.effects.attach(engine)
         }
         c.settings.playbackSpeed.set(sp)
