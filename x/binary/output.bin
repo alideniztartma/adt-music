@@ -1,0 +1,163 @@
+^ARKA PLAN YAZMASI DefaultDispatcher-worker-4 @coroutine#150 MutableState(value=12)@2103634939
+U    androidx.compose.runtime.snapshots.GlobalSnapshot$1$1$1.invoke(Snapshot.kt:1447)
+U    androidx.compose.runtime.snapshots.GlobalSnapshot$1$1$1.invoke(Snapshot.kt:1446)
+P    androidx.compose.runtime.snapshots.SnapshotKt.notifyWrite(Snapshot.kt:2279)
+U    androidx.compose.runtime.SnapshotMutableStateImpl.setValue(SnapshotState.kt:322)
+M    androidx.compose.runtime.ProduceStateScopeImpl.setValue(ProduceState.kt)
+k    androidx.compose.runtime.SnapshotStateKt__SnapshotFlowKt$collectAsState$1$1$1.emit(SnapshotFlow.kt:68)
+D    kotlinx.coroutines.flow.StateFlowImpl.collect(StateFlow.kt:401)
+P    kotlinx.coroutines.flow.StateFlowImpl$collect$1.invokeSuspend(StateFlow.kt)
+[    kotlin.coroutines.jvm.internal.BaseContinuationImpl.resumeWith(ContinuationImpl.kt:33)
+…    androidx.compose.ui.test.ApplyingContinuationInterceptor$SendApplyContinuation.resumeWith(ApplyingContinuationInterceptor.kt:65)
+š    androidx.compose.ui.test.FrameDeferringContinuationInterceptor$FrameDeferredContinuation.resumeWith(FrameDeferringContinuationInterceptor.jvm.kt:194)
+F    kotlinx.coroutines.DispatchedTaskKt.resume(DispatchedTask.kt:165)
+H    kotlinx.coroutines.DispatchedTaskKt.dispatch(DispatchedTask.kt:154)
+f    kotlinx.coroutines.CancellableContinuationImpl.dispatchResume(CancellableContinuationImpl.kt:470)
+z    kotlinx.coroutines.CancellableContinuationImpl.resumeImpl$kotlinx_coroutines_core(CancellableContinuationImpl.kt:504)
+‚    kotlinx.coroutines.CancellableContinuationImpl.resumeImpl$kotlinx_coroutines_core$default(CancellableContinuationImpl.kt:493)
+b    kotlinx.coroutines.CancellableContinuationImpl.resumeWith(CancellableContinuationImpl.kt:359)
+H    kotlinx.coroutines.flow.StateFlowSlot.makePending(StateFlow.kt:290)
+H    kotlinx.coroutines.flow.StateFlowImpl.updateState(StateFlow.kt:354)
+E    kotlinx.coroutines.flow.StateFlowImpl.setValue(StateFlow.kt:321)
+A    kotlinx.coroutines.flow.StateFlowImpl.emit(StateFlow.kt:378)
+[    kotlinx.coroutines.flow.internal.SafeCollectorKt$emitFun$1.invoke(SafeCollector.kt:11)
+[    kotlinx.coroutines.flow.internal.SafeCollectorKt$emitFun$1.invoke(SafeCollector.kt:11)
+N    kotlinx.coroutines.flow.internal.SafeCollector.emit(SafeCollector.kt:113)
+M    kotlinx.coroutines.flow.internal.SafeCollector.emit(SafeCollector.kt:82)
+^    kotlinx.coroutines.flow.FlowKt__ChannelsKt.emitAllImpl$FlowKt__ChannelsKt(Channels.kt:33)
+d    kotlinx.coroutines.flow.FlowKt__ChannelsKt.access$emitAllImpl$FlowKt__ChannelsKt(Channels.kt:1)
+X    kotlinx.coroutines.flow.FlowKt__ChannelsKt$emitAllImpl$1.invokeSuspend(Channels.kt)
+[    kotlin.coroutines.jvm.internal.BaseContinuationImpl.resumeWith(ContinuationImpl.kt:33)
+A    kotlinx.coroutines.DispatchedTask.run(DispatchedTask.kt:101)
+Z    kotlinx.coroutines.scheduling.CoroutineScheduler.runSafely(CoroutineScheduler.kt:589)
+c    kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.executeTask(CoroutineScheduler.kt:832)
+a    kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.runWorker(CoroutineScheduler.kt:720)
+[    kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.run(CoroutineScheduler.kt:707)
+ûARKA PLAN YAZMASI DefaultDispatcher-worker-2 @coroutine#151 MutableState(value=[Song(id=sample00000, title=Gece Vapuru, artist=Lale SokaÄŸÄ±, thumbnail=file:///tmp/adt-covers/c0.png, durationSec=150, artistUrl=null), Song(id=sample00001, title=KÄ±rÄ±k Plak, artist=Mavi Pazartesi, thumbnail=file:///tmp/adt-covers/c1.png, durationSec=167, artistUrl=null), Song(id=sample00002, title=YarÄ±m Kalan Mektup ve Eski Bir FotoÄŸraf, artist=Ada RÃ¼zgÃ¢rÄ±, thumbnail=file:///tmp/adt-covers/c2.png, durationSec=184, artistUrl=null), Song(id=sample00003, title=IÅŸÄ±klar SÃ¶nÃ¼nce, artist=Åžehir Uykusu, thumbnail=file:///tmp/adt-covers/c3.png, durationSec=201, artistUrl=null), Song(id=sample00004, title=Portakal BahÃ§esi, artist=Asi KÄ±yÄ±sÄ±, thumbnail=file:///tmp/adt-covers/c4.png, durationSec=218, artistUrl=null), Song(id=sample00005, title=RÃ¼zgÃ¢r GÃ¼lÃ¼, artist=Kuzey IÅŸÄ±ÄŸÄ±, thumbnail=file:///tmp/adt-covers/c5.png, durationSec=235, artistUrl=null), Song(id=sample00006, title=Dolunay, artist=Lale SokaÄŸÄ±, thumbnail=file:///tmp/adt-covers/c6.png, durationSec=252, artistUrl=null), Song(id=sample00007, title=Sahilde Bir GÃ¼n, artist=Tuz ve Limon, thumbnail=file:///tmp/adt-covers/c7.png, durationSec=269, artistUrl=null), Song(id=sample00008, title=Sessiz Film, artist=Mavi Pazartesi, thumbnail=file:///tmp/adt-covers/c8.png, durationSec=286, artistUrl=null), Song(id=sample00009, title=Uzak YÄ±ldÄ±z, artist=YÃ¶rÃ¼nge, thumbnail=file:///tmp/adt-covers/c9.png, durationSec=303, artistUrl=null), Song(id=sample00010, title=Son Tren, artist=Peron Dokuz, thumbnail=file:///tmp/adt-covers/c10.png, durationSec=320, artistUrl=null), Song(id=sample00011, title=Ã‡Ä±naraltÄ±, artist=Ada RÃ¼zgÃ¢rÄ±, thumbnail=file:///tmp/adt-covers/c11.png, durationSec=337, artistUrl=null)])@1864865513
+U    androidx.compose.runtime.snapshots.GlobalSnapshot$1$1$1.invoke(Snapshot.kt:1447)
+U    androidx.compose.runtime.snapshots.GlobalSnapshot$1$1$1.invoke(Snapshot.kt:1446)
+P    androidx.compose.runtime.snapshots.SnapshotKt.notifyWrite(Snapshot.kt:2279)
+U    androidx.compose.runtime.SnapshotMutableStateImpl.setValue(SnapshotState.kt:322)
+M    androidx.compose.runtime.ProduceStateScopeImpl.setValue(ProduceState.kt)
+k    androidx.compose.runtime.SnapshotStateKt__SnapshotFlowKt$collectAsState$1$1$1.emit(SnapshotFlow.kt:68)
+D    kotlinx.coroutines.flow.StateFlowImpl.collect(StateFlow.kt:401)
+P    kotlinx.coroutines.flow.StateFlowImpl$collect$1.invokeSuspend(StateFlow.kt)
+[    kotlin.coroutines.jvm.internal.BaseContinuationImpl.resumeWith(ContinuationImpl.kt:33)
+…    androidx.compose.ui.test.ApplyingContinuationInterceptor$SendApplyContinuation.resumeWith(ApplyingContinuationInterceptor.kt:65)
+š    androidx.compose.ui.test.FrameDeferringContinuationInterceptor$FrameDeferredContinuation.resumeWith(FrameDeferringContinuationInterceptor.jvm.kt:194)
+F    kotlinx.coroutines.DispatchedTaskKt.resume(DispatchedTask.kt:165)
+H    kotlinx.coroutines.DispatchedTaskKt.dispatch(DispatchedTask.kt:154)
+f    kotlinx.coroutines.CancellableContinuationImpl.dispatchResume(CancellableContinuationImpl.kt:470)
+z    kotlinx.coroutines.CancellableContinuationImpl.resumeImpl$kotlinx_coroutines_core(CancellableContinuationImpl.kt:504)
+‚    kotlinx.coroutines.CancellableContinuationImpl.resumeImpl$kotlinx_coroutines_core$default(CancellableContinuationImpl.kt:493)
+b    kotlinx.coroutines.CancellableContinuationImpl.resumeWith(CancellableContinuationImpl.kt:359)
+H    kotlinx.coroutines.flow.StateFlowSlot.makePending(StateFlow.kt:290)
+H    kotlinx.coroutines.flow.StateFlowImpl.updateState(StateFlow.kt:354)
+E    kotlinx.coroutines.flow.StateFlowImpl.setValue(StateFlow.kt:321)
+A    kotlinx.coroutines.flow.StateFlowImpl.emit(StateFlow.kt:378)
+Z    com.alideniz.adtmusic.data.LibraryFlows$special$$inlined$map$2$2.emit(Emitters.kt:50)
+[    kotlinx.coroutines.flow.internal.SafeCollectorKt$emitFun$1.invoke(SafeCollector.kt:11)
+[    kotlinx.coroutines.flow.internal.SafeCollectorKt$emitFun$1.invoke(SafeCollector.kt:11)
+N    kotlinx.coroutines.flow.internal.SafeCollector.emit(SafeCollector.kt:113)
+M    kotlinx.coroutines.flow.internal.SafeCollector.emit(SafeCollector.kt:82)
+^    kotlinx.coroutines.flow.FlowKt__ChannelsKt.emitAllImpl$FlowKt__ChannelsKt(Channels.kt:33)
+d    kotlinx.coroutines.flow.FlowKt__ChannelsKt.access$emitAllImpl$FlowKt__ChannelsKt(Channels.kt:1)
+X    kotlinx.coroutines.flow.FlowKt__ChannelsKt$emitAllImpl$1.invokeSuspend(Channels.kt)
+[    kotlin.coroutines.jvm.internal.BaseContinuationImpl.resumeWith(ContinuationImpl.kt:33)
+A    kotlinx.coroutines.DispatchedTask.run(DispatchedTask.kt:101)
+Z    kotlinx.coroutines.scheduling.CoroutineScheduler.runSafely(CoroutineScheduler.kt:589)
+c    kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.executeTask(CoroutineScheduler.kt:832)
+a    kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.runWorker(CoroutineScheduler.kt:720)
+[    kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.run(CoroutineScheduler.kt:707)
+^ARKA PLAN YAZMASI DefaultDispatcher-worker-2 @coroutine#6187 MutableState(value=12)@970715578
+U    androidx.compose.runtime.snapshots.GlobalSnapshot$1$1$1.invoke(Snapshot.kt:1447)
+U    androidx.compose.runtime.snapshots.GlobalSnapshot$1$1$1.invoke(Snapshot.kt:1446)
+P    androidx.compose.runtime.snapshots.SnapshotKt.notifyWrite(Snapshot.kt:2279)
+U    androidx.compose.runtime.SnapshotMutableStateImpl.setValue(SnapshotState.kt:322)
+M    androidx.compose.runtime.ProduceStateScopeImpl.setValue(ProduceState.kt)
+k    androidx.compose.runtime.SnapshotStateKt__SnapshotFlowKt$collectAsState$1$1$1.emit(SnapshotFlow.kt:68)
+D    kotlinx.coroutines.flow.StateFlowImpl.collect(StateFlow.kt:401)
+P    kotlinx.coroutines.flow.StateFlowImpl$collect$1.invokeSuspend(StateFlow.kt)
+[    kotlin.coroutines.jvm.internal.BaseContinuationImpl.resumeWith(ContinuationImpl.kt:33)
+…    androidx.compose.ui.test.ApplyingContinuationInterceptor$SendApplyContinuation.resumeWith(ApplyingContinuationInterceptor.kt:65)
+š    androidx.compose.ui.test.FrameDeferringContinuationInterceptor$FrameDeferredContinuation.resumeWith(FrameDeferringContinuationInterceptor.jvm.kt:194)
+F    kotlinx.coroutines.DispatchedTaskKt.resume(DispatchedTask.kt:165)
+H    kotlinx.coroutines.DispatchedTaskKt.dispatch(DispatchedTask.kt:154)
+f    kotlinx.coroutines.CancellableContinuationImpl.dispatchResume(CancellableContinuationImpl.kt:470)
+z    kotlinx.coroutines.CancellableContinuationImpl.resumeImpl$kotlinx_coroutines_core(CancellableContinuationImpl.kt:504)
+‚    kotlinx.coroutines.CancellableContinuationImpl.resumeImpl$kotlinx_coroutines_core$default(CancellableContinuationImpl.kt:493)
+b    kotlinx.coroutines.CancellableContinuationImpl.resumeWith(CancellableContinuationImpl.kt:359)
+H    kotlinx.coroutines.flow.StateFlowSlot.makePending(StateFlow.kt:290)
+H    kotlinx.coroutines.flow.StateFlowImpl.updateState(StateFlow.kt:354)
+E    kotlinx.coroutines.flow.StateFlowImpl.setValue(StateFlow.kt:321)
+A    kotlinx.coroutines.flow.StateFlowImpl.emit(StateFlow.kt:378)
+[    kotlinx.coroutines.flow.internal.SafeCollectorKt$emitFun$1.invoke(SafeCollector.kt:11)
+[    kotlinx.coroutines.flow.internal.SafeCollectorKt$emitFun$1.invoke(SafeCollector.kt:11)
+N    kotlinx.coroutines.flow.internal.SafeCollector.emit(SafeCollector.kt:113)
+M    kotlinx.coroutines.flow.internal.SafeCollector.emit(SafeCollector.kt:82)
+^    kotlinx.coroutines.flow.FlowKt__ChannelsKt.emitAllImpl$FlowKt__ChannelsKt(Channels.kt:33)
+G    kotlinx.coroutines.flow.FlowKt__ChannelsKt.emitAll(Channels.kt:26)
+;    kotlinx.coroutines.flow.FlowKt.emitAll(Unknown Source)
+_    androidx.room.CoroutinesRoom$Companion$createFlow$1$1.invokeSuspend(CoroutinesRoom.kt:137)
+T    androidx.room.CoroutinesRoom$Companion$createFlow$1$1.invoke(CoroutinesRoom.kt)
+T    androidx.room.CoroutinesRoom$Companion$createFlow$1$1.invoke(CoroutinesRoom.kt)
+_    kotlinx.coroutines.intrinsics.UndispatchedKt.startUndispatchedOrReturn(Undispatched.kt:42)
+N    kotlinx.coroutines.CoroutineScopeKt.coroutineScope(CoroutineScope.kt:261)
+]    androidx.room.CoroutinesRoom$Companion$createFlow$1.invokeSuspend(CoroutinesRoom.kt:111)
+R    androidx.room.CoroutinesRoom$Companion$createFlow$1.invoke(CoroutinesRoom.kt)
+R    androidx.room.CoroutinesRoom$Companion$createFlow$1.invoke(CoroutinesRoom.kt)
+C    kotlinx.coroutines.flow.SafeFlow.collectSafely(Builders.kt:57)
+>    kotlinx.coroutines.flow.AbstractFlow.collect(Flow.kt:226)
+Z    kotlinx.coroutines.flow.FlowKt__ShareKt$launchSharing$1$2.invokeSuspend(Share.kt:223)
+O    kotlinx.coroutines.flow.FlowKt__ShareKt$launchSharing$1$2.invoke(Share.kt)
+O    kotlinx.coroutines.flow.FlowKt__ShareKt$launchSharing$1$2.invoke(Share.kt)
+T    kotlinx.coroutines.flow.FlowKt__MergeKt$mapLatest$1.invokeSuspend(Merge.kt:213)
+I    kotlinx.coroutines.flow.FlowKt__MergeKt$mapLatest$1.invoke(Merge.kt)
+I    kotlinx.coroutines.flow.FlowKt__MergeKt$mapLatest$1.invoke(Merge.kt)
+m    kotlinx.coroutines.flow.internal.ChannelFlowTransformLatest$flowCollect$3$1$2.invokeSuspend(Merge.kt:30)
+—ýARKA PLAN YAZMASI DefaultDispatcher-worker-3 @coroutine#82437 MutableState(value=[Song(id=sample00000, title=Gece Vapuru, artist=Lale SokaÄŸÄ±, thumbnail=file:///tmp/adt-covers/c0.png, durationSec=150, artistUrl=null), Song(id=sample00001, title=KÄ±rÄ±k Plak, artist=Mavi Pazartesi, thumbnail=file:///tmp/adt-covers/c1.png, durationSec=167, artistUrl=null), Song(id=sample00002, title=YarÄ±m Kalan Mektup ve Eski Bir FotoÄŸraf, artist=Ada RÃ¼zgÃ¢rÄ±, thumbnail=file:///tmp/adt-covers/c2.png, durationSec=184, artistUrl=null), Song(id=sample00003, title=IÅŸÄ±klar SÃ¶nÃ¼nce, artist=Åžehir Uykusu, thumbnail=file:///tmp/adt-covers/c3.png, durationSec=201, artistUrl=null), Song(id=sample00004, title=Portakal BahÃ§esi, artist=Asi KÄ±yÄ±sÄ±, thumbnail=file:///tmp/adt-covers/c4.png, durationSec=218, artistUrl=null), Song(id=sample00005, title=RÃ¼zgÃ¢r GÃ¼lÃ¼, artist=Kuzey IÅŸÄ±ÄŸÄ±, thumbnail=file:///tmp/adt-covers/c5.png, durationSec=235, artistUrl=null), Song(id=sample00006, title=Dolunay, artist=Lale SokaÄŸÄ±, thumbnail=file:///tmp/adt-covers/c6.png, durationSec=252, artistUrl=null), Song(id=sample00007, title=Sahilde Bir GÃ¼n, artist=Tuz ve Limon, thumbnail=file:///tmp/adt-covers/c7.png, durationSec=269, artistUrl=null), Song(id=sample00008, title=Sessiz Film, artist=Mavi Pazartesi, thumbnail=file:///tmp/adt-covers/c8.png, durationSec=286, artistUrl=null), Song(id=sample00009, title=Uzak YÄ±ldÄ±z, artist=YÃ¶rÃ¼nge, thumbnail=file:///tmp/adt-covers/c9.png, durationSec=303, artistUrl=null), Song(id=sample00010, title=Son Tren, artist=Peron Dokuz, thumbnail=file:///tmp/adt-covers/c10.png, durationSec=320, artistUrl=null), Song(id=sample00011, title=Ã‡Ä±naraltÄ±, artist=Ada RÃ¼zgÃ¢rÄ±, thumbnail=file:///tmp/adt-covers/c11.png, durationSec=337, artistUrl=null)])@1457977651
+—U    androidx.compose.runtime.snapshots.GlobalSnapshot$1$1$1.invoke(Snapshot.kt:1447)
+—U    androidx.compose.runtime.snapshots.GlobalSnapshot$1$1$1.invoke(Snapshot.kt:1446)
+—P    androidx.compose.runtime.snapshots.SnapshotKt.notifyWrite(Snapshot.kt:2279)
+—U    androidx.compose.runtime.SnapshotMutableStateImpl.setValue(SnapshotState.kt:322)
+—M    androidx.compose.runtime.ProduceStateScopeImpl.setValue(ProduceState.kt)
+—k    androidx.compose.runtime.SnapshotStateKt__SnapshotFlowKt$collectAsState$1$1$1.emit(SnapshotFlow.kt:68)
+—D    kotlinx.coroutines.flow.StateFlowImpl.collect(StateFlow.kt:401)
+—P    kotlinx.coroutines.flow.StateFlowImpl$collect$1.invokeSuspend(StateFlow.kt)
+—[    kotlin.coroutines.jvm.internal.BaseContinuationImpl.resumeWith(ContinuationImpl.kt:33)
+—…    androidx.compose.ui.test.ApplyingContinuationInterceptor$SendApplyContinuation.resumeWith(ApplyingContinuationInterceptor.kt:65)
+—š    androidx.compose.ui.test.FrameDeferringContinuationInterceptor$FrameDeferredContinuation.resumeWith(FrameDeferringContinuationInterceptor.jvm.kt:194)
+—F    kotlinx.coroutines.DispatchedTaskKt.resume(DispatchedTask.kt:165)
+—H    kotlinx.coroutines.DispatchedTaskKt.dispatch(DispatchedTask.kt:154)
+—f    kotlinx.coroutines.CancellableContinuationImpl.dispatchResume(CancellableContinuationImpl.kt:470)
+—z    kotlinx.coroutines.CancellableContinuationImpl.resumeImpl$kotlinx_coroutines_core(CancellableContinuationImpl.kt:504)
+—‚    kotlinx.coroutines.CancellableContinuationImpl.resumeImpl$kotlinx_coroutines_core$default(CancellableContinuationImpl.kt:493)
+—b    kotlinx.coroutines.CancellableContinuationImpl.resumeWith(CancellableContinuationImpl.kt:359)
+—H    kotlinx.coroutines.flow.StateFlowSlot.makePending(StateFlow.kt:290)
+—H    kotlinx.coroutines.flow.StateFlowImpl.updateState(StateFlow.kt:354)
+—E    kotlinx.coroutines.flow.StateFlowImpl.setValue(StateFlow.kt:321)
+—A    kotlinx.coroutines.flow.StateFlowImpl.emit(StateFlow.kt:378)
+—Z    com.alideniz.adtmusic.data.LibraryFlows$special$$inlined$map$2$2.emit(Emitters.kt:50)
+—[    kotlinx.coroutines.flow.internal.SafeCollectorKt$emitFun$1.invoke(SafeCollector.kt:11)
+—[    kotlinx.coroutines.flow.internal.SafeCollectorKt$emitFun$1.invoke(SafeCollector.kt:11)
+—N    kotlinx.coroutines.flow.internal.SafeCollector.emit(SafeCollector.kt:113)
+—M    kotlinx.coroutines.flow.internal.SafeCollector.emit(SafeCollector.kt:82)
+—^    kotlinx.coroutines.flow.FlowKt__ChannelsKt.emitAllImpl$FlowKt__ChannelsKt(Channels.kt:33)
+—G    kotlinx.coroutines.flow.FlowKt__ChannelsKt.emitAll(Channels.kt:26)
+—;    kotlinx.coroutines.flow.FlowKt.emitAll(Unknown Source)
+—_    androidx.room.CoroutinesRoom$Companion$createFlow$1$1.invokeSuspend(CoroutinesRoom.kt:137)
+—T    androidx.room.CoroutinesRoom$Companion$createFlow$1$1.invoke(CoroutinesRoom.kt)
+—T    androidx.room.CoroutinesRoom$Companion$createFlow$1$1.invoke(CoroutinesRoom.kt)
+—_    kotlinx.coroutines.intrinsics.UndispatchedKt.startUndispatchedOrReturn(Undispatched.kt:42)
+—N    kotlinx.coroutines.CoroutineScopeKt.coroutineScope(CoroutineScope.kt:261)
+—]    androidx.room.CoroutinesRoom$Companion$createFlow$1.invokeSuspend(CoroutinesRoom.kt:111)
+—R    androidx.room.CoroutinesRoom$Companion$createFlow$1.invoke(CoroutinesRoom.kt)
+—R    androidx.room.CoroutinesRoom$Companion$createFlow$1.invoke(CoroutinesRoom.kt)
+—C    kotlinx.coroutines.flow.SafeFlow.collectSafely(Builders.kt:57)
+—>    kotlinx.coroutines.flow.AbstractFlow.collect(Flow.kt:226)
+—h    com.alideniz.adtmusic.data.LibraryFlows$special$$inlined$map$2.collect(SafeCollector.common.kt:109)
+—Z    kotlinx.coroutines.flow.FlowKt__ShareKt$launchSharing$1$2.invokeSuspend(Share.kt:223)
+—O    kotlinx.coroutines.flow.FlowKt__ShareKt$launchSharing$1$2.invoke(Share.kt)
+—O    kotlinx.coroutines.flow.FlowKt__ShareKt$launchSharing$1$2.invoke(Share.kt)
+—T    kotlinx.coroutines.flow.FlowKt__MergeKt$mapLatest$1.invokeSuspend(Merge.kt:213)
+—I    kotlinx.coroutines.flow.FlowKt__MergeKt$mapLatest$1.invoke(Merge.kt)

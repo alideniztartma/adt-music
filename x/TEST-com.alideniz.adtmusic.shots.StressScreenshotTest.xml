@@ -1,0 +1,419 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.alideniz.adtmusic.shots.StressScreenshotTest" tests="250" skipped="0" failures="0" errors="0" timestamp="2026-12-26T22:28:17.989Z" hostname="runnervmee2he" time="57.549">
+  <properties/>
+  <testcase name="ac[1]" classname="com.alideniz.adtmusic.shots.StressScreenshotTest" time="8.529"/>
+  <testcase name="ac[2]" classname="com.alideniz.adtmusic.shots.StressScreenshotTest" time="0.577"/>
+  <testcase name="ac[3]" classname="com.alideniz.adtmusic.shots.StressScreenshotTest" time="0.484"/>
+  <testcase name="ac[4]" classname="com.alideniz.adtmusic.shots.StressScreenshotTest" time="0.472"/>
+  <testcase name="ac[5]" classname="com.alideniz.adtmusic.shots.StressScreenshotTest" time="0.435"/>
+  <testcase name="ac[6]" classname="com.alideniz.adtmusic.shots.StressScreenshotTest" time="0.392"/>
+  <testcase name="ac[7]" classname="com.alideniz.adtmusic.shots.StressScreenshotTest" time="0.362"/>
+  <testcase name="ac[8]" classname="com.alideniz.adtmusic.shots.StressScreenshotTest" time="0.367"/>
+  <testcase name="ac[9]" classname="com.alideniz.adtmusic.shots.StressScreenshotTest" time="0.342"/>
+  <testcase name="ac[10]" classname="com.alideniz.adtmusic.shots.StressScreenshotTest" time="0.311"/>
+  <testcase name="ac[11]" classname="com.alideniz.adtmusic.shots.StressScreenshotTest" time="0.335"/>
+  <testcase name="ac[12]" classname="com.alideniz.adtmusic.shots.StressScreenshotTest" time="0.392"/>
+  <testcase name="ac[13]" classname="com.alideniz.adtmusic.shots.StressScreenshotTest" time="0.331"/>
+  <testcase name="ac[14]" classname="com.alideniz.adtmusic.shots.StressScreenshotTest" time="0.301"/>
+  <testcase name="ac[15]" classname="com.alideniz.adtmusic.shots.StressScreenshotTest" time="0.319"/>
+  <testcase name="ac[16]" classname="com.alideniz.adtmusic.shots.StressScreenshotTest" time="0.336"/>
+  <testcase name="ac[17]" classname="com.alideniz.adtmusic.shots.StressScreenshotTest" time="0.296"/>
+  <testcase name="ac[18]" classname="com.alideniz.adtmusic.shots.StressScreenshotTest" time="0.282"/>
+  <testcase name="ac[19]" classname="com.alideniz.adtmusic.shots.StressScreenshotTest" time="0.276"/>
+  <testcase name="ac[20]" classname="com.alideniz.adtmusic.shots.StressScreenshotTest" time="0.289"/>
+  <testcase name="ac[21]" classname="com.alideniz.adtmusic.shots.StressScreenshotTest" time="0.262"/>
+  <testcase name="ac[22]" classname="com.alideniz.adtmusic.shots.StressScreenshotTest" time="0.263"/>
+  <testcase name="ac[23]" classname="com.alideniz.adtmusic.shots.StressScreenshotTest" time="0.264"/>
+  <testcase name="ac[24]" classname="com.alideniz.adtmusic.shots.StressScreenshotTest" time="0.323"/>
+  <testcase name="ac[25]" classname="com.alideniz.adtmusic.shots.StressScreenshotTest" time="0.262"/>
+  <testcase name="ac[26]" classname="com.alideniz.adtmusic.shots.StressScreenshotTest" time="0.252"/>
+  <testcase name="ac[27]" classname="com.alideniz.adtmusic.shots.StressScreenshotTest" time="0.252"/>
+  <testcase name="ac[28]" classname="com.alideniz.adtmusic.shots.StressScreenshotTest" time="0.271"/>
+  <testcase name="ac[29]" classname="com.alideniz.adtmusic.shots.StressScreenshotTest" time="0.37"/>
+  <testcase name="ac[30]" classname="com.alideniz.adtmusic.shots.StressScreenshotTest" time="0.251"/>
+  <testcase name="ac[31]" classname="com.alideniz.adtmusic.shots.StressScreenshotTest" time="0.246"/>
+  <testcase name="ac[32]" classname="com.alideniz.adtmusic.shots.StressScreenshotTest" time="0.287"/>
+  <testcase name="ac[33]" classname="com.alideniz.adtmusic.shots.StressScreenshotTest" time="0.268"/>
+  <testcase name="ac[34]" classname="com.alideniz.adtmusic.shots.StressScreenshotTest" time="0.229"/>
+  <testcase name="ac[35]" classname="com.alideniz.adtmusic.shots.StressScreenshotTest" time="0.242"/>
+  <testcase name="ac[36]" classname="com.alideniz.adtmusic.shots.StressScreenshotTest" time="0.254"/>
+  <testcase name="ac[37]" classname="com.alideniz.adtmusic.shots.StressScreenshotTest" time="0.246"/>
+  <testcase name="ac[38]" classname="com.alideniz.adtmusic.shots.StressScreenshotTest" time="0.418"/>
+  <testcase name="ac[39]" classname="com.alideniz.adtmusic.shots.StressScreenshotTest" time="0.248"/>
+  <testcase name="ac[40]" classname="com.alideniz.adtmusic.shots.StressScreenshotTest" time="0.221"/>
+  <testcase name="ac[41]" classname="com.alideniz.adtmusic.shots.StressScreenshotTest" time="0.221"/>
+  <testcase name="ac[42]" classname="com.alideniz.adtmusic.shots.StressScreenshotTest" time="0.276"/>
+  <testcase name="ac[43]" classname="com.alideniz.adtmusic.shots.StressScreenshotTest" time="0.226"/>
+  <testcase name="ac[44]" classname="com.alideniz.adtmusic.shots.StressScreenshotTest" time="0.222"/>
+  <testcase name="ac[45]" classname="com.alideniz.adtmusic.shots.StressScreenshotTest" time="0.225"/>
+  <testcase name="ac[46]" classname="com.alideniz.adtmusic.shots.StressScreenshotTest" time="0.255"/>
+  <testcase name="ac[47]" classname="com.alideniz.adtmusic.shots.StressScreenshotTest" time="0.235"/>
+  <testcase name="ac[48]" classname="com.alideniz.adtmusic.shots.StressScreenshotTest" time="0.252"/>
+  <testcase name="ac[49]" classname="com.alideniz.adtmusic.shots.StressScreenshotTest" time="0.25"/>
+  <testcase name="ac[50]" classname="com.alideniz.adtmusic.shots.StressScreenshotTest" time="0.234"/>
+  <testcase name="ac[51]" classname="com.alideniz.adtmusic.shots.StressScreenshotTest" time="0.214"/>
+  <testcase name="ac[52]" classname="com.alideniz.adtmusic.shots.StressScreenshotTest" time="0.241"/>
+  <testcase name="ac[53]" classname="com.alideniz.adtmusic.shots.StressScreenshotTest" time="0.273"/>
+  <testcase name="ac[54]" classname="com.alideniz.adtmusic.shots.StressScreenshotTest" time="0.225"/>
+  <testcase name="ac[55]" classname="com.alideniz.adtmusic.shots.StressScreenshotTest" time="0.224"/>
+  <testcase name="ac[56]" classname="com.alideniz.adtmusic.shots.StressScreenshotTest" time="0.243"/>
+  <testcase name="ac[57]" classname="com.alideniz.adtmusic.shots.StressScreenshotTest" time="0.214"/>
+  <testcase name="ac[58]" classname="com.alideniz.adtmusic.shots.StressScreenshotTest" time="0.239"/>
+  <testcase name="ac[59]" classname="com.alideniz.adtmusic.shots.StressScreenshotTest" time="0.21"/>
+  <testcase name="ac[60]" classname="com.alideniz.adtmusic.shots.StressScreenshotTest" time="0.201"/>
+  <testcase name="ac[61]" classname="com.alideniz.adtmusic.shots.StressScreenshotTest" time="0.22"/>
+  <testcase name="ac[62]" classname="com.alideniz.adtmusic.shots.StressScreenshotTest" time="0.199"/>
+  <testcase name="ac[63]" classname="com.alideniz.adtmusic.shots.StressScreenshotTest" time="0.24"/>
+  <testcase name="ac[64]" classname="com.alideniz.adtmusic.shots.StressScreenshotTest" time="0.232"/>
+  <testcase name="ac[65]" classname="com.alideniz.adtmusic.shots.StressScreenshotTest" time="0.201"/>
+  <testcase name="ac[66]" classname="com.alideniz.adtmusic.shots.StressScreenshotTest" time="0.205"/>
+  <testcase name="ac[67]" classname="com.alideniz.adtmusic.shots.StressScreenshotTest" time="0.231"/>
+  <testcase name="ac[68]" classname="com.alideniz.adtmusic.shots.StressScreenshotTest" time="0.21"/>
+  <testcase name="ac[69]" classname="com.alideniz.adtmusic.shots.StressScreenshotTest" time="0.178"/>
+  <testcase name="ac[70]" classname="com.alideniz.adtmusic.shots.StressScreenshotTest" time="0.178"/>
+  <testcase name="ac[71]" classname="com.alideniz.adtmusic.shots.StressScreenshotTest" time="0.182"/>
+  <testcase name="ac[72]" classname="com.alideniz.adtmusic.shots.StressScreenshotTest" time="0.175"/>
+  <testcase name="ac[73]" classname="com.alideniz.adtmusic.shots.StressScreenshotTest" time="0.177"/>
+  <testcase name="ac[74]" classname="com.alideniz.adtmusic.shots.StressScreenshotTest" time="0.207"/>
+  <testcase name="ac[75]" classname="com.alideniz.adtmusic.shots.StressScreenshotTest" time="0.168"/>
+  <testcase name="ac[76]" classname="com.alideniz.adtmusic.shots.StressScreenshotTest" time="0.165"/>
+  <testcase name="ac[77]" classname="com.alideniz.adtmusic.shots.StressScreenshotTest" time="0.193"/>
+  <testcase name="ac[78]" classname="com.alideniz.adtmusic.shots.StressScreenshotTest" time="0.198"/>
+  <testcase name="ac[79]" classname="com.alideniz.adtmusic.shots.StressScreenshotTest" time="0.175"/>
+  <testcase name="ac[80]" classname="com.alideniz.adtmusic.shots.StressScreenshotTest" time="0.202"/>
+  <testcase name="ac[81]" classname="com.alideniz.adtmusic.shots.StressScreenshotTest" time="0.191"/>
+  <testcase name="ac[82]" classname="com.alideniz.adtmusic.shots.StressScreenshotTest" time="0.187"/>
+  <testcase name="ac[83]" classname="com.alideniz.adtmusic.shots.StressScreenshotTest" time="0.174"/>
+  <testcase name="ac[84]" classname="com.alideniz.adtmusic.shots.StressScreenshotTest" time="0.184"/>
+  <testcase name="ac[85]" classname="com.alideniz.adtmusic.shots.StressScreenshotTest" time="0.235"/>
+  <testcase name="ac[86]" classname="com.alideniz.adtmusic.shots.StressScreenshotTest" time="0.18"/>
+  <testcase name="ac[87]" classname="com.alideniz.adtmusic.shots.StressScreenshotTest" time="0.167"/>
+  <testcase name="ac[88]" classname="com.alideniz.adtmusic.shots.StressScreenshotTest" time="0.17"/>
+  <testcase name="ac[89]" classname="com.alideniz.adtmusic.shots.StressScreenshotTest" time="0.196"/>
+  <testcase name="ac[90]" classname="com.alideniz.adtmusic.shots.StressScreenshotTest" time="0.173"/>
+  <testcase name="ac[91]" classname="com.alideniz.adtmusic.shots.StressScreenshotTest" time="0.172"/>
+  <testcase name="ac[92]" classname="com.alideniz.adtmusic.shots.StressScreenshotTest" time="0.187"/>
+  <testcase name="ac[93]" classname="com.alideniz.adtmusic.shots.StressScreenshotTest" time="0.172"/>
+  <testcase name="ac[94]" classname="com.alideniz.adtmusic.shots.StressScreenshotTest" time="0.176"/>
+  <testcase name="ac[95]" classname="com.alideniz.adtmusic.shots.StressScreenshotTest" time="0.159"/>
+  <testcase name="ac[96]" classname="com.alideniz.adtmusic.shots.StressScreenshotTest" time="0.175"/>
+  <testcase name="ac[97]" classname="com.alideniz.adtmusic.shots.StressScreenshotTest" time="0.175"/>
+  <testcase name="ac[98]" classname="com.alideniz.adtmusic.shots.StressScreenshotTest" time="0.172"/>
+  <testcase name="ac[99]" classname="com.alideniz.adtmusic.shots.StressScreenshotTest" time="0.163"/>
+  <testcase name="ac[100]" classname="com.alideniz.adtmusic.shots.StressScreenshotTest" time="0.162"/>
+  <testcase name="ac[101]" classname="com.alideniz.adtmusic.shots.StressScreenshotTest" time="0.159"/>
+  <testcase name="ac[102]" classname="com.alideniz.adtmusic.shots.StressScreenshotTest" time="0.23"/>
+  <testcase name="ac[103]" classname="com.alideniz.adtmusic.shots.StressScreenshotTest" time="0.192"/>
+  <testcase name="ac[104]" classname="com.alideniz.adtmusic.shots.StressScreenshotTest" time="0.182"/>
+  <testcase name="ac[105]" classname="com.alideniz.adtmusic.shots.StressScreenshotTest" time="0.162"/>
+  <testcase name="ac[106]" classname="com.alideniz.adtmusic.shots.StressScreenshotTest" time="0.17"/>
+  <testcase name="ac[107]" classname="com.alideniz.adtmusic.shots.StressScreenshotTest" time="0.19"/>
+  <testcase name="ac[108]" classname="com.alideniz.adtmusic.shots.StressScreenshotTest" time="0.175"/>
+  <testcase name="ac[109]" classname="com.alideniz.adtmusic.shots.StressScreenshotTest" time="0.172"/>
+  <testcase name="ac[110]" classname="com.alideniz.adtmusic.shots.StressScreenshotTest" time="0.187"/>
+  <testcase name="ac[111]" classname="com.alideniz.adtmusic.shots.StressScreenshotTest" time="0.164"/>
+  <testcase name="ac[112]" classname="com.alideniz.adtmusic.shots.StressScreenshotTest" time="0.168"/>
+  <testcase name="ac[113]" classname="com.alideniz.adtmusic.shots.StressScreenshotTest" time="0.174"/>
+  <testcase name="ac[114]" classname="com.alideniz.adtmusic.shots.StressScreenshotTest" time="0.173"/>
+  <testcase name="ac[115]" classname="com.alideniz.adtmusic.shots.StressScreenshotTest" time="0.172"/>
+  <testcase name="ac[116]" classname="com.alideniz.adtmusic.shots.StressScreenshotTest" time="0.173"/>
+  <testcase name="ac[117]" classname="com.alideniz.adtmusic.shots.StressScreenshotTest" time="0.178"/>
+  <testcase name="ac[118]" classname="com.alideniz.adtmusic.shots.StressScreenshotTest" time="0.236"/>
+  <testcase name="ac[119]" classname="com.alideniz.adtmusic.shots.StressScreenshotTest" time="0.172"/>
+  <testcase name="ac[120]" classname="com.alideniz.adtmusic.shots.StressScreenshotTest" time="0.175"/>
+  <testcase name="ac[121]" classname="com.alideniz.adtmusic.shots.StressScreenshotTest" time="0.159"/>
+  <testcase name="ac[122]" classname="com.alideniz.adtmusic.shots.StressScreenshotTest" time="0.158"/>
+  <testcase name="ac[123]" classname="com.alideniz.adtmusic.shots.StressScreenshotTest" time="0.162"/>
+  <testcase name="ac[124]" classname="com.alideniz.adtmusic.shots.StressScreenshotTest" time="0.157"/>
+  <testcase name="ac[125]" classname="com.alideniz.adtmusic.shots.StressScreenshotTest" time="0.157"/>
+  <testcase name="ac[126]" classname="com.alideniz.adtmusic.shots.StressScreenshotTest" time="0.16"/>
+  <testcase name="ac[127]" classname="com.alideniz.adtmusic.shots.StressScreenshotTest" time="0.155"/>
+  <testcase name="ac[128]" classname="com.alideniz.adtmusic.shots.StressScreenshotTest" time="0.179"/>
+  <testcase name="ac[129]" classname="com.alideniz.adtmusic.shots.StressScreenshotTest" time="0.176"/>
+  <testcase name="ac[130]" classname="com.alideniz.adtmusic.shots.StressScreenshotTest" time="0.158"/>
+  <testcase name="ac[131]" classname="com.alideniz.adtmusic.shots.StressScreenshotTest" time="0.167"/>
+  <testcase name="ac[132]" classname="com.alideniz.adtmusic.shots.StressScreenshotTest" time="0.181"/>
+  <testcase name="ac[133]" classname="com.alideniz.adtmusic.shots.StressScreenshotTest" time="0.237"/>
+  <testcase name="ac[134]" classname="com.alideniz.adtmusic.shots.StressScreenshotTest" time="0.158"/>
+  <testcase name="ac[135]" classname="com.alideniz.adtmusic.shots.StressScreenshotTest" time="0.167"/>
+  <testcase name="ac[136]" classname="com.alideniz.adtmusic.shots.StressScreenshotTest" time="0.165"/>
+  <testcase name="ac[137]" classname="com.alideniz.adtmusic.shots.StressScreenshotTest" time="0.154"/>
+  <testcase name="ac[138]" classname="com.alideniz.adtmusic.shots.StressScreenshotTest" time="0.151"/>
+  <testcase name="ac[139]" classname="com.alideniz.adtmusic.shots.StressScreenshotTest" time="0.176"/>
+  <testcase name="ac[140]" classname="com.alideniz.adtmusic.shots.StressScreenshotTest" time="0.148"/>
+  <testcase name="ac[141]" classname="com.alideniz.adtmusic.shots.StressScreenshotTest" time="0.157"/>
+  <testcase name="ac[142]" classname="com.alideniz.adtmusic.shots.StressScreenshotTest" time="0.173"/>
+  <testcase name="ac[143]" classname="com.alideniz.adtmusic.shots.StressScreenshotTest" time="0.156"/>
+  <testcase name="ac[144]" classname="com.alideniz.adtmusic.shots.StressScreenshotTest" time="0.164"/>
+  <testcase name="ac[145]" classname="com.alideniz.adtmusic.shots.StressScreenshotTest" time="0.155"/>
+  <testcase name="ac[146]" classname="com.alideniz.adtmusic.shots.StressScreenshotTest" time="0.154"/>
+  <testcase name="ac[147]" classname="com.alideniz.adtmusic.shots.StressScreenshotTest" time="0.196"/>
+  <testcase name="ac[148]" classname="com.alideniz.adtmusic.shots.StressScreenshotTest" time="0.16"/>
+  <testcase name="ac[149]" classname="com.alideniz.adtmusic.shots.StressScreenshotTest" time="0.162"/>
+  <testcase name="ac[150]" classname="com.alideniz.adtmusic.shots.StressScreenshotTest" time="0.178"/>
+  <testcase name="ac[151]" classname="com.alideniz.adtmusic.shots.StressScreenshotTest" time="0.155"/>
+  <testcase name="ac[152]" classname="com.alideniz.adtmusic.shots.StressScreenshotTest" time="0.158"/>
+  <testcase name="ac[153]" classname="com.alideniz.adtmusic.shots.StressScreenshotTest" time="0.153"/>
+  <testcase name="ac[154]" classname="com.alideniz.adtmusic.shots.StressScreenshotTest" time="0.156"/>
+  <testcase name="ac[155]" classname="com.alideniz.adtmusic.shots.StressScreenshotTest" time="0.158"/>
+  <testcase name="ac[156]" classname="com.alideniz.adtmusic.shots.StressScreenshotTest" time="0.156"/>
+  <testcase name="ac[157]" classname="com.alideniz.adtmusic.shots.StressScreenshotTest" time="0.16"/>
+  <testcase name="ac[158]" classname="com.alideniz.adtmusic.shots.StressScreenshotTest" time="0.17"/>
+  <testcase name="ac[159]" classname="com.alideniz.adtmusic.shots.StressScreenshotTest" time="0.205"/>
+  <testcase name="ac[160]" classname="com.alideniz.adtmusic.shots.StressScreenshotTest" time="0.17"/>
+  <testcase name="ac[161]" classname="com.alideniz.adtmusic.shots.StressScreenshotTest" time="0.16"/>
+  <testcase name="ac[162]" classname="com.alideniz.adtmusic.shots.StressScreenshotTest" time="0.174"/>
+  <testcase name="ac[163]" classname="com.alideniz.adtmusic.shots.StressScreenshotTest" time="0.15"/>
+  <testcase name="ac[164]" classname="com.alideniz.adtmusic.shots.StressScreenshotTest" time="0.16"/>
+  <testcase name="ac[165]" classname="com.alideniz.adtmusic.shots.StressScreenshotTest" time="0.148"/>
+  <testcase name="ac[166]" classname="com.alideniz.adtmusic.shots.StressScreenshotTest" time="0.159"/>
+  <testcase name="ac[167]" classname="com.alideniz.adtmusic.shots.StressScreenshotTest" time="0.165"/>
+  <testcase name="ac[168]" classname="com.alideniz.adtmusic.shots.StressScreenshotTest" time="0.156"/>
+  <testcase name="ac[169]" classname="com.alideniz.adtmusic.shots.StressScreenshotTest" time="0.159"/>
+  <testcase name="ac[170]" classname="com.alideniz.adtmusic.shots.StressScreenshotTest" time="0.188"/>
+  <testcase name="ac[171]" classname="com.alideniz.adtmusic.shots.StressScreenshotTest" time="0.169"/>
+  <testcase name="ac[172]" classname="com.alideniz.adtmusic.shots.StressScreenshotTest" time="0.157"/>
+  <testcase name="ac[173]" classname="com.alideniz.adtmusic.shots.StressScreenshotTest" time="0.148"/>
+  <testcase name="ac[174]" classname="com.alideniz.adtmusic.shots.StressScreenshotTest" time="0.155"/>
+  <testcase name="ac[175]" classname="com.alideniz.adtmusic.shots.StressScreenshotTest" time="0.159"/>
+  <testcase name="ac[176]" classname="com.alideniz.adtmusic.shots.StressScreenshotTest" time="0.155"/>
+  <testcase name="ac[177]" classname="com.alideniz.adtmusic.shots.StressScreenshotTest" time="0.158"/>
+  <testcase name="ac[178]" classname="com.alideniz.adtmusic.shots.StressScreenshotTest" time="0.152"/>
+  <testcase name="ac[179]" classname="com.alideniz.adtmusic.shots.StressScreenshotTest" time="0.199"/>
+  <testcase name="ac[180]" classname="com.alideniz.adtmusic.shots.StressScreenshotTest" time="0.155"/>
+  <testcase name="ac[181]" classname="com.alideniz.adtmusic.shots.StressScreenshotTest" time="0.152"/>
+  <testcase name="ac[182]" classname="com.alideniz.adtmusic.shots.StressScreenshotTest" time="0.172"/>
+  <testcase name="ac[183]" classname="com.alideniz.adtmusic.shots.StressScreenshotTest" time="0.155"/>
+  <testcase name="ac[184]" classname="com.alideniz.adtmusic.shots.StressScreenshotTest" time="0.174"/>
+  <testcase name="ac[185]" classname="com.alideniz.adtmusic.shots.StressScreenshotTest" time="0.159"/>
+  <testcase name="ac[186]" classname="com.alideniz.adtmusic.shots.StressScreenshotTest" time="0.157"/>
+  <testcase name="ac[187]" classname="com.alideniz.adtmusic.shots.StressScreenshotTest" time="0.166"/>
+  <testcase name="ac[188]" classname="com.alideniz.adtmusic.shots.StressScreenshotTest" time="0.229"/>
+  <testcase name="ac[189]" classname="com.alideniz.adtmusic.shots.StressScreenshotTest" time="0.176"/>
+  <testcase name="ac[190]" classname="com.alideniz.adtmusic.shots.StressScreenshotTest" time="0.149"/>
+  <testcase name="ac[191]" classname="com.alideniz.adtmusic.shots.StressScreenshotTest" time="0.152"/>
+  <testcase name="ac[192]" classname="com.alideniz.adtmusic.shots.StressScreenshotTest" time="0.161"/>
+  <testcase name="ac[193]" classname="com.alideniz.adtmusic.shots.StressScreenshotTest" time="0.147"/>
+  <testcase name="ac[194]" classname="com.alideniz.adtmusic.shots.StressScreenshotTest" time="0.152"/>
+  <testcase name="ac[195]" classname="com.alideniz.adtmusic.shots.StressScreenshotTest" time="0.146"/>
+  <testcase name="ac[196]" classname="com.alideniz.adtmusic.shots.StressScreenshotTest" time="0.15"/>
+  <testcase name="ac[197]" classname="com.alideniz.adtmusic.shots.StressScreenshotTest" time="0.176"/>
+  <testcase name="ac[198]" classname="com.alideniz.adtmusic.shots.StressScreenshotTest" time="0.15"/>
+  <testcase name="ac[199]" classname="com.alideniz.adtmusic.shots.StressScreenshotTest" time="0.14"/>
+  <testcase name="ac[200]" classname="com.alideniz.adtmusic.shots.StressScreenshotTest" time="0.167"/>
+  <testcase name="ac[201]" classname="com.alideniz.adtmusic.shots.StressScreenshotTest" time="0.148"/>
+  <testcase name="ac[202]" classname="com.alideniz.adtmusic.shots.StressScreenshotTest" time="0.153"/>
+  <testcase name="ac[203]" classname="com.alideniz.adtmusic.shots.StressScreenshotTest" time="0.154"/>
+  <testcase name="ac[204]" classname="com.alideniz.adtmusic.shots.StressScreenshotTest" time="0.18"/>
+  <testcase name="ac[205]" classname="com.alideniz.adtmusic.shots.StressScreenshotTest" time="0.173"/>
+  <testcase name="ac[206]" classname="com.alideniz.adtmusic.shots.StressScreenshotTest" time="0.145"/>
+  <testcase name="ac[207]" classname="com.alideniz.adtmusic.shots.StressScreenshotTest" time="0.151"/>
+  <testcase name="ac[208]" classname="com.alideniz.adtmusic.shots.StressScreenshotTest" time="0.148"/>
+  <testcase name="ac[209]" classname="com.alideniz.adtmusic.shots.StressScreenshotTest" time="0.16"/>
+  <testcase name="ac[210]" classname="com.alideniz.adtmusic.shots.StressScreenshotTest" time="0.146"/>
+  <testcase name="ac[211]" classname="com.alideniz.adtmusic.shots.StressScreenshotTest" time="0.167"/>
+  <testcase name="ac[212]" classname="com.alideniz.adtmusic.shots.StressScreenshotTest" time="0.141"/>
+  <testcase name="ac[213]" classname="com.alideniz.adtmusic.shots.StressScreenshotTest" time="0.142"/>
+  <testcase name="ac[214]" classname="com.alideniz.adtmusic.shots.StressScreenshotTest" time="0.149"/>
+  <testcase name="ac[215]" classname="com.alideniz.adtmusic.shots.StressScreenshotTest" time="0.148"/>
+  <testcase name="ac[216]" classname="com.alideniz.adtmusic.shots.StressScreenshotTest" time="0.158"/>
+  <testcase name="ac[217]" classname="com.alideniz.adtmusic.shots.StressScreenshotTest" time="0.171"/>
+  <testcase name="ac[218]" classname="com.alideniz.adtmusic.shots.StressScreenshotTest" time="0.151"/>
+  <testcase name="ac[219]" classname="com.alideniz.adtmusic.shots.StressScreenshotTest" time="0.154"/>
+  <testcase name="ac[220]" classname="com.alideniz.adtmusic.shots.StressScreenshotTest" time="0.141"/>
+  <testcase name="ac[221]" classname="com.alideniz.adtmusic.shots.StressScreenshotTest" time="0.15"/>
+  <testcase name="ac[222]" classname="com.alideniz.adtmusic.shots.StressScreenshotTest" time="0.164"/>
+  <testcase name="ac[223]" classname="com.alideniz.adtmusic.shots.StressScreenshotTest" time="0.172"/>
+  <testcase name="ac[224]" classname="com.alideniz.adtmusic.shots.StressScreenshotTest" time="0.158"/>
+  <testcase name="ac[225]" classname="com.alideniz.adtmusic.shots.StressScreenshotTest" time="0.152"/>
+  <testcase name="ac[226]" classname="com.alideniz.adtmusic.shots.StressScreenshotTest" time="0.148"/>
+  <testcase name="ac[227]" classname="com.alideniz.adtmusic.shots.StressScreenshotTest" time="0.176"/>
+  <testcase name="ac[228]" classname="com.alideniz.adtmusic.shots.StressScreenshotTest" time="0.16"/>
+  <testcase name="ac[229]" classname="com.alideniz.adtmusic.shots.StressScreenshotTest" time="0.153"/>
+  <testcase name="ac[230]" classname="com.alideniz.adtmusic.shots.StressScreenshotTest" time="0.211"/>
+  <testcase name="ac[231]" classname="com.alideniz.adtmusic.shots.StressScreenshotTest" time="0.166"/>
+  <testcase name="ac[232]" classname="com.alideniz.adtmusic.shots.StressScreenshotTest" time="0.141"/>
+  <testcase name="ac[233]" classname="com.alideniz.adtmusic.shots.StressScreenshotTest" time="0.136"/>
+  <testcase name="ac[234]" classname="com.alideniz.adtmusic.shots.StressScreenshotTest" time="0.137"/>
+  <testcase name="ac[235]" classname="com.alideniz.adtmusic.shots.StressScreenshotTest" time="0.171"/>
+  <testcase name="ac[236]" classname="com.alideniz.adtmusic.shots.StressScreenshotTest" time="0.144"/>
+  <testcase name="ac[237]" classname="com.alideniz.adtmusic.shots.StressScreenshotTest" time="0.164"/>
+  <testcase name="ac[238]" classname="com.alideniz.adtmusic.shots.StressScreenshotTest" time="0.141"/>
+  <testcase name="ac[239]" classname="com.alideniz.adtmusic.shots.StressScreenshotTest" time="0.152"/>
+  <testcase name="ac[240]" classname="com.alideniz.adtmusic.shots.StressScreenshotTest" time="0.146"/>
+  <testcase name="ac[241]" classname="com.alideniz.adtmusic.shots.StressScreenshotTest" time="0.137"/>
+  <testcase name="ac[242]" classname="com.alideniz.adtmusic.shots.StressScreenshotTest" time="0.155"/>
+  <testcase name="ac[243]" classname="com.alideniz.adtmusic.shots.StressScreenshotTest" time="0.152"/>
+  <testcase name="ac[244]" classname="com.alideniz.adtmusic.shots.StressScreenshotTest" time="0.147"/>
+  <testcase name="ac[245]" classname="com.alideniz.adtmusic.shots.StressScreenshotTest" time="0.168"/>
+  <testcase name="ac[246]" classname="com.alideniz.adtmusic.shots.StressScreenshotTest" time="0.145"/>
+  <testcase name="ac[247]" classname="com.alideniz.adtmusic.shots.StressScreenshotTest" time="0.159"/>
+  <testcase name="ac[248]" classname="com.alideniz.adtmusic.shots.StressScreenshotTest" time="0.141"/>
+  <testcase name="ac[249]" classname="com.alideniz.adtmusic.shots.StressScreenshotTest" time="0.149"/>
+  <testcase name="ac[250]" classname="com.alideniz.adtmusic.shots.StressScreenshotTest" time="0.142"/>
+  <system-out><![CDATA[ARKA PLAN YAZMASI DefaultDispatcher-worker-4 @coroutine#150 MutableState(value=12)@2103634939
+    androidx.compose.runtime.snapshots.GlobalSnapshot$1$1$1.invoke(Snapshot.kt:1447)
+    androidx.compose.runtime.snapshots.GlobalSnapshot$1$1$1.invoke(Snapshot.kt:1446)
+    androidx.compose.runtime.snapshots.SnapshotKt.notifyWrite(Snapshot.kt:2279)
+    androidx.compose.runtime.SnapshotMutableStateImpl.setValue(SnapshotState.kt:322)
+    androidx.compose.runtime.ProduceStateScopeImpl.setValue(ProduceState.kt)
+    androidx.compose.runtime.SnapshotStateKt__SnapshotFlowKt$collectAsState$1$1$1.emit(SnapshotFlow.kt:68)
+    kotlinx.coroutines.flow.StateFlowImpl.collect(StateFlow.kt:401)
+    kotlinx.coroutines.flow.StateFlowImpl$collect$1.invokeSuspend(StateFlow.kt)
+    kotlin.coroutines.jvm.internal.BaseContinuationImpl.resumeWith(ContinuationImpl.kt:33)
+    androidx.compose.ui.test.ApplyingContinuationInterceptor$SendApplyContinuation.resumeWith(ApplyingContinuationInterceptor.kt:65)
+    androidx.compose.ui.test.FrameDeferringContinuationInterceptor$FrameDeferredContinuation.resumeWith(FrameDeferringContinuationInterceptor.jvm.kt:194)
+    kotlinx.coroutines.DispatchedTaskKt.resume(DispatchedTask.kt:165)
+    kotlinx.coroutines.DispatchedTaskKt.dispatch(DispatchedTask.kt:154)
+    kotlinx.coroutines.CancellableContinuationImpl.dispatchResume(CancellableContinuationImpl.kt:470)
+    kotlinx.coroutines.CancellableContinuationImpl.resumeImpl$kotlinx_coroutines_core(CancellableContinuationImpl.kt:504)
+    kotlinx.coroutines.CancellableContinuationImpl.resumeImpl$kotlinx_coroutines_core$default(CancellableContinuationImpl.kt:493)
+    kotlinx.coroutines.CancellableContinuationImpl.resumeWith(CancellableContinuationImpl.kt:359)
+    kotlinx.coroutines.flow.StateFlowSlot.makePending(StateFlow.kt:290)
+    kotlinx.coroutines.flow.StateFlowImpl.updateState(StateFlow.kt:354)
+    kotlinx.coroutines.flow.StateFlowImpl.setValue(StateFlow.kt:321)
+    kotlinx.coroutines.flow.StateFlowImpl.emit(StateFlow.kt:378)
+    kotlinx.coroutines.flow.internal.SafeCollectorKt$emitFun$1.invoke(SafeCollector.kt:11)
+    kotlinx.coroutines.flow.internal.SafeCollectorKt$emitFun$1.invoke(SafeCollector.kt:11)
+    kotlinx.coroutines.flow.internal.SafeCollector.emit(SafeCollector.kt:113)
+    kotlinx.coroutines.flow.internal.SafeCollector.emit(SafeCollector.kt:82)
+    kotlinx.coroutines.flow.FlowKt__ChannelsKt.emitAllImpl$FlowKt__ChannelsKt(Channels.kt:33)
+    kotlinx.coroutines.flow.FlowKt__ChannelsKt.access$emitAllImpl$FlowKt__ChannelsKt(Channels.kt:1)
+    kotlinx.coroutines.flow.FlowKt__ChannelsKt$emitAllImpl$1.invokeSuspend(Channels.kt)
+    kotlin.coroutines.jvm.internal.BaseContinuationImpl.resumeWith(ContinuationImpl.kt:33)
+    kotlinx.coroutines.DispatchedTask.run(DispatchedTask.kt:101)
+    kotlinx.coroutines.scheduling.CoroutineScheduler.runSafely(CoroutineScheduler.kt:589)
+    kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.executeTask(CoroutineScheduler.kt:832)
+    kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.runWorker(CoroutineScheduler.kt:720)
+    kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.run(CoroutineScheduler.kt:707)
+ARKA PLAN YAZMASI DefaultDispatcher-worker-2 @coroutine#151 MutableState(value=[Song(id=sample00000, title=Gece Vapuru, artist=Lale Sokağı, thumbnail=file:///tmp/adt-covers/c0.png, durationSec=150, artistUrl=null), Song(id=sample00001, title=Kırık Plak, artist=Mavi Pazartesi, thumbnail=file:///tmp/adt-covers/c1.png, durationSec=167, artistUrl=null), Song(id=sample00002, title=Yarım Kalan Mektup ve Eski Bir Fotoğraf, artist=Ada Rüzgârı, thumbnail=file:///tmp/adt-covers/c2.png, durationSec=184, artistUrl=null), Song(id=sample00003, title=Işıklar Sönünce, artist=Şehir Uykusu, thumbnail=file:///tmp/adt-covers/c3.png, durationSec=201, artistUrl=null), Song(id=sample00004, title=Portakal Bahçesi, artist=Asi Kıyısı, thumbnail=file:///tmp/adt-covers/c4.png, durationSec=218, artistUrl=null), Song(id=sample00005, title=Rüzgâr Gülü, artist=Kuzey Işığı, thumbnail=file:///tmp/adt-covers/c5.png, durationSec=235, artistUrl=null), Song(id=sample00006, title=Dolunay, artist=Lale Sokağı, thumbnail=file:///tmp/adt-covers/c6.png, durationSec=252, artistUrl=null), Song(id=sample00007, title=Sahilde Bir Gün, artist=Tuz ve Limon, thumbnail=file:///tmp/adt-covers/c7.png, durationSec=269, artistUrl=null), Song(id=sample00008, title=Sessiz Film, artist=Mavi Pazartesi, thumbnail=file:///tmp/adt-covers/c8.png, durationSec=286, artistUrl=null), Song(id=sample00009, title=Uzak Yıldız, artist=Yörünge, thumbnail=file:///tmp/adt-covers/c9.png, durationSec=303, artistUrl=null), Song(id=sample00010, title=Son Tren, artist=Peron Dokuz, thumbnail=file:///tmp/adt-covers/c10.png, durationSec=320, artistUrl=null), Song(id=sample00011, title=Çınaraltı, artist=Ada Rüzgârı, thumbnail=file:///tmp/adt-covers/c11.png, durationSec=337, artistUrl=null)])@1864865513
+    androidx.compose.runtime.snapshots.GlobalSnapshot$1$1$1.invoke(Snapshot.kt:1447)
+    androidx.compose.runtime.snapshots.GlobalSnapshot$1$1$1.invoke(Snapshot.kt:1446)
+    androidx.compose.runtime.snapshots.SnapshotKt.notifyWrite(Snapshot.kt:2279)
+    androidx.compose.runtime.SnapshotMutableStateImpl.setValue(SnapshotState.kt:322)
+    androidx.compose.runtime.ProduceStateScopeImpl.setValue(ProduceState.kt)
+    androidx.compose.runtime.SnapshotStateKt__SnapshotFlowKt$collectAsState$1$1$1.emit(SnapshotFlow.kt:68)
+    kotlinx.coroutines.flow.StateFlowImpl.collect(StateFlow.kt:401)
+    kotlinx.coroutines.flow.StateFlowImpl$collect$1.invokeSuspend(StateFlow.kt)
+    kotlin.coroutines.jvm.internal.BaseContinuationImpl.resumeWith(ContinuationImpl.kt:33)
+    androidx.compose.ui.test.ApplyingContinuationInterceptor$SendApplyContinuation.resumeWith(ApplyingContinuationInterceptor.kt:65)
+    androidx.compose.ui.test.FrameDeferringContinuationInterceptor$FrameDeferredContinuation.resumeWith(FrameDeferringContinuationInterceptor.jvm.kt:194)
+    kotlinx.coroutines.DispatchedTaskKt.resume(DispatchedTask.kt:165)
+    kotlinx.coroutines.DispatchedTaskKt.dispatch(DispatchedTask.kt:154)
+    kotlinx.coroutines.CancellableContinuationImpl.dispatchResume(CancellableContinuationImpl.kt:470)
+    kotlinx.coroutines.CancellableContinuationImpl.resumeImpl$kotlinx_coroutines_core(CancellableContinuationImpl.kt:504)
+    kotlinx.coroutines.CancellableContinuationImpl.resumeImpl$kotlinx_coroutines_core$default(CancellableContinuationImpl.kt:493)
+    kotlinx.coroutines.CancellableContinuationImpl.resumeWith(CancellableContinuationImpl.kt:359)
+    kotlinx.coroutines.flow.StateFlowSlot.makePending(StateFlow.kt:290)
+    kotlinx.coroutines.flow.StateFlowImpl.updateState(StateFlow.kt:354)
+    kotlinx.coroutines.flow.StateFlowImpl.setValue(StateFlow.kt:321)
+    kotlinx.coroutines.flow.StateFlowImpl.emit(StateFlow.kt:378)
+    com.alideniz.adtmusic.data.LibraryFlows$special$$inlined$map$2$2.emit(Emitters.kt:50)
+    kotlinx.coroutines.flow.internal.SafeCollectorKt$emitFun$1.invoke(SafeCollector.kt:11)
+    kotlinx.coroutines.flow.internal.SafeCollectorKt$emitFun$1.invoke(SafeCollector.kt:11)
+    kotlinx.coroutines.flow.internal.SafeCollector.emit(SafeCollector.kt:113)
+    kotlinx.coroutines.flow.internal.SafeCollector.emit(SafeCollector.kt:82)
+    kotlinx.coroutines.flow.FlowKt__ChannelsKt.emitAllImpl$FlowKt__ChannelsKt(Channels.kt:33)
+    kotlinx.coroutines.flow.FlowKt__ChannelsKt.access$emitAllImpl$FlowKt__ChannelsKt(Channels.kt:1)
+    kotlinx.coroutines.flow.FlowKt__ChannelsKt$emitAllImpl$1.invokeSuspend(Channels.kt)
+    kotlin.coroutines.jvm.internal.BaseContinuationImpl.resumeWith(ContinuationImpl.kt:33)
+    kotlinx.coroutines.DispatchedTask.run(DispatchedTask.kt:101)
+    kotlinx.coroutines.scheduling.CoroutineScheduler.runSafely(CoroutineScheduler.kt:589)
+    kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.executeTask(CoroutineScheduler.kt:832)
+    kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.runWorker(CoroutineScheduler.kt:720)
+    kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.run(CoroutineScheduler.kt:707)
+ARKA PLAN YAZMASI DefaultDispatcher-worker-2 @coroutine#6187 MutableState(value=12)@970715578
+    androidx.compose.runtime.snapshots.GlobalSnapshot$1$1$1.invoke(Snapshot.kt:1447)
+    androidx.compose.runtime.snapshots.GlobalSnapshot$1$1$1.invoke(Snapshot.kt:1446)
+    androidx.compose.runtime.snapshots.SnapshotKt.notifyWrite(Snapshot.kt:2279)
+    androidx.compose.runtime.SnapshotMutableStateImpl.setValue(SnapshotState.kt:322)
+    androidx.compose.runtime.ProduceStateScopeImpl.setValue(ProduceState.kt)
+    androidx.compose.runtime.SnapshotStateKt__SnapshotFlowKt$collectAsState$1$1$1.emit(SnapshotFlow.kt:68)
+    kotlinx.coroutines.flow.StateFlowImpl.collect(StateFlow.kt:401)
+    kotlinx.coroutines.flow.StateFlowImpl$collect$1.invokeSuspend(StateFlow.kt)
+    kotlin.coroutines.jvm.internal.BaseContinuationImpl.resumeWith(ContinuationImpl.kt:33)
+    androidx.compose.ui.test.ApplyingContinuationInterceptor$SendApplyContinuation.resumeWith(ApplyingContinuationInterceptor.kt:65)
+    androidx.compose.ui.test.FrameDeferringContinuationInterceptor$FrameDeferredContinuation.resumeWith(FrameDeferringContinuationInterceptor.jvm.kt:194)
+    kotlinx.coroutines.DispatchedTaskKt.resume(DispatchedTask.kt:165)
+    kotlinx.coroutines.DispatchedTaskKt.dispatch(DispatchedTask.kt:154)
+    kotlinx.coroutines.CancellableContinuationImpl.dispatchResume(CancellableContinuationImpl.kt:470)
+    kotlinx.coroutines.CancellableContinuationImpl.resumeImpl$kotlinx_coroutines_core(CancellableContinuationImpl.kt:504)
+    kotlinx.coroutines.CancellableContinuationImpl.resumeImpl$kotlinx_coroutines_core$default(CancellableContinuationImpl.kt:493)
+    kotlinx.coroutines.CancellableContinuationImpl.resumeWith(CancellableContinuationImpl.kt:359)
+    kotlinx.coroutines.flow.StateFlowSlot.makePending(StateFlow.kt:290)
+    kotlinx.coroutines.flow.StateFlowImpl.updateState(StateFlow.kt:354)
+    kotlinx.coroutines.flow.StateFlowImpl.setValue(StateFlow.kt:321)
+    kotlinx.coroutines.flow.StateFlowImpl.emit(StateFlow.kt:378)
+    kotlinx.coroutines.flow.internal.SafeCollectorKt$emitFun$1.invoke(SafeCollector.kt:11)
+    kotlinx.coroutines.flow.internal.SafeCollectorKt$emitFun$1.invoke(SafeCollector.kt:11)
+    kotlinx.coroutines.flow.internal.SafeCollector.emit(SafeCollector.kt:113)
+    kotlinx.coroutines.flow.internal.SafeCollector.emit(SafeCollector.kt:82)
+    kotlinx.coroutines.flow.FlowKt__ChannelsKt.emitAllImpl$FlowKt__ChannelsKt(Channels.kt:33)
+    kotlinx.coroutines.flow.FlowKt__ChannelsKt.emitAll(Channels.kt:26)
+    kotlinx.coroutines.flow.FlowKt.emitAll(Unknown Source)
+    androidx.room.CoroutinesRoom$Companion$createFlow$1$1.invokeSuspend(CoroutinesRoom.kt:137)
+    androidx.room.CoroutinesRoom$Companion$createFlow$1$1.invoke(CoroutinesRoom.kt)
+    androidx.room.CoroutinesRoom$Companion$createFlow$1$1.invoke(CoroutinesRoom.kt)
+    kotlinx.coroutines.intrinsics.UndispatchedKt.startUndispatchedOrReturn(Undispatched.kt:42)
+    kotlinx.coroutines.CoroutineScopeKt.coroutineScope(CoroutineScope.kt:261)
+    androidx.room.CoroutinesRoom$Companion$createFlow$1.invokeSuspend(CoroutinesRoom.kt:111)
+    androidx.room.CoroutinesRoom$Companion$createFlow$1.invoke(CoroutinesRoom.kt)
+    androidx.room.CoroutinesRoom$Companion$createFlow$1.invoke(CoroutinesRoom.kt)
+    kotlinx.coroutines.flow.SafeFlow.collectSafely(Builders.kt:57)
+    kotlinx.coroutines.flow.AbstractFlow.collect(Flow.kt:226)
+    kotlinx.coroutines.flow.FlowKt__ShareKt$launchSharing$1$2.invokeSuspend(Share.kt:223)
+    kotlinx.coroutines.flow.FlowKt__ShareKt$launchSharing$1$2.invoke(Share.kt)
+    kotlinx.coroutines.flow.FlowKt__ShareKt$launchSharing$1$2.invoke(Share.kt)
+    kotlinx.coroutines.flow.FlowKt__MergeKt$mapLatest$1.invokeSuspend(Merge.kt:213)
+    kotlinx.coroutines.flow.FlowKt__MergeKt$mapLatest$1.invoke(Merge.kt)
+    kotlinx.coroutines.flow.FlowKt__MergeKt$mapLatest$1.invoke(Merge.kt)
+    kotlinx.coroutines.flow.internal.ChannelFlowTransformLatest$flowCollect$3$1$2.invokeSuspend(Merge.kt:30)
+ARKA PLAN YAZMASI DefaultDispatcher-worker-3 @coroutine#82437 MutableState(value=[Song(id=sample00000, title=Gece Vapuru, artist=Lale Sokağı, thumbnail=file:///tmp/adt-covers/c0.png, durationSec=150, artistUrl=null), Song(id=sample00001, title=Kırık Plak, artist=Mavi Pazartesi, thumbnail=file:///tmp/adt-covers/c1.png, durationSec=167, artistUrl=null), Song(id=sample00002, title=Yarım Kalan Mektup ve Eski Bir Fotoğraf, artist=Ada Rüzgârı, thumbnail=file:///tmp/adt-covers/c2.png, durationSec=184, artistUrl=null), Song(id=sample00003, title=Işıklar Sönünce, artist=Şehir Uykusu, thumbnail=file:///tmp/adt-covers/c3.png, durationSec=201, artistUrl=null), Song(id=sample00004, title=Portakal Bahçesi, artist=Asi Kıyısı, thumbnail=file:///tmp/adt-covers/c4.png, durationSec=218, artistUrl=null), Song(id=sample00005, title=Rüzgâr Gülü, artist=Kuzey Işığı, thumbnail=file:///tmp/adt-covers/c5.png, durationSec=235, artistUrl=null), Song(id=sample00006, title=Dolunay, artist=Lale Sokağı, thumbnail=file:///tmp/adt-covers/c6.png, durationSec=252, artistUrl=null), Song(id=sample00007, title=Sahilde Bir Gün, artist=Tuz ve Limon, thumbnail=file:///tmp/adt-covers/c7.png, durationSec=269, artistUrl=null), Song(id=sample00008, title=Sessiz Film, artist=Mavi Pazartesi, thumbnail=file:///tmp/adt-covers/c8.png, durationSec=286, artistUrl=null), Song(id=sample00009, title=Uzak Yıldız, artist=Yörünge, thumbnail=file:///tmp/adt-covers/c9.png, durationSec=303, artistUrl=null), Song(id=sample00010, title=Son Tren, artist=Peron Dokuz, thumbnail=file:///tmp/adt-covers/c10.png, durationSec=320, artistUrl=null), Song(id=sample00011, title=Çınaraltı, artist=Ada Rüzgârı, thumbnail=file:///tmp/adt-covers/c11.png, durationSec=337, artistUrl=null)])@1457977651
+    androidx.compose.runtime.snapshots.GlobalSnapshot$1$1$1.invoke(Snapshot.kt:1447)
+    androidx.compose.runtime.snapshots.GlobalSnapshot$1$1$1.invoke(Snapshot.kt:1446)
+    androidx.compose.runtime.snapshots.SnapshotKt.notifyWrite(Snapshot.kt:2279)
+    androidx.compose.runtime.SnapshotMutableStateImpl.setValue(SnapshotState.kt:322)
+    androidx.compose.runtime.ProduceStateScopeImpl.setValue(ProduceState.kt)
+    androidx.compose.runtime.SnapshotStateKt__SnapshotFlowKt$collectAsState$1$1$1.emit(SnapshotFlow.kt:68)
+    kotlinx.coroutines.flow.StateFlowImpl.collect(StateFlow.kt:401)
+    kotlinx.coroutines.flow.StateFlowImpl$collect$1.invokeSuspend(StateFlow.kt)
+    kotlin.coroutines.jvm.internal.BaseContinuationImpl.resumeWith(ContinuationImpl.kt:33)
+    androidx.compose.ui.test.ApplyingContinuationInterceptor$SendApplyContinuation.resumeWith(ApplyingContinuationInterceptor.kt:65)
+    androidx.compose.ui.test.FrameDeferringContinuationInterceptor$FrameDeferredContinuation.resumeWith(FrameDeferringContinuationInterceptor.jvm.kt:194)
+    kotlinx.coroutines.DispatchedTaskKt.resume(DispatchedTask.kt:165)
+    kotlinx.coroutines.DispatchedTaskKt.dispatch(DispatchedTask.kt:154)
+    kotlinx.coroutines.CancellableContinuationImpl.dispatchResume(CancellableContinuationImpl.kt:470)
+    kotlinx.coroutines.CancellableContinuationImpl.resumeImpl$kotlinx_coroutines_core(CancellableContinuationImpl.kt:504)
+    kotlinx.coroutines.CancellableContinuationImpl.resumeImpl$kotlinx_coroutines_core$default(CancellableContinuationImpl.kt:493)
+    kotlinx.coroutines.CancellableContinuationImpl.resumeWith(CancellableContinuationImpl.kt:359)
+    kotlinx.coroutines.flow.StateFlowSlot.makePending(StateFlow.kt:290)
+    kotlinx.coroutines.flow.StateFlowImpl.updateState(StateFlow.kt:354)
+    kotlinx.coroutines.flow.StateFlowImpl.setValue(StateFlow.kt:321)
+    kotlinx.coroutines.flow.StateFlowImpl.emit(StateFlow.kt:378)
+    com.alideniz.adtmusic.data.LibraryFlows$special$$inlined$map$2$2.emit(Emitters.kt:50)
+    kotlinx.coroutines.flow.internal.SafeCollectorKt$emitFun$1.invoke(SafeCollector.kt:11)
+    kotlinx.coroutines.flow.internal.SafeCollectorKt$emitFun$1.invoke(SafeCollector.kt:11)
+    kotlinx.coroutines.flow.internal.SafeCollector.emit(SafeCollector.kt:113)
+    kotlinx.coroutines.flow.internal.SafeCollector.emit(SafeCollector.kt:82)
+    kotlinx.coroutines.flow.FlowKt__ChannelsKt.emitAllImpl$FlowKt__ChannelsKt(Channels.kt:33)
+    kotlinx.coroutines.flow.FlowKt__ChannelsKt.emitAll(Channels.kt:26)
+    kotlinx.coroutines.flow.FlowKt.emitAll(Unknown Source)
+    androidx.room.CoroutinesRoom$Companion$createFlow$1$1.invokeSuspend(CoroutinesRoom.kt:137)
+    androidx.room.CoroutinesRoom$Companion$createFlow$1$1.invoke(CoroutinesRoom.kt)
+    androidx.room.CoroutinesRoom$Companion$createFlow$1$1.invoke(CoroutinesRoom.kt)
+    kotlinx.coroutines.intrinsics.UndispatchedKt.startUndispatchedOrReturn(Undispatched.kt:42)
+    kotlinx.coroutines.CoroutineScopeKt.coroutineScope(CoroutineScope.kt:261)
+    androidx.room.CoroutinesRoom$Companion$createFlow$1.invokeSuspend(CoroutinesRoom.kt:111)
+    androidx.room.CoroutinesRoom$Companion$createFlow$1.invoke(CoroutinesRoom.kt)
+    androidx.room.CoroutinesRoom$Companion$createFlow$1.invoke(CoroutinesRoom.kt)
+    kotlinx.coroutines.flow.SafeFlow.collectSafely(Builders.kt:57)
+    kotlinx.coroutines.flow.AbstractFlow.collect(Flow.kt:226)
+    com.alideniz.adtmusic.data.LibraryFlows$special$$inlined$map$2.collect(SafeCollector.common.kt:109)
+    kotlinx.coroutines.flow.FlowKt__ShareKt$launchSharing$1$2.invokeSuspend(Share.kt:223)
+    kotlinx.coroutines.flow.FlowKt__ShareKt$launchSharing$1$2.invoke(Share.kt)
+    kotlinx.coroutines.flow.FlowKt__ShareKt$launchSharing$1$2.invoke(Share.kt)
+    kotlinx.coroutines.flow.FlowKt__MergeKt$mapLatest$1.invokeSuspend(Merge.kt:213)
+    kotlinx.coroutines.flow.FlowKt__MergeKt$mapLatest$1.invoke(Merge.kt)
+]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>
