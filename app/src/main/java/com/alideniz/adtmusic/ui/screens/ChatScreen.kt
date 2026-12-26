@@ -349,7 +349,7 @@ fun ChatScreen(friendUid: String) {
             }
             IconBtn(AdtIcons.Palette, "Sohbet teması", { themePicker = !themePicker }, tint = if (themePicker) c.accent else c.ink)
         }
-        Line(color = c.ink)
+        Line()
 
         // ---- tema seçici
         AnimatedVisibility(themePicker, enter = expandVertically() + fadeIn(), exit = shrinkVertically() + fadeOut()) {

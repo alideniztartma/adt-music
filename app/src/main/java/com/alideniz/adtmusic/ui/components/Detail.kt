@@ -49,6 +49,8 @@ fun BoxScope.DetailBar(
     onBack: () -> Unit,
     from: Dp = 250.dp,
     onArt: Color? = null,
+    /** Çubuğun zemini ne zaman dolmaya başlasın: altından kapak geçen sayfalarda başlıktan önce dolar ki düğmeler seçilsin. */
+    fillFrom: Dp = from,
     actions: @Composable RowScope.() -> Unit = {},
 ) {
     val c = AdtTheme.colors
@@ -60,16 +62,23 @@ fun BoxScope.DetailBar(
             else ((state.firstVisibleItemScrollOffset - start) / range).coerceIn(0f, 1f)
         }
     }
-    val filled by remember { derivedStateOf { progress > 0.5f } }
+    val fillStart = with(LocalDensity.current) { fillFrom.toPx() }
+    val fill by remember(state, fillStart) {
+        derivedStateOf {
+            if (state.firstVisibleItemIndex > 0) 1f
+            else ((state.firstVisibleItemScrollOffset - fillStart) / range).coerceIn(0f, 1f)
+        }
+    }
+    val filled by remember { derivedStateOf { fill > 0.5f } }
     val tint by animateColorAsState(if (onArt != null && !filled) onArt else c.ink, tween(160), label = "barTint")
     Column(
         Modifier
             .align(Alignment.TopCenter)
             .fillMaxWidth()
             .drawBehind {
-                if (progress <= 0f) return@drawBehind
-                drawRect(c.paper.copy(alpha = progress))
-                drawRect(c.line.copy(alpha = c.line.alpha * progress), topLeft = androidx.compose.ui.geometry.Offset(0f, size.height - 1.dp.toPx()))
+                if (fill <= 0f) return@drawBehind
+                drawRect(c.paper.copy(alpha = fill))
+                drawRect(c.line.copy(alpha = c.line.alpha * fill), topLeft = androidx.compose.ui.geometry.Offset(0f, size.height - 1.dp.toPx()))
             }
             .statusBarsPadding(),
     ) {

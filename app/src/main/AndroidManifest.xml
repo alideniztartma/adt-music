@@ -19,6 +19,13 @@
     <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
     <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
 
+    <!-- Arama kutusundaki mikrofon: telefonda ses tanıma var mı -->
+    <queries>
+        <intent>
+            <action android:name="android.speech.action.RECOGNIZE_SPEECH" />
+        </intent>
+    </queries>
+
     <application
         android:name=".AdtApp"
         android:allowBackup="true"
@@ -68,6 +75,12 @@
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="adtmusic" android:host="blend" />
+            </intent-filter>
+
+            <!-- Google Asistan: "ADT Music'te … çal" -->
+            <intent-filter>
+                <action android:name="android.media.action.MEDIA_PLAY_FROM_SEARCH" />
+                <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
 
             <!-- Başka uygulamadan "Paylaş → ADT Music" -->

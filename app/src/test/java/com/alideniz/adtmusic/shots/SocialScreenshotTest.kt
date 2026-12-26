@@ -1,0 +1,187 @@
+package com.alideniz.adtmusic.shots
+
+import android.content.ComponentName
+import android.content.Intent
+import android.os.Looper
+import androidx.compose.ui.test.isRoot
+import androidx.compose.ui.test.junit4.createEmptyComposeRule
+import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.performSemanticsAction
+import androidx.media3.common.Player
+import androidx.test.core.app.ActivityScenario
+import androidx.test.core.app.ApplicationProvider
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.alideniz.adtmusic.AdtApp
+import com.alideniz.adtmusic.MainActivity
+import com.alideniz.adtmusic.data.Insights
+import com.alideniz.adtmusic.data.Song
+import com.alideniz.adtmusic.data.TasteProfile
+import com.alideniz.adtmusic.data.cloud.LiveState
+import com.alideniz.adtmusic.data.cloud.Social
+import com.alideniz.adtmusic.data.db.HistoryEntity
+import com.alideniz.adtmusic.playback.PlaybackService
+import com.alideniz.adtmusic.playback.PlayerUiState
+import com.alideniz.adtmusic.playback.Progress
+import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
+import com.github.takahirom.roborazzi.RoborazziOptions
+import com.github.takahirom.roborazzi.captureRoboImage
+import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+import java.io.File
+
+/** Girişli ekranlar (arkadaşlar, sohbet, birlikte dinleme, Mixtape): bellekteki sahte bulutla. */
+@RunWith(AndroidJUnit4::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [34], qualifiers = "w393dp-h852dp-xhdpi")
+@OptIn(ExperimentalRoborazziApi::class)
+class SocialScreenshotTest {
+
+    @get:Rule val rule = createEmptyComposeRule()
+    private val app get() = ApplicationProvider.getApplicationContext<AdtApp>().container
+    private val now = System.currentTimeMillis()
+    private lateinit var cloud: FakeCloud
+    private val s = Samples.songs
+    private val pair = Social.pairId("ada", "ben")
+
+    private fun Song.f() = arrayOf<Pair<String, Any?>>("songId" to id, "title" to title, "artist" to artist, "thumb" to thumbnail, "duration" to durationSec)
+
+    @Before fun prepare() {
+        Samples.blockNetwork()
+        app.account.onboarded = true
+        shadowOf(ApplicationProvider.getApplicationContext<AdtApp>()).apply {
+            grantPermissions(android.Manifest.permission.POST_NOTIFICATIONS)
+            declareComponentUnbindable(ComponentName(ApplicationProvider.getApplicationContext<AdtApp>(), PlaybackService::class.java))
+        }
+        cloud = FakeCloud.install(app)
+        FakeCloud.signIn(app, "ben", "Deniz")
+        fun profile(uid: String, name: String, user: String, seen: Long, active: Boolean, vararg top: String) {
+            cloud.put("profiles/$uid", "name" to name, "username" to user, "avatar" to "", "lastSeen" to seen, "active" to active, "top" to top.toList())
+            cloud.put("usernames/$user", "uid" to uid)
+        }
+        profile("ben", "Deniz", "deniz", now, true, "Lale Sokağı", "Mavi Pazartesi", "Yörünge")
+        profile("ada", "Ada", "ada.k", now, true, "Şehir Uykusu", "Lale Sokağı", "Asi Kıyısı")
+        profile("mert", "Mert Yılmaz", "mertt", now - 47 * 60_000, false, "Peron Dokuz")
+        profile("ece", "Ece", "ecee", now - 26 * 3_600_000L, false)
+        fun friend(uid: String, accepted: Boolean, from: String) = cloud.put(
+            "friends/${Social.pairId("ben", uid)}", "members" to listOf("ben", uid).sorted(), "from" to from,
+            "status" to if (accepted) "accepted" else "pending", "createdAt" to now - 5 * 86_400_000L, "mixtape" to if (uid == "ada") "X7K2P9" else "",
+        )
+        friend("ada", true, "ben"); friend("mert", true, "mert"); friend("ece", false, "ece")
+        fun msg(i: Int, from: String, text: String, song: Song? = null, vararg more: Pair<String, Any?>) =
+            cloud.put("friends/$pair/msgs/m%02d".format(i), "from" to from, "text" to text, "at" to now - (40 - i * 4) * 60_000L, *(song?.f() ?: emptyArray()), *more)
+        msg(1, "ada", "Dün gece bunu sonuna kadar açtım")
+        msg(2, "ada", "", s[0])
+        msg(3, "ben", "Bayıldım, nakaratı kafamdan çıkmıyor", null, "reactions" to mapOf("ada" to "❤️"))
+        msg(4, "ben", "Akşam birlikte dinleyelim mi? Sana birkaç yeni şarkı da buldum, yolda dinlersin")
+        msg(5, "ada", "Olur!", null, "replyId" to "m04", "replyFrom" to "ben", "replyText" to "Akşam birlikte dinleyelim mi? Sana birkaç yeni şarkı da buldum")
+        msg(6, "ben", "Süper", null)
+        cloud.put("friends/$pair/live/seen_ada", "at" to now)
+        cloud.put("friends/$pair/recs/r1", *s[3].f(), "from" to "ada", "note" to "Yolda dinle, tam sana göre", "at" to now - 3_600_000L)
+        cloud.put("friends/$pair/recs/r2", *s[7].f(), "from" to "ben", "note" to "", "at" to now - 7_200_000L)
+        cloud.put("friends/$pair/moments/a1", *s[6].f(), "from" to "ada", "note" to "Sahilde, ilk konserden sonra", "pos" to 83_000L, "at" to now - 86_400_000L)
+        cloud.put("blends/X7K2P9", "owner" to "ben", "members" to listOf("ben", "ada"), "names" to mapOf("ben" to "Deniz", "ada" to "Ada"), "createdAt" to now - 3 * 86_400_000L)
+        cloud.put("blends/X7K2P9/taste/ada", "name" to "Ada", "mix" to Insights.encode(TasteProfile("Ada", listOf("Şehir Uykusu", "Lale Sokağı", "Asi Kıyısı"), s.drop(3))), "updatedAt" to now)
+        cloud.put("blends/X7K2P9/shared/${s[2].id}", *s[2].f(), "from" to "ada", "at" to now - 1000)
+        runBlocking {
+            s.take(8).forEachIndexed { i, x ->
+                app.dao.ensureSong(x); repeat(9 - i) { k -> app.dao.markPlayed(x.id, now - (i + k) * 3_600_000L); app.dao.insertHistory(HistoryEntity(songId = x.id, playedAt = now - (i + k * 9) * 3_600_000L, listenedMs = 200_000)) }
+            }
+            app.homeCache.write(Samples.feed)
+        }
+        app.player.showForTest(
+            PlayerUiState(connected = true, isPlaying = true, current = s[0], index = 0, queue = s, shuffle = false, repeatMode = Player.REPEAT_MODE_OFF,
+                hasNext = true, hasPrevious = true, playWhenReady = true, order = s.indices.toList()),
+            Progress(80_000, 212_000, 140_000),
+        )
+    }
+
+    private fun shot(name: String, shortcut: String, after: Int = 30, steps: () -> Unit = {}) {
+        rule.mainClock.autoAdvance = false
+        ActivityScenario.launch<MainActivity>(Intent(ApplicationProvider.getApplicationContext(), MainActivity::class.java).putExtra("shortcut", shortcut)).use {
+            settle(24); steps(); settle(after)
+            rule.onAllNodes(isRoot()).onFirst().captureRoboImage(File("build/shots/$name.png").path, roborazziOptions = RoborazziOptions(recordOptions = RoborazziOptions.RecordOptions(resizeScale = 0.6)))
+        }
+    }
+
+    private fun settle(rounds: Int) = repeat(rounds) { rule.mainClock.advanceTimeBy(120); shadowOf(Looper.getMainLooper()).idle(); Thread.sleep(35) }
+    private fun tap(t: String) { rule.onAllNodes((hasContentDescription(t) or hasText(t)) and hasClickAction()).onFirst().performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick) }
+
+    @Test fun friends() = shot("a1-arkadaslar", "friends")
+    @Test fun friendsDark() { app.settings.theme.set("dark"); shot("a2-arkadaslar-koyu", "friends") }
+    @Test fun friend() = shot("a3-arkadas", "friend:ada")
+    @Test fun friendDark() { app.settings.theme.set("dark"); shot("a4-arkadas-koyu", "friend:ada") }
+    @Test fun chat() = shot("a5-sohbet", "chat:ada")
+    @Test fun chatDark() { app.settings.theme.set("dark"); shot("a6-sohbet-koyu", "chat:ada") }
+    @Test fun mixtape() = shot("a7-mixtape", "friend:ada") { tap("Mixtape"); settle(24) }
+    @Test fun profileEdit() = shot("b1-profil", "friends") { tap("DÜZENLE"); settle(12) }
+    @Test fun mixtapes() = shot("b2-mixtape-listesi", "friends") { rule.onAllNodes(hasText("KÜTÜPHANE") or hasText("Kütüphane")).onFirst().performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick); settle(10); tap("Mixtape"); settle(20) }
+    @Test fun recommend() = shot("b3-oner", "friend:ada") { tap("Şarkı öner"); settle(10) }
+    @Test fun friendScrolled() = shot("a8-arkadas-alt", "friend:ada") {
+        rule.onAllNodes(androidx.compose.ui.test.hasScrollToIndexAction()).onFirst().performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.ScrollToIndex) { it(2) }
+    }
+    @Test fun friendInvites() {
+        cloud.put("friends/$pair/live/invite", "from" to "ada", "name" to "Ada", "at" to now)
+        cloud.put("friends/$pair/live/state", *s[3].f(), "host" to "ada", "pos" to 30_000L, "playing" to true, "at" to now + 20_000, "speed" to 1.0, "semi" to 0.0, "hh" to 0L, "v" to 2L)
+        shot("a9-davet", "friend:ada")
+    }
+
+    /** Birlikte dinleme belgesi: sıradaki şarkı ve arkadaşın istekleri karşıya eksiksiz geçer. */
+    @Test fun liveRoundTrip() = runBlocking {
+        app.social.writeLive(pair, LiveState("ben", s[0], 42_000, true, now, 1.25f, -2f, 3, next = s[1]))
+        FakeCloud.signIn(app, "ada", "Ada")
+        val live = app.social.readLive(pair)!!
+        assertEquals(s[0].id, live.song?.id); assertEquals(s[1].id, live.next?.id); assertEquals(2, live.proto)
+        assertEquals(1.25f, live.speed); assertEquals(-2f, live.semitones); assertEquals(3, live.hearts)
+        app.social.writeGuest(pair, "joined", 5, listOf(Social.Ask(s[4], now + 1, true), Social.Ask(s[5], now + 2, false)))
+        FakeCloud.signIn(app, "ben", "Deniz")
+        val g = app.social.readGuest(pair)!!
+        assertEquals("joined", g.status); assertEquals(5, g.hearts)
+        assertEquals(listOf(s[4].id to true, s[5].id to false), g.asks.map { it.song.id to it.next })
+        app.social.endLive(pair); assertNull(app.social.readLive(pair))
+    }
+
+    /** Dinleten: çalan şarkıyı ve sıradakini yazar; arkadaş katılınca, ayrılınca durumu görür. */
+    @Test fun hostingWritesNextAndSeesGuest() {
+        app.listen.startHosting(pair, "ada", "Ada")
+        waitFor { runBlocking { app.social.readLive(pair) }?.next?.id == s[1].id }
+        FakeCloud.signIn(app, "ada", "Ada"); runBlocking { app.social.writeGuest(pair, "joined", 0) }; FakeCloud.signIn(app, "ben", "Deniz")
+        app.listen.wake()
+        waitFor { app.listen.session.value?.guest == "joined" }
+        app.listen.stop()
+        waitFor { !cloud.has("friends/$pair/live/state") }
+        assertNull(app.listen.session.value)
+    }
+
+    @Test fun friendRequestIsAccepted() = runBlocking {
+        val f = app.social.friendships().first { "ece" in it.members }
+        assertFalse(f.accepted)
+        app.social.accept(f)
+        assertTrue(app.social.friendships().first { it.id == f.id }.accepted)
+        app.social.sendMessage(f.id, "Merhaba", s[0]); assertEquals("Merhaba", app.social.messages(f.id).single().text)
+        val id = app.social.messages(f.id).single().id
+        app.social.react(f.id, id, "🔥"); assertEquals(mapOf("ben" to "🔥"), app.social.messages(f.id).single().reactions)
+        app.social.react(f.id, id, null); assertTrue(app.social.messages(f.id).single().reactions.isEmpty())
+        assertNotNull(app.social.findByUsername("@mertt"))
+        assertEquals(listOf("ada"), app.social.searchUsers("ad").map { it.uid })
+    }
+
+    private fun waitFor(what: () -> Boolean) {
+        val end = System.currentTimeMillis() + 8_000
+        while (System.currentTimeMillis() < end) { shadowOf(Looper.getMainLooper()).idle(); if (what()) return; Thread.sleep(40) }
+        throw AssertionError("beklenen durum oluşmadı: ${app.listen.session.value}")
+    }
+}

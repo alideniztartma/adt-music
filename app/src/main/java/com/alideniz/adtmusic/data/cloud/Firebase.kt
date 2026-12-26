@@ -5,7 +5,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import okhttp3.FormBody
 import okhttp3.MediaType.Companion.toMediaType
-import okhttp3.OkHttpClient
+import okhttp3.Call
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
 import org.json.JSONArray
@@ -86,7 +86,7 @@ object CloudClock {
  * Anahtarlar derleme sırasında gelir (FIREBASE_API_KEY, FIREBASE_PROJECT_ID);
  * boşsa hesap özellikleri gizlenir ve uygulama misafir olarak çalışır.
  */
-class FirebaseApi(private val http: OkHttpClient) {
+class FirebaseApi(private val http: Call.Factory) {
 
     val apiKey: String = BuildConfig.FIREBASE_API_KEY
     val projectId: String = BuildConfig.FIREBASE_PROJECT_ID

@@ -207,6 +207,19 @@ private fun SheetItem(icon: ImageVector, label: String, onClick: () -> Unit, tin
     }
 }
 
+/** Panelin hangi şarkıyla ilgili olduğu: kapak, ad, sanatçı. */
+@Composable
+internal fun SheetSong(song: com.alideniz.adtmusic.data.Song) {
+    Row(Modifier.padding(horizontal = 24.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+        Cover(song.thumbnail, Modifier.size(56.dp))
+        Spacer(Modifier.width(14.dp))
+        Column(Modifier.weight(1f)) {
+            Txt(song.title, AdtTheme.type.title, maxLines = 2)
+            Txt(song.artist, AdtTheme.type.caption, color = AdtTheme.colors.muted, maxLines = 1)
+        }
+    }
+}
+
 @Composable
 private fun SheetTitle(text: String) {
     Txt(text, AdtTheme.type.headline, modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp))
@@ -224,14 +237,7 @@ private fun SongOptionsContent(spec: SheetSpec.SongOptions, ui: AppUi) {
     val liked = song.id in likedIds
     val dl = downloads[song.id]
 
-    Row(Modifier.padding(horizontal = 24.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-        Cover(song.thumbnail, Modifier.size(56.dp))
-        Spacer(Modifier.width(14.dp))
-        Column(Modifier.weight(1f)) {
-            Txt(song.title, AdtTheme.type.title, maxLines = 2)
-            Txt(song.artist, AdtTheme.type.caption, color = c.muted, maxLines = 1)
-        }
-    }
+    SheetSong(song)
     Line(Modifier.padding(vertical = 6.dp))
     Column(Modifier.verticalScroll(rememberScrollState())) {
         SheetItem(AdtIcons.Play, "Sıradaki olarak çal", { app.player.playNext(song); ui.dismiss() })
@@ -250,6 +256,7 @@ private fun SongOptionsContent(spec: SheetSpec.SongOptions, ui: AppUi) {
             tint = if (liked) c.accent else c.ink,
         )
         SheetItem(AdtIcons.PlaylistAdd, "Çalma listesine ekle", { ui.show(SheetSpec.AddToPlaylist(listOf(song))) })
+        spec.onSelect?.let { select -> SheetItem(AdtIcons.Check, "Birden çok seç", { select(); ui.dismiss() }) }
         when (dl?.state) {
             DlState.DONE -> SheetItem(AdtIcons.Trash, "İndirmeyi sil", {
                 ui.show(SheetSpec.Confirm("İndirme silinsin mi?", "\"${song.title}\" cihazdan silinir; çevrimdışı dinlenemez.", "Sil") { app.downloads.remove(song.id) })
@@ -289,7 +296,6 @@ private fun SongOptionsContent(spec: SheetSpec.SongOptions, ui: AppUi) {
 private fun AddToPlaylistContent(spec: SheetSpec.AddToPlaylist, ui: AppUi) {
     val app = LocalContext.current.container
     val c = AdtTheme.colors
-    val scope = rememberCoroutineScope()
     val playlists = app.library.playlists.collectAsState().value.orEmpty()
 
     SheetTitle("Çalma listesine ekle")
@@ -300,6 +306,7 @@ private fun AddToPlaylistContent(spec: SheetSpec.AddToPlaylist, ui: AppUi) {
                 app.appScope.launch {
                     app.dao.createPlaylistWith(name.ifBlank { "Yeni çalma listesi" }, spec.songs, null)
                     app.toast("\"$name\" oluşturuldu")
+                    spec.onDone()
                 }
             }
         )
@@ -311,10 +318,21 @@ private fun AddToPlaylistContent(spec: SheetSpec.AddToPlaylist, ui: AppUi) {
                 Modifier
                     .fillMaxWidth()
                     .pressRow(label = p.playlist.name) {
-                        scope.launch {
-                            spec.songs.forEach { app.dao.addToPlaylist(p.playlist.id, it) }
-                            app.toast("${p.playlist.name} listesine eklendi")
+                        // Uygulama scope'u: panel kapanınca uzun listenin eklenmesi yarıda kalmasın
+                        app.appScope.launch {
+                            val there = app.dao.playlistSongsOnce(p.playlist.id).map { it.id }.toSet()
+                            val new = spec.songs.filter { it.id !in there }
+                            new.forEach { app.dao.addToPlaylist(p.playlist.id, it) }
+                            app.toast(
+                                when {
+                                    new.isEmpty() -> if (spec.songs.size == 1) "Zaten ${p.playlist.name} listesinde" else "Hepsi zaten ${p.playlist.name} listesinde"
+                                    spec.songs.size == 1 -> "${p.playlist.name} listesine eklendi"
+                                    new.size < spec.songs.size -> "${new.size} şarkı ${p.playlist.name} listesine eklendi, ${spec.songs.size - new.size} tanesi zaten vardı"
+                                    else -> "${new.size} şarkı ${p.playlist.name} listesine eklendi"
+                                }
+                            )
                         }
+                        spec.onDone()
                         ui.dismiss()
                     }
                     .padding(horizontal = 24.dp, vertical = 8.dp),
@@ -593,6 +611,7 @@ private fun InputContent(spec: SheetSpec.Input, ui: AppUi) {
     val focus = remember { FocusRequester() }
     LaunchedEffect(spec) { runCatching { focus.requestFocus() } }
     SheetTitle(spec.title)
+    spec.song?.let { SheetSong(it) }
     Column(Modifier.padding(horizontal = 24.dp, vertical = 8.dp)) {
         TextInput(
             value = text,

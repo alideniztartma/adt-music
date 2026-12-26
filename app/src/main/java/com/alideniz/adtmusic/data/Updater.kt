@@ -12,7 +12,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.withContext
-import okhttp3.OkHttpClient
+import okhttp3.Call
 import okhttp3.Request
 import org.json.JSONObject
 import java.io.File
@@ -29,7 +29,7 @@ data class UpdateInfo(
  * Uygulama içi güncelleme: GitHub'daki son sürümü denetler, APK'yı indirir ve
  * Android'in kurulum ekranını açar. Sürümler GitHub Actions ile otomatik çıkar.
  */
-class Updater(private val context: Context, private val client: OkHttpClient, private val settings: Settings) {
+class Updater(private val context: Context, private val client: Call.Factory, private val settings: Settings) {
 
     private val _available = MutableStateFlow<UpdateInfo?>(null)
     val available: StateFlow<UpdateInfo?> = _available.asStateFlow()

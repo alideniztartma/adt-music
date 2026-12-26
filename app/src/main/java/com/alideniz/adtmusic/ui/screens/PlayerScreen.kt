@@ -1045,7 +1045,8 @@ fun MiniPlayer(modifier: Modifier = Modifier) {
                         scope.launch {
                             when {
                                 opening -> settlePlayer(ui, tracker.calculateVelocity().y)
-                                dragY.value > 56.dp.toPx() -> {
+                                // Yeterince aşağı çekildi ya da hızla aşağı atıldı
+                                dragY.value > 56.dp.toPx() || (dragY.value > 12.dp.toPx() && tracker.calculateVelocity().y > 900.dp.toPx()) -> {
                                     dragY.animateTo(400f, tween(160))
                                     app.player.stopAndClear()
                                     kotlinx.coroutines.delay(260)
