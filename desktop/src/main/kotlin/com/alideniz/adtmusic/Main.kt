@@ -169,7 +169,7 @@ fun main() {
                     // Pencere hemen kaybolur; kayıt ve eşitleme arkada biter (eskiden pencere 4 sn donuk kalabiliyordu)
                     scope.launch {
                         delay(30)
-                        container.player.shutdown()
+                        runCatching { container.player.shutdown() }
                         // Son dinlemeler öbür cihaza geçsin: en fazla 4 sn bekle
                         if (container.account.signedIn) kotlinx.coroutines.withTimeoutOrNull(4_000) {
                             runCatching { container.social.touchPresence(active = false) }
