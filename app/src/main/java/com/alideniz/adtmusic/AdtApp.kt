@@ -124,7 +124,9 @@ class AppContainer(val context: Context) {
 
     /** YouTube sınırlamasına karşı geri çekilme ve durum bilgisi. */
     val guard = com.alideniz.adtmusic.data.StreamGuard()
-    val youtube = YouTubeRepository(com.alideniz.adtmusic.data.FastResolver(settings), guard)
+    /** Testlerde ağsız bir taklidi konur. */
+    var youtube = YouTubeRepository(com.alideniz.adtmusic.data.FastResolver(settings), guard)
+        @androidx.annotation.VisibleForTesting set
     val lyrics = LyricsRepository(http, dao)
     val mixes = com.alideniz.adtmusic.data.Mixes(dao, youtube)
     val homeCache = com.alideniz.adtmusic.data.HomeCache(java.io.File(context.filesDir, "home_feed.json"))
