@@ -71,6 +71,7 @@ import com.alideniz.adtmusic.ui.SheetSpec
 import com.alideniz.adtmusic.ui.components.Avatar
 import com.alideniz.adtmusic.ui.components.DetailBar
 import androidx.compose.foundation.layout.fillMaxHeight
+import com.alideniz.adtmusic.ui.components.ActionTile
 import com.alideniz.adtmusic.ui.components.Btn
 import com.alideniz.adtmusic.ui.components.BtnStyle
 import com.alideniz.adtmusic.ui.components.Cover
@@ -714,20 +715,6 @@ private fun ListenStatusCard(
                 }
             }
         }
-    }
-}
-
-/** Simge üstte, ad altta: yan yana duran küçük işlem kutusu. */
-@Composable
-private fun ActionTile(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
-    val c = AdtTheme.colors
-    Column(
-        modifier.clip(premiumShape(16.dp)).background(c.surface).press(label = label, onClick = onClick).padding(vertical = 14.dp, horizontal = 6.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        AdtIcon(icon, null, tint = c.accent, size = 24.dp)
-        Spacer(Modifier.height(8.dp))
-        Txt(label, AdtTheme.type.caption, maxLines = 1)
     }
 }
 

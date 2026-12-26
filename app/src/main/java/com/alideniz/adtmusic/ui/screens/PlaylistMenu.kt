@@ -10,9 +10,12 @@ import android.graphics.Paint
 import android.graphics.Rect
 import android.graphics.drawable.BitmapDrawable
 import android.graphics.drawable.Icon
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -37,8 +40,8 @@ import com.alideniz.adtmusic.data.Song
 import com.alideniz.adtmusic.ui.AppUi
 import com.alideniz.adtmusic.ui.Routes
 import com.alideniz.adtmusic.ui.SheetSpec
+import com.alideniz.adtmusic.ui.components.ActionTile
 import com.alideniz.adtmusic.ui.components.Cover
-import com.alideniz.adtmusic.ui.components.Line
 import com.alideniz.adtmusic.ui.components.SheetItem
 import com.alideniz.adtmusic.ui.components.Txt
 import com.alideniz.adtmusic.ui.icons.AdtIcons
@@ -74,19 +77,18 @@ fun PlaylistMenuContent(spec: SheetSpec.PlaylistMenu, ui: AppUi) {
             Txt("${songs.size} şarkı", AdtTheme.type.caption, color = c.muted)
         }
     }
-    Line(Modifier.padding(vertical = 6.dp))
+    fun share() {
+        shareText(context, p.name, SharedList.message(p.name, songs.map { Triple(it.id, it.title, it.artist) }))
+        ui.dismiss()
+    }
+    if (songs.isNotEmpty() && spec.fromLibrary) Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        ActionTile(AdtIcons.Play, "Çal", Modifier.weight(1f)) { app.player.play(songs); ui.dismiss() }
+        ActionTile(AdtIcons.Shuffle, "Karıştır", Modifier.weight(1f)) { app.player.play(songs, shuffle = true); ui.dismiss() }
+        ActionTile(AdtIcons.Queue, "Sıraya ekle", Modifier.weight(1f)) { app.player.addToQueue(songs); ui.dismiss() }
+    }
+    Spacer(Modifier.height(4.dp))
     Column(Modifier.verticalScroll(rememberScrollState())) {
-        if (songs.isNotEmpty()) {
-            if (spec.fromLibrary) {
-                SheetItem(AdtIcons.Play, "Çal", { app.player.play(songs); ui.dismiss() })
-                SheetItem(AdtIcons.Shuffle, "Karıştırarak çal", { app.player.play(songs, shuffle = true); ui.dismiss() })
-                SheetItem(AdtIcons.Queue, "Sıraya ekle", { app.player.addToQueue(songs); ui.dismiss() })
-            }
-            SheetItem(AdtIcons.Share, "Paylaş", {
-                shareText(context, p.name, SharedList.message(p.name, songs.map { Triple(it.id, it.title, it.artist) }))
-                ui.dismiss()
-            })
-        }
+        if (songs.isNotEmpty()) SheetItem(AdtIcons.Share, "Paylaş", { share() })
         if (remember { canPin(context) }) SheetItem(AdtIcons.Home, "Ana ekrana ekle", {
             app.appScope.launch { pinPlaylist(context, id, p.name, p.coverPath ?: songs.firstOrNull()?.thumbnail) }
             ui.dismiss()
