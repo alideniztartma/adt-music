@@ -9,7 +9,7 @@ import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.media3.common.Player
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
@@ -118,7 +118,7 @@ class SocialScreenshotTest {
     }
 
     private fun settle(rounds: Int) = repeat(rounds) { rule.mainClock.advanceTimeBy(120); shadowOf(Looper.getMainLooper()).idle(); Thread.sleep(35) }
-    private fun tap(t: String) { rule.onAllNodes((hasContentDescription(t) or hasText(t)) and hasClickAction()).onFirst().performClick() }
+    private fun tap(t: String) { rule.onAllNodes((hasContentDescription(t) or hasText(t)) and hasClickAction()).onFirst().performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick) }
 
     @Test fun friends() = shot("a1-arkadaslar", "friends")
     @Test fun friendsDark() { app.settings.theme.set("dark"); shot("a2-arkadaslar-koyu", "friends") }
@@ -126,7 +126,15 @@ class SocialScreenshotTest {
     @Test fun friendDark() { app.settings.theme.set("dark"); shot("a4-arkadas-koyu", "friend:ada") }
     @Test fun chat() = shot("a5-sohbet", "chat:ada")
     @Test fun chatDark() { app.settings.theme.set("dark"); shot("a6-sohbet-koyu", "chat:ada") }
-    @Test fun mixtape() = shot("a7-mixtape", "friends") { tap("Kütüphane"); settle(8); tap("Mixtape"); settle(20) }
+    @Test fun mixtape() = shot("a7-mixtape", "friend:ada") { tap("Mixtape"); settle(24) }
+    @Test fun friendScrolled() = shot("a8-arkadas-alt", "friend:ada") {
+        rule.onAllNodes(androidx.compose.ui.test.hasScrollToIndexAction()).onFirst().performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.ScrollToIndex) { it(2) }
+    }
+    @Test fun friendInvites() {
+        cloud.put("friends/$pair/live/invite", "from" to "ada", "name" to "Ada", "at" to now)
+        cloud.put("friends/$pair/live/state", *s[3].f(), "host" to "ada", "pos" to 30_000L, "playing" to true, "at" to now + 20_000, "speed" to 1.0, "semi" to 0.0, "hh" to 0L, "v" to 2L)
+        shot("a9-davet", "friend:ada")
+    }
 
     /** Birlikte dinleme belgesi: sıradaki şarkı ve arkadaşın istekleri karşıya eksiksiz geçer. */
     @Test fun liveRoundTrip() = runBlocking {

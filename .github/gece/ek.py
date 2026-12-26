@@ -37,7 +37,7 @@ cokme("ayar arama")
 # Birden çok seçme: beğenilenlerden iki şarkı listeye, sonra listeden iki şarkı çıkar ve geri al
 sh(f"am force-stop {PKG}"); ac(); time.sleep(4)
 if dokun("Kütüphane", True, 2) and dokun("Beğenilenler", bekle=2.5) and dokun("Seçenekler", bekle=1.5) and dokun("Birden çok seç", bekle=1.5):
-    sh("input tap 500 1100"); time.sleep(.5); sh("input tap 500 1250"); time.sleep(.8); resim("ek-09-secim")
+    sh("input tap 500 1430"); time.sleep(.5); sh("input tap 500 1612"); time.sleep(.8); resim("ek-09-secim")
     if dokun("Listeye", True, 1.5):
         resim("ek-10-listeye"); dokun("Yolda", bekle=2); resim("ek-11-eklendi")
     yaz("eklenince:", _sira())
@@ -45,9 +45,9 @@ sh(f"am force-stop {PKG}"); ac(); time.sleep(4)
 if dokun("Kütüphane", True, 2) and dokun("Yolda", bekle=2.5):
     sh("input swipe 540 1700 540 700 400"); time.sleep(1.5)
     if dokun("Seçenekler", bekle=1.5) and dokun("Birden çok seç", bekle=1.5):
-        dokun("Tümünü seç", True, 1); resim("ek-12-tumu"); sh("input keyevent 4"); time.sleep(1); resim("ek-13-geri")
+        dokun("TÜMÜ", True, 1); resim("ek-12-tumu"); sh("input keyevent 4"); time.sleep(1); resim("ek-13-geri")
         dokun("Seçenekler", bekle=1.5); dokun("Birden çok seç", bekle=1.5)
-        if dokun("Çıkar", True, .8): resim("ek-14-cikarildi"); sh("input tap 930 2092"); time.sleep(2); resim("ek-15-geri-alindi")
+        if dokun("Çıkar", True, .8): resim("ek-14-cikarildi"); sh("input tap 930 1902"); time.sleep(2); resim("ek-15-geri-alindi")
     yaz("çıkarıp geri alınca:", _sira())
 cokme("seçim")
 # Soğuk açılışta zaman nereye gidiyor: örnekleme izi

@@ -222,7 +222,7 @@ fun CollectionScreen(url: String, kind: CollectionKind) {
         }
         item { Spacer(Modifier.height(LocalBottomInset.current + if (selection.active) 110.dp else 24.dp)) }
     }
-    DetailBar((state as? Load.Ok<CollectionDetail>)?.data?.title.orEmpty(), listState, { ui.back() }, from = 280.dp)
+    DetailBar((state as? Load.Ok<CollectionDetail>)?.data?.title.orEmpty(), listState, { ui.back() }, from = 280.dp, fillFrom = 8.dp)
     SelectionBars(selection, (state as? Load.Ok<CollectionDetail>)?.data?.songs.orEmpty())
     }
 }
@@ -528,7 +528,7 @@ fun LocalPlaylistScreen(id: Long) {
         )
         item { Spacer(Modifier.height(LocalBottomInset.current + if (selection.active) 110.dp else 24.dp)) }
     }
-    DetailBar(name, listState, { ui.back() }, from = 280.dp) {
+    DetailBar(name, listState, { ui.back() }, from = 280.dp, fillFrom = 8.dp) {
         IconBtn(AdtIcons.Palette, "Kapak oluştur", { editCover() })
         IconBtn(AdtIcons.Edit, "Düzenle", { ui.show(SheetSpec.EditPlaylist(id, name, playlist?.description.orEmpty())) })
         IconBtn(AdtIcons.Trash, "Listeyi sil", {

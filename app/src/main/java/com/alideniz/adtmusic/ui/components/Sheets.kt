@@ -314,8 +314,17 @@ private fun AddToPlaylistContent(spec: SheetSpec.AddToPlaylist, ui: AppUi) {
                     .pressRow(label = p.playlist.name) {
                         // Uygulama scope'u: panel kapanınca uzun listenin eklenmesi yarıda kalmasın
                         app.appScope.launch {
-                            spec.songs.forEach { app.dao.addToPlaylist(p.playlist.id, it) }
-                            app.toast("${p.playlist.name} listesine eklendi")
+                            val there = app.dao.playlistSongsOnce(p.playlist.id).map { it.id }.toSet()
+                            val new = spec.songs.filter { it.id !in there }
+                            new.forEach { app.dao.addToPlaylist(p.playlist.id, it) }
+                            app.toast(
+                                when {
+                                    new.isEmpty() -> if (spec.songs.size == 1) "Zaten ${p.playlist.name} listesinde" else "Hepsi zaten ${p.playlist.name} listesinde"
+                                    spec.songs.size == 1 -> "${p.playlist.name} listesine eklendi"
+                                    new.size < spec.songs.size -> "${new.size} şarkı ${p.playlist.name} listesine eklendi, ${spec.songs.size - new.size} tanesi zaten vardı"
+                                    else -> "${new.size} şarkı ${p.playlist.name} listesine eklendi"
+                                }
+                            )
                         }
                         spec.onDone()
                         ui.dismiss()
