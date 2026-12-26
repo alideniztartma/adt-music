@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Kullanım: olc.sh <uygulama klasörü> <çıktı klasörü> <etiket>
+# Kullanım: olc.sh <uygulama klasörü> <çıktı klasörü> <etiket>  (SENARYO=kapat: yalnız kapanış ve kaldığı yer)
 set -u
 APP="$1/bin/ADT Music"; OUT="$2"; TAG="$3"; HERE="$(cd "$(dirname "$0")" && pwd)"
 mkdir -p "$OUT"
