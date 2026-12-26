@@ -106,7 +106,11 @@ fun <T> ReorderList(
                 } finally {
                     val a = from; val b = to
                     from = -1
-                    if (ok && a >= 0 && b >= 0 && a != b) move(a, b)
+                    if (ok && a >= 0 && b >= 0 && a != b) {
+                        // En üstteki satır taşınınca liste onun peşinden kaymasın, göründüğü yerde kalsın
+                        state.requestScrollToItem(state.firstVisibleItemIndex, state.firstVisibleItemScrollOffset)
+                        move(a, b)
+                    }
                 }
             }
         },

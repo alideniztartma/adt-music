@@ -185,6 +185,17 @@ fun HomeScreen() {
         .collectAsState(app.player.state.value.let { it.current?.id to it.isPlaying })
     val likedIds by app.likedIds.collectAsState()
     val feed = vm.feed
+    // Liste içeriği bu sabit değerlerden kurulur. Durumlar listenin içinde okunsaydı, ölçüm sürerken değişen
+    // bir değer satır sayısını oynatıp uygulamayı çökertebilirdi (nadir IndexOutOfBounds).
+    val recentShelf = if (showRecent) recent.orEmpty() else emptyList()
+    val weekly = vm.weekly?.takeIf { it.minutes > 0 }
+    // Wrapped yılın sonunda öne çıkar; öbür aylarda Kütüphane'de durur
+    val wrapped = (totalPlays ?: 0) >= 5 && wrappedSeason()
+    val loading = vm.loading
+    val failed = vm.error != null
+    val followedShelf = showFollowed
+    val trendingShelf = showTrending
+    val albumShelf = showAlbums
     val listState = rememberLazyListState()
     ScrollTopEffect(listState)
 
@@ -250,9 +261,9 @@ fun HomeScreen() {
             }
         }
 
-        if (showRecent && !recent.isNullOrEmpty()) {
+        if (recentShelf.isNotEmpty()) {
             item(key = "tekrar") {
-                val songs = recent.orEmpty()
+                val songs = recentShelf
                 Spacer(Modifier.height(SHELF_GAP))
                 SectionTitle("Tekrar dinle", action = "Geçmiş", onAction = { ui.navigate(Routes.HISTORY) })
                 Spacer(Modifier.height(14.dp))
@@ -311,9 +322,6 @@ fun HomeScreen() {
             MixShelf()
         }
 
-        val weekly = vm.weekly?.takeIf { it.minutes > 0 }
-        // Wrapped yılın sonunda öne çıkar; öbür aylarda Kütüphane'de durur
-        val wrapped = (totalPlays ?: 0) >= 5 && wrappedSeason()
         if (weekly != null || wrapped) {
             item(key = "ozet") {
                 Spacer(Modifier.height(SHELF_GAP))
@@ -324,13 +332,13 @@ fun HomeScreen() {
         }
 
         when {
-            feed == null && vm.loading -> item(key = "yukleniyor") {
+            feed == null && loading -> item(key = "yukleniyor") {
                 Spacer(Modifier.height(SHELF_GAP))
                 SkeletonShelf()
                 Spacer(Modifier.height(SHELF_GAP))
                 SkeletonRows(5)
             }
-            (feed == null || (feed.quickPicks.isEmpty() && feed.trending.isEmpty() && feed.featured.isEmpty() && feed.newReleases.isEmpty())) && vm.error != null -> item {
+            (feed == null || (feed.quickPicks.isEmpty() && feed.trending.isEmpty() && feed.featured.isEmpty() && feed.newReleases.isEmpty())) && failed -> item {
                 MessageBlock(
                     "Bağlantı kurulamadı",
                     "İnternetini kontrol et. İndirdiğin şarkılar Kütüphane'de çevrimdışı çalar.",
@@ -342,7 +350,7 @@ fun HomeScreen() {
         }
 
         if (feed != null) {
-            if (showFollowed && feed.followedSongs.isNotEmpty()) {
+            if (followedShelf && feed.followedSongs.isNotEmpty()) {
                 item {
                     Spacer(Modifier.height(SHELF_GAP))
                     SectionTitle("Takip ettiklerinden", action = "Sanatçılar", onAction = { ui.navigate(Routes.FOLLOWING) })
@@ -362,7 +370,7 @@ fun HomeScreen() {
                 }
             }
 
-            if (showTrending && feed.trending.isNotEmpty()) {
+            if (trendingShelf && feed.trending.isNotEmpty()) {
                 item {
                     Spacer(Modifier.height(SHELF_GAP))
                     SectionTitle("Trendler", action = "Tümü", onAction = { ui.navigate(Routes.mood("Trendler", TRENDING_QUERY)) })
@@ -401,7 +409,7 @@ fun HomeScreen() {
                 }
             }
 
-            if (showAlbums && feed.newReleases.isNotEmpty()) {
+            if (albumShelf && feed.newReleases.isNotEmpty()) {
                 item {
                     Spacer(Modifier.height(SHELF_GAP))
                     SectionTitle("Albümler")

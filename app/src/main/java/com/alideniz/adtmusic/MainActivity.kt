@@ -110,6 +110,7 @@ import com.alideniz.adtmusic.ui.screens.SettingsScreen
 import com.alideniz.adtmusic.ui.screens.StatsScreen
 import com.alideniz.adtmusic.ui.theme.AdtOrange
 import com.alideniz.adtmusic.ui.theme.AdtTheme
+import com.alideniz.adtmusic.ui.theme.readableOn
 import com.alideniz.adtmusic.ui.theme.rememberCoverAccent
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -154,6 +155,13 @@ class MainActivity : ComponentActivity() {
                 else -> isSystemInDarkTheme()
             }
 
+            // Kapaktan gelen renk yazılarda da kullanılıyor: koyu mavi siyahta, sarı beyazda kaybolmasın
+            val shownAccent = when {
+                !dynamic || coverAccent == fixedAccent -> fixedAccent
+                dark -> remember(coverAccent) { coverAccent.readableOn(Color(0xFF1B1B1B), 4.5f) }
+                else -> remember(coverAccent) { coverAccent.readableOn(Color(0xFFF4F2EE), 3.2f) }
+            }
+
             DisposableEffect(dark) {
                 val style = if (dark) SystemBarStyle.dark(AndroidColor.TRANSPARENT)
                 else SystemBarStyle.light(AndroidColor.TRANSPARENT, AndroidColor.TRANSPARENT)
@@ -164,7 +172,7 @@ class MainActivity : ComponentActivity() {
 
             AdtTheme(
                 themeMode = themeMode,
-                accent = if (dynamic) coverAccent else fixedAccent,
+                accent = shownAccent,
                 pureBlack = pureBlack,
                 corner = when (cornerStyle) {
                     "soft" -> 12.dp

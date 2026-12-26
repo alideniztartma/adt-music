@@ -15,6 +15,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
@@ -192,4 +193,19 @@ fun AdtTheme(
 }
 
 /** Vurgu rengini kâğıt rengiyle karıştırarak hafif bir zemin tonu üretir. */
+/** WCAG karşıtlık oranı (1..21). */
+fun contrast(a: Color, b: Color): Float {
+    val x = a.luminance(); val y = b.luminance()
+    return (maxOf(x, y) + 0.05f) / (minOf(x, y) + 0.05f)
+}
+
+/** Rengi, [bg] üstünde en az [min] karşıtlıkla okunana kadar azar azar açar (koyu zemin) ya da koyultur (açık zemin). */
+fun Color.readableOn(bg: Color, min: Float): Color {
+    val to = if (bg.luminance() < 0.18f) Color.White else Color.Black
+    var c = this
+    var t = 0f
+    while (contrast(c, bg) < min && t < 0.8f) { t += 0.04f; c = lerp(this, to, t) }
+    return c
+}
+
 fun AdtColors.tint(amount: Float): Color = accent.copy(alpha = amount).compositeOver(paper)
