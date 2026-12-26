@@ -87,8 +87,8 @@ class Settings(context: Context) {
     // Kişiselleştirme
     val accentColor = Pref("accent_color", 0xFFFF5A1F.toInt())
     val pureBlack = Pref("pure_black", false)
-    /** "sharp", "soft" veya "round" */
-    val cornerStyle = Pref("corner_style", "sharp")
+    /** "sharp", "soft" veya "round" (hiç seçilmediyse yumuşak) */
+    val cornerStyle = Pref("corner_style", "soft")
     val fontScale = Pref("font_scale", 1f)
     val reduceMotion = Pref("reduce_motion", false)
     val highRefreshRate = Pref("high_refresh_rate", true)

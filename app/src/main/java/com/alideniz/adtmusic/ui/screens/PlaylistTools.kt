@@ -90,7 +90,8 @@ fun EditPlaylistContent(spec: SheetSpec.EditPlaylist, ui: AppUi) {
             Modifier
                 .fillMaxWidth()
                 .heightIn(min = 110.dp)
-                .border(1.5.dp, c.ink, AdtTheme.shape)
+                .clip(AdtTheme.shape)
+                .background(c.surface)
                 .padding(14.dp),
         ) {
             if (description.isEmpty()) {
@@ -107,6 +108,71 @@ fun EditPlaylistContent(spec: SheetSpec.EditPlaylist, ui: AppUi) {
         Spacer(Modifier.height(16.dp))
         Btn("Kaydet", { save() }, Modifier.fillMaxWidth(), style = BtnStyle.INK)
     }
+}
+
+// ============================================================ Sıralama
+
+private enum class SortBy(val label: String) { MANUAL("Elle"), TITLE("Ada göre"), ARTIST("Sanatçıya göre"), REVERSE("Tersine çevir") }
+
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+@Composable
+fun SortPlaylistContent(spec: SheetSpec.SortPlaylist, ui: AppUi) {
+    val app = LocalContext.current.container
+    val c = AdtTheme.colors
+    var before by remember(spec) { mutableStateOf<List<com.alideniz.adtmusic.data.Song>?>(null) }
+    var songs by remember(spec) { mutableStateOf<List<com.alideniz.adtmusic.data.Song>>(emptyList()) }
+    var by by remember(spec) { mutableStateOf(SortBy.MANUAL) }
+    androidx.compose.runtime.LaunchedEffect(spec) {
+        val list = app.dao.playlistSongsOnce(spec.id).map { it.toSong() }
+        before = list; songs = list
+    }
+    val collator = remember { java.text.Collator.getInstance(java.util.Locale("tr")) }
+
+    fun apply(b: SortBy) {
+        by = b
+        songs = when (b) {
+            SortBy.MANUAL -> before.orEmpty()
+            SortBy.TITLE -> songs.sortedWith(compareBy(collator) { it.title })
+            SortBy.ARTIST -> songs.sortedWith(compareBy<com.alideniz.adtmusic.data.Song, String>(collator) { it.artist }.thenBy(collator) { it.title })
+            SortBy.REVERSE -> songs.reversed()
+        }
+    }
+
+    Txt("Listeyi sırala", AdtTheme.type.headline, modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp))
+    androidx.compose.foundation.layout.FlowRow(
+        Modifier.padding(horizontal = 24.dp, vertical = 6.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) { SortBy.entries.forEach { b -> com.alideniz.adtmusic.ui.components.Chip(b.label, b == by, { apply(b) }) } }
+    Spacer(Modifier.height(6.dp))
+    com.alideniz.adtmusic.ui.components.ReorderList(
+        songs, key = { it.id }, rowHeight = 58.dp,
+        onMove = { from, to -> by = SortBy.MANUAL; songs = songs.toMutableList().apply { add(to, removeAt(from)) } },
+        modifier = Modifier.heightIn(max = 420.dp),
+    ) { _, song, dragging ->
+        Row(
+            Modifier.fillMaxSize().background(if (dragging) c.surface else c.paper).padding(end = 20.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Box(Modifier.width(com.alideniz.adtmusic.ui.components.REORDER_HANDLE), contentAlignment = Alignment.Center) {
+                com.alideniz.adtmusic.ui.icons.AdtIcon(com.alideniz.adtmusic.ui.icons.AdtIcons.DragHandle, "Sürükleyerek sırala", tint = c.faint, size = 20.dp)
+            }
+            com.alideniz.adtmusic.ui.components.Cover(song.thumbnail, Modifier.size(42.dp), shape = AdtTheme.smallShape)
+            Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f)) {
+                Txt(song.title, AdtTheme.type.bodyStrong, maxLines = 1)
+                Txt(song.artist, AdtTheme.type.caption, color = c.muted, maxLines = 1)
+            }
+        }
+    }
+    Btn("Kaydet", {
+        val old = before.orEmpty().map { it.id }
+        val new = songs.map { it.id }
+        ui.dismiss()
+        if (old.isNotEmpty() && old != new) app.appScope.launch {
+            app.dao.reorderPlaylist(spec.id, new)
+            app.toastUndo("Sıralama kaydedildi") { app.appScope.launch { app.dao.reorderPlaylist(spec.id, old) } }
+        }
+    }, Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 10.dp), style = BtnStyle.INK)
 }
 
 // ============================================================ Kapak oluşturucu

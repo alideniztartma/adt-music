@@ -1,0 +1,6 @@
+HSPLcom/alideniz/adtmusic/**;->**(**)**
+Lcom/alideniz/adtmusic/**;
+HSPLcoil/**;->**(**)**
+Lcoil/**;
+HSPLkotlinx/coroutines/**;->**(**)**
+Lkotlinx/coroutines/**;

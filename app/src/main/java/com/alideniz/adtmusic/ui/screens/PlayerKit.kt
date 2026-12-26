@@ -170,34 +170,9 @@ fun StylePlayerFrame(
     horizontalPadding: Dp = 24.dp,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    val ui = LocalAppUi.current
-    val scope = rememberCoroutineScope()
-    val dismiss = remember { Animatable(0f) }
+    // Aşağı çekince kapanma bütün oynatıcılarda ortaktır (PlayerSheet)
     CompositionLocalProvider(LocalAdtColors provides colors) {
-        Box(
-            Modifier
-                .fillMaxSize()
-                .graphicsLayer {
-                    translationY = dismiss.value
-                    val s = 1f - (dismiss.value / 6000f).coerceIn(0f, 0.08f)
-                    scaleX = s; scaleY = s
-                }
-                .background(colors.paper)
-                .pointerInput(Unit) {
-                    detectVerticalDragGestures(
-                        onDragEnd = {
-                            scope.launch {
-                                if (dismiss.value > 260f) {
-                                    ui.playerExpanded = false
-                                    dismiss.snapTo(0f)
-                                } else dismiss.animateTo(0f, spring(dampingRatio = 0.8f))
-                            }
-                        },
-                        onDragCancel = { scope.launch { dismiss.animateTo(0f) } },
-                        onVerticalDrag = { _, dy -> scope.launch { dismiss.snapTo((dismiss.value + dy).coerceAtLeast(0f)) } },
-                    )
-                }
-        ) {
+        Box(Modifier.fillMaxSize().background(colors.paper)) {
             background()
             Column(
                 Modifier

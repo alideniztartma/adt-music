@@ -67,6 +67,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.media3.common.Player
 import com.alideniz.adtmusic.ui.components.Cover
+import com.alideniz.adtmusic.ui.components.LargeCover
+import com.alideniz.adtmusic.ui.fullCoverSpot
 import com.alideniz.adtmusic.ui.components.Txt
 import com.alideniz.adtmusic.ui.components.press
 import com.alideniz.adtmusic.ui.icons.AdtIcon
@@ -426,8 +428,8 @@ fun GlassPlayerScreen() {
             } else {
                 BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     val side = minOf(maxWidth, maxHeight)
-                    SongTransition(bits.song, bits.state.index, Modifier.size(side)) { song ->
-                        Cover(song.thumbnail, Modifier.fillMaxSize().shadow(28.dp, RoundedCornerShape(8.dp)), shape = RoundedCornerShape(8.dp))
+                    SongTransition(bits.song, bits.state.index, Modifier.size(side).fullCoverSpot(8.dp)) { song ->
+                        LargeCover(song.thumbnail, Modifier.fillMaxSize().shadow(28.dp, RoundedCornerShape(8.dp)), shape = RoundedCornerShape(8.dp))
                     }
                 }
             }
@@ -795,7 +797,7 @@ fun BrutalPlayerScreen() {
                     Box(Modifier.size(side)) {
                         Box(Modifier.fillMaxSize().offset(8.dp, 8.dp).background(ink))
                         SongTransition(bits.song, bits.state.index, Modifier.fillMaxSize()) { song ->
-                            Cover(song.thumbnail, Modifier.fillMaxSize().border(4.dp, ink), shape = RectangleShape)
+                            LargeCover(song.thumbnail, Modifier.fillMaxSize().border(4.dp, ink), shape = RectangleShape)
                         }
                         Box(
                             Modifier.align(Alignment.TopEnd).offset((-12).dp, 12.dp).rotate(8f)

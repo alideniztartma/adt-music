@@ -72,7 +72,11 @@ private val Blush = Color(0xFFFFB3C7)
 
 /** Premium kartların köşesi: ayarlardaki köşe ne olursa olsun en az 22 dp. */
 @Composable
-internal fun premiumShape(min: Dp = 22.dp) = RoundedCornerShape(max(AdtTheme.corner, min))
+internal fun premiumShape(min: Dp = 22.dp): RoundedCornerShape = when {
+    AdtTheme.corner <= 0.dp -> RoundedCornerShape(0.dp) // "Keskin" seçildiyse her yerde keskin
+    AdtTheme.corner > 16.dp -> RoundedCornerShape(min * 1.25f)
+    else -> RoundedCornerShape(min)
+}
 
 // ================================================================== profil kartı
 

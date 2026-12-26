@@ -24,8 +24,6 @@ import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.spring
-import androidx.compose.animation.expandVertically
-import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.ui.draw.clip
@@ -100,7 +98,11 @@ import com.alideniz.adtmusic.ui.screens.HomeScreen
 import com.alideniz.adtmusic.ui.screens.LibraryScreen
 import com.alideniz.adtmusic.ui.screens.LikedScreen
 import com.alideniz.adtmusic.ui.screens.LocalPlaylistScreen
+import com.alideniz.adtmusic.ui.screens.MINI_PLAYER_SPACE
 import com.alideniz.adtmusic.ui.screens.MiniPlayer
+import com.alideniz.adtmusic.ui.PlayerSheet
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.onGloballyPositioned
 import com.alideniz.adtmusic.ui.screens.MoodScreen
 import com.alideniz.adtmusic.ui.screens.PlayerScreen
 import com.alideniz.adtmusic.ui.screens.SearchScreen
@@ -108,6 +110,7 @@ import com.alideniz.adtmusic.ui.screens.SettingsScreen
 import com.alideniz.adtmusic.ui.screens.StatsScreen
 import com.alideniz.adtmusic.ui.theme.AdtOrange
 import com.alideniz.adtmusic.ui.theme.AdtTheme
+import com.alideniz.adtmusic.ui.theme.readableOn
 import com.alideniz.adtmusic.ui.theme.rememberCoverAccent
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -152,6 +155,13 @@ class MainActivity : ComponentActivity() {
                 else -> isSystemInDarkTheme()
             }
 
+            // Kapaktan gelen renk yazılarda da kullanılıyor: koyu mavi siyahta, sarı beyazda kaybolmasın
+            val shownAccent = when {
+                !dynamic || coverAccent == fixedAccent -> fixedAccent
+                dark -> remember(coverAccent) { coverAccent.readableOn(Color(0xFF1B1B1B), 4.5f) }
+                else -> remember(coverAccent) { coverAccent.readableOn(Color(0xFFF4F2EE), 3.2f) }
+            }
+
             DisposableEffect(dark) {
                 val style = if (dark) SystemBarStyle.dark(AndroidColor.TRANSPARENT)
                 else SystemBarStyle.light(AndroidColor.TRANSPARENT, AndroidColor.TRANSPARENT)
@@ -162,10 +172,10 @@ class MainActivity : ComponentActivity() {
 
             AdtTheme(
                 themeMode = themeMode,
-                accent = if (dynamic) coverAccent else fixedAccent,
+                accent = shownAccent,
                 pureBlack = pureBlack,
                 corner = when (cornerStyle) {
-                    "soft" -> 10.dp
+                    "soft" -> 12.dp
                     "round" -> 22.dp
                     else -> 0.dp
                 },
@@ -348,7 +358,7 @@ private fun AdtRoot(
         val sc = shortcut ?: return@LaunchedEffect
         onShortcutHandled() // anahtar null olur, bu efekt iptal edilir: askıya alan iş appScope'ta
         when (sc) {
-            "search" -> ui.navigate(Routes.SEARCH)
+            "search" -> { ui.focusSearch = true; ui.navigate(Routes.SEARCH) }
             "shuffle_liked" -> app.appScope.launch {
                 val liked = app.dao.likedSongsOnce().map { it.toSong() }
                 if (liked.isNotEmpty()) { app.player.play(liked, shuffle = true); ui.openPlayer() }
@@ -442,7 +452,7 @@ private fun AdtRoot(
     }
 
     val navBarInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
-    val bottomInset = navBarInset + 61.dp + if (hasSong) 66.dp else 0.dp
+    val bottomInset = navBarInset + 61.dp + if (hasSong) MINI_PLAYER_SPACE else 0.dp
 
     val emphasized = CubicBezierEasing(0.2f, 0f, 0f, 1f)
     val pageAnim by app.settings.pageTransition.flow.collectAsState()
@@ -460,44 +470,55 @@ private fun AdtRoot(
         com.alideniz.adtmusic.ui.components.LocalHapticsEnabled provides haptics,
         com.alideniz.adtmusic.ui.components.LocalPressStyle provides (if (reduce) "none" else pressAnim),
     ) {
-        Box(Modifier.fillMaxSize().background(c.paper)) {
+        val miniTop = with(androidx.compose.ui.platform.LocalDensity.current) { (navBarInset + 61.dp + MINI_PLAYER_SPACE).toPx() }
+        Box(
+            Modifier.fillMaxSize().background(c.paper).onGloballyPositioned {
+                ui.player.root = it
+                ui.player.travel = (it.size.height - miniTop).coerceAtLeast(1f)
+            }
+        ) {
             NavHost(
                 navController = nav,
                 startDestination = Routes.HOME,
+                // Eski sayfa önce söner, yenisi hemen ardından belirir: iki sayfa üst üste bulanık görünmez
                 enterTransition = {
-                    when (pageKind) {
+                    when (if (tabSwitch()) "tab" else pageKind) {
+                        "tab" -> fadeIn(tween(d(210), delayMillis = d(60))) + androidx.compose.animation.scaleIn(tween(d(270), delayMillis = d(60), easing = emphasized), initialScale = 0.985f)
                         "none" -> androidx.compose.animation.EnterTransition.None
                         "fade" -> fadeIn(tween(d(220)))
-                        "zoom" -> androidx.compose.animation.scaleIn(tween(d(340), easing = emphasized), initialScale = 0.92f) + fadeIn(tween(d(260)))
-                        "rise" -> slideInVertically(tween(d(380), easing = emphasized)) { it / 8 } + fadeIn(tween(d(260)))
-                        else -> slideInHorizontally(tween(d(380), easing = emphasized)) { it / 5 } + fadeIn(tween(d(260)))
+                        "zoom" -> androidx.compose.animation.scaleIn(tween(d(340), easing = emphasized), initialScale = 0.92f) + fadeIn(tween(d(230), delayMillis = d(70)))
+                        "rise" -> slideInVertically(tween(d(380), easing = emphasized)) { it / 8 } + fadeIn(tween(d(230), delayMillis = d(70)))
+                        else -> slideInHorizontally(tween(d(380), easing = emphasized)) { it / 5 } + fadeIn(tween(d(230), delayMillis = d(70)))
                     }
                 },
                 exitTransition = {
-                    when (pageKind) {
+                    when (if (tabSwitch()) "tab" else pageKind) {
+                        "tab" -> fadeOut(tween(d(90)))
                         "none" -> androidx.compose.animation.ExitTransition.None
                         "fade" -> fadeOut(tween(d(160)))
-                        "zoom" -> androidx.compose.animation.scaleOut(tween(d(340), easing = emphasized), targetScale = 1.06f) + fadeOut(tween(d(200)))
-                        "rise" -> fadeOut(tween(d(200)))
-                        else -> slideOutHorizontally(tween(d(380), easing = emphasized)) { -it / 12 } + fadeOut(tween(d(200)))
+                        "zoom" -> androidx.compose.animation.scaleOut(tween(d(340), easing = emphasized), targetScale = 1.06f) + fadeOut(tween(d(110)))
+                        "rise" -> fadeOut(tween(d(110)))
+                        else -> slideOutHorizontally(tween(d(380), easing = emphasized)) { -it / 12 } + fadeOut(tween(d(110)))
                     }
                 },
                 popEnterTransition = {
-                    when (pageKind) {
+                    when (if (tabSwitch()) "tab" else pageKind) {
+                        "tab" -> fadeIn(tween(d(210), delayMillis = d(60)))
                         "none" -> androidx.compose.animation.EnterTransition.None
                         "fade" -> fadeIn(tween(d(220)))
-                        "zoom" -> androidx.compose.animation.scaleIn(tween(d(340), easing = emphasized), initialScale = 1.06f) + fadeIn(tween(d(260)))
-                        "rise" -> fadeIn(tween(d(260)))
-                        else -> slideInHorizontally(tween(d(380), easing = emphasized)) { -it / 12 } + fadeIn(tween(d(260)))
+                        "zoom" -> androidx.compose.animation.scaleIn(tween(d(340), easing = emphasized), initialScale = 1.06f) + fadeIn(tween(d(230), delayMillis = d(70)))
+                        "rise" -> fadeIn(tween(d(230), delayMillis = d(70)))
+                        else -> slideInHorizontally(tween(d(380), easing = emphasized)) { -it / 12 } + fadeIn(tween(d(230), delayMillis = d(70)))
                     }
                 },
                 popExitTransition = {
-                    when (pageKind) {
+                    when (if (tabSwitch()) "tab" else pageKind) {
+                        "tab" -> fadeOut(tween(d(90)))
                         "none" -> androidx.compose.animation.ExitTransition.None
                         "fade" -> fadeOut(tween(d(160)))
-                        "zoom" -> androidx.compose.animation.scaleOut(tween(d(300), easing = emphasized), targetScale = 0.92f) + fadeOut(tween(d(200)))
-                        "rise" -> slideOutVertically(tween(d(320), easing = emphasized)) { it / 8 } + fadeOut(tween(d(200)))
-                        else -> slideOutHorizontally(tween(d(320), easing = emphasized)) { it / 5 } + fadeOut(tween(d(200)))
+                        "zoom" -> androidx.compose.animation.scaleOut(tween(d(300), easing = emphasized), targetScale = 0.92f) + fadeOut(tween(d(110)))
+                        "rise" -> slideOutVertically(tween(d(320), easing = emphasized)) { it / 8 } + fadeOut(tween(d(110)))
+                        else -> slideOutHorizontally(tween(d(320), easing = emphasized)) { it / 5 } + fadeOut(tween(d(110)))
                     }
                 },
                 modifier = Modifier.fillMaxSize(),
@@ -584,37 +605,27 @@ private fun AdtRoot(
             }
 
             // ---- alt bölüm: mini oynatıcı + sekmeler
-            Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth()) {
+            Column(
+                Modifier.align(Alignment.BottomCenter).fillMaxWidth()
+                    // Oynatıcı yükselirken alt bölüm aşağı iner
+                    .graphicsLayer { translationY = ui.player.fraction.value.coerceIn(0f, 1f) * size.height * 0.6f }
+            ) {
                 AnimatedVisibility(
                     visible = hasSong,
-                    enter = expandVertically(spring(stiffness = Spring.StiffnessMediumLow)) + fadeIn(),
-                    exit = shrinkVertically(tween(220)) + fadeOut(tween(160)),
+                    enter = slideInVertically(spring(dampingRatio = 0.8f, stiffness = Spring.StiffnessMediumLow)) { it } + fadeIn(),
+                    exit = slideOutVertically(tween(220)) { it } + fadeOut(tween(160)),
                 ) {
-                    Column {
-                        Box(Modifier.fillMaxWidth().height(1.dp).background(c.ink))
-                        MiniPlayer()
-                    }
+                    MiniPlayer()
                 }
-                BottomTabs(currentRoute, navLabels) { route -> navigateTo(nav, route) }
+                BottomTabs(currentRoute, navLabels) { route ->
+                    // Zaten bu sekmenin kökündeysek listeyi başa al
+                    if (currentRoute == route) ui.scrollTop++ else navigateTo(nav, route)
+                }
             }
 
-            // ---- tam ekran oynatıcı
-            AnimatedVisibility(
-                visible = ui.playerExpanded && hasSong,
-                enter = when {
-                    reduce -> fadeIn(tween(150))
-                    openAnim == "fade" -> fadeIn(tween(d(320)))
-                    openAnim == "zoom" -> androidx.compose.animation.scaleIn(tween(d(380), easing = emphasized), initialScale = 0.85f) + fadeIn(tween(d(260)))
-                    openAnim == "pop" -> androidx.compose.animation.scaleIn(spring(dampingRatio = 0.6f, stiffness = 380f * animSpeed), initialScale = 0.6f) + fadeIn(tween(d(160)))
-                    else -> slideInVertically(spring(dampingRatio = 0.86f, stiffness = 420f * animSpeed)) { it } + fadeIn(tween(d(180)))
-                },
-                exit = when {
-                    reduce -> fadeOut(tween(120))
-                    openAnim == "fade" -> fadeOut(tween(d(240)))
-                    openAnim == "zoom" || openAnim == "pop" -> androidx.compose.animation.scaleOut(tween(d(260)), targetScale = 0.85f) + fadeOut(tween(d(220)))
-                    else -> slideOutVertically(spring(dampingRatio = 1f, stiffness = 520f * animSpeed)) { it } + fadeOut(tween(d(220)))
-                },
-            ) {
+            // ---- tam ekran oynatıcı (mini oynatıcıdan yukarı çekilir)
+            val coverUrl by remember { playerFlow.map { it.current?.thumbnail }.distinctUntilChanged() }.collectAsState(playerFlow.value.current?.thumbnail)
+            PlayerSheet(ui, hasSong, coverUrl, kind = if (reduce) "fade" else openAnim, speed = animSpeed, reduce = reduce) {
                 // Arkadaş yorumları: ilerleme çubuğunda noktalar + o saniyede baloncuk
                 val nowComments by app.social.nowComments.collectAsState()
                 val durationMs by remember { app.player.progress.map { it.duration }.distinctUntilChanged() }
@@ -624,13 +635,11 @@ private fun AdtRoot(
                     if (id != songId || durationMs <= 0) emptyList()
                     else list.filter { it.positionMs >= 0 }.map { it.positionMs.toFloat() / durationMs }
                 }
-                androidx.compose.runtime.CompositionLocalProvider(com.alideniz.adtmusic.ui.components.LocalSeekMarkers provides markers) {
-                    Box(Modifier.fillMaxSize()) {
-                        PlayerScreen()
-                        com.alideniz.adtmusic.ui.screens.FriendCommentBubble(
-                            Modifier.align(Alignment.TopCenter).statusBarsPadding().padding(top = 56.dp)
-                        )
-                    }
+                CompositionLocalProvider(com.alideniz.adtmusic.ui.components.LocalSeekMarkers provides markers) {
+                    PlayerScreen()
+                    com.alideniz.adtmusic.ui.screens.FriendCommentBubble(
+                        Modifier.align(Alignment.TopCenter).statusBarsPadding().padding(top = 56.dp)
+                    )
                 }
             }
 
@@ -646,8 +655,7 @@ private fun AdtRoot(
             // Love temasında arada süzülen kalpler ve beğenince kalp patlaması (dokunmaları engellemez)
             com.alideniz.adtmusic.ui.screens.LoveAmbientHearts()
 
-            // Geri tuşu önce açık paneli, sonra oynatıcıyı kapatır (sonra eklenen işleyici önceliklidir).
-            BackHandler(enabled = ui.playerExpanded) { ui.playerExpanded = false }
+            // Geri tuşu önce açık paneli, sonra oynatıcıyı (PlayerSheet) kapatır: sonra eklenen işleyici önceliklidir.
             SheetHost(ui)
             // Bildirimler en üstte: tam ekran oynatıcı ya da panel açıkken de görünür (o zaman yukarıda)
             val covered = ui.playerExpanded || ui.sheet != null
@@ -695,6 +703,10 @@ private fun navigateTo(nav: NavHostController, route: String) {
     }
 }
 
+/** İki alt sekme arasında mı geçiliyor? O zaman sayfa yana kaymaz, yumuşakça değişir. */
+private fun androidx.compose.animation.AnimatedContentTransitionScope<androidx.navigation.NavBackStackEntry>.tabSwitch(): Boolean =
+    TABS.any { it.route == initialState.destination.route } && TABS.any { it.route == targetState.destination.route }
+
 /** Bir sayfanın hangi sekmeye ait olduğu (alt çubukta işaretlemek için). */
 private fun tabOf(route: String?): String? = when (route) {
     null -> null
@@ -724,7 +736,7 @@ private fun BottomTabs(currentRoute: String?, labels: Boolean, onSelect: (String
                         .press(label = tab.label) { onSelect(tab.route) },
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
-                    Box(Modifier.width(barWidth).height(3.dp).background(c.accent))
+                    Box(Modifier.width(barWidth).height(3.dp).clip(AdtTheme.smallShape).background(c.accent))
                     Spacer(Modifier.height(if (labels) 9.dp else 15.dp))
                     AdtIcon(tab.icon, tab.label, tint = tint, size = if (labels) 22.dp else 26.dp)
                     if (labels) {

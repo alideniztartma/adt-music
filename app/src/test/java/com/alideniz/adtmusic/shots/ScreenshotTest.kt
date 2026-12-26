@@ -8,6 +8,8 @@ import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.test.performTextInput
 import androidx.media3.common.Player
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
@@ -116,7 +118,7 @@ class ScreenshotTest {
     }
 
     private fun tap(description: String) {
-        rule.onAllNodes(hasContentDescription(description) and hasClickAction(), useUnmergedTree = false).onFirst().performClick()
+        rule.onAllNodes((hasContentDescription(description) or androidx.compose.ui.test.hasText(description)) and hasClickAction(), useUnmergedTree = false).onFirst().performClick()
     }
 
     private fun dark() = app.settings.theme.set("dark")
@@ -216,4 +218,69 @@ class ScreenshotTest {
 
     @Test @Config(sdk = [34], qualifiers = "w360dp-h640dp-xhdpi", fontScale = 1.3f)
     fun smallBigTextLibrary() { shot("36-kucuk-ekran-buyuk-yazi-kutuphane") { tap("Kütüphane") } }
+
+    // ------------------------------------------------------------ ayrıntı sayfaları ve paneller
+
+    @Test fun playlistDetail() { playing(); shot("70-liste") { tap("Kütüphane"); settle(8); tap("Yolda") } }
+    @Test fun playlistDetailDark() { dark(); playing(); shot("71-liste-koyu") { tap("Kütüphane"); settle(8); tap("Yolda") } }
+    @Test fun likedList() { playing(); shot("72-begenilenler") { tap("Kütüphane"); settle(8); tap("Beğenilenler") } }
+    @Test fun songMenu() { playing(); shot("73-sarki-menusu") { tap("Kütüphane"); settle(8); tap("Beğenilenler"); settle(8); tap("Seçenekler") } }
+    @Test fun browse() { playing(); shot("74-goz-at") { tap("Ara") } }
+    @Test fun browseDark() { dark(); playing(); shot("75-goz-at-koyu") { tap("Ara") } }
+    @Test fun moodLoading() { shot("76-yukleniyor", after = 1) { tap("Rap") } }
+
+    /** Köşeleri "keskin" seçmiş olanlar: her yer keskin kalmalı. */
+    @Test fun sharpHome() { app.settings.cornerStyle.set("sharp"); playing(); shot("77-ana-keskin") }
+    @Test fun sharpPlayer() { app.settings.cornerStyle.set("sharp"); player("minimal", "78-oynatici-keskin") }
+
+    /** Yeni kullanıcı: hiç dinleme, beğeni ve liste yokken boşluklar düzgün görünmeli. */
+    @Test fun emptyLibrary() {
+        runBlocking { app.dao.clearHistoryAndStats(); app.dao.playlistsOnce().forEach { app.dao.deletePlaylist(it.id) } }
+        shot("79-bos-ana")
+    }
+
+    @Test fun equalizer() {
+        com.alideniz.adtmusic.ui.screens.SettingsSection.next = "calma"
+        app.settings.eqEnabled.set(true)
+        shot("80-ekolayzer") {
+            tap("Ayarlar"); settle(6)
+            app.effects.showForTest(listOf(60, 230, 910, 3600, 14000), listOf(600, 300, -150, 200, 450))
+            // Ekranın altında kalan satır: kaydırmadan, eylemi doğrudan çalıştır (sahte saatte kaydırma bitmiyor)
+            rule.onNode(androidx.compose.ui.test.hasText("Ekolayzer") and hasClickAction())
+                .performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        }
+    }
+    @Test fun settingsAbout() = settingsAt("hakkinda", "81-ayarlar-hakkinda", dark = true)
+    @Test fun settingsMotion() = settingsAt("animasyon", "82-ayarlar-animasyon")
+
+    @Test fun sortPlaylist() { playing(); shot("83-liste-sirala") { tap("Kütüphane"); settle(8); tap("Yolda"); settle(8); tap("Sırala") } }
+
+    // ------------------------------------------------------------ daha az açılan sayfalar
+
+    @Test fun badges() {
+        com.alideniz.adtmusic.ui.screens.SettingsSection.next = "kutuphane"
+        shot("90-rozetler") { tap("Ayarlar"); settle(6); tap("Rozetler ve seri"); settle(8) }
+    }
+    @Test fun importList() {
+        com.alideniz.adtmusic.ui.screens.SettingsSection.next = "kutuphane"
+        shot("91-aktar") { tap("Ayarlar"); settle(6); tap("Spotify / YouTube listesi aktar"); settle(8) }
+    }
+    @Test fun moments() {
+        runBlocking { app.dao.insertMoment(com.alideniz.adtmusic.data.db.MomentEntity(songId = Samples.songs[0].id, positionMs = 60_000, mood = "happy", note = "Sahilde, rüzgâr serin", createdAt = now)) }
+        shot("92-anilar") { tap("Kütüphane"); settle(8); tap("Anıların"); settle(8) }
+    }
+    @Test fun friendsGuest() { shot("93-arkadaslar-misafir") { tap("Kütüphane"); settle(8); tap("Arkadaşlar"); settle(8) } }
+    @Test fun mixtapeGuest() { shot("94-mixtape-misafir") { tap("Kütüphane"); settle(8); tap("Mixtape"); settle(8) } }
+    @Test fun wrapped() { shot("95-wrapped", after = 24) { tap("Kütüphane"); settle(8); rule.onNode(androidx.compose.ui.test.hasText("ADT Wrapped") and hasClickAction()).performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick); settle(12) } }
+    @Test fun speedSheet() { playing(); shot("96-hiz", openPlayer = true) { tap("Hız") } }
+    @Test fun sleepSheet() { playing(); shot("97-uyku", openPlayer = true) { tap("Uyku") } }
+    @Test fun mixOffline() { shot("98-karisim-internetsiz", after = 30) { tap("Günlük Karışım"); settle(20) } }
+    @Test fun welcome() { app.account.onboarded = false; shot("99-karsilama", after = 24) }
+    @Test fun settingsSearch() {
+        shot("84-ayarlarda-ara") {
+            tap("Ayarlar"); settle(6)
+            rule.onNode(androidx.compose.ui.test.hasSetTextAction()).performTextInput("kalite")
+            settle(6)
+        }
+    }
 }

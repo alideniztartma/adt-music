@@ -22,6 +22,8 @@ sealed interface SheetSpec {
     data object Update : SheetSpec
     data class SongInfo(val song: Song) : SheetSpec
     data class Comments(val song: Song) : SheetSpec
+    /** Listeyi elle ya da ada/sanatçıya göre sıralama. */
+    data class SortPlaylist(val id: Long, val name: String) : SheetSpec
     data class EditPlaylist(val id: Long, val name: String, val description: String) : SheetSpec
     data class PlaylistCover(
         val id: Long,
@@ -56,8 +58,17 @@ class AppUi(
 ) {
     var sheet by mutableStateOf<SheetSpec?>(null)
         private set
+    /** Oynatıcı açık olsun mu (hedef). Ekrandaki yeri [player] içinde, parmağı izleyerek değişir. */
     var playerExpanded by mutableStateOf(false)
     var lyricsMode by mutableStateOf(false)
+    /** Tam ekran oynatıcının açılma durumu ve kapağın yeri. */
+    val player = PlayerSheetState()
+
+    /** Etkin sekmeye yeniden basınca artar: o sekmenin listesi başa döner. */
+    var scrollTop by mutableStateOf(0)
+
+    /** Kısayoldan "Ara" açılınca klavye hemen gelsin. */
+    var focusSearch = false
 
     fun show(spec: SheetSpec) {
         sheet = spec
