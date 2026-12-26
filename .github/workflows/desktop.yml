@@ -65,6 +65,10 @@ jobs:
           chmod +x gradlew
           ./gradlew test ${{ matrix.tasks }} --stacktrace
 
+      - name: Paketleme günlüğü (hata olursa)
+        if: failure()
+        run: find build/compose/logs -name '*.txt' -size +0 -print -exec tail -n 60 {} \;
+
       # Taşınabilir paket daha hızlı açılsın; olmazsa paket arşivsiz çıkar.
       - name: Açılış arşivi
         continue-on-error: true

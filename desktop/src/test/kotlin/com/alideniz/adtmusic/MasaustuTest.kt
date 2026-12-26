@@ -71,4 +71,20 @@ class MasaustuTest {
         assertEquals(0L, e.time)
         e.release()
     }
+
+    @Test
+    fun `bulaniklik duz rengi degistirmez ve keskin kenari yumusatir`() {
+        val gray = IntArray(20 * 12) { 0xFF406080.toInt() }
+        assertTrue(com.alideniz.adtmusic.ui.components.boxBlur(gray, 20, 12, 4).all { it == 0xFF406080.toInt() })
+
+        // Sol yarı siyah, sağ yarı beyaz
+        val edge = IntArray(20 * 12) { if (it % 20 < 10) 0xFF000000.toInt() else -1 }
+        val out = com.alideniz.adtmusic.ui.components.boxBlur(edge, 20, 12, 2)
+        val row = List(20) { out[5 * 20 + it] and 255 }
+        assertTrue(row.zipWithNext().all { (a, b) -> b >= a }, "geçiş tek yönlü olmalı: $row")
+        assertTrue(row.first() < 10 && row.last() > 245 && row[10] in 60..200, "kenar yumuşamadı: $row")
+        assertTrue(com.alideniz.adtmusic.ui.components.boxBlur(edge, 20, 12, 0).contentEquals(edge))
+        // Yarıçap resimden büyük olsa da taşmaz
+        assertEquals(6, com.alideniz.adtmusic.ui.components.boxBlur(IntArray(6) { -1 }, 3, 2, 9).size)
+    }
 }
