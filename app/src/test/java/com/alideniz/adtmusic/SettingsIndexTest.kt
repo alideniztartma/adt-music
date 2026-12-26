@@ -1,6 +1,9 @@
 package com.alideniz.adtmusic
 
 import com.alideniz.adtmusic.ui.screens.SETTINGS_INDEX
+import com.alideniz.adtmusic.ui.components.queryWords
+import com.alideniz.adtmusic.ui.screens.searchSettings
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
@@ -23,5 +26,12 @@ class SettingsIndexTest {
         val dizin = SETTINGS_INDEX.map { it.second }.toSet()
         val eksik = satirlar.filter { it !in dizin && it !in muaf }
         assertTrue("Dizinde olmayan ayarlar: $eksik", eksik.isEmpty())
+    }
+
+    @Test fun aramaOnceBasligaBakar() {
+        assertEquals(listOf("Wi-Fi'da ses kalitesi", "Mobil veride ses kalitesi"), searchSettings(queryWords("kalite")).map { it.second })
+        assertTrue(searchSettings(queryWords("KÖŞE")).any { it.second == "Köşeler" })
+        assertTrue(searchSettings(queryWords("zzzz")).isEmpty())
+        assertTrue(searchSettings(emptyList()).isEmpty())
     }
 }

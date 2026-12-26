@@ -69,6 +69,7 @@ import com.alideniz.adtmusic.ui.components.BtnStyle
 import com.alideniz.adtmusic.ui.components.Chip
 import com.alideniz.adtmusic.ui.components.Line
 import com.alideniz.adtmusic.ui.components.MessageBlock
+import com.alideniz.adtmusic.ui.components.foldForSearch
 import com.alideniz.adtmusic.ui.components.Toggle
 import com.alideniz.adtmusic.ui.components.Txt
 import com.alideniz.adtmusic.ui.components.press
@@ -480,12 +481,7 @@ fun SettingsScreen() {
             if (words.isEmpty()) SETTINGS_CLUSTERS.forEach { (label, keys) ->
                 SectionCluster(label, SETTINGS_SECTIONS.filter { it.key in keys }) { sec = it }
             } else {
-                val hits = remember(words) {
-                    SETTINGS_INDEX.filter { (key, title) ->
-                        val hay = com.alideniz.adtmusic.ui.components.foldForSearch(title + " " + SETTINGS_SECTIONS.first { it.key == key }.let { it.title + " " + it.subtitle })
-                        words.all { it in hay }
-                    }.sortedBy { (_, title) -> if (words.all { it in com.alideniz.adtmusic.ui.components.foldForSearch(title) }) 0 else 1 }.take(12)
-                }
+                val hits = remember(words) { searchSettings(words) }
                 if (hits.isEmpty()) MessageBlock("Bulunamadı", "Başka bir sözcük dene, ör. \"kalite\" ya da \"köşe\".", icon = AdtIcons.Search)
                 else {
                     Spacer(Modifier.height(16.dp))
@@ -980,6 +976,18 @@ internal val SETTINGS_INDEX = listOf(
     "calma" to "Ses yükseltme",
     "animasyon" to "Efektler (kar, yıldız, kalp)",
 )
+
+/** Önce başlığı tutan ayarlar; hiçbiri tutmazsa bölümün adı ve açıklamasıyla bulunanlar. */
+internal fun searchSettings(words: List<String>): List<Pair<String, String>> {
+    if (words.isEmpty()) return emptyList()
+    val fold = ::foldForSearch
+    val byTitle = SETTINGS_INDEX.filter { (_, title) -> fold(title).let { h -> words.all { it in h } } }
+    if (byTitle.isNotEmpty()) return byTitle.take(12)
+    return SETTINGS_INDEX.filter { (key, title) ->
+        val sec = SETTINGS_SECTIONS.first { it.key == key }
+        fold("$title ${sec.title} ${sec.subtitle}").let { h -> words.all { it in h } }
+    }.take(12)
+}
 
 private val SETTINGS_CLUSTERS = listOf(
     "GÖRÜNÜM" to listOf("gorunum", "oynatici", "sozler", "animasyon"),
