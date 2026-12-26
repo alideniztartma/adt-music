@@ -102,7 +102,7 @@ class TubeScreenshotTest {
     @Test fun albumIsSavedOnce() = open {
         search(); tap("Vapur Saatleri"); settle(8)
         assertTrue("liste:alb0" in tube.asked)
-        tap("Kütüphaneye kaydet"); tap("Kütüphaneye kaydet")
+        tap("Kütüphaneye kaydet"); settle(8); tap("Geri"); settle(8); tap("Kütüphaneye kaydet")
         val l = runBlocking { app.dao.playlistsOnce() }.filter { it.name == "Vapur Saatleri" }
         assertEquals(1, l.size)
         assertEquals(10, runBlocking { app.dao.playlistSongsOnce(l[0].id) }.size)

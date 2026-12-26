@@ -142,7 +142,7 @@ fun CollectionScreen(url: String, kind: CollectionKind) {
     val app = LocalContext.current.container
     val ui = LocalAppUi.current
     val c = AdtTheme.colors
-    val scope = rememberCoroutineScope()
+    var saving by remember { mutableStateOf(false) } // çift dokunuş iki kopya oluşturmasın
     var reload by remember { mutableIntStateOf(0) }
     val state by produceState<Load<CollectionDetail>>(Load.Loading, url, reload) {
         value = Load.Loading
@@ -189,12 +189,14 @@ fun CollectionScreen(url: String, kind: CollectionKind) {
                             app.toast("${d.songs.size} şarkı indirme sırasına alındı")
                         })
                         IconBtn(AdtIcons.PlaylistAdd, "Kütüphaneye kaydet", {
-                            scope.launch {
+                            if (!saving) app.appScope.launch { // sayfadan çıkılsa da kayıt yarıda kalmasın
+                                saving = true
                                 // Aynı liste ikinci kez kaydedilmesin: varsa ona git
                                 val existing = app.dao.playlistsOnce().firstOrNull { it.sourceUrl == d.url }
                                 val id = existing?.id ?: app.dao.createPlaylistWith(d.title, d.songs, d.url)
                                 app.toast(if (existing != null) "Bu liste zaten kütüphanende" else "Kütüphaneye kaydedildi")
                                 ui.navigate(Routes.playlist(id))
+                                saving = false
                             }
                         })
                         IconBtn(AdtIcons.Share, "Paylaş", {

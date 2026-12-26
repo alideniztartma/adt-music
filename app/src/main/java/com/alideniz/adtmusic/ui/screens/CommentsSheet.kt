@@ -266,7 +266,8 @@ private fun CommentRow(comment: Comment, context: Context, onTimestamp: (Long) -
             ) { expanded = !expanded }
             .padding(start = 24.dp, end = 24.dp, top = 12.dp, bottom = 8.dp),
     ) {
-        Cover(comment.avatar, Modifier.size(avatar), shape = CircleShape)
+        if (comment.avatar == null) com.alideniz.adtmusic.ui.components.Avatar(comment.author, size = avatar)
+        else Cover(comment.avatar, Modifier.size(avatar), shape = CircleShape)
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
             if (comment.pinned) {
