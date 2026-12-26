@@ -30,8 +30,9 @@ kapat() {
   echo "KAPAT $1 cal=$2 kod=$r toplam=$(( ($(date +%s%N)-t)/1000000 )) ms  $(grep -E 'KAPAT|GIZLENDI' "$OUT/$TAG-kapat-$1-$2.log" | tr '\n' ' ')  $(grep -E '^last_(position|index)' "$DATA/settings.properties" | tr '\n' ' ')"
 }
 if [ "${SENARYO:-}" = kapat ]; then kapat SOFTWARE_FAST 0; kapat SOFTWARE_FAST 1; kapat OPENGL 1; exit 0; fi
-for i in 1 2 3 4 5; do run "acilis$i" 6000 0 9 0; done
+[ "${SENARYO:-}" = medya ] || for i in 1 2 3 4 5; do run "acilis$i" 6000 0 9 0; done
 ffmpeg -loglevel error -y -f lavfi -i "mandelbrot=size=600x600:rate=1" -frames:v 1 /tmp/kapak.png < /dev/null
+if [ "${SENARYO:-}" = medya ]; then dbus-run-session -- bash "$HERE/medya.sh" "$APP" "$OUT/$TAG-medya.log"; run bosta 6000 0 14 8; run calarken 6000 1 14 8; exit 0; fi
 run bosta 6000 0 18 10
 run calarken 6000 1 18 10
 run oynatici 6000 1 18 10 -Dperf.click=96,822

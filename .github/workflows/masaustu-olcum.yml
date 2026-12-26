@@ -15,7 +15,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { ad: kasma, ref: masaustu-kasma, java: 21 }
+          - { ad: kasma, ref: claude/masaustu-medya, java: 21 }
     steps:
       - uses: actions/checkout@v4
         with: { path: arac }
@@ -26,7 +26,7 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
       - name: Araçlar
         timeout-minutes: 6
-        run: sudo apt-get -o Acquire::Retries=3 -o Acquire::http::Timeout=20 update -q && sudo apt-get -o Acquire::Retries=3 -o Acquire::http::Timeout=20 install -y -q xvfb vlc-bin vlc-plugin-base libgl1 libgl1-mesa-dri libglx-mesa0 ffmpeg libegl1 pulseaudio x11-utils
+        run: sudo apt-get -o Acquire::Retries=3 -o Acquire::http::Timeout=20 update -q && sudo apt-get -o Acquire::Retries=3 -o Acquire::http::Timeout=20 install -y -q playerctl dbus libglib2.0-bin xvfb vlc-bin vlc-plugin-base libgl1 libgl1-mesa-dri libglx-mesa0 ffmpeg libegl1 pulseaudio x11-utils
       - name: Derle
         working-directory: kod/desktop
         run: |
@@ -40,8 +40,8 @@ jobs:
           # Kullanıcıdaki gibi: arşivden başka bir klasöre açılmış hâli ölçülür
           mkdir -p "$HOME/uygulama" && tar -C "kod/desktop/build/compose/binaries/main/app" -czf /tmp/p.tgz "ADT Music" && tar -C "$HOME/uygulama" -xzf /tmp/p.tgz
           pulseaudio --start --exit-idle-time=-1 || true; pactl load-module module-null-sink || true
-          SENARYO=kapat xvfb-run -a -s "-screen 0 1920x1200x24 +extension GLX +render -noreset" bash arac/desktop/perf/olc.sh "$HOME/uygulama/ADT Music" "$PWD/cikti" "${{ matrix.ad }}"
-          grep -HE "PERF|CPU|FPS|rror" cikti/*.log | cut -c1-330 | head -600
+          SENARYO=medya xvfb-run -a -s "-screen 0 1920x1200x24 +extension GLX +render -noreset" bash arac/desktop/perf/olc.sh "$HOME/uygulama/ADT Music" "$PWD/cikti" "${{ matrix.ad }}"
+          grep -HE "PERF|CPU|FPS|rror|xception" cikti/*.log | cut -c1-330 | head -600
       - name: Görüntüleri dala koy
         run: |
           cd cikti && git init -q -b x && git add -A && git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm "ölçüm ${{ matrix.ad }}"
