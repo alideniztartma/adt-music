@@ -116,6 +116,7 @@ object AdtIcons {
     val Stats = stroke("stats", "M5 20V10", "M12 20V4", "M19 20v-7")
     val Offline = stroke("offline", "M2 2l20 20", "M8.5 16.5a5 5 0 0 1 7 0", "M5 12.9a10 10 0 0 1 5.2-2.7", "M16.8 10.4A10 10 0 0 1 19 12.9", "M12 20h.01")
     val PlayNext = stroke("playNext", "M4 6h16", "M4 12h8", "M4 18h8", "M16 11v8l6-4z")
+    val Pin = stroke("pin", "M9 4h6", "M10 4v6l-3 4h10l-3-4V4", "M12 14v6")
     val PlaylistAdd = stroke("playlistAdd", "M3 6h12", "M3 12h12", "M3 18h8", "M18 13v8", "M14 17h8")
     val Wrapped = mixed(
         "wrapped",

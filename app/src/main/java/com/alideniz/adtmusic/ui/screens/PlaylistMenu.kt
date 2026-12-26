@@ -89,6 +89,8 @@ fun PlaylistMenuContent(spec: SheetSpec.PlaylistMenu, ui: AppUi) {
     Spacer(Modifier.height(4.dp))
     Column(Modifier.verticalScroll(rememberScrollState())) {
         if (songs.isNotEmpty()) SheetItem(AdtIcons.Share, "Paylaş", { share() })
+        val pinned = id in app.library.pinned.collectAsState().value.orEmpty()
+        SheetItem(AdtIcons.Pin, if (pinned) "Başa tutturmayı bırak" else "Başa tuttur", { app.library.setPinned(id, !pinned); ui.dismiss() }, tint = if (pinned) c.accent else c.ink)
         val keep = id in app.offlineLists.ids.collectAsState(initial = emptySet()).value
         SheetItem(if (keep) AdtIcons.Check else AdtIcons.Download, if (keep) "İnternetsiz hazır tutuluyor · Bırak" else "İnternetsiz hazır tut", {
             app.appScope.launch {
@@ -109,6 +111,7 @@ fun PlaylistMenuContent(spec: SheetSpec.PlaylistMenu, ui: AppUi) {
             ui.show(SheetSpec.Confirm("Liste silinsin mi?", "\"${p.name}\" kalıcı olarak silinecek. Şarkılar beğenilerinde ve indirmelerinde kalır.", "Sil") {
                 app.appScope.launch { // ekran kapansa da silme yarıda kalmasın
                     app.offlineLists.set(id, false)
+                    app.library.setPinned(id, false)
                     app.dao.deletePlaylist(id)
                     runCatching { shortcuts(context)?.disableShortcuts(listOf("pl:$id"), "Bu liste silindi") }
                 }

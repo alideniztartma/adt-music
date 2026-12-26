@@ -76,6 +76,7 @@ fun LibraryScreen() {
     val scope = rememberCoroutineScope()
     val likedIds by app.likedIds.collectAsState()
     val stored by app.library.playlists.collectAsState()
+    val pinned = app.library.pinned.collectAsState().value.orEmpty()
     val playlists = stored.orEmpty()
     val downloads by app.downloads.states.collectAsState()
     val totalPlays by app.library.totalPlays.collectAsState()
@@ -181,6 +182,7 @@ fun LibraryScreen() {
                                     AdtTheme.type.caption, color = c.muted, maxLines = 1,
                                 )
                             }
+                            if (p.playlist.id in pinned) { AdtIcon(AdtIcons.Pin, "Başa tutturuldu", tint = c.accent, size = 16.dp); Spacer(Modifier.width(6.dp)) }
                             AdtIcon(AdtIcons.ChevronRight, null, tint = c.faint, size = 18.dp)
                         }
                         if (i < shown.lastIndex) Box(Modifier.padding(start = 78.dp).fillMaxWidth().height(1.dp).background(c.line))

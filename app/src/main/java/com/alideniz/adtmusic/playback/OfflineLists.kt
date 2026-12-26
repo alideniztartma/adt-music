@@ -39,7 +39,7 @@ class OfflineLists(private val settings: Settings, private val dao: AdtDao, priv
     }
 
     companion object {
-        internal fun decode(s: String): Set<Long> = s.split(',').mapNotNull { it.trim().toLongOrNull() }.toSet()
+        internal fun decode(s: String): Set<Long> = com.alideniz.adtmusic.data.idList(s).toSet()
 
         /** İki bakış arasında listelere yeni giren şarkılar. İlk kez görülen liste karşılaştırma için yalnızca kaydedilir. */
         internal fun added(before: Map<Long, Set<String>>, now: Map<Long, Set<String>>): Set<String> =

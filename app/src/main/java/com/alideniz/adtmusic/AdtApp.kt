@@ -115,7 +115,7 @@ class AppContainer(val context: Context) {
         .stateIn(appScope, SharingStarted.Eagerly, emptySet())
 
     /** Kütüphane ekranlarının okuduğu listeler (son hâlleri bellekte durur). */
-    val library = com.alideniz.adtmusic.data.LibraryFlows(dao, appScope)
+    val library = com.alideniz.adtmusic.data.LibraryFlows(dao, settings, appScope)
 
     /** Takip edilen sanatçı adları. */
     val followed: StateFlow<Set<String>> = dao.followedNames()
