@@ -107,9 +107,9 @@ class WrappedTest {
         assertNull(w.previousMs)
         assertEquals("Uygulama iki gündür kullanılıyor: 30'a bölünmez", 600_000L, w.dailyMs)
         val all = computeStats(rows, StatsPeriod.ALL, now)!!
-        assertEquals(12, all.bars.size)
+        assertEquals("Yeni kullanıcıda son 6 ay yeter", 6, all.bars.size)
         assertEquals("Mart 2026", all.bars.last().title)
-        assertEquals("Nisan 2025", all.bars.first().title)
+        assertEquals("Ekim 2025", all.bars.first().title)
         assertEquals(1_200_000L, all.bars.last().ms)
         assertNull(computeStats(emptyList(), StatsPeriod.WEEK, now))
         assertEquals(true, statsSince(StatsPeriod.WEEK, now) <= at(7, 0))

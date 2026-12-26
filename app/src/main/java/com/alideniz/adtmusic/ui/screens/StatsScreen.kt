@@ -105,7 +105,8 @@ fun StatsScreen() {
         item(key = "grafik") {
             Column(Modifier.padding(horizontal = 20.dp).fillMaxWidth().clip(AdtTheme.shape).background(c.surface).padding(18.dp)) {
                 Txt(formatListenTime(s.totalMs), AdtTheme.type.display)
-                Txt(summary(s, v.period), AdtTheme.type.caption, color = c.muted)
+                Txt("Günde ortalama ${formatListenTime(s.dailyMs)}", AdtTheme.type.caption, color = c.muted)
+                comparison(s, v.period)?.let { Txt(it, AdtTheme.type.caption, color = c.muted) }
                 Spacer(Modifier.height(20.dp))
                 BarChart(s.bars, v.period)
             }
@@ -119,7 +120,7 @@ fun StatsScreen() {
         s.peakHour?.let { peak ->
             item(key = "saat") {
                 Spacer(Modifier.height(28.dp))
-                SectionTitle("Günün hangi saatleri")
+                SectionTitle("Günün saatleri")
                 Spacer(Modifier.height(4.dp))
                 Txt(
                     "En çok %02d:00 ile %02d:00 arasında dinliyorsun.".format(peak, (peak + 3) % 24),
@@ -158,15 +159,14 @@ fun StatsScreen() {
     }
 }
 
-private fun summary(s: ListeningStats, period: StatsPeriod): String {
-    val daily = "Günde ortalama ${formatListenTime(s.dailyMs)}"
-    val prev = s.previousMs ?: return daily
-    val diff = s.totalMs - prev
-    val span = if (period == StatsPeriod.WEEK) "önceki 7 günden" else "önceki 30 günden"
+private fun comparison(s: ListeningStats, period: StatsPeriod): String? {
+    val diff = s.totalMs - (s.previousMs ?: return null)
+    val span = if (period == StatsPeriod.WEEK) "Önceki 7 günle" else "Önceki 30 günle"
+    val than = if (period == StatsPeriod.WEEK) "Önceki 7 günden" else "Önceki 30 günden"
     return when {
-        kotlin.math.abs(diff) < 60_000 -> "$daily · $span farksız"
-        diff > 0 -> "$daily · $span ${formatListenTime(diff)} fazla"
-        else -> "$daily · $span ${formatListenTime(-diff)} az"
+        kotlin.math.abs(diff) < 60_000 -> "$span aynı"
+        diff > 0 -> "$than ${formatListenTime(diff)} fazla"
+        else -> "$than ${formatListenTime(-diff)} az"
     }
 }
 

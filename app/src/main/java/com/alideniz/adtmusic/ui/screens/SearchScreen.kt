@@ -331,7 +331,7 @@ fun SearchScreen() {
                 TextInput(
                     value = vm.query,
                     onValueChange = vm::onQueryChange,
-                    placeholder = "Şarkı, sanatçı, albüm ya da bağlantı",
+                    placeholder = if (canSpeak) "Şarkı, sanatçı ya da albüm" else "Şarkı, sanatçı, albüm ya da bağlantı",
                     modifier = Modifier.padding(horizontal = 20.dp),
                     style = AdtTheme.type.bodyStrong,
                     focusRequester = focus,

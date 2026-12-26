@@ -59,7 +59,7 @@ fun computeStats(rows: List<HistoryRow>, period: StatsPeriod, now: Long = System
         sums.mapIndexed { i, ms ->
             val m = thisMonth - 11 + i
             StatBar(MONTHS_SHORT[m % 12], "${MONTHS[m % 12]} ${m / 12}", ms)
-        }
+        }.let { l -> l.takeLast((12 - l.indexOfFirst { it.ms > 0 }.coerceAtLeast(0)).coerceAtLeast(6)) } // yeni kullanıcıda boş aylar yer kaplamasın
     } else {
         val sums = LongArray(period.days)
         inside.forEach { r -> sums[(epochDay(r.playedAt) - first).toInt()] += r.ms() }
