@@ -48,10 +48,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
@@ -541,11 +538,7 @@ private fun SwipeCover(song: Song, state: PlayerUiState, modifier: Modifier = Mo
     val beatActive by app.spectrum.active.collectAsState()
     val level = app.spectrum.level.collectAsState()
     val breath = if (mode != "off" && (state.isPlaying || amount > 0f)) { // dururken boşuna kare istemesin
-        rememberInfiniteTransition(label = "breath").animateFloat(
-            0f, 1f,
-            infiniteRepeatable(tween(2400, easing = FastOutSlowInEasing), RepeatMode.Reverse),
-            label = "breathV",
-        )
+        com.alideniz.adtmusic.ui.components.rememberCalmPhase(4800)
     } else null
     val useBeat = beatMode && beatActive
 
@@ -560,7 +553,8 @@ private fun SwipeCover(song: Song, state: PlayerUiState, modifier: Modifier = Mo
                     val pulse = when {
                         amount == 0f -> 0f
                         useBeat -> level.value
-                        else -> breath?.value ?: 0f
+                        // Bir yarısında büyür, öbüründe küçülür
+                        else -> breath?.let { FastOutSlowInEasing.transform(1f - kotlin.math.abs(it.value * 2f - 1f)) } ?: 0f
                     }
                     val sc = 1f - 0.035f * amount + 0.035f * amount * pulse
                     scaleX = sc; scaleY = sc
