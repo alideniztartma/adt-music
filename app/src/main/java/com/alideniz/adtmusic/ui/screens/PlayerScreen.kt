@@ -706,7 +706,9 @@ fun LyricsPane(song: Song, progress: State<Progress>, modifier: Modifier = Modif
     val app = LocalContext.current.container
     val ui = LocalAppUi.current
     val c = AdtTheme.colors
-    val textSize by app.settings.lyricsTextSize.flow.collectAsState()
+    val chosenSize by app.settings.lyricsTextSize.flow.collectAsState()
+    // Tablette yer bol ve ekran uzakta durur: sözler biraz daha büyük
+    val textSize = if (androidx.compose.ui.platform.LocalConfiguration.current.smallestScreenWidthDp >= 600) (chosenSize * 1.35f).toInt() else chosenSize
     val weightPref by app.settings.lyricsWeight.flow.collectAsState()
     val upper by app.settings.lyricsUppercase.flow.collectAsState()
     var reload by remember { mutableIntStateOf(0) }
@@ -753,8 +755,14 @@ fun LyricsPane(song: Song, progress: State<Progress>, modifier: Modifier = Modif
                     }
                     else -> SyncedLyrics(song, data, progress, textSize, animationOverride)
                 }
-                // Söz kaymışsa ya da yanlışsa: küçük, soluk bir düğme
-                if (data != null) Box(Modifier.align(Alignment.BottomEnd).padding(bottom = 4.dp).clip(androidx.compose.foundation.shape.CircleShape).background(c.surface.copy(alpha = 0.85f))) {
+                // Köşede iki küçük, soluk düğme: karaoke (vokali kıs) ve söz ayarı (kaymışsa ya da yanlışsa)
+                if (data != null) Row(Modifier.align(Alignment.BottomEnd).padding(bottom = 4.dp).clip(androidx.compose.foundation.shape.CircleShape).background(c.surface.copy(alpha = 0.85f))) {
+                    val karaoke by app.karaoke.collectAsState()
+                    IconBtn(AdtIcons.Mic, if (karaoke) "Karaokeyi kapat" else "Karaoke: vokali kıs", {
+                        val on = !app.karaoke.value
+                        app.karaoke.value = on
+                        app.toast(if (on) "Vokal kısıldı, sıra sende" else "Vokal geri geldi")
+                    }, tint = if (karaoke) c.accent else c.muted, size = 40.dp, iconSize = 18.dp)
                     IconBtn(AdtIcons.Settings, "Söz ayarı", { ui.show(SheetSpec.LyricsTools(song)) }, tint = c.muted, size = 40.dp, iconSize = 18.dp)
                 }
             }
