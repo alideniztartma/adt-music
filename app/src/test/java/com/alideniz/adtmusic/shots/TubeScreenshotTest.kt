@@ -99,6 +99,21 @@ class TubeScreenshotTest {
         open(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(link))) { settle(12); assertEquals(1, runBlocking { app.dao.playlistsOnce() }.count { it.name == "Yol için" }) }
     }
 
+    @Test fun spotifyShareImportsList() {
+        app.importer.readPage = { com.alideniz.adtmusic.ListImportTest.PAGE }
+        fun share(after: () -> Unit) = open(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, "Şuna bak https://open.spotify.com/playlist/ab12?si=1")) { settle(24); after() }
+        fun songs() = runBlocking { app.dao.playlistsOnce().single { it.name == "Yol" }.let { app.dao.playlistSongsOnce(it.id) } }
+        share {
+            shot("d9-aktarildi")
+            assertEquals(listOf("Gece Vapuru", "Son Vapur"), songs().map { it.title })
+            assertEquals(listOf("Hiç Olmayan Şarkı · Kimse"), app.importer.state.value.missing)
+        }
+        // Yeniden paylaşılınca kopya yok; elle çıkarılan şarkı yerine gelir
+        runBlocking { val l = app.dao.playlistsOnce().single { it.name == "Yol" }; app.dao.removeFromPlaylist(l.id, songs()[0].id) }
+        share { assertEquals(2, songs().size); assertEquals(1, app.importer.state.value.added) }
+        app.importer.cancel()
+    }
+
     @Test fun albumIsSavedOnce() = open {
         search(); tap("Vapur Saatleri"); settle(8)
         assertTrue("liste:alb0" in tube.asked)

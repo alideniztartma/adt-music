@@ -178,6 +178,7 @@ class AppContainer(val context: Context) {
         mainHandler.post { _messages.tryEmit(UiMessage(message, label, action)) }
     }
 
+    val importer = com.alideniz.adtmusic.data.ListImport(this)
     val offlineLists = com.alideniz.adtmusic.playback.OfflineLists(settings, dao, downloads)
 
     init {

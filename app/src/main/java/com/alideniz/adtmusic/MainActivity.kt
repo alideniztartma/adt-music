@@ -458,6 +458,12 @@ private fun AdtRoot(
             app.appScope.launch { com.alideniz.adtmusic.ui.screens.openSharedList(app, ui, shared) }
             return@LaunchedEffect
         }
+        // Spotify listesi paylaşıldı: aktarma kendiliğinden başlar
+        if ("spotify.com/" in link || "spotify.link/" in link) {
+            app.importer.start(link)
+            ui.navigate(Routes.IMPORT)
+            return@LaunchedEffect
+        }
         val list = YouTubeRepository.playlistIdOf(link)
         val video = YouTubeRepository.videoIdOf(link)
         when {
