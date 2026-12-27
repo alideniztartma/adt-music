@@ -540,7 +540,7 @@ private fun QuickGrid(hasHistory: Boolean) {
         playlists.orEmpty().take(4).forEach { p -> add(QuickTile(p.playlist.name, p.cover, AdtIcons.Note, onLong = { ui.show(SheetSpec.PlaylistMenu(p.playlist.id, fromLibrary = true)) }) { ui.navigate(Routes.playlist(p.playlist.id)) }) }
         // Boş kalan yerleri kişisel karışımlar doldurur (son çalınanlar zaten hemen altta)
         if (hasHistory) com.alideniz.adtmusic.data.Mixes.MIXES.take(3).forEach { m -> add(QuickTile(m.title, null, AdtIcons.Mix, m.color) { ui.navigate(Routes.mix(m.kind)) }) }
-    }.take(6).let { it.take(it.size / columns * columns) }
+    }.take(6).let { if (it.size < columns) it.take(it.size / 2 * 2) else it.take(it.size / columns * columns) }
     if (tiles.isEmpty()) return
     Column(Modifier.padding(horizontal = 20.dp).padding(bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         tiles.chunked(columns).forEach { pair ->

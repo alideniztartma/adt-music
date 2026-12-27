@@ -490,6 +490,7 @@ private fun AdtRoot(
     val immersive = currentRoute == Routes.WRAPPED
     // Yan tutulan telefonda yükseklik az, tablette genişlik bol: mini oynatıcı sekmelerin yanına, aynı satıra geçer
     val oneRow = androidx.compose.ui.platform.LocalConfiguration.current.let { it.screenWidthDp > it.screenHeightDp && (it.screenHeightDp < 500 || it.screenWidthDp >= 900) }
+    val roomy = androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp >= 500
     val miniSpace = if (oneRow) 0.dp else MINI_PLAYER_SPACE
     val bottomInset = if (immersive) navBarInset else navBarInset + 61.dp + if (hasSong) miniSpace else 0.dp
 
@@ -664,7 +665,7 @@ private fun AdtRoot(
                         MiniPlayer(inBar = oneRow)
                     }
                 }
-                if (oneRow) BottomTabs(currentRoute, labels = false, onSelect = onTab, beside = { mini(Modifier.weight(3f)) })
+                if (oneRow) BottomTabs(currentRoute, labels = navLabels && roomy, onSelect = onTab, beside = { mini(Modifier.weight(3f)) })
                 else {
                     mini(Modifier)
                     BottomTabs(currentRoute, navLabels, onSelect = onTab)
