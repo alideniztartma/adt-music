@@ -103,8 +103,8 @@ jobs:
     if: "!contains(github.event.head_commit.message, '[emulatorsuz]')"
     runs-on: ubuntu-latest
     timeout-minutes: 45
-    # İki parça aynı anda: 2.x'ten güncelleme ve tek tek özellikler
-    strategy: { fail-fast: false, matrix: { bolum: [guncelleme, ek] } }
+    # Parçalar aynı anda: güncelleme, tek tek özellikler, eski ve yeni Android'de güncelleme
+    strategy: { fail-fast: false, matrix: { include: [ { bolum: guncelleme, api: 34 }, { bolum: ek, api: 34 }, { bolum: uyum28, api: 28 }, { bolum: uyum35, api: 35 } ] } }
     env: { BOLUM: "${{ matrix.bolum }}" }
     steps:
       - uses: actions/checkout@v4
@@ -123,7 +123,7 @@ jobs:
       - name: Öykünücüde dene
         uses: reactivecircus/android-emulator-runner@v2
         with:
-          api-level: 34
+          api-level: ${{ matrix.api }}
           target: google_apis
           arch: x86_64
           profile: pixel_6
