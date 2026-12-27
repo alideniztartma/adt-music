@@ -36,6 +36,7 @@ import com.alideniz.adtmusic.MainActivity
 import com.alideniz.adtmusic.R
 import com.alideniz.adtmusic.container
 import com.alideniz.adtmusic.core.LoadFailure
+import com.alideniz.adtmusic.core.LongTracks
 import com.alideniz.adtmusic.core.PlayOrder
 import com.alideniz.adtmusic.data.Song
 import com.alideniz.adtmusic.data.db.HistoryEntity
@@ -288,6 +289,7 @@ class PlaybackService : MediaLibraryService() {
             }
             if (reason == Player.MEDIA_ITEM_TRANSITION_REASON_PLAYLIST_CHANGED && player.shuffleModeEnabled) shuffleFromCurrent()
             if (skipIfOffline(mediaItem.mediaId, reason)) return
+            if (reason != Player.MEDIA_ITEM_TRANSITION_REASON_REPEAT) resumeLongTrack(mediaItem.mediaId, song.durationSec)
             updateNotificationButtons()
             updateWidget()
             saveQueue()
@@ -322,6 +324,9 @@ class PlaybackService : MediaLibraryService() {
 
         override fun onPositionDiscontinuity(oldPosition: Player.PositionInfo, newPosition: Player.PositionInfo, reason: Int) {
             if (reason == Player.DISCONTINUITY_REASON_SEEK) lastPositionSave = 0
+            // Uzun kayıttan başka şarkıya geçildi: kalınan yer kaybolmasın
+            val left = oldPosition.mediaItem
+            if (left != null && left.mediaId != newPosition.mediaItem?.mediaId) rememberLongTrack(left, oldPosition.positionMs)
         }
 
         override fun onIsPlayingChanged(isPlaying: Boolean) {
@@ -507,7 +512,7 @@ class PlaybackService : MediaLibraryService() {
         val seed = player.currentMediaItem?.mediaId ?: return
         radioLoading = true
         scope.launch {
-            val found = runCatching { c.youtube.radio(seed) }.getOrDefault(emptyList())
+            val found = runCatching { c.notWanted.filter(c.youtube.radio(seed)) }.getOrDefault(emptyList())
             radioLoading = false
             // Yanıt gelene kadar sıra değişmiş olabilir: aynı şarkılar iki kez eklenmesin,
             // eski sıranın radyosu yeni sıraya karışmasın
@@ -559,6 +564,22 @@ class PlaybackService : MediaLibraryService() {
         }
     }
 
+    private fun rememberLongTrack(item: MediaItem, positionMs: Long) {
+        val store = c.settings.longPositions
+        store.set(LongTracks.remember(store.value, item.mediaId, positionMs, item.toSong().durationSec))
+    }
+
+    /** Yarıda kalan uzun kayıt (konser, set, podcast) kaldığı yerden sürer; "Baştan" ile geri alınır. */
+    private fun resumeLongTrack(id: String, durationSec: Long) {
+        // Konumu başkası belirlediyse karışma: arkadaşını dinlemek, bir ana gitmek, kapanan sırayı geri yüklemek
+        if (!LongTracks.isLong(durationSec) || c.listen.following || player.currentPosition > 1_000) return
+        val at = LongTracks.position(c.settings.longPositions.value, id) ?: return
+        player.seekTo(at)
+        c.toastAction("Kaldığın yerden: ${com.alideniz.adtmusic.util.formatMs(at)}", "Baştan") {
+            if (player.currentMediaItem?.mediaId == id) player.seekTo(0)
+        }
+    }
+
     /** Sıradaki şarkının adresini çözer ve başını önbelleğe alır. */
     private fun preloadUpcoming() {
         if (!c.settings.preloadNext.value) return
@@ -581,6 +602,7 @@ class PlaybackService : MediaLibraryService() {
         c.settings.lastIndex.set(player.currentMediaItemIndex - start)
         c.settings.lastPosition.set(player.currentPosition.coerceAtLeast(0))
         LastPosition.write(this, songs[player.currentMediaItemIndex - start].id, player.currentPosition)
+        player.currentMediaItem?.let { rememberLongTrack(it, player.currentPosition) }
         c.settings.lastShuffle.set(player.shuffleModeEnabled)
         c.settings.lastRepeat.set(player.repeatMode)
         c.settings.lastOrder.set(

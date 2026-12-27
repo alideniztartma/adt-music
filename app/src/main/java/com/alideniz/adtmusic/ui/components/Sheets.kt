@@ -36,6 +36,7 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -176,7 +177,11 @@ fun SheetHost(ui: AppUi) {
                     is SheetSpec.Input -> InputContent(s, ui)
                     is SheetSpec.AddMoment -> com.alideniz.adtmusic.ui.screens.AddMomentContent(s, ui)
                     is SheetSpec.Capsule -> com.alideniz.adtmusic.ui.screens.CapsuleContent(s, ui)
+                    is SheetSpec.LyricsTools -> com.alideniz.adtmusic.ui.screens.LyricsToolsContent(s, ui)
+                    SheetSpec.NotWanted -> com.alideniz.adtmusic.ui.screens.NotWantedContent(ui)
+                    SheetSpec.News -> com.alideniz.adtmusic.ui.screens.NewsContent(ui)
                     SheetSpec.Update -> com.alideniz.adtmusic.ui.screens.UpdateContent(ui)
+                    is SheetSpec.PlaylistMenu -> com.alideniz.adtmusic.ui.screens.PlaylistMenuContent(s, ui)
                     is SheetSpec.Confirm -> ConfirmContent(s, ui)
                     is SheetSpec.EditPlaylist -> com.alideniz.adtmusic.ui.screens.EditPlaylistContent(s, ui)
                     is SheetSpec.SortPlaylist -> com.alideniz.adtmusic.ui.screens.SortPlaylistContent(s, ui)
@@ -193,7 +198,7 @@ fun SheetHost(ui: AppUi) {
 }
 
 @Composable
-private fun SheetItem(icon: ImageVector, label: String, onClick: () -> Unit, tint: Color = AdtTheme.colors.ink) {
+internal fun SheetItem(icon: ImageVector, label: String, onClick: () -> Unit, tint: Color = AdtTheme.colors.ink) {
     Row(
         Modifier
             .fillMaxWidth()
@@ -209,14 +214,28 @@ private fun SheetItem(icon: ImageVector, label: String, onClick: () -> Unit, tin
 
 /** Panelin hangi şarkıyla ilgili olduğu: kapak, ad, sanatçı. */
 @Composable
-internal fun SheetSong(song: com.alideniz.adtmusic.data.Song) {
-    Row(Modifier.padding(horizontal = 24.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+internal fun SheetSong(song: com.alideniz.adtmusic.data.Song, modifier: Modifier = Modifier) {
+    Row(modifier.padding(horizontal = 24.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
         Cover(song.thumbnail, Modifier.size(56.dp))
         Spacer(Modifier.width(14.dp))
         Column(Modifier.weight(1f)) {
             Txt(song.title, AdtTheme.type.title, maxLines = 2)
             Txt(song.artist, AdtTheme.type.caption, color = AdtTheme.colors.muted, maxLines = 1)
         }
+    }
+}
+
+/** Simge üstte, ad altta: yan yana duran küçük işlem kutusu. */
+@Composable
+internal fun ActionTile(icon: ImageVector, label: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    val c = AdtTheme.colors
+    Column(
+        modifier.clip(com.alideniz.adtmusic.ui.screens.premiumShape(16.dp)).background(c.surface).press(label = label, onClick = onClick).padding(vertical = 14.dp, horizontal = 4.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        AdtIcon(icon, null, tint = c.accent, size = 24.dp)
+        Spacer(Modifier.height(8.dp))
+        Txt(label, AdtTheme.type.caption, maxLines = 2, align = androidx.compose.ui.text.style.TextAlign.Center)
     }
 }
 
@@ -230,44 +249,44 @@ private fun SongOptionsContent(spec: SheetSpec.SongOptions, ui: AppUi) {
     val context = LocalContext.current
     val app = context.container
     val c = AdtTheme.colors
-    val scope = rememberCoroutineScope()
     val song = spec.song
     val likedIds by app.likedIds.collectAsState()
     val downloads by app.downloads.states.collectAsState()
     val liked = song.id in likedIds
     val dl = downloads[song.id]
 
-    SheetSong(song)
-    Line(Modifier.padding(vertical = 6.dp))
-    Column(Modifier.verticalScroll(rememberScrollState())) {
-        SheetItem(AdtIcons.Play, "Sıradaki olarak çal", { app.player.playNext(song); ui.dismiss() })
-        SheetItem(AdtIcons.Queue, "Sıraya ekle", { app.player.addToQueue(listOf(song)); ui.dismiss() })
-        SheetItem(AdtIcons.Radio, "Radyo başlat", { app.player.playRadio(song); ui.dismiss() })
-        SheetItem(
-            if (liked) AdtIcons.HeartFilled else AdtIcons.Heart,
-            if (liked) "Beğenilenlerden çıkar" else "Beğen",
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        SheetSong(song, Modifier.weight(1f))
+        IconBtn(
+            if (liked) AdtIcons.HeartFilled else AdtIcons.Heart, if (liked) "Beğenilenlerden çıkar" else "Beğen",
             {
-                scope.launch {
+                app.appScope.launch {
                     app.dao.ensureSong(song)
                     app.dao.setLiked(song.id, if (liked) null else System.currentTimeMillis())
                 }
-                ui.dismiss()
             },
-            tint = if (liked) c.accent else c.ink,
+            tint = if (liked) c.accent else c.ink, iconSize = 24.dp,
         )
-        SheetItem(AdtIcons.PlaylistAdd, "Çalma listesine ekle", { ui.show(SheetSpec.AddToPlaylist(listOf(song))) })
-        spec.onSelect?.let { select -> SheetItem(AdtIcons.Check, "Birden çok seç", { select(); ui.dismiss() }) }
+        Spacer(Modifier.width(14.dp))
+    }
+    // En çok kullanılanlar yan yana, gerisi altta: menü ekranı doldurmasın
+    Row(Modifier.fillMaxWidth().height(androidx.compose.foundation.layout.IntrinsicSize.Min).padding(horizontal = 20.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        val tile = Modifier.weight(1f).fillMaxHeight() // büyük yazıda biri iki satıra inerse hepsi eşit kalsın
+        ActionTile(AdtIcons.PlayNext, "Sıradaki yap", tile) { app.player.playNext(song); ui.dismiss() }
+        ActionTile(AdtIcons.Queue, "Sıraya ekle", tile) { app.player.addToQueue(listOf(song)); ui.dismiss() }
+        ActionTile(AdtIcons.PlaylistAdd, "Listeye ekle", tile) { ui.show(SheetSpec.AddToPlaylist(listOf(song))) }
         when (dl?.state) {
-            DlState.DONE -> SheetItem(AdtIcons.Trash, "İndirmeyi sil", {
+            DlState.DONE -> ActionTile(AdtIcons.Trash, "İndirmeyi sil", tile) {
                 ui.show(SheetSpec.Confirm("İndirme silinsin mi?", "\"${song.title}\" cihazdan silinir; çevrimdışı dinlenemez.", "Sil") { app.downloads.remove(song.id) })
-            })
-            DlState.DOWNLOADING, DlState.QUEUED -> SheetItem(AdtIcons.Close, "İndiriliyor… %${((dl?.progress ?: 0f) * 100).toInt()} · İptal et", { app.downloads.remove(song.id); ui.dismiss() })
-            else -> SheetItem(AdtIcons.Download, "İndir", {
-                app.downloads.download(song)
-                app.toast("İndirme başladı")
-                ui.dismiss()
-            })
+            }
+            DlState.DOWNLOADING, DlState.QUEUED -> ActionTile(AdtIcons.Close, "İptal %${((dl?.progress ?: 0f) * 100).toInt()}", tile) { app.downloads.remove(song.id); ui.dismiss() }
+            else -> ActionTile(AdtIcons.Download, "İndir", tile) { app.downloads.download(song); app.toast("İndirme başladı"); ui.dismiss() }
         }
+    }
+    Spacer(Modifier.height(4.dp))
+    Column(Modifier.verticalScroll(rememberScrollState())) {
+        SheetItem(AdtIcons.Radio, "Radyo başlat", { app.player.playRadio(song); ui.dismiss() })
+        spec.onSelect?.let { select -> SheetItem(AdtIcons.Check, "Birden çok seç", { select(); ui.dismiss() }) }
         if (song.artist.isNotBlank()) {
             SheetItem(AdtIcons.Artist, "Sanatçıya git", { ui.navigate(Routes.artist(song.artist, null)) })
         }
@@ -284,6 +303,14 @@ private fun SongOptionsContent(spec: SheetSpec.SongOptions, ui: AppUi) {
         }
         if (spec.queueIndex != null) {
             SheetItem(AdtIcons.Close, "Sıradan çıkar", { app.player.removeAt(spec.queueIndex); ui.dismiss() })
+        }
+        // Beğendiğin ya da kendi listendeki şarkı zaten senin seçimin: orada sorulmaz
+        if (!liked && spec.playlistId == null) {
+            if (app.notWanted.songs.collectAsState().value.none { it.id == song.id }) SheetItem(AdtIcons.NotWanted, "Bir daha önerme", {
+                app.notWanted.add(song); app.player.dropUnwanted(song.id)
+                app.toastUndo("Artık önerilmeyecek: ${song.title}") { app.notWanted.remove(song.id) }
+                ui.dismiss()
+            }) else SheetItem(AdtIcons.Plus, "Yeniden önerilebilsin", { app.notWanted.remove(song.id); app.toast("Yeniden önerilebilir"); ui.dismiss() })
         }
         SheetItem(AdtIcons.Info, "Şarkı hakkında", { ui.show(SheetSpec.SongInfo(song)) })
         SheetItem(AdtIcons.Comment, "Yorumlar", { ui.show(SheetSpec.Comments(song)) })
@@ -563,6 +590,21 @@ private fun QueueContent(ui: AppUi) {
                 modifier = Modifier.press(label = "Sıradakileri temizle") { app.player.clearUpcoming(); ui.dismiss() }
                     .padding(horizontal = 8.dp, vertical = 14.dp),
             )
+        }
+    }
+    val previous by app.player.previousQueue.collectAsState()
+    previous?.takeIf { !app.listen.following }?.let { q ->
+        Row(
+            Modifier.padding(horizontal = 20.dp, vertical = 6.dp).fillMaxWidth().clip(AdtTheme.shape).background(c.surface)
+                .press(label = "Önceki sırana dön") { app.player.restorePreviousQueue(); ui.dismiss() }.padding(horizontal = 14.dp, vertical = 11.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            AdtIcon(AdtIcons.Reply, null, tint = c.accent, size = 20.dp)
+            Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f)) {
+                Txt("Önceki sırana dön", AdtTheme.type.bodyStrong, maxLines = 1)
+                Txt("${q.title} · ${q.count} şarkı", AdtTheme.type.caption, color = c.muted, maxLines = 1)
+            }
         }
     }
     Line(Modifier.padding(top = 6.dp))

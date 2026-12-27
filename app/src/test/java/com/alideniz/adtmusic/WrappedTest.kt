@@ -10,6 +10,8 @@ import com.alideniz.adtmusic.data.WrappedPeriod
 import com.alideniz.adtmusic.data.StatsPeriod
 import com.alideniz.adtmusic.data.computeStats
 import com.alideniz.adtmusic.data.computeWrapped
+import com.alideniz.adtmusic.data.wrappedUntil
+import com.alideniz.adtmusic.ui.screens.wrappedNew
 import com.alideniz.adtmusic.data.statsSince
 import com.alideniz.adtmusic.data.db.HistoryRow
 import com.alideniz.adtmusic.data.db.SongEntity
@@ -44,6 +46,32 @@ class WrappedTest {
         assertEquals(21, w.peakHour)
         assertEquals(20, w.totalDays)
         assertEquals(8L, w.minutes) // 510 sn
+    }
+
+    /** Yılbaşı gecesi özet boşalmasın: ocakta "yıl" biten yıldır, yeni yılın dinlemeleri karışmaz. */
+    @Test fun ocaktaBitenYil() {
+        val jan = Calendar.getInstance().apply { clear(); set(2027, Calendar.JANUARY, 3, 12, 0) }.timeInMillis
+        val until = wrappedUntil(WrappedPeriod.YEAR, jan)
+        val rows = listOf(row("a", "Biri", at(18, 21), 200_000), row("a", "Biri", at(19, 21), 200_000), row("yeni", "Öteki", jan - 60_000, 200_000))
+        val w = computeWrapped(rows, WrappedPeriod.YEAR, now = until)!!
+        assertEquals("2026", w.title)
+        assertEquals(2, w.plays)
+        assertEquals(365, w.totalDays)
+        assertEquals(1, w.newSongs)
+        assertEquals(12, w.timeline.size)
+        assertEquals(now, wrappedUntil(WrappedPeriod.YEAR, now)) // öbür aylarda içinde bulunulan yıl
+        assertEquals(jan, wrappedUntil(WrappedPeriod.MONTH, jan))
+    }
+
+    @Test fun anaSayfadaBirKezOneCikar() {
+        fun day(y: Int, m: Int, d: Int) = Calendar.getInstance().apply { clear(); set(y, m, d, 12, 0) }.timeInMillis
+        assertEquals(false, wrappedNew(0, day(2026, Calendar.DECEMBER, 5)))
+        assertEquals(true, wrappedNew(0, day(2026, Calendar.DECEMBER, 27)))
+        assertEquals(false, wrappedNew(2026, day(2026, Calendar.DECEMBER, 28)))
+        assertEquals("ocakta aynı yıl yeniden çıkmaz", false, wrappedNew(2026, day(2027, Calendar.JANUARY, 2)))
+        assertEquals("aralıkta görmeyene ocakta da gösterilir", true, wrappedNew(2025, day(2027, Calendar.JANUARY, 2)))
+        assertEquals(true, wrappedNew(2026, day(2027, Calendar.DECEMBER, 25)))
+        assertEquals(false, wrappedNew(0, day(2027, Calendar.FEBRUARY, 1)))
     }
 
     @Test fun kisaDinlemelerGunlukToplamdaKaybolmaz() {

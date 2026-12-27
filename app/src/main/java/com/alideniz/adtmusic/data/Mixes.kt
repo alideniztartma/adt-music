@@ -18,7 +18,7 @@ data class ListDef(val kind: String, val title: String, val subtitle: String, va
  * Kişisel karışımlar (internetten, dinlediklerine göre) ve
  * akıllı listeler (tamamen cihazda, kendiliğinden güncellenen).
  */
-class Mixes(private val dao: AdtDao, private val youtube: YouTubeRepository) {
+class Mixes(private val dao: AdtDao, private val youtube: YouTubeRepository, private val notWanted: NotWanted) {
 
     private val cache = ConcurrentHashMap<String, List<Song>>()
 
@@ -37,7 +37,7 @@ class Mixes(private val dao: AdtDao, private val youtube: YouTubeRepository) {
     suspend fun mix(kind: String, refresh: Boolean = false): List<Song> {
         if (refresh) salt++
         val key = "$kind-${dayKey()}-$salt"
-        if (!refresh) cache[key]?.let { return it }
+        if (!refresh) cache[key]?.let { return notWanted.filter(it) }
         val songs = withContext(Dispatchers.IO) {
             when (kind) {
                 "daily" -> daily()
@@ -47,8 +47,9 @@ class Mixes(private val dao: AdtDao, private val youtube: YouTubeRepository) {
                 else -> emptyList()
             }
         }
-        if (songs.isNotEmpty()) cache[key] = songs
-        return songs
+        // İnternetsizken yarım kalan karışım bütün gün saklanmasın
+        if (songs.size >= 15) cache[key] = songs
+        return notWanted.filter(songs)
     }
 
     private suspend fun radiosOf(seeds: List<Song>, each: Int): List<Song> = coroutineScope {

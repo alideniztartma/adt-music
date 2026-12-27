@@ -671,6 +671,8 @@ fun SettingsScreen() {
                 }
                 SwitchRow("Sıradaki şarkıyı önceden yükle", "Geçişte beklemezsin; biraz daha veri kullanır.", preload) { s.preloadNext.set(it) }
                 SwitchRow("Otomatik oynatma", "Sıra bitince benzer şarkılarla radyo gibi devam eder.", autoplay) { s.autoplay.set(it) }
+                val unwanted by app.notWanted.songs.collectAsState()
+                NavRow("Önerilmeyen şarkılar", if (unwanted.isEmpty()) "Bir şarkının ⋯ menüsünden “Bir daha önerme” de" else "${unwanted.size} şarkı radyoda ve karışımlarda çıkmaz") { ui.show(SheetSpec.NotWanted) }
                 Choice(
                     "Şarkılar arası geçiş",
                     listOf(0 to "Kapalı", 2 to "2 sn", 4 to "4 sn", 6 to "6 sn", 8 to "8 sn", 12 to "12 sn"),
@@ -837,6 +839,7 @@ fun SettingsScreen() {
                 // ------------------------------------------------------------ hakkında
             Group("Hakkında") {
                 NavRow("Sürüm", "${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})") { version++ }
+                NavRow("Yeni neler var", "Son sürümlerde gelen kolaylıklar") { ui.show(SheetSpec.News) }
                 NavRow("Bildirim ayarları", "Çalma kontrolleri için bildirim izni") {
                     val intent = Intent(AndroidSettings.ACTION_APP_NOTIFICATION_SETTINGS)
                         .putExtra(AndroidSettings.EXTRA_APP_PACKAGE, context.packageName)
@@ -927,6 +930,7 @@ internal val SETTINGS_INDEX = listOf(
     "calma" to "Bluetooth bağlanınca çal",
     "calma" to "Sıradaki şarkıyı önceden yükle",
     "calma" to "Otomatik oynatma",
+    "calma" to "Önerilmeyen şarkılar",
     "calma" to "Şarkılar arası geçiş",
     "calma" to "Ses dengeleme",
     "calma" to "Kulaklık hareketleri",
@@ -957,6 +961,7 @@ internal val SETTINGS_INDEX = listOf(
     "hakkinda" to "Güncellemeleri otomatik denetle",
     "hakkinda" to "Şimdi denetle",
     "hakkinda" to "Sürüm",
+    "hakkinda" to "Yeni neler var",
     "hakkinda" to "Bildirim ayarları",
     "hakkinda" to "Kaynak kod",
     "hakkinda" to "Sözler: LRCLIB",

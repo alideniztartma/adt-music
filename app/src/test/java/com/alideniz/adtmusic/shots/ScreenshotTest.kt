@@ -7,7 +7,11 @@ import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.click
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
 import androidx.media3.common.Player
@@ -27,6 +31,7 @@ import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
 import com.github.takahirom.roborazzi.RoborazziOptions
 import com.github.takahirom.roborazzi.captureRoboImage
 import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertEquals
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -165,6 +170,56 @@ class ScreenshotTest {
     @Test fun playerIpod() = player("ipod", "17-oynatici-ipod")
     @Test fun playerBrutal() = player("brutal", "18-oynatici-brutalist")
     @Test fun lyrics() { app.settings.playerStyle.set("minimal"); playing(); shot("19-sozler", openPlayer = true) { tap("Sözler") } }
+    @Test fun longTrack() {
+        app.settings.playerStyle.set("minimal"); playing()
+        app.player.showForTest(app.player.state.value, Progress(1_390_000, 3_482_000, 1_500_000))
+        shot("10b-uzun-kayit", openPlayer = true)
+    }
+    @Test fun lyricsTools() {
+        app.settings.playerStyle.set("minimal"); playing()
+        shot("19b-soz-ayari", openPlayer = true) { tap("Sözler"); settle(); tap("Söz ayarı"); settle(); tap("Söz geç kalıyor"); settle() }
+        assertEquals(500L, runBlocking { app.lyrics.offset(Samples.songs[0].id) })
+    }
+    @Test fun lyricsMissing() {
+        app.settings.playerStyle.set("minimal"); playing()
+        runBlocking { app.dao.saveLyrics(LyricsEntity(Samples.songs[0].id, null, null, now)) }
+        shot("19c-soz-yok", openPlayer = true) { tap("Sözler"); settle(); tap("SÖZ ARA"); settle() }
+    }
+    @Test fun downloadsFailed() {
+        val s = Samples.songs
+        app.downloads.showForTest(mapOf(
+            s[0].id to com.alideniz.adtmusic.playback.DlInfo(com.alideniz.adtmusic.playback.DlState.DONE, 1f),
+            s[1].id to com.alideniz.adtmusic.playback.DlInfo(com.alideniz.adtmusic.playback.DlState.DONE, 1f),
+            s[2].id to com.alideniz.adtmusic.playback.DlInfo(com.alideniz.adtmusic.playback.DlState.DOWNLOADING, 0.6f),
+            s[3].id to com.alideniz.adtmusic.playback.DlInfo(com.alideniz.adtmusic.playback.DlState.FAILED, 0f),
+            s[4].id to com.alideniz.adtmusic.playback.DlInfo(com.alideniz.adtmusic.playback.DlState.FAILED, 0f),
+        ))
+        shot("09b-inemeyen") { tap("Kütüphane"); settle(); tap("İndirilenler"); settle() }
+    }
+    @Test fun notWanted() {
+        val s = Samples.songs
+        app.notWanted.add(s[1]); app.notWanted.add(s[4]); app.notWanted.add(s[1])
+        assertEquals(listOf(s[1].id, s[4].id), app.notWanted.songs.value.map { it.id })
+        assertEquals(s.size - 2, app.notWanted.filter(s).size)
+        app.notWanted.remove(s[4].id); app.notWanted.add(s[2])
+        com.alideniz.adtmusic.ui.screens.SettingsSection.next = "calma"
+        shot("62b-onerilmeyen") {
+            tap("Ayarlar"); settle()
+            // Satır ekranın altında: saat elle ilerlerken kaydırmak takılıyor, eylemi doğrudan çağır
+            rule.onAllNodes(androidx.compose.ui.test.hasText("Önerilmeyen şarkılar") and hasClickAction()).onFirst()
+                .performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+            settle()
+        }
+    }
+    @Test fun lyricsChoices() {
+        val r = app.lyrics.choices(
+            """[{"trackName":"a","artistName":"x","duration":200,"plainLyrics":"p","syncedLyrics":null},
+               {"trackName":"b","artistName":"x","duration":260,"plainLyrics":"p","syncedLyrics":"[00:01.00]s"},
+               {"trackName":"c","artistName":"x","duration":201,"plainLyrics":null,"syncedLyrics":"[00:01.00]s"},
+               {"trackName":"d","artistName":"x","duration":200,"plainLyrics":null,"syncedLyrics":null}]""", 200,
+        )
+        assertEquals(listOf("c", "b", "a"), r.map { it.title })
+    }
     @Test fun queue() { playing(shuffle = true); shot("20-sira", openPlayer = true) { tap("Sıra") } }
 
     // ------------------------------------------------------------ Love teması
@@ -219,6 +274,12 @@ class ScreenshotTest {
     @Test @Config(sdk = [34], qualifiers = "w360dp-h640dp-xhdpi", fontScale = 1.3f)
     fun smallBigTextLibrary() { shot("36-kucuk-ekran-buyuk-yazi-kutuphane") { tap("Kütüphane") } }
 
+    @Test @Config(sdk = [34], qualifiers = "w360dp-h640dp-xhdpi", fontScale = 1.3f)
+    fun smallBigTextMenu() { playing(); shot("37-kucuk-ekran-buyuk-yazi-menu") { tap("Kütüphane"); settle(8); tap("Beğenilenler"); settle(8); tap("Seçenekler") } }
+
+    @Test @Config(sdk = [34], qualifiers = "w360dp-h640dp-xhdpi", fontScale = 1.3f)
+    fun smallBigTextStats() { shot("38-kucuk-ekran-buyuk-yazi-istatistik", shortcut = "weekly") }
+
     // ------------------------------------------------------------ ayrıntı sayfaları ve paneller
 
     @Test fun playlistDetail() { playing(); shot("70-liste") { tap("Kütüphane"); settle(8); tap("Yolda") } }
@@ -272,6 +333,25 @@ class ScreenshotTest {
     @Test fun friendsGuest() { shot("93-arkadaslar-misafir") { tap("Kütüphane"); settle(8); tap("Arkadaşlar"); settle(8) } }
     @Test fun mixtapeGuest() { shot("94-mixtape-misafir") { tap("Kütüphane"); settle(8); tap("Mixtape"); settle(8) } }
     @Test fun wrapped() { shot("95-wrapped", after = 24) { tap("Kütüphane"); settle(8); rule.onNode(androidx.compose.ui.test.hasText("ADT Wrapped") and hasClickAction()).performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick); settle(12) } }
+    /** Hikâyenin bütün sayfaları: her biri animasyonu bitmiş hâliyle. */
+    @Test fun wrappedPages() {
+        playing()
+        shot("95z-wrapped-son") {
+            tap("Kütüphane"); settle(8)
+            rule.onNode(androidx.compose.ui.test.hasText("ADT Wrapped") and hasClickAction()).performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick); settle(14)
+            for (i in 1..20) {
+                if (rule.onAllNodes(androidx.compose.ui.test.hasText("Baştan")).fetchSemanticsNodes().isNotEmpty()) break
+                // İlk dokunuş animasyonu bitirir, ikincisi sayfayı çevirir
+                rule.onRoot().performTouchInput { click(androidx.compose.ui.geometry.Offset(width * 0.93f, height * 0.6f)) }; settle(3)
+                rule.onAllNodes(isRoot()).onFirst().captureRoboImage(
+                    File("build/shots/95-wrapped-${"%02d".format(i)}.png").path,
+                    roborazziOptions = RoborazziOptions(recordOptions = RoborazziOptions.RecordOptions(resizeScale = 0.5)),
+                )
+                rule.onRoot().performTouchInput { click(androidx.compose.ui.geometry.Offset(width * 0.93f, height * 0.6f)) }; settle(8)
+            }
+            settle(20)
+        }
+    }
     @Test fun speedSheet() { playing(); shot("96-hiz", openPlayer = true) { tap("Hız") } }
     @Test fun sleepSheet() { playing(); shot("97-uyku", openPlayer = true) { tap("Uyku") } }
     @Test fun mixOffline() { shot("98-karisim-internetsiz", after = 30) { tap("Günlük Karışım"); settle(20) } }
@@ -284,6 +364,19 @@ class ScreenshotTest {
         }
     }
 
+    @Test fun newsCard() {
+        val ctx = ApplicationProvider.getApplicationContext<AdtApp>()
+        shadowOf(ctx.packageManager).getInternalMutablePackageInfo(ctx.packageName).apply { firstInstallTime = 1; lastUpdateTime = 2 }
+        playing(); shot("89-yenilik-karti")
+    }
+    @Test fun newsSheet() {
+        val ctx = ApplicationProvider.getApplicationContext<AdtApp>()
+        shadowOf(ctx.packageManager).getInternalMutablePackageInfo(ctx.packageName).apply { firstInstallTime = 1; lastUpdateTime = 2 }
+        shot("89b-yenilikler") { tap("Güncellendi: bunları dene"); settle(8) }
+        org.junit.Assert.assertEquals("Bir kez bakılınca kart kalkar", com.alideniz.adtmusic.ui.screens.WhatsNew.EDITION, app.settings.seenNews.value)
+    }
+    @Test fun pinnedPlaylist() { app.library.setPinned(runBlocking { app.dao.playlistsOnce() }.first { it.name == "Yolda" }.id, true); playing(); shot("88-tutturulan-liste") { tap("Kütüphane") } }
+    @Test fun playlistMenu() { playing(); shot("87-liste-menusu") { tap("Kütüphane"); settle(8); rule.onAllNodes(androidx.compose.ui.test.hasText("Yolda") and hasClickAction()).onFirst().performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnLongClick); settle(10) } }
     @Test fun statsMonthDark() { dark(); shot("08b-istatistik-ay-koyu", shortcut = "weekly") { tap("30 gün"); settle(12) } }
     @Test fun statsAll() { shot("08c-istatistik-tumu", shortcut = "weekly") { tap("Tümü"); settle(12) } }
     @Test fun selectSongs() { playing(); shot("85-coklu-secim") { select() } }

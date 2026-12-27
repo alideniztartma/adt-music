@@ -209,6 +209,7 @@ class PlayerConnection(private val context: Context, private val scope: Coroutin
 
     fun play(songs: List<Song>, startIndex: Int = 0, shuffle: Boolean = false, positionMs: Long = 0) = withController { c ->
         if (songs.isEmpty()) return@withController
+        keepQueue(c, songs.map { it.id })
         c.shuffleModeEnabled = shuffle
         val start = if (shuffle) songs.indices.random() else startIndex.coerceIn(0, songs.size - 1)
         c.setMediaItems(songs.map { it.toMediaItem() }, start, positionMs.coerceAtLeast(0))
@@ -218,6 +219,7 @@ class PlayerConnection(private val context: Context, private val scope: Coroutin
 
     /** Şarkıyı belli bir saniyeden başlatır (ör. bir anıdan). */
     fun playAt(song: Song, positionMs: Long) = withController { c ->
+        keepQueue(c, listOf(song.id))
         c.setMediaItems(listOf(song.toMediaItem()), 0, positionMs.coerceAtLeast(0))
         c.prepare()
         c.play()
@@ -231,7 +233,7 @@ class PlayerConnection(private val context: Context, private val scope: Coroutin
 
     private fun extendWithRadio(song: Song) {
         scope.launch {
-            val more = runCatching { context.container.youtube.radio(song.id) }.getOrDefault(emptyList())
+            val more = runCatching { context.container.run { notWanted.filter(youtube.radio(song.id)) } }.getOrDefault(emptyList())
             withController { c ->
                 if (c.currentMediaItem?.mediaId == song.id) {
                     val existing = (0 until c.mediaItemCount).map { c.getMediaItemAt(it).mediaId }.toSet()
@@ -294,6 +296,12 @@ class PlayerConnection(private val context: Context, private val scope: Coroutin
     fun seekTo(ms: Long) = withController { it.seekTo(ms) }
     fun seekBy(deltaMs: Long) = withController { it.seekTo((it.currentPosition + deltaMs).coerceAtLeast(0)) }
     fun skipTo(index: Int) = withController { if (index in 0 until it.mediaItemCount) { it.seekTo(index, 0); it.play() } }
+    /** "Bir daha önerme": çalıyorsa sıradakine geçer, sırada bekliyorsa çıkarılır. */
+    fun dropUnwanted(id: String) = withController { c ->
+        if (c.currentMediaItem?.mediaId == id) { if (c.hasNextMediaItem()) c.seekToNextMediaItem() }
+        for (i in c.mediaItemCount - 1 downTo 0) if (i != c.currentMediaItemIndex && c.getMediaItemAt(i).mediaId == id) c.removeMediaItem(i)
+    }
+
     /** Sıradan çıkarır; yanlışlıkla olduysa "Geri al" ile aynı yerine döner. */
     fun removeAt(index: Int) = withController { c ->
         if (index !in 0 until c.mediaItemCount) return@withController
@@ -424,6 +432,42 @@ class PlayerConnection(private val context: Context, private val scope: Coroutin
                 if (playing) p.play()
             }
         }
+    }
+
+    /** Yeni bir şey açılınca yerinden olan sıra. [title]: o sırada çalan şarkı. */
+    class PreviousQueue internal constructor(
+        val title: String,
+        val count: Int,
+        internal val items: List<MediaItem>,
+        internal val order: List<Int>,
+        internal val index: Int,
+        internal val positionMs: Long,
+        internal val shuffle: Boolean,
+    )
+
+    private val _previousQueue = MutableStateFlow<PreviousQueue?>(null)
+    val previousQueue: StateFlow<PreviousQueue?> = _previousQueue.asStateFlow()
+
+    /** Yanlışlıkla başka bir şarkıya dokununca hazırladığın sıra kaybolmasın: bir öncekini sakla. */
+    private fun keepQueue(c: Player, next: List<String>) {
+        val n = c.mediaItemCount
+        val i = c.currentMediaItemIndex
+        if (n < 3 || i !in 0 until n) return
+        val items = (0 until n).map { c.getMediaItemAt(it) }
+        if (items.map { it.mediaId } == next) return // aynı liste, başka şarkısından
+        _previousQueue.value = PreviousQueue(items[i].mediaMetadata.title?.toString().orEmpty(), n, items, orderCache, i, c.currentPosition.coerceAtLeast(0), c.shuffleModeEnabled)
+    }
+
+    /** Önceki sıraya kaldığı yerden döner; şimdiki sıra da onun yerine saklanır. */
+    fun restorePreviousQueue() = withController { c ->
+        val q = _previousQueue.value ?: return@withController
+        _previousQueue.value = null
+        keepQueue(c, q.items.map { it.mediaId })
+        c.shuffleModeEnabled = q.shuffle
+        c.setMediaItems(q.items, q.index, q.positionMs)
+        if (q.shuffle) sendOrder(c, q.order)
+        c.prepare()
+        c.play()
     }
 
     fun currentItem(): MediaItem? = controller?.currentMediaItem

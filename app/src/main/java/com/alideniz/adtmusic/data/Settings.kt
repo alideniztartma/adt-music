@@ -106,6 +106,18 @@ class Settings(context: Context) {
     val startTab = Pref("start_tab", "home")
     val contentCountry = Pref("content_country", "TR")
     val autoDownloadLiked = Pref("auto_download_liked", false)
+    /** "İnternetsiz hazır tut" denen listelerin numaraları, virgülle. */
+    val offlineLists = Pref("offline_lists", "")
+    /** Güncelleme sonrası "bunları dene" kartında en son görülen sayı. */
+    val seenNews = Pref("seen_news", 0)
+    /** Wrapped'i en son hangi yıl için açtı: açana kadar yıl sonunda ana sayfanın başında durur. */
+    val seenWrapped = Pref("seen_wrapped", 0)
+    /** Kütüphanede başa tutturulan listelerin numaraları, virgülle. */
+    /** Uzun kayıtlarda kalınan yerler (bkz. LongTracks). */
+    val longPositions = Pref("long_positions", "")
+    /** "Bir daha önerme" denen şarkılar (JSON). */
+    val notWanted = Pref("not_wanted", "")
+    val pinnedLists = Pref("pinned_lists", "")
     val searchSuggestions = Pref("search_suggestions", true)
     val haptics = Pref("haptics", true)
     val homeShowRecent = Pref("home_show_recent", true)

@@ -142,7 +142,7 @@ fun CollectionScreen(url: String, kind: CollectionKind) {
     val app = LocalContext.current.container
     val ui = LocalAppUi.current
     val c = AdtTheme.colors
-    val scope = rememberCoroutineScope()
+    var saving by remember { mutableStateOf(false) } // çift dokunuş iki kopya oluşturmasın
     var reload by remember { mutableIntStateOf(0) }
     val state by produceState<Load<CollectionDetail>>(Load.Loading, url, reload) {
         value = Load.Loading
@@ -189,12 +189,14 @@ fun CollectionScreen(url: String, kind: CollectionKind) {
                             app.toast("${d.songs.size} şarkı indirme sırasına alındı")
                         })
                         IconBtn(AdtIcons.PlaylistAdd, "Kütüphaneye kaydet", {
-                            scope.launch {
+                            if (!saving) app.appScope.launch { // sayfadan çıkılsa da kayıt yarıda kalmasın
+                                saving = true
                                 // Aynı liste ikinci kez kaydedilmesin: varsa ona git
                                 val existing = app.dao.playlistsOnce().firstOrNull { it.sourceUrl == d.url }
                                 val id = existing?.id ?: app.dao.createPlaylistWith(d.title, d.songs, d.url)
                                 app.toast(if (existing != null) "Bu liste zaten kütüphanende" else "Kütüphaneye kaydedildi")
                                 ui.navigate(Routes.playlist(id))
+                                saving = false
                             }
                         })
                         IconBtn(AdtIcons.Share, "Paylaş", {
@@ -466,16 +468,6 @@ fun LocalPlaylistScreen(id: Long) {
                         },
                     )
                     Spacer(Modifier.height(8.dp))
-                } else if (playlist != null) {
-                    Txt(
-                        "+ AÇIKLAMA EKLE",
-                        AdtTheme.type.label,
-                        color = c.faint,
-                        modifier = Modifier
-                            .press(label = "Açıklama ekle") { ui.show(SheetSpec.EditPlaylist(id, name, "")) }
-                            .padding(vertical = 4.dp),
-                    )
-                    Spacer(Modifier.height(6.dp))
                 }
                 val total = songs.sumOf { it.durationSec.coerceAtLeast(0) }
                 Txt(
@@ -529,14 +521,7 @@ fun LocalPlaylistScreen(id: Long) {
         item { Spacer(Modifier.height(LocalBottomInset.current + if (selection.active) 110.dp else 24.dp)) }
     }
     DetailBar(name, listState, { ui.back() }, from = 280.dp, fillFrom = 8.dp) {
-        IconBtn(AdtIcons.Palette, "Kapak oluştur", { editCover() })
-        IconBtn(AdtIcons.Edit, "Düzenle", { ui.show(SheetSpec.EditPlaylist(id, name, playlist?.description.orEmpty())) })
-        IconBtn(AdtIcons.Trash, "Listeyi sil", {
-            ui.show(SheetSpec.Confirm("Liste silinsin mi?", "\"$name\" kalıcı olarak silinecek. Şarkılar beğenilerinde ve indirmelerinde kalır.", "Sil") {
-                app.appScope.launch { app.dao.deletePlaylist(id) } // ekran kapansa da silme yarıda kalmasın
-                ui.back()
-            })
-        })
+        IconBtn(AdtIcons.More, "Liste seçenekleri", { ui.show(SheetSpec.PlaylistMenu(id, onDeleted = { ui.back() })) })
     }
     SelectionBars(selection, shownSongs, songs, RemoveAction("Çıkar", AdtIcons.Trash) { picked ->
         app.appScope.launch {

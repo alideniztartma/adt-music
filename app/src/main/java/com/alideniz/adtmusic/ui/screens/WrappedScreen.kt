@@ -66,6 +66,7 @@ import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.layer.GraphicsLayer
 import androidx.compose.ui.graphics.layer.drawLayer
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
@@ -82,6 +83,7 @@ import com.alideniz.adtmusic.data.computeWrapped
 import com.alideniz.adtmusic.data.formatDay
 import com.alideniz.adtmusic.data.formatDayLong
 import com.alideniz.adtmusic.data.wrappedSince
+import com.alideniz.adtmusic.data.wrappedUntil
 import com.alideniz.adtmusic.ui.LocalAppUi
 import com.alideniz.adtmusic.ui.components.Cover
 import com.alideniz.adtmusic.ui.components.IconBtn
@@ -190,7 +192,10 @@ private fun fmt(n: Long): String = "%,d".format(n).replace(',', '.')
 private fun fmt(n: Int): String = fmt(n.toLong())
 private fun countUp(v: Long, t: Float, start: Float, dur: Float = 1.6f): Long = (v * t.at(start, dur)).toLong()
 
-private fun phrase(p: WrappedPeriod) = when (p) {
+/** Ocakta gösterilen, biten yılın özeti mi? */
+private fun WrappedData.isLastYear() = period == WrappedPeriod.YEAR && title != "${java.util.Calendar.getInstance().get(java.util.Calendar.YEAR)}"
+
+private fun phrase(w: WrappedData) = if (w.isLastYear()) "Geçen yıl" else when (w.period) {
     WrappedPeriod.MONTH -> "Bu ay"
     WrappedPeriod.YEAR -> "Bu yıl"
     WrappedPeriod.ALL -> "Bugüne kadar"
@@ -211,14 +216,19 @@ fun WrappedScreen() {
     val ui = LocalAppUi.current
     val c = AdtTheme.colors
     var period by remember { mutableStateOf(WrappedPeriod.YEAR) }
+    // Kart ana sayfadan sayfa kapanırken çekilsin: geçişte yerinden oynamasın
+    androidx.compose.runtime.DisposableEffect(Unit) { onDispose { app.settings.seenWrapped.set(wrappedYear()) } }
     val data by produceState<Load<WrappedData?>>(Load.Loading, period) {
         value = Load.Loading
         value = runCatching {
             withContext(Dispatchers.Default) {
-                val since = wrappedSince(period)
-                val liked = app.dao.allSongsOnce().count { (it.likedAt ?: -1L) >= since }
-                val moments = app.dao.momentsOnce().count { it.moment.createdAt >= since }
-                computeWrapped(app.dao.historySince(0), period, liked, moments)
+                val until = wrappedUntil(period)
+                val since = wrappedSince(period, until)
+                val liked = app.dao.allSongsOnce().count { (it.likedAt ?: -1L) in since..until }
+                val moments = app.dao.momentsOnce().count { it.moment.createdAt in since..until }
+                val rows = app.dao.historySince(0)
+                // Uygulamayı ocakta kurana biten yıl boş kalır: o zaman bu yılı göster
+                computeWrapped(rows, period, liked, moments, until) ?: computeWrapped(rows, period, liked, moments)
             }
         }.fold({ Load.Ok(it) }, { Load.Err(com.alideniz.adtmusic.util.friendlyError(it)) })
     }
@@ -266,15 +276,17 @@ fun WrappedScreen() {
                 Spacer(Modifier.width(10.dp))
                 WrappedPeriod.entries.forEach { p ->
                     val selected = p == period
+                    // Ocakta "yıl" biten yıldır: adıyla söyle
+                    val label = remember(p) { if (wrappedUntil(p) < System.currentTimeMillis() - 1000) "Geçen yıl" else p.label }
                     Box(
                         Modifier
                             .padding(end = 6.dp)
                             .clip(CircleShape)
                             .background(if (selected) Color.White else Color.Black.copy(alpha = 0.35f))
-                            .press(label = p.label) { period = p }
+                            .press(label = label) { period = p }
                             .padding(horizontal = 12.dp, vertical = 8.dp)
                     ) {
-                        Txt(p.label, AdtTheme.type.caption, color = if (selected) Ink else Color.White)
+                        Txt(label, AdtTheme.type.caption, color = if (selected) Ink else Color.White)
                     }
                 }
             }
@@ -326,6 +338,17 @@ private fun StoryPlayer(w: WrappedData) {
     }
 
     LaunchedEffect(current) { elapsed = 0f }
+    // Saat ve pil simgeleri sayfanın rengine uysun: siyah sayfada siyah yazı kalmasın
+    val view = androidx.compose.ui.platform.LocalView.current
+    val bars = remember(view) {
+        (view.context as? android.app.Activity)?.window?.let { androidx.core.view.WindowCompat.getInsetsController(it, view) }
+    }
+    androidx.compose.runtime.DisposableEffect(bars) {
+        val before = bars?.isAppearanceLightStatusBars
+        onDispose { if (before != null) bars.isAppearanceLightStatusBars = before }
+    }
+    val darkText = pals[current % pals.size].fg.luminance() < 0.5f
+    LaunchedEffect(bars, darkText) { bars?.isAppearanceLightStatusBars = darkText }
     // ---- hikâye saati: sayfa animasyonlarını da bu saat sürer, duraklatınca her şey donar
     LaunchedEffect(current, holding, moving, quizAnswer) {
         if (holding || moving) return@LaunchedEffect
@@ -453,7 +476,7 @@ private fun StoryPlayer(w: WrappedData) {
                 .fillMaxWidth()
                 .navigationBarsPadding()
                 .padding(16.dp),
-            horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally),
+            horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
         ) {
             Pill("Paylaş", AdtIcons.Share, filled = true) {
                 val layer = layers[pager.currentPage] ?: return@Pill
@@ -495,12 +518,12 @@ private fun Pill(text: String, icon: androidx.compose.ui.graphics.vector.ImageVe
             .clip(CircleShape)
             .background(if (filled) Color.White else Color.Black.copy(alpha = 0.45f))
             .press(label = text, onClick = onClick)
-            .padding(horizontal = 18.dp, vertical = 12.dp),
+            .padding(horizontal = 14.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         AdtIcon(icon, null, tint = if (filled) Ink else Color.White, size = 18.dp)
-        Spacer(Modifier.width(8.dp))
-        Txt(text, AdtTheme.type.bodyStrong, color = if (filled) Ink else Color.White)
+        Spacer(Modifier.width(7.dp))
+        Txt(text, AdtTheme.type.bodyStrong, color = if (filled) Ink else Color.White, maxLines = 1)
     }
 }
 
@@ -645,7 +668,7 @@ private fun ColumnScope.IntroSlide(w: WrappedData, t: Float, fg: Color) {
         Spacer(Modifier.height(24.dp))
         val q = when (w.period) {
             WrappedPeriod.MONTH -> "Bu ay kulaklarından neler geçti? Hazırsan başlayalım."
-            WrappedPeriod.YEAR -> "Bu yıl kulaklarından neler geçti? Hazırsan başlayalım."
+            WrappedPeriod.YEAR -> "${phrase(w)} kulaklarından neler geçti? Hazırsan başlayalım."
             WrappedPeriod.ALL -> "İlk günden bugüne kulaklarından neler geçti? Hazırsan başlayalım."
         }
         Txt(q, AdtTheme.type.title, color = fg.copy(alpha = 0.85f), modifier = Modifier.enter(t, 1.4f))
@@ -661,7 +684,7 @@ private fun ColumnScope.IntroSlide(w: WrappedData, t: Float, fg: Color) {
 @Composable
 private fun ColumnScope.MinutesSlide(w: WrappedData, t: Float, fg: Color) {
     Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.Center) {
-        Txt("${phrase(w.period)} tam olarak", AdtTheme.type.title, color = fg, modifier = Modifier.enter(t, 0.2f))
+        Txt("${phrase(w)} tam olarak", AdtTheme.type.title, color = fg, modifier = Modifier.enter(t, 0.2f))
         val number = fmt(countUp(w.minutes, t, 0.6f, 2f))
         Txt(
             number, heroStyle(if (fmt(w.minutes).length > 6) 76 else 100), color = fg, maxLines = 1,
@@ -706,9 +729,13 @@ private fun ColumnScope.CalendarSlide(w: WrappedData, t: Float, fg: Color, pal: 
     val max = (w.calendar.maxOrNull() ?: 0L).coerceAtLeast(1L)
     val bigIndex = w.calendar.indices.maxByOrNull { w.calendar[it] } ?: -1
     BoxWithConstraints(Modifier.fillMaxWidth()) {
-        val gap = if (weeks > 20) 1.5.dp else 4.dp
-        val cell = min(((maxWidth - gap * (weeks - 1)) / weeks).value, 36f).dp
-        Canvas(Modifier.width((cell + gap) * weeks).height((cell + gap) * 7)) {
+        // Yıl tek sırada iğne ucu gibi kalıyordu: iki sıraya bölünce günler seçilir
+        val bands = if (weeks > 20) 2 else 1
+        val perBand = ceil(weeks / bands.toFloat()).toInt()
+        val gap = if (bands > 1) 2.dp else 4.dp
+        val cell = min(((maxWidth - gap * (perBand - 1)) / perBand).value, 36f).dp
+        val bandGap = 14.dp
+        Canvas(Modifier.width((cell + gap) * perBand).height((cell + gap) * 7 * bands + bandGap * (bands - 1))) {
             val c = cell.toPx()
             val g = gap.toPx()
             w.calendar.forEachIndexed { i, mins ->
@@ -726,8 +753,9 @@ private fun ColumnScope.CalendarSlide(w: WrappedData, t: Float, fg: Color, pal: 
                 }
                 val color = if (i == bigIndex && mins > 0) pal.a else fg.copy(alpha = level)
                 val sz = c * p.coerceAtMost(1.15f)
-                val x = col * (c + g) + (c - sz) / 2
-                val y = row * (c + g) + (c - sz) / 2
+                val band = col / perBand
+                val x = (col % perBand) * (c + g) + (c - sz) / 2
+                val y = row * (c + g) + (c - sz) / 2 + band * ((c + g) * 7 + bandGap.toPx())
                 drawRoundRect(color, Offset(x, y), Size(sz, sz), CornerRadius(c * 0.25f))
             }
         }
@@ -767,7 +795,7 @@ private fun ColumnScope.QuizSlide(
         Txt("KÜÇÜK BİR TEST", AdtTheme.type.label, color = fg.copy(alpha = 0.7f), modifier = Modifier.enter(t, 0.1f))
         Spacer(Modifier.height(8.dp))
         Txt(
-            "Sence ${phrase(w.period).lowercase()} en çok kimi dinledin?", AdtTheme.type.display.merge(big(38)),
+            "Sence ${phrase(w).lowercase()} en çok kimi dinledin?", AdtTheme.type.display.merge(big(38)),
             color = fg, modifier = Modifier.enter(t, 0.3f),
         )
         Spacer(Modifier.height(28.dp))
@@ -894,7 +922,7 @@ private fun ColumnScope.TopSongSlide(w: WrappedData, t: Float, fg: Color, pal: P
     val top = w.topSongs.first()
     val head = when (w.period) {
         WrappedPeriod.MONTH -> "Bu ayın şarkısı"
-        WrappedPeriod.YEAR -> "Bu yılın şarkısı"
+        WrappedPeriod.YEAR -> if (w.isLastYear()) "${w.title} yılının şarkısı" else "Bu yılın şarkısı"
         WrappedPeriod.ALL -> "Senin şarkın"
     }
     Txt(head, AdtTheme.type.title, color = fg, modifier = Modifier.enter(t, 0.1f))
@@ -982,7 +1010,7 @@ private fun ColumnScope.ObsessionSlide(w: WrappedData, t: Float, fg: Color) {
 @Composable
 private fun ColumnScope.DiscoverySlide(w: WrappedData, t: Float, fg: Color) {
     Txt("Keşiflerin", heroStyle(56), color = fg, modifier = Modifier.enter(t, 0.1f))
-    Txt("${phrase(w.period)} ilk kez dinlediklerin", AdtTheme.type.title, color = fg.copy(alpha = 0.8f), modifier = Modifier.enter(t, 0.4f))
+    Txt("${phrase(w)} ilk kez dinlediklerin", AdtTheme.type.title, color = fg.copy(alpha = 0.8f), modifier = Modifier.enter(t, 0.4f))
     Spacer(Modifier.height(28.dp))
     Row(Modifier.fillMaxWidth()) {
         listOf(w.newArtists to "yeni sanatçı", w.newSongs to "yeni şarkı").forEachIndexed { i, (v, label) ->
@@ -1168,7 +1196,7 @@ private fun ColumnScope.HabitsSlide(w: WrappedData, t: Float, fg: Color, pal: Pa
     }
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         if (w.completion >= 0) {
-            Tile(0, "%${(w.completion * t.at(0.8f, 1.2f)).toInt()}", "şarkıyı neredeyse sonuna kadar dinledin", Modifier.weight(1f), ring = w.completion / 100f)
+            Tile(0, "%${(w.completion * t.at(0.8f, 1.2f)).toInt()}", "şarkıyı sonuna kadar dinledin", Modifier.weight(1f), ring = w.completion / 100f)
         } else Tile(0, fmt(w.sessions), "dinleme seansı", Modifier.weight(1f))
         Tile(1, fmt(countUp(w.skips.toLong(), t, 0.8f, 1f)), "kez şarkı atladın", Modifier.weight(1f))
     }

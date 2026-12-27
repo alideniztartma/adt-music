@@ -335,12 +335,18 @@ private fun AdtRoot(
     val c = AdtTheme.colors
     val reduce = AdtTheme.reduceMotion
     val nav = rememberNavController()
-    val ui = remember(nav) {
-        AppUi(
-            navigateImpl = { route -> navigateTo(nav, route) },
-            backImpl = { nav.popBackStack() },
-        )
-    }
+    fun newUi(expanded: Boolean = false, lyrics: Boolean = false) = AppUi(
+        navigateImpl = { route -> navigateTo(nav, route) },
+        backImpl = { nav.popBackStack() },
+        startExpanded = expanded, startLyrics = lyrics,
+    )
+    // Telefon döndürülünce ya da tema değişince açık oynatıcı kapanmasın
+    val ui = androidx.compose.runtime.saveable.rememberSaveable(
+        saver = androidx.compose.runtime.saveable.listSaver(
+            save = { listOf(it.playerExpanded, it.lyricsMode) },
+            restore = { (expanded, lyrics) -> newUi(expanded && app.player.state.value.current != null, lyrics) },
+        ),
+    ) { newUi() }
     val playerFlow = app.player.state
     val songId by remember { playerFlow.map { it.current?.id }.distinctUntilChanged() }.collectAsState(playerFlow.value.current?.id)
     val isPlaying by remember { playerFlow.map { it.isPlaying }.distinctUntilChanged() }.collectAsState(playerFlow.value.isPlaying)
@@ -382,6 +388,10 @@ private fun AdtRoot(
             "weekly" -> ui.navigate(Routes.STATS)
             "friends" -> ui.navigate(Routes.FRIENDS)
             else -> when {
+                sc.startsWith("playlist:") -> app.appScope.launch {
+                    val id = sc.removePrefix("playlist:").toLongOrNull()
+                    if (id != null && app.dao.playlistsOnce().any { it.id == id }) ui.navigate(Routes.playlist(id)) else app.toast("Bu liste artık yok")
+                }
                 sc.startsWith("friend:") -> ui.navigate(Routes.friend(sc.removePrefix("friend:")))
                 sc.startsWith("chat:") -> ui.navigate(Routes.chat(sc.removePrefix("chat:")))
                 // "settings" ya da "settings:bildirimler": Ayarlar'ı (istenirse bir kategorisiyle) açar
@@ -444,6 +454,10 @@ private fun AdtRoot(
             ui.navigate(Routes.BLENDS)
             return@LaunchedEffect
         }
+        com.alideniz.adtmusic.core.SharedList.parse(link)?.let { shared ->
+            app.appScope.launch { com.alideniz.adtmusic.ui.screens.openSharedList(app, ui, shared) }
+            return@LaunchedEffect
+        }
         val list = YouTubeRepository.playlistIdOf(link)
         val video = YouTubeRepository.videoIdOf(link)
         when {
@@ -466,7 +480,9 @@ private fun AdtRoot(
     }
 
     val navBarInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
-    val bottomInset = navBarInset + 61.dp + if (hasSong) MINI_PLAYER_SPACE else 0.dp
+    // Wrapped bir hikâye: ekranın tamamını kaplar (alt çubuk Paylaş düğmelerinin üstüne binmesin)
+    val immersive = currentRoute == Routes.WRAPPED
+    val bottomInset = if (immersive) navBarInset else navBarInset + 61.dp + if (hasSong) MINI_PLAYER_SPACE else 0.dp
 
     val emphasized = CubicBezierEasing(0.2f, 0f, 0f, 1f)
     val pageAnim by app.settings.pageTransition.flow.collectAsState()
@@ -619,10 +635,11 @@ private fun AdtRoot(
             }
 
             // ---- alt bölüm: mini oynatıcı + sekmeler
+            val barsAway = androidx.compose.animation.core.animateFloatAsState(if (immersive) 1f else 0f, tween(d(260), easing = emphasized), label = "bars")
             Column(
                 Modifier.align(Alignment.BottomCenter).fillMaxWidth()
-                    // Oynatıcı yükselirken alt bölüm aşağı iner
-                    .graphicsLayer { translationY = ui.player.fraction.value.coerceIn(0f, 1f) * size.height * 0.6f }
+                    // Oynatıcı yükselirken alt bölüm aşağı iner; tam ekran sayfada bütünüyle çekilir
+                    .graphicsLayer { translationY = maxOf(ui.player.fraction.value.coerceIn(0f, 1f) * 0.6f, barsAway.value) * size.height }
             ) {
                 AnimatedVisibility(
                     visible = hasSong,

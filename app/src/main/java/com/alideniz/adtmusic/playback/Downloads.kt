@@ -59,6 +59,10 @@ class DownloadTracker(
     private val _states = MutableStateFlow<Map<String, DlInfo>>(emptyMap())
     val states: StateFlow<Map<String, DlInfo>> = _states.asStateFlow()
 
+    /** Ekran görüntüsü testleri: gerçek indirme olmadan durumları gösterir. */
+    @androidx.annotation.VisibleForTesting
+    fun showForTest(map: Map<String, DlInfo>) { _states.value = map }
+
     private val loaded = MutableStateFlow(false)
     /** Kayıtlı indirmeler okundu mu (açılışta arka planda okunur). */
     val ready: StateFlow<Boolean> = loaded.asStateFlow()
@@ -111,11 +115,14 @@ class DownloadTracker(
         ready.first { it }
         val waiting = _states.value.any { it.value.state == DlState.QUEUED || it.value.state == DlState.DOWNLOADING }
         if (waiting) command { DownloadService.start(context, AdtDownloadService::class.java) }
+        // Bağlantı koptuğu için inemeyenler: her açılışta bir kez, az sayıda yeniden dene
+        if (context.container.network.online.value && context.container.guard.backgroundAllowed) retryFailed(10)
     }
 
     /** Başarısız olanları yeniden sıraya alır. */
-    fun retryFailed() {
-        val failed = _states.value.filterValues { it.state == DlState.FAILED }.keys.toList()
+    fun retryFailed(limit: Int = Int.MAX_VALUE) {
+        val failed = _states.value.filterValues { it.state == DlState.FAILED }.keys.take(limit)
+        if (failed.isEmpty()) return
         scope.launch { dao.songsByIds(failed).forEach { download(it.toSong()) } }
     }
 

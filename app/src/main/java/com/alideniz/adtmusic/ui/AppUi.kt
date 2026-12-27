@@ -26,10 +26,13 @@ sealed interface SheetSpec {
     data class AddMoment(val song: Song, val positionMs: Long) : SheetSpec
     data class Capsule(val row: com.alideniz.adtmusic.data.db.MomentRow) : SheetSpec
     data object Update : SheetSpec
+    data object News : SheetSpec
     data class SongInfo(val song: Song) : SheetSpec
     data class Comments(val song: Song) : SheetSpec
     /** Listeyi elle ya da ada/sanatçıya göre sıralama. */
     data class SortPlaylist(val id: Long, val name: String) : SheetSpec
+    /** [fromLibrary]: liste sayfası açık değilken çal/karıştır da görünür. */
+    data class PlaylistMenu(val id: Long, val fromLibrary: Boolean = false, val onDeleted: () -> Unit = {}) : SheetSpec
     data class EditPlaylist(val id: Long, val name: String, val description: String) : SheetSpec
     data class PlaylistCover(
         val id: Long,
@@ -38,6 +41,10 @@ sealed interface SheetSpec {
         val covers: List<String?>,
         val hasCustom: Boolean,
     ) : SheetSpec
+    /** "Bir daha önerme" denen şarkılar. */
+    data object NotWanted : SheetSpec
+    /** Sözlerin zamanını kaydırma ve başka söz seçme. */
+    data class LyricsTools(val song: Song) : SheetSpec
     data class LyricCard(val song: Song, val line: String) : SheetSpec
     data class Recommend(val song: Song) : SheetSpec
     data class Input(
@@ -63,14 +70,17 @@ sealed interface SheetSpec {
 class AppUi(
     private val navigateImpl: (String) -> Unit,
     private val backImpl: () -> Unit,
+    /** Ekran döndürülünce oynatıcı açık kalsın: yeni ekran bu hâlde başlar. */
+    startExpanded: Boolean = false,
+    startLyrics: Boolean = false,
 ) {
     var sheet by mutableStateOf<SheetSpec?>(null)
         private set
     /** Oynatıcı açık olsun mu (hedef). Ekrandaki yeri [player] içinde, parmağı izleyerek değişir. */
-    var playerExpanded by mutableStateOf(false)
-    var lyricsMode by mutableStateOf(false)
+    var playerExpanded by mutableStateOf(startExpanded)
+    var lyricsMode by mutableStateOf(startLyrics)
     /** Tam ekran oynatıcının açılma durumu ve kapağın yeri. */
-    val player = PlayerSheetState()
+    val player = PlayerSheetState(startExpanded)
 
     /** Etkin sekmeye yeniden basınca artar: o sekmenin listesi başa döner. */
     var scrollTop by mutableStateOf(0)

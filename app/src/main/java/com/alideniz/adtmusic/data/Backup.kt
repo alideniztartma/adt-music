@@ -14,7 +14,7 @@ import org.json.JSONObject
  */
 object Backup {
 
-    private fun Song.json() = JSONObject().apply {
+    internal fun Song.json() = JSONObject().apply {
         put("id", id); put("title", title); put("artist", artist)
         put("thumbnail", thumbnail ?: ""); put("duration", durationSec); put("artistUrl", artistUrl ?: "")
     }
