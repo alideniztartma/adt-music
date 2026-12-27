@@ -107,8 +107,9 @@ fun LibraryScreen() {
                 IconBtn(
                     AdtIcons.Incognito, if (incognito) "Gizli modu kapat" else "Gizli mod",
                     {
-                        app.settings.pauseHistory.set(!incognito)
-                        app.toast(if (!incognito) "Gizli mod açık: dinlediklerin kaydedilmez" else "Gizli mod kapandı")
+                        val on = !app.settings.pauseHistory.value
+                        app.settings.pauseHistory.set(on)
+                        app.toast(if (on) "Gizli mod açık: dinlediklerin kaydedilmez" else "Gizli mod kapandı")
                     },
                     tint = if (incognito) c.accent else c.ink,
                 )

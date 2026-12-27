@@ -561,6 +561,12 @@ fun SettingsScreen() {
                 Choice("Açılış sayfası", listOf(Routes.HOME to "Ana sayfa", Routes.SEARCH to "Ara", Routes.LIBRARY to "Kütüphane"), startTab) { s.startTab.set(it) }
             }
 
+                // ------------------------------------------------------------ uygulamayı açmadan
+            Group("Uygulamayı açmadan") {
+                NavRow("Ana ekrana widget ekle", "Çalan şarkı ve düğmeler ana ekranında") { com.alideniz.adtmusic.playback.PlayTile.offerWidget(context) }
+                if (android.os.Build.VERSION.SDK_INT >= 33) NavRow("Hızlı ayarlara düğme ekle", "Ekranı yukarıdan indir, tek dokunuşla çal ya da durdur") { com.alideniz.adtmusic.playback.PlayTile.offer(context) }
+            }
+
                 // ------------------------------------------------------------ ana sayfa
             Group("Ana sayfa") {
                 SwitchRow("Tekrar dinle", null, showRecent) { s.homeShowRecent.set(it) }
@@ -917,6 +923,8 @@ internal val SETTINGS_INDEX = listOf(
     "gorunum" to "Köşeler",
     "gorunum" to "Yazı boyutu",
     "gorunum" to "Açılış sayfası",
+    "gorunum" to "Ana ekrana widget ekle",
+    "gorunum" to "Hızlı ayarlara düğme ekle",
     "gorunum" to "Tekrar dinle",
     "gorunum" to "Takip ettiklerinden",
     "gorunum" to "Trendler",
