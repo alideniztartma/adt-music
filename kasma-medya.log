@@ -1,0 +1,54 @@
+Picked up JAVA_TOOL_OPTIONS: -Dskiko.renderApi=SOFTWARE_FAST -Dperf.watchMs=2000 -Dperf.play=0
+PERF     27 main
+PERF    429 PENCERE NESNESI
+PERF ONCE     9x main AppContainer.<init>:52
+PERF ONCE     9x adt-isinma WarmupKt.renderSample:55
+PERF ONCE     5x adt-isinma WarmupKt.renderSample:36
+PERF ONCE     4x adt-isinma WarmupKt$renderSample$scene$1$1.invoke:43
+PERF ONCE     2x AWT-EventQueue-0 null.null:null
+PERF ONCE     1x main PrefStore.<clinit>:76
+PERF ONCE     1x adt-isinma MainKt.main$lambda$7:148
+PERF ONCE     1x main AppContainer.<init>:48
+PERF ONCE     1x adt-isinma Library.load:63
+PERF ONCE     1x adt-isinma SwingDispatcher.dispatch:32
+PERF ONCE     1x adt-isinma WarmupKt$renderSample$scene$1$1.invoke:38
+PERF ONCE     1x main AdtDao_Impl.likedIds:565
+PERF ONCE     1x adt-isinma AdtIcons.stroke:25
+PERF ONCE     1x adt-isinma BasicsKt.Cover:579
+PERF    752 DONMA 321 ms (baslangic 431)
+PERF          2x app[] lib[ParagraphKt._nLayout] top[ParagraphKt._nLayout < ParagraphKt.access$_nLayout < Paragraph.layout < ParagraphLayouter.layoutParagraph]
+PERF          1x app[] lib[-] top[XlibWrapper.InternAtom < XAtom.<init> < XAtom.<init> < XAtom.get]
+PERF          1x app[] lib[-] top[Component.getY < JComponent.getY < Component.getLocationOnWindow < Component.getNormalShape]
+PERF          1x app[AdtDao_Impl.ensureSong:227 < PlayerConnection$onTransition$1.invokeSuspend:234 < PlayerConnection.onTransition:232] lib[SkiaLayer.update$skiko] top[AdtDao_Impl.ensureSong < PlayerConnection$onTransition$1.invokeSuspend < BaseContinuationImpl.resumeWith < DispatchedContinuationKt.resumeCancellableWith]
+PERF          1x app[BasicsKt$press$1.invoke:107 < BasicsKt$press$1.invoke:94 < SidebarKt.Sidebar:277] lib[OverlayLayout_skikoKt$OverlayLayout$1.measure-3p2s80s] top[AtomicReference.<init> < MutatorMutex.<init> < Animatable.<init> < AnimateAsStateKt.animateValueAsState]
+PERF          1x app[MainKt$DesktopRoot$6$1.invoke:917 < MainKt$DesktopRoot$6$1.invoke:422] lib[OverlayLayout_skikoKt$OverlayLayout$1.measure-3p2s80s] top[MainKt$DesktopRoot$6$1.invoke < MainKt$DesktopRoot$6$1.invoke < ComposableLambdaImpl.invoke < ComposableLambdaImpl.invoke]
+PERF          1x app[MainKt$DesktopRoot$6$1.invoke:441 < MainKt$DesktopRoot$6$1.invoke:422] lib[OverlayLayout_skikoKt$OverlayLayout$1.measure-3p2s80s] top[ClassLoader.findLoadedClass0 < ClassLoader.findLoadedClass < BuiltinClassLoader.loadClassOrNull < BuiltinClassLoader.loadClass]
+PERF          1x app[SocialScreensKt.ListenBanner:701 < MainKt$DesktopRoot$6$1.invoke:461 < MainKt$DesktopRoot$6$1.invoke:422] lib[OverlayLayout_skikoKt$OverlayLayout$1.measure-3p2s80s] top[MethodHandleNatives.resolve < MemberName$Factory.resolve < MemberName$Factory.resolveOrFail < DirectMethodHandle.makePreparedLambdaForm]
+PERF    911 DONMA 153 ms (baslangic 757)
+PERF          1x app[] lib[-] top[CoroutineContext$Element$DefaultImpls.fold < AbstractCoroutineContextElement.fold < CombinedContext.fold < CombinedContext.fold]
+PERF          1x app[] lib[SkiaLayer.update$skiko] top[ThreadMap.get < SnapshotThreadLocal.get < SnapshotKt.currentSnapshot < Snapshot$Companion.getCurrent]
+PERF          1x app[PlayerBarKt.PlayerBar:133 < MainKt$DesktopRoot$6$1.invoke:483 < MainKt$DesktopRoot$6$1.invoke:422] lib[SkiaLayer.update$skiko] top[InspectableValueKt.isDebugInspectorInfoEnabled < SizeKt.size-3ABfNKs < PlayerBarKt.PlayerBar < MainKt$DesktopRoot$6$1.invoke]
+PERF          1x app[] lib[SkiaLayer.update$skiko] top[TextStyle.hasSameLayoutAffectingAttributes < TextStringSimpleNode.updateLayoutRelatedArgs-HuAbxIM < TextStringSimpleElement.update < TextStringSimpleElement.update]
+PERF          1x app[] lib[SkiaLayer.update$skiko] top[OwnerSnapshotObserver$clearInvalidObservations$1.invoke < OwnerSnapshotObserver$clearInvalidObservations$1.invoke < SnapshotStateObserver$ObservedScopeMap.removeScopeIf < SnapshotStateObserver.clearIf]
+PERF          1x app[] lib[SkiaLayer.update$skiko] top[FontStyle.<init> < FontStyle.box-impl < SpanStyleKt.resolveSpanStyleDefaults < TextStyleKt.resolveDefaults]
+PERF          1x app[] lib[SkiaLayer.update$skiko] top[FocusInvalidationManager$scheduleInvalidation$1.<init> < FocusInvalidationManager.scheduleInvalidation < FocusInvalidationManager.scheduleInvalidation < FocusOwnerImpl.scheduleInvalidation]
+PERF          1x app[] lib[SkiaLayer.update$skiko] top[RenderNodeLayer.updateLayerProperties < NodeCoordinator.updateLayerParameters < NodeCoordinator.updateLayerParameters$default < NodeCoordinator.updateLayerBlock]
+PERF    912 HAZIR
+PERF   1032 DONMA 113 ms (baslangic 919)
+PERF          1x app[] lib[ParagraphKt._nLayout] top[ParagraphKt._nLayout < ParagraphKt.access$_nLayout < Paragraph.layout < ParagraphLayouter.layoutParagraph]
+PERF          1x app[] lib[Wrapper_skikoKt.createSubcomposition] top[DefaultUiApplier.<init> < Wrapper_skikoKt.createSubcomposition < LayoutNodeSubcompositionsState.subcomposeInto < LayoutNodeSubcompositionsState.subcompose]
+PERF          1x app[ListsScreensKt.ListTile:317 < ListsScreensKt.access$ListTile:1 < ListsScreensKt$MixShelf$lambda$7$lambda$6$lambda$5$$inlined$items$default$4.invoke:434] lib[SkiaLayer.update$skiko] top[ListsScreensKt.ListTile < ListsScreensKt.access$ListTile < ListsScreensKt$MixShelf$lambda$7$lambda$6$lambda$5$$inlined$items$default$4.invoke < ListsScreensKt$MixShelf$lambda$7$lambda$6$lambda$5$$inlined$items$default$4.invoke]
+PERF          1x app[] lib[SkiaLayer.update$skiko] top[SkiaBackedPath.cubicTo < PathParserKt.arcToBezier < PathParserKt.drawArc < PathParserKt.toPath]
+PERF          1x app[] lib[AWTKt.getDrawingSurfaceInfo] top[AWTKt.getDrawingSurfaceInfo < AWTKt.access$getDrawingSurfaceInfo < DrawingSurfaceInfo.<init> < DrawingSurface.getInfo]
+PERF          1x app[] lib[-] top[Hashtable.rehash < Hashtable.addEntry < Hashtable.put < XKeysym.<clinit>]
+PERF          1x app[HomeScreenKt.HomeScreen$lambda$23$lambda$22:207] lib[-] top[ClassLoader.defineClass1 < ClassLoader.defineClass < SecureClassLoader.defineClass < BuiltinClassLoader.defineClass]
+PERF   1157 DONMA 120 ms (baslangic 1037)
+PERF          1x app[SidebarKt.NavItem-HYR8e34:202 < SidebarKt.access$NavItem-HYR8e34:1 < SidebarKt$Sidebar$1$3$1$1.invoke:100] lib[SkiaLayer.update$skiko] top[Stack.toArray < ComposerChangeListWriter.pushPendingUpsAndDowns < ComposerChangeListWriter.pushApplierOperationPreamble < ComposerChangeListWriter.updateNode]
+PERF          1x app[] lib[SkiaLayer.update$skiko] top[SlotWriter.<init> < SlotTable.openWriter < ComposerImpl.forceFreshInsertTable < ComposerImpl.createFreshInsertTable]
+PERF          1x app[] lib[SkiaLayer.update$skiko] top[JobNode.isActive < JobSupport.makeCancelling < JobSupport.cancelImpl$kotlinx_coroutines_core < JobSupport.cancelInternal]
+PERF          1x app[] lib[SkiaLayer.update$skiko] top[Operation$UpdateNode.execute < Operations.executeAndFlushAllPendingOperations < ChangeList.executeAndFlushAllPendingChanges < CompositionImpl.applyChangesInLocked]
+PERF          1x app[BasicsKt$press$1.invoke:107 < BasicsKt$press$1.invoke:94 < ItemsKt.SongCard-FJfuzF0:832] lib[SkiaLayer.update$skiko] top[Segment.<init> < SemaphoreSegment.<init> < SemaphoreAndMutexImpl.<init> < MutexImpl.<init>]
+PERF          1x app[] lib[SkiaLayer.update$skiko] top[LayoutModifierNodeKt.invalidateLayer < TextStringSimpleNode.measure-3p2s80s < LayoutModifierNodeCoordinator.measure-BRTryo0 < SimpleGraphicsLayerModifier.measure-3p2s80s]
+PERF          1x app[] lib[SkiaLayer.update$skiko] top[NodeCoordinator.updateLayerBlock < NodeCoordinator.updateLayerBlock$default < NodeCoordinator.placeSelf-MLgxB_4 < NodeCoordinator.placeAt-f8xVGno]
+PERF          1x app[] lib[CanvasKt._nDrawPicture] top[CanvasKt._nDrawPicture < CanvasKt.access$_nDrawPicture < Canvas.drawPicture < Canvas.drawPicture$default]
+PERF   2441 IZLEME BITTI
