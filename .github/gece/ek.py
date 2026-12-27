@@ -89,7 +89,7 @@ if dokun("Kütüphane", True, 2) and dokun("İndirilenler", bekle=2.5) and dokun
     _m = bul("Oynatıcıyı aç")
     if _m: sh(f"input tap 400 {_m[1]}"); time.sleep(2.5)
     dokun("Sözler", True, 4); resim("ek-50-soz-yok")
-    if dokun("Söz ara", bekle=2):
+    if dokun("SÖZ ARA", bekle=2):
         _g = next((n for n in agac().iter("node") if n.get("class", "").endswith("EditText")), None)
         if _g is not None:
             _b = list(map(int, re.findall(r"\d+", _g.get("bounds")))); sh(f"input tap {_b[2] - 20} {(_b[1] + _b[3]) // 2}"); time.sleep(1)

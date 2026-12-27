@@ -175,7 +175,7 @@ class ScreenshotTest {
     @Test fun lyricsMissing() {
         app.settings.playerStyle.set("minimal"); playing()
         runBlocking { app.dao.saveLyrics(LyricsEntity(Samples.songs[0].id, null, null, now)) }
-        shot("19c-soz-yok", openPlayer = true) { tap("Sözler"); settle(); tap("Söz ara"); settle() }
+        shot("19c-soz-yok", openPlayer = true) { tap("Sözler"); settle(); tap("SÖZ ARA"); settle() }
     }
     @Test fun notWanted() {
         val s = Samples.songs
