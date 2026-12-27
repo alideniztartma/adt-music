@@ -743,7 +743,7 @@ fun LyricsPane(song: Song, progress: State<Progress>, modifier: Modifier = Modif
                             "SENKRON DEĞİL", AdtTheme.type.label, color = c.muted,
                             modifier = Modifier.padding(bottom = 12.dp),
                         )
-                        data.lines.forEach { line ->
+                        data.lines.forEachIndexed { at, line ->
                             Txt(
                                 line.text.ifBlank { " " }.let { if (upper) it.uppercase(java.util.Locale("tr")) else it },
                                 AdtTheme.type.title.copy(
@@ -753,7 +753,7 @@ fun LyricsPane(song: Song, progress: State<Progress>, modifier: Modifier = Modif
                                 ),
                                 modifier = if (line.text.isBlank()) Modifier else Modifier.press(
                                     label = "Söz kartı",
-                                    onLongClick = { ui.show(SheetSpec.LyricCard(song, line.text)) },
+                                    onLongClick = { ui.show(SheetSpec.LyricCard.of(song, data.lines, at)) },
                                 ) {},
                             )
                         }
@@ -864,7 +864,7 @@ private fun SyncedLyrics(song: Song, lyrics: Lyrics, progress: State<Progress>, 
                 .fillMaxWidth()
                 .press(
                     label = "Buraya atla",
-                    onLongClick = if (line.text.isBlank()) null else ({ ui.show(SheetSpec.LyricCard(song, line.text)) }),
+                    onLongClick = if (line.text.isBlank()) null else ({ ui.show(SheetSpec.LyricCard.of(song, lyrics.lines, i)) }),
                 ) { app.player.seekTo(line.timeMs) }
                 .padding(vertical = linePad)
                 .graphicsLayer {
