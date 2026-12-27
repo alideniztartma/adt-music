@@ -24,7 +24,9 @@ if dokun("Liste seçenekleri", bekle=1.5) and dokun("İnternetsiz hazır tut", b
 ag(False); sh(f"am force-stop {PKG}"); ac(); time.sleep(4); dokun("Kütüphane", True, 2)
 if dokun("Yolda", bekle=2.5) and dokun("ÇAL", True, 4):
     geri(); dokun("Beğenilenler", bekle=2); dokun("ÇAL", True, 4); _m = bul("Oynatıcıyı aç")
-    if _m: sh(f"input tap 400 {_m[1]}"); time.sleep(2.5)
+    yaz("mini:", _m)
+    if _m: sh(f"input tap 400 {_m[1]}"); time.sleep(3)
+    resim("ek-39-oynatici"); yaz("ekrandakiler:", [n.get("text") or n.get("content-desc") for n in agac().iter("node") if n.get("text") or n.get("content-desc")][:40])
     if dokun("Sıra", True, 2):
         resim("ek-40-sira"); dokun("Önceki sırana dön", bekle=4); resim("ek-41-donuldu")
         if dokun("Sıra", True, 2): resim("ek-42-sira-sonra")
