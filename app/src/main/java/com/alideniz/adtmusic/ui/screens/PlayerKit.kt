@@ -108,8 +108,10 @@ class PlayerBits(
     val song: Song,
     val liked: Boolean,
     val sleepOn: Boolean,
+    private val karaokeState: State<Boolean>,
 ) {
-    val soundChanged: Boolean get() = abs(state.speed - 1f) > 0.001f || abs(state.semitones) > 0.05f
+    val karaoke: Boolean get() = karaokeState.value
+    val soundChanged: Boolean get() = karaoke || abs(state.speed - 1f) > 0.001f || abs(state.semitones) > 0.05f
     val upNext: Song? get() = state.upNext
     /** Saniyede birkaç kez değişir: yalnızca gösteren küçük bileşenin içinde okunmalı. */
     val progress: Progress get() = progressState.value
@@ -133,8 +135,9 @@ fun rememberPlayerBits(): PlayerBits? {
     val progress = app.player.progress.collectAsState()
     val likedIds by app.likedIds.collectAsState()
     val sleep by app.sleepTimer.remaining.collectAsState()
+    val karaoke = app.karaoke.collectAsState()
     val song = state.current ?: return null
-    return PlayerBits(app, ui, scope, state, progress, song, song.id in likedIds, sleep != null)
+    return PlayerBits(app, ui, scope, state, progress, song, song.id in likedIds, sleep != null, karaoke)
 }
 
 /** Ayarlardaki animasyon hızına göre süre (ms). */
@@ -251,16 +254,23 @@ fun UpNextLine(bits: PlayerBits, fg: Color, modifier: Modifier = Modifier) {
     }
 }
 
+/** Hız, ton ya da karaoke değiştiyse kısa yazısı ("1.25x · +2 ton"); hepsi asıl hâlindeyse null. */
+internal fun soundLabel(state: PlayerUiState, karaoke: Boolean): String? {
+    val st = kotlin.math.round(state.semitones).toInt()
+    return listOfNotNull(
+        if (karaoke) "karaoke" else null,
+        if (abs(state.speed - 1f) > 0.001f) "%.2fx".format(state.speed) else null,
+        if (st != 0) (if (st > 0) "+$st ton" else "$st ton") else null,
+    ).joinToString(" · ").ifBlank { null }
+}
+
 /** Hız/ton değiştiyse ya da yükleniyorsa küçük bilgi satırı. */
 @Composable
 fun SoundInfo(bits: PlayerBits, fg: Color) {
-    if (!bits.soundChanged && !bits.state.isBuffering) return
-    val st = kotlin.math.round(bits.state.semitones).toInt()
+    val label = soundLabel(bits.state, bits.karaoke)
+    if (label == null && !bits.state.isBuffering) return
     Txt(
-        if (bits.state.isBuffering) "YÜKLENİYOR" else listOfNotNull(
-            if (bits.state.speed != 1f) "%.2fx".format(bits.state.speed) else null,
-            if (st != 0) (if (st > 0) "+$st ton" else "$st ton") else null,
-        ).joinToString(" · "),
+        if (bits.state.isBuffering) "YÜKLENİYOR" else label.orEmpty(),
         AdtTheme.type.label, color = fg.copy(alpha = 0.6f),
         modifier = Modifier.fillMaxWidth().padding(top = 2.dp).press { bits.ui.show(SheetSpec.Speed) },
         align = TextAlign.Center,

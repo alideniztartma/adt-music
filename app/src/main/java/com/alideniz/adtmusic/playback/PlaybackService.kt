@@ -87,6 +87,7 @@ class PlaybackService : MediaLibraryService() {
 
     private val likeCommand = SessionCommand(CMD_LIKE, Bundle.EMPTY)
     private val normalizer = Normalizer()
+    private val karaoke = Karaoke()
 
     private lateinit var crossfade: Crossfade
 
@@ -129,7 +130,7 @@ class PlaybackService : MediaLibraryService() {
 
         normalizer.enabled = c.settings.normalizeVolume.value
 
-        player = ExoPlayer.Builder(this, renderersWith(normalizer))
+        player = ExoPlayer.Builder(this, renderersWith(karaoke, normalizer))
             .setMediaSourceFactory(mediaSources())
             .setAudioAttributes(musicAttributes, /* handleAudioFocus = */ true)
             .setHandleAudioBecomingNoisy(c.settings.pauseOnDisconnect.value)
@@ -152,13 +153,14 @@ class PlaybackService : MediaLibraryService() {
         player.setShuffleOrder(AdtShuffleOrder(IntArray(0)))
         player.addListener(listener)
         val tailNormalizer = Normalizer()
+        val tailKaraoke = Karaoke()
         crossfade = Crossfade(
             main = player,
             seconds = { c.settings.crossfadeSec.value },
             canAdvance = ::canCrossfade,
             createTail = {
                 // Ses odağını asıl oynatıcı yönetir; ekolayzer aynı ses oturumunda ikisine de uygulanır
-                ExoPlayer.Builder(this, renderersWith(tailNormalizer))
+                ExoPlayer.Builder(this, renderersWith(tailKaraoke, tailNormalizer))
                     .setMediaSourceFactory(mediaSources())
                     .setAudioAttributes(musicAttributes, false)
                     .setWakeMode(C.WAKE_MODE_NETWORK)
@@ -167,6 +169,7 @@ class PlaybackService : MediaLibraryService() {
             },
             onTailLoad = {
                 tailNormalizer.enabled = normalizer.enabled
+                tailKaraoke.enabled = karaoke.enabled
                 tailNormalizer.copyFrom(normalizer)
             },
         )
@@ -197,6 +200,7 @@ class PlaybackService : MediaLibraryService() {
         scope.launch { c.network.online.collect { if (it) onNetworkBack() } }
         scope.launch { trackPosition() }
         scope.launch { c.settings.normalizeVolume.flow.collect { normalizer.enabled = it } }
+        scope.launch { c.karaoke.collect { karaoke.enabled = it } }
         startFadeLoop()
         scope.launch {
             // Art arda gelen değişiklikler (şarkı + çalma durumu) tek yenilemede birleşir
@@ -226,7 +230,7 @@ class PlaybackService : MediaLibraryService() {
     private fun mediaSources() = DefaultMediaSourceFactory(c.media.playerDataSourceFactory())
         .setLoadErrorHandlingPolicy(AdtLoadErrorPolicy())
 
-    private fun renderersWith(processor: AudioProcessor) = object : DefaultRenderersFactory(this) {
+    private fun renderersWith(vararg processors: AudioProcessor) = object : DefaultRenderersFactory(this) {
         override fun buildAudioSink(
             context: Context,
             enableFloatOutput: Boolean,
@@ -234,7 +238,7 @@ class PlaybackService : MediaLibraryService() {
         ): AudioSink = DefaultAudioSink.Builder(context)
             .setEnableFloatOutput(false)
             .setEnableAudioTrackPlaybackParams(enableAudioTrackPlaybackParams)
-            .setAudioProcessors(arrayOf(processor))
+            .setAudioProcessors(arrayOf(*processors))
             .build()
     }
 
@@ -269,6 +273,7 @@ class PlaybackService : MediaLibraryService() {
         override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
             crossfade.onTransition(auto = reason == Player.MEDIA_ITEM_TRANSITION_REASON_AUTO)
             normalizer.newTrack()
+            karaoke.newTrack()
             flushPlayTime()
             retriedFor = null
             if (mediaItem == null) return

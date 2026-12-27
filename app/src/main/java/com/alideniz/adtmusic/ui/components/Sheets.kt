@@ -436,7 +436,7 @@ private fun SpeedContent(ui: AppUi) {
         Txt("Hız ve ton", AdtTheme.type.headline, modifier = Modifier.weight(1f))
         Txt(
             "SIFIRLA", AdtTheme.type.label, color = c.accent,
-            modifier = Modifier.press(label = "Sıfırla") { app.player.resetSpeedAndPitch() }.padding(8.dp),
+            modifier = Modifier.press(label = "Sıfırla") { app.player.resetSpeedAndPitch(); app.karaoke.value = false }.padding(8.dp),
         )
     }
     Column(Modifier.verticalScroll(rememberScrollState())) {
@@ -451,6 +451,10 @@ private fun SpeedContent(ui: AppUi) {
                 Chip(p.name, active, { app.player.setSpeedAndPitch(p.speed, p.semitones) })
             }
         }
+
+        // ---- karaoke
+        val karaoke by app.karaoke.collectAsState()
+        Box(Modifier.padding(horizontal = 8.dp)) { com.alideniz.adtmusic.ui.screens.SwitchRow("Karaoke", "Vokali kısar, müzik kalır. Sonuç şarkıdan şarkıya değişir.", karaoke) { app.karaoke.value = it } }
 
         // ---- hız
         Spacer(Modifier.height(14.dp))
@@ -511,7 +515,7 @@ private fun SpeedContent(ui: AppUi) {
         }
         Spacer(Modifier.height(12.dp))
         Txt(
-            "Ton, şarkının hızını değiştirmeden sesi inceltir ya da kalınlaştırır. Karaoke için kendi sesine uygun tonu bulabilirsin. Ayarların sonraki şarkılarda da geçerli kalır.",
+            "Ton, şarkının hızını değiştirmeden sesi inceltir ya da kalınlaştırır. Karaokede kendi sesine uygun tonu bulabilirsin. Hız ve ton sonraki şarkılarda da geçerli kalır.",
             AdtTheme.type.caption, color = c.muted,
             modifier = Modifier.padding(horizontal = 24.dp),
         )
