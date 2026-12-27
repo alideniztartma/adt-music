@@ -32,14 +32,12 @@ def tik(metin, kesin=False):
 def kay(): [sh("input swipe 540 1700 540 500 120") or time.sleep(.25) for _ in range(6)]
 adim("ilk", lambda: ac(), 5); soguk("büyük"); ac(); time.sleep(4)
 adim("kutuphane", tik("Kütüphane", True)); adim("begenilenler", tik("Beğenilenler")); adim("begeni-kaydir", kay, .6); geri()
-adim("liste", tik("Kocaman liste")); adim("liste-kaydir", kay, .6); adim("cal", tik("ÇAL", True), 3); geri()
-sh("input swipe 540 1700 540 500 200"); time.sleep(1.5)
-for ad, m in (("gecmis", "Geçmiş"), ("istatistik", "İstatistik"), ("wrapped", "ADT Wrapped")):
-    for _ in range(3):
-        if bul(m): break
-        sh("input swipe 540 1500 540 900 200"); time.sleep(1)
-    adim(ad, tik(m), 3.5)
-    if ad == "gecmis": adim("gecmis-kaydir", kay, .6)
-    geri()
-tik("Ara", True)(); time.sleep(1.5); _p = bul("Şarkı, sanatçı") or (400, 400); sh(f"input tap {_p[0]} {_p[1]}"); time.sleep(1)
-adim("arama", lambda: sh("input text gece"), 3); cokme("büyük")
+adim("liste", tik("Kocaman liste")); adim("cal", tik("ÇAL", True), 3); yaz("çalıyor:", calma()); adim("liste-kaydir", kay, .6); geri()
+def taze(ek=""): sh(f"am force-stop {PKG}"); time.sleep(1); ac(ek); time.sleep(4)
+taze(); tik("Kütüphane", True)(); time.sleep(2); adim("gecmis", tik("Geçmiş"), 3); adim("gecmis-kaydir", kay, .6); geri()
+for _ in range(4):
+    if bul("ADT Wrapped"): break
+    sh("input swipe 540 1500 540 900 200"); time.sleep(1)
+adim("wrapped", tik("ADT Wrapped"), 5); sh("input tap 980 1300"); time.sleep(.5); sh("input tap 980 1300"); time.sleep(4); resim("b-wrapped2")
+sh(f"am force-stop {PKG}"); time.sleep(1); adim("istatistik", lambda: ac("--es shortcut weekly"), 6)
+taze("--es shortcut search"); adim("arama", lambda: sh("input text gece"), 3); cokme("büyük")
