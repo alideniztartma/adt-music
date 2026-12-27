@@ -103,6 +103,17 @@ fun formatDayLong(ms: Long): String {
     return "${c.get(Calendar.DAY_OF_MONTH)} ${MONTHS[c.get(Calendar.MONTH)]} ${c.get(Calendar.YEAR)}, ${DAYS_MON[dow]}"
 }
 
+/**
+ * Özetin bittiği an. Ocakta "yıl" biten yıldır: yoksa yılbaşı gecesi koca yılın özeti boşalır.
+ */
+fun wrappedUntil(period: WrappedPeriod, now: Long = System.currentTimeMillis()): Long {
+    if (period != WrappedPeriod.YEAR) return now
+    val cal = Calendar.getInstance().apply { timeInMillis = now }
+    if (cal.get(Calendar.MONTH) != Calendar.JANUARY) return now
+    val year = cal.get(Calendar.YEAR)
+    return cal.apply { clear(); set(year, Calendar.JANUARY, 1) }.timeInMillis - 1
+}
+
 fun wrappedSince(period: WrappedPeriod, now: Long = System.currentTimeMillis()): Long {
     val cal = Calendar.getInstance().apply {
         timeInMillis = now
@@ -121,18 +132,20 @@ internal fun HistoryRow.ms(): Long = listenedMs.coerceAtLeast(0L)
 internal fun HistoryRow.valid() = listenedMs < 0 || listenedMs >= 30_000L
 
 /**
- * @param all Bütün dinleme geçmişi (keşifleri bulmak için gerekir).
+ * @param now Dönemin bittiği an (bkz. [wrappedUntil]); sonrası sayılmaz.
+ * @param history Bütün dinleme geçmişi (keşifleri bulmak için gerekir).
  * @param liked Bu dönemde beğenilen şarkı sayısı.
  * @param moments Bu dönemde bırakılan anı sayısı.
  */
 fun computeWrapped(
-    all: List<HistoryRow>,
+    history: List<HistoryRow>,
     period: WrappedPeriod,
     liked: Int = 0,
     moments: Int = 0,
     now: Long = System.currentTimeMillis(),
 ): WrappedData? {
     val since = wrappedSince(period, now)
+    val all = history.filter { it.playedAt <= now }
     val inPeriod = all.filter { it.playedAt in since..now }
     val rows = inPeriod.filter { it.valid() }.sortedBy { it.playedAt }
     if (rows.isEmpty()) return null

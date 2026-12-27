@@ -36,6 +36,15 @@ object Lrc {
         return out.sortedBy { it.timeMs }
     }
 
+    /** Sözlerin kaç ms öne alındığı (artı: daha erken görünür). */
+    fun offsetOf(lrc: String): Long = OFFSET.find(lrc)?.groupValues?.get(1)?.toLongOrNull() ?: 0L
+
+    /** Aynı sözler, başka bir kaydırmayla. Metnin geri kalanına dokunmaz. */
+    fun withOffset(lrc: String, ms: Long): String {
+        val rest = lrc.removePrefix("\uFEFF").replace(OFFSET, "").trimStart('\n', '\r', ' ')
+        return if (ms == 0L) rest else "[offset:${if (ms > 0) "+" else ""}$ms]\n$rest"
+    }
+
     /** [positionMs] anında söylenen satır; henüz başlamadıysa -1. Satırlar zamana göre sıralı olmalı. */
     fun indexAt(times: LongArray, positionMs: Long): Int {
         var lo = 0

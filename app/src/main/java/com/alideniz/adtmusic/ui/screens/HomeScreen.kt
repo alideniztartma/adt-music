@@ -37,6 +37,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.alideniz.adtmusic.AppContainer
 import com.alideniz.adtmusic.container
 import com.alideniz.adtmusic.data.HomeFeed
+import com.alideniz.adtmusic.data.without
 import com.alideniz.adtmusic.data.Mood
 import com.alideniz.adtmusic.ui.LocalAppUi
 import com.alideniz.adtmusic.ui.LocalBottomInset
@@ -184,13 +185,17 @@ fun HomeScreen() {
     val now by remember { app.player.state.map { it.current?.id to it.isPlaying }.distinctUntilChanged() }
         .collectAsState(app.player.state.value.let { it.current?.id to it.isPlaying })
     val likedIds by app.likedIds.collectAsState()
-    val feed = vm.feed
+    val unwanted by app.notWanted.songs.collectAsState()
+    val feed = remember(vm.feed, unwanted) { vm.feed?.without(unwanted.mapTo(HashSet()) { it.id }) }
     // Liste içeriği bu sabit değerlerden kurulur. Durumlar listenin içinde okunsaydı, ölçüm sürerken değişen
     // bir değer satır sayısını oynatıp uygulamayı çökertebilirdi (nadir IndexOutOfBounds).
     val recentShelf = if (showRecent) recent.orEmpty() else emptyList()
     val weekly = vm.weekly?.takeIf { it.minutes > 0 }
     // Wrapped yılın sonunda öne çıkar; öbür aylarda Kütüphane'de durur
     val wrapped = (totalPlays ?: 0) >= 5 && wrappedSeason()
+    // Yılın son günlerinde, bir kez açılana kadar yukarıda
+    val seenWrapped by app.settings.seenWrapped.flow.collectAsState()
+    val wrappedFirst = wrapped && wrappedNew(seenWrapped)
     val loading = vm.loading
     val failed = vm.error != null
     val followedShelf = showFollowed
@@ -250,6 +255,7 @@ fun HomeScreen() {
             }
             Txt("${greeting()}.", AdtTheme.type.display, modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 14.dp, bottom = 14.dp))
             OfflineCard()
+            NewsCard()
             QuickGrid(hasHistory = !recent.isNullOrEmpty())
             LazyRow(
                 contentPadding = PaddingValues(horizontal = 20.dp),
@@ -259,6 +265,11 @@ fun HomeScreen() {
                     Chip(mood.label, false, { ui.navigate(Routes.mood(mood.label, mood.query)) })
                 }
             }
+        }
+
+        if (wrappedFirst) item(key = "wrapped") {
+            Spacer(Modifier.height(20.dp))
+            WrappedBanner { ui.navigate(Routes.WRAPPED) }
         }
 
         if (recentShelf.isNotEmpty()) {
@@ -322,12 +333,13 @@ fun HomeScreen() {
             MixShelf()
         }
 
-        if (weekly != null || wrapped) {
+        val wrappedHere = wrapped && !wrappedFirst
+        if (weekly != null || wrappedHere) {
             item(key = "ozet") {
                 Spacer(Modifier.height(SHELF_GAP))
                 if (weekly != null) WeeklyCard(weekly) { ui.navigate(Routes.STATS) }
-                if (weekly != null && wrapped) Spacer(Modifier.height(12.dp))
-                if (wrapped) WrappedBanner { ui.navigate(Routes.WRAPPED) }
+                if (weekly != null && wrappedHere) Spacer(Modifier.height(12.dp))
+                if (wrappedHere) WrappedBanner { ui.navigate(Routes.WRAPPED) }
             }
         }
 
@@ -446,6 +458,17 @@ private val SHELF_GAP = 32.dp
 /** Aralık ve ocakta yılın özeti ana sayfada görünür. */
 private fun wrappedSeason(): Boolean = java.util.Calendar.getInstance().get(java.util.Calendar.MONTH).let { it == 11 || it == 0 }
 
+/** 20 Aralık'tan ocak sonuna kadar, o yılın özeti henüz açılmadıysa. Ocakta biten yıl sayılır. */
+internal fun wrappedNew(seen: Int, now: Long = System.currentTimeMillis()): Boolean {
+    val cal = java.util.Calendar.getInstance().apply { timeInMillis = now }
+    val month = cal.get(java.util.Calendar.MONTH)
+    if (month != 0 && !(month == 11 && cal.get(java.util.Calendar.DAY_OF_MONTH) >= 20)) return false
+    return seen < wrappedYear(now)
+}
+
+internal fun wrappedYear(now: Long = System.currentTimeMillis()): Int =
+    java.util.Calendar.getInstance().apply { timeInMillis = now }.let { it.get(java.util.Calendar.YEAR) - if (it.get(java.util.Calendar.MONTH) == 0) 1 else 0 }
+
 /** Etkin sekmeye yeniden dokununca liste yumuşakça başa döner. */
 @Composable
 fun ScrollTopEffect(state: LazyListState) {
@@ -512,7 +535,7 @@ private fun QuickGrid(hasHistory: Boolean) {
     val tiles = buildList<QuickTile> {
         if (likedIds.isNotEmpty()) add(QuickTile("Beğenilenler", null, AdtIcons.HeartFilled) { ui.navigate(Routes.LIKED) })
         if (hasDownloads) add(QuickTile("İndirilenler", null, AdtIcons.Download) { ui.navigate(Routes.DOWNLOADS) })
-        playlists.orEmpty().take(4).forEach { p -> add(QuickTile(p.playlist.name, p.cover, AdtIcons.Note) { ui.navigate(Routes.playlist(p.playlist.id)) }) }
+        playlists.orEmpty().take(4).forEach { p -> add(QuickTile(p.playlist.name, p.cover, AdtIcons.Note, onLong = { ui.show(SheetSpec.PlaylistMenu(p.playlist.id, fromLibrary = true)) }) { ui.navigate(Routes.playlist(p.playlist.id)) }) }
         // Boş kalan yerleri kişisel karışımlar doldurur (son çalınanlar zaten hemen altta)
         if (hasHistory) com.alideniz.adtmusic.data.Mixes.MIXES.take(3).forEach { m -> add(QuickTile(m.title, null, AdtIcons.Mix, m.color) { ui.navigate(Routes.mix(m.kind)) }) }
     }.take(6).let { it.take(it.size / 2 * 2) }
@@ -522,7 +545,7 @@ private fun QuickGrid(hasHistory: Boolean) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 pair.forEach { t ->
                     Row(
-                        Modifier.weight(1f).height(56.dp).clip(AdtTheme.shape).background(c.surface).press(label = t.title, onClick = t.onClick),
+                        Modifier.weight(1f).height(56.dp).clip(AdtTheme.shape).background(c.surface).press(label = t.title, onLongClick = t.onLong, onClick = t.onClick),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         if (t.cover != null) Cover(t.cover, Modifier.size(56.dp), shape = androidx.compose.ui.graphics.RectangleShape)
@@ -540,6 +563,8 @@ private class QuickTile(
     val cover: String?,
     val icon: androidx.compose.ui.graphics.vector.ImageVector,
     val color: androidx.compose.ui.graphics.Color? = null,
+    /** Basılı tutunca (yalnızca kendi listelerin): liste menüsü. */
+    val onLong: (() -> Unit)? = null,
     val onClick: () -> Unit,
 )
 

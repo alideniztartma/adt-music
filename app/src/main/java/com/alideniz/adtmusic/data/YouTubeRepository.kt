@@ -70,7 +70,7 @@ data class SearchPage(val items: List<SearchItem>, val cursor: SearchCursor?, va
  * YouTube Music kataloğuna erişen tek kapı. Tüm çağrılar arka planda (IO) çalışır.
  * Resmî bir API değildir; NewPipeExtractor üzerinden herkese açık sayfalar okunur.
  */
-class YouTubeRepository(
+open class YouTubeRepository(
     private val fast: FastResolver? = null,
     val guard: StreamGuard = StreamGuard(),
 ) {
@@ -83,7 +83,7 @@ class YouTubeRepository(
 
     // ---------------------------------------------------------------- arama
 
-    suspend fun search(query: String, filter: SearchFilter): SearchPage = withContext(Dispatchers.IO) {
+    open suspend fun search(query: String, filter: SearchFilter): SearchPage = withContext(Dispatchers.IO) {
         val handler = yt.searchQHFactory.fromQuery(query, listOf(filter.key), "")
         val info = SearchInfo.getInfo(yt, handler)
         val items = info.relatedItems.mapNotNull { it.toSearchItem(filter) }
@@ -94,7 +94,7 @@ class YouTubeRepository(
         )
     }
 
-    suspend fun searchMore(cursor: SearchCursor, filter: SearchFilter): SearchPage = withContext(Dispatchers.IO) {
+    open suspend fun searchMore(cursor: SearchCursor, filter: SearchFilter): SearchPage = withContext(Dispatchers.IO) {
         val page = cursor.page ?: return@withContext SearchPage(emptyList(), null, null)
         val more = SearchInfo.getMoreItems(yt, cursor.handler, page)
         SearchPage(
@@ -115,14 +115,14 @@ class YouTubeRepository(
             .getOrDefault(emptyList())
             .mapNotNull { (it as? SearchItem.CollectionItem)?.ref }
 
-    suspend fun suggestions(query: String): List<String> = withContext(Dispatchers.IO) {
+    open suspend fun suggestions(query: String): List<String> = withContext(Dispatchers.IO) {
         if (query.isBlank()) return@withContext emptyList()
         runCatching { yt.suggestionExtractor.suggestionList(query) }.getOrDefault(emptyList()).take(8)
     }
 
     // ---------------------------------------------------------------- keşif
 
-    suspend fun trending(): List<Song> = withContext(Dispatchers.IO) {
+    open suspend fun trending(): List<Song> = withContext(Dispatchers.IO) {
         val fromKiosk = runCatching {
             val extractor = yt.kioskList.getExtractorById("trending_music", null)
             extractor.fetchPage()
@@ -132,7 +132,7 @@ class YouTubeRepository(
     }
 
     /** Bir şarkıdan başlayan sonsuz radyo (YouTube Music "Mix" listesi). */
-    suspend fun radio(seedId: String): List<Song> = withContext(Dispatchers.IO) {
+    open suspend fun radio(seedId: String): List<Song> = withContext(Dispatchers.IO) {
         // Tek şarkı açılınca hem arayüz hem servis radyo ister: ikincisi ilkinin sonucunu kullansın
         radioLocks.getOrPut(seedId) { kotlinx.coroutines.sync.Mutex() }.withLock {
             radioCache[seedId]?.let { (l, at) -> if (System.currentTimeMillis() - at < RADIO_TTL) return@withLock l }
@@ -189,7 +189,7 @@ class YouTubeRepository(
 
     // ------------------------------------------------------- albüm / liste
 
-    suspend fun collection(url: String, maxSongs: Int = 300): CollectionDetail = withContext(Dispatchers.IO) {
+    open suspend fun collection(url: String, maxSongs: Int = 300): CollectionDetail = withContext(Dispatchers.IO) {
         collectionCache[url]?.let { (d, at) -> if (System.currentTimeMillis() - at < COLLECTION_TTL) return@withContext d }
         val info = PlaylistInfo.getInfo(yt, url)
         val songs = info.relatedItems.mapNotNull { it.toSong() }.toMutableList()
@@ -244,7 +244,7 @@ class YouTubeRepository(
 
     private fun commentsUrl(id: String) = "https://www.youtube.com/watch?v=$id"
 
-    suspend fun comments(id: String): CommentPage = withContext(Dispatchers.IO) {
+    open suspend fun comments(id: String): CommentPage = withContext(Dispatchers.IO) {
         val info = CommentsInfo.getInfo(yt, commentsUrl(id))
         CommentPage(
             items = info.relatedItems.map { it.toComment() },
@@ -255,7 +255,7 @@ class YouTubeRepository(
     }
 
     /** Sonraki yorum sayfası ya da bir yorumun yanıtları (yanıt sayfası verilirse). */
-    suspend fun moreComments(id: String, page: Page): CommentPage = withContext(Dispatchers.IO) {
+    open suspend fun moreComments(id: String, page: Page): CommentPage = withContext(Dispatchers.IO) {
         val more = CommentsInfo.getMoreItems(yt, commentsUrl(id), page)
         CommentPage(items = more.items.map { it.toComment() }, next = more.nextPage)
     }
@@ -287,7 +287,7 @@ class YouTubeRepository(
         streamInfoBlocking(id)
     }
 
-    suspend fun song(id: String): Song = withContext(Dispatchers.IO) {
+    open suspend fun song(id: String): Song = withContext(Dispatchers.IO) {
         val info = streamInfo(id)
         Song(
             id = id,

@@ -152,6 +152,11 @@ fun DownloadBadge(info: DlInfo?) {
             DownloadGlyph(info, Modifier.size(14.dp))
             Spacer(Modifier.width(6.dp))
         }
+        // İnemeyen şarkı sessizce kalmasın
+        DlState.FAILED -> {
+            AdtIcon(AdtIcons.Offline, "İnemedi", tint = AdtTheme.colors.accent, size = 14.dp)
+            Spacer(Modifier.width(6.dp))
+        }
         else -> Unit
     }
 }
@@ -491,6 +496,8 @@ fun TextInput(
                 keyboardActions = KeyboardActions(onSearch = { onSubmit?.invoke() }, onDone = { onSubmit?.invoke() }),
                 modifier = Modifier
                     .fillMaxWidth()
+                    // Boş kutu ekran okuyucuda adsız kalmasın
+                    .then(if (value.isEmpty()) Modifier.semantics { contentDescription = placeholder } else Modifier)
                     .onFocusChanged { focused = it.isFocused }
                     .then(if (focusRequester != null) Modifier.focusRequester(focusRequester) else Modifier),
             )

@@ -659,8 +659,11 @@ private fun AppleVolume() {
 fun LyricLinePreview(song: Song, progress: State<Progress>, onOpen: () -> Unit) {
     val app = LocalContext.current.container
     val c = AdtTheme.colors
-    val lyrics by produceState<com.alideniz.adtmusic.data.Lyrics?>(null, song.id) {
-        value = null // önceki şarkının sözleri yeni şarkıda kaymasın
+    val version by app.lyrics.version.collectAsState()
+    val shownFor = remember { arrayOf("") }
+    val lyrics by produceState<com.alideniz.adtmusic.data.Lyrics?>(null, song.id, version) {
+        if (shownFor[0] != song.id) value = null // önceki şarkının sözleri yeni şarkıda kaymasın
+        shownFor[0] = song.id
         value = runCatching { app.lyrics.lyricsFor(song) }.getOrNull()
     }
     val l = lyrics ?: return

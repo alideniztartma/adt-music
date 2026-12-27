@@ -76,6 +76,7 @@ fun LibraryScreen() {
     val scope = rememberCoroutineScope()
     val likedIds by app.likedIds.collectAsState()
     val stored by app.library.playlists.collectAsState()
+    val pinned = app.library.pinned.collectAsState().value.orEmpty()
     val playlists = stored.orEmpty()
     val downloads by app.downloads.states.collectAsState()
     val totalPlays by app.library.totalPlays.collectAsState()
@@ -166,7 +167,7 @@ fun LibraryScreen() {
                         Row(
                             Modifier
                                 .fillMaxWidth()
-                                .pressRow(label = p.playlist.name) { ui.navigate(Routes.playlist(p.playlist.id)) }
+                                .pressRow(label = p.playlist.name, onLongClick = { ui.show(SheetSpec.PlaylistMenu(p.playlist.id, fromLibrary = true)) }) { ui.navigate(Routes.playlist(p.playlist.id)) }
                                 .padding(horizontal = 12.dp, vertical = 10.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
@@ -181,6 +182,7 @@ fun LibraryScreen() {
                                     AdtTheme.type.caption, color = c.muted, maxLines = 1,
                                 )
                             }
+                            if (p.playlist.id in pinned) { AdtIcon(AdtIcons.Pin, "Başa tutturuldu", tint = c.accent, size = 16.dp); Spacer(Modifier.width(6.dp)) }
                             AdtIcon(AdtIcons.ChevronRight, null, tint = c.faint, size = 18.dp)
                         }
                         if (i < shown.lastIndex) Box(Modifier.padding(start = 78.dp).fillMaxWidth().height(1.dp).background(c.line))
@@ -404,6 +406,7 @@ fun LikedScreen() {
 @Composable
 fun DownloadsScreen() {
     val app = LocalContext.current.container
+    val c = AdtTheme.colors
     val ui = LocalAppUi.current
     val states by app.downloads.states.collectAsState()
     val ids = remember(states) { states.keys.toList() }
@@ -416,17 +419,22 @@ fun DownloadsScreen() {
     }
     val done = states.count { it.value.state == DlState.DONE }
     val active = states.count { it.value.state == DlState.DOWNLOADING || it.value.state == DlState.QUEUED }
+    val failed = states.count { it.value.state == DlState.FAILED }
     SongListScreen(
         title = "İndirilenler",
         subtitle = buildString {
             append("$done şarkı · ${formatBytes(app.media.downloadCacheBytes())}")
             if (active > 0) append(" · $active indiriliyor")
+            if (failed > 0) append(" · $failed inemedi")
         },
         songs = songs,
         emptyTitle = "İndirme yok",
         emptyMessage = "Bir şarkının menüsünden \"İndir\"i seç; internetsiz de dinlersin.",
         emptyIcon = AdtIcons.Download,
         extra = {
+            if (failed > 0) IconBtn(AdtIcons.Refresh, "İnemeyenleri yeniden dene", {
+                if (app.network.online.value) { app.downloads.retryFailed(); app.toast("$failed şarkı yeniden deneniyor") } else app.toast("İnternet yok; bağlanınca yeniden dene")
+            }, tint = c.accent)
             IconBtn(AdtIcons.Trash, "Tümünü sil", {
                 ui.show(SheetSpec.Confirm("İndirmeler silinsin mi?", "İndirilen tüm şarkılar cihazdan silinecek.", "Tümünü sil") {
                     app.downloads.removeAll()

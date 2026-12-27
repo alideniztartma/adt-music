@@ -44,7 +44,52 @@ class LyricsRepository(
         fetched?.let { (synced, plain) -> build(synced, plain) }
     }
 
-    suspend fun clearFor(songId: String) = withContext(Dispatchers.IO) { dao.deleteLyrics(songId) }
+    // ------------------------------------------------------------ elle düzeltme
+
+    private val _version = kotlinx.coroutines.flow.MutableStateFlow(0)
+    /** Sözler elle değişince artar: açık ekranlar yeniden okur. */
+    val version: kotlinx.coroutines.flow.StateFlow<Int> = _version
+
+    private fun changed() { _version.value++ }
+
+    /** Bu şarkının sözleri kaç ms öne alınmış; senkron söz yoksa null. */
+    suspend fun offset(songId: String): Long? = withContext(Dispatchers.IO) { dao.lyrics(songId)?.synced?.let(Lrc::offsetOf) }
+
+    /** Sözleri [ms] kadar öne (artı) ya da geriye (eksi) alır; yeni toplam kaydırmayı döndürür. */
+    suspend fun shift(songId: String, ms: Long): Long? = withContext(Dispatchers.IO) {
+        val e = dao.lyrics(songId) ?: return@withContext null
+        val synced = e.synced ?: return@withContext null
+        val next = (Lrc.offsetOf(synced) + ms).coerceIn(-15_000L, 15_000L)
+        dao.saveLyrics(e.copy(synced = Lrc.withOffset(synced, next)))
+        next
+    }.also { changed() }
+
+    data class Choice(val title: String, val artist: String, val durationSec: Long, val synced: String?, val plain: String?)
+
+    /** Elle söz arama. Bağlantı sorununda hata atar. */
+    suspend fun search(query: String, songSec: Long): List<Choice> = withContext(Dispatchers.IO) {
+        val url = "https://lrclib.net/api/search".toHttpUrl().newBuilder().addQueryParameter("q", query.trim()).build()
+        choices(request(url.toString()) ?: return@withContext emptyList(), songSec)
+    }
+
+    /** Senkron olanlar ve süresi şarkıya yakın olanlar önce; içi boş sonuçlar elenir. */
+    internal fun choices(json: String, songSec: Long): List<Choice> {
+        val arr = JSONArray(json)
+        return (0 until arr.length()).map { arr.getJSONObject(it) }.map { o ->
+            Choice(
+                o.optString("trackName"), o.optString("artistName"),
+                o.optDouble("duration", -1.0).let { if (it.isNaN()) -1L else it.toLong() },
+                o.optStringOrNull("syncedLyrics"), o.optStringOrNull("plainLyrics"),
+            )
+        }.filter { it.synced != null || it.plain != null }.sortedBy { c ->
+            val far = if (songSec > 0 && c.durationSec > 0) kotlin.math.abs(c.durationSec - songSec) else 30L
+            far + if (c.synced != null) 0L else 100_000L
+        }
+    }
+
+    suspend fun choose(songId: String, choice: Choice) = withContext(Dispatchers.IO) {
+        dao.saveLyrics(LyricsEntity(songId, choice.synced, choice.plain, System.currentTimeMillis()))
+    }.also { changed() }
 
     private fun LyricsEntity.toLyrics(): Lyrics? = build(synced, plain)
 

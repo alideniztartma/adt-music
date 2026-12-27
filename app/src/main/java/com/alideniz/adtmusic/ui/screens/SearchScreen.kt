@@ -253,6 +253,11 @@ class SearchViewModel(private val app: AppContainer) : ViewModel() {
 
     private fun handleLink(text: String, ui: AppUi): Boolean {
         if (!text.contains("youtu")) return false
+        com.alideniz.adtmusic.core.SharedList.parse(text)?.let { shared ->
+            app.appScope.launch { openSharedList(app, ui, shared) }
+            query = ""
+            return true
+        }
         val list = YouTubeRepository.playlistIdOf(text)
         val video = YouTubeRepository.videoIdOf(text)
         if (list != null && !list.startsWith("RD") && video == null) {

@@ -23,6 +23,20 @@ class LrcTest {
         assertEquals("Bir iki", l[1].text)
     }
 
+    @Test fun elleKaydirma() {
+        val lrc = "[ar:Biri]\n[00:10.00]bir\n[00:20.00]iki"
+        val early = Lrc.withOffset(lrc, 1500)
+        assertEquals(1500, Lrc.offsetOf(early))
+        assertEquals(listOf(8_500L, 18_500L), Lrc.parse(early).map { it.timeMs })
+        // Üst üste kaydırınca etiket çoğalmaz, sıfırlayınca ilk hâline döner
+        val late = Lrc.withOffset(early, -500)
+        assertEquals(1, Regex("offset").findAll(late).count())
+        assertEquals(listOf(10_500L, 20_500L), Lrc.parse(late).map { it.timeMs })
+        assertEquals(lrc, Lrc.withOffset(late, 0))
+        // Dosyanın kendi kaydırması da sayılır
+        assertEquals(700, Lrc.offsetOf("[offset: +700]\n[00:01.00]a"))
+    }
+
     @Test fun oAnkiSatir() {
         val t = longArrayOf(1000, 2000, 2000, 5000)
         assertEquals(-1, Lrc.indexAt(t, 999))

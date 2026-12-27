@@ -115,7 +115,7 @@ class AppContainer(val context: Context) {
         .stateIn(appScope, SharingStarted.Eagerly, emptySet())
 
     /** Kütüphane ekranlarının okuduğu listeler (son hâlleri bellekte durur). */
-    val library = com.alideniz.adtmusic.data.LibraryFlows(dao, appScope)
+    val library = com.alideniz.adtmusic.data.LibraryFlows(dao, settings, appScope)
 
     /** Takip edilen sanatçı adları. */
     val followed: StateFlow<Set<String>> = dao.followedNames()
@@ -124,9 +124,12 @@ class AppContainer(val context: Context) {
 
     /** YouTube sınırlamasına karşı geri çekilme ve durum bilgisi. */
     val guard = com.alideniz.adtmusic.data.StreamGuard()
-    val youtube = YouTubeRepository(com.alideniz.adtmusic.data.FastResolver(settings), guard)
+    /** Testlerde ağsız bir taklidi konur. */
+    var youtube = YouTubeRepository(com.alideniz.adtmusic.data.FastResolver(settings), guard)
+        @androidx.annotation.VisibleForTesting set
     val lyrics = LyricsRepository(http, dao)
-    val mixes = com.alideniz.adtmusic.data.Mixes(dao, youtube)
+    val notWanted = com.alideniz.adtmusic.data.NotWanted(settings, appScope)
+    val mixes = com.alideniz.adtmusic.data.Mixes(dao, youtube, notWanted)
     val homeCache = com.alideniz.adtmusic.data.HomeCache(java.io.File(context.filesDir, "home_feed.json"))
     val updater = com.alideniz.adtmusic.data.Updater(context, http, settings)
     val wiki = com.alideniz.adtmusic.data.Wiki(context, http)
@@ -169,9 +172,13 @@ class AppContainer(val context: Context) {
     }
 
     /** Geri alınabilir işlemler için: "Sıradan çıkarıldı · GERİ AL". */
-    fun toastUndo(message: String, undo: () -> Unit) {
-        mainHandler.post { _messages.tryEmit(UiMessage(message, "Geri al", undo)) }
+    fun toastUndo(message: String, undo: () -> Unit) = toastAction(message, "Geri al", undo)
+
+    fun toastAction(message: String, label: String, action: () -> Unit) {
+        mainHandler.post { _messages.tryEmit(UiMessage(message, label, action)) }
     }
+
+    val offlineLists = com.alideniz.adtmusic.playback.OfflineLists(settings, dao, downloads)
 
     init {
         // Beğenilenleri otomatik indir (ayar açıksa): yeni beğenilen şarkıyı yakala.
@@ -187,6 +194,7 @@ class AppContainer(val context: Context) {
                 }
             }
         }
+        offlineLists.start(appScope)
         NewPipe.init(
             NewPipeDownloader(http),
             Localization("tr", "TR"),

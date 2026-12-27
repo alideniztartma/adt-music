@@ -59,6 +59,7 @@ object AdtIcons {
     val ChevronRight = stroke("right", "M9 5l7 7-7 7")
     val Send = stroke("send", "M21 3L10 14", "M21 3l-7 18-4-7-7-4z")
     val Reply = stroke("reply", "M9 14L4 9l5-5", "M4 9h10a6 6 0 0 1 6 6v4")
+    val NotWanted = stroke("notWanted", "M21 12a9 9 0 1 1-18 0a9 9 0 1 1 18 0z", "M5.6 5.6l12.8 12.8")
     val Search = stroke("search", "M18 11a7 7 0 1 1-14 0a7 7 0 1 1 14 0z", "M20 20l-4-4")
     val Mic = stroke("mic", "M12 3a3 3 0 0 1 3 3v5a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3z", "M5.5 11a6.5 6.5 0 0 0 13 0", "M12 17.5V21")
     val Home = stroke("home", "M3 10.5L12 3l9 7.5V21h-6v-6H9v6H3z")
@@ -115,6 +116,8 @@ object AdtIcons {
     val History = stroke("history", "M12 3a9 9 0 1 1 0 18a9 9 0 1 1 0-18z", "M12 7v5l3 2")
     val Stats = stroke("stats", "M5 20V10", "M12 20V4", "M19 20v-7")
     val Offline = stroke("offline", "M2 2l20 20", "M8.5 16.5a5 5 0 0 1 7 0", "M5 12.9a10 10 0 0 1 5.2-2.7", "M16.8 10.4A10 10 0 0 1 19 12.9", "M12 20h.01")
+    val PlayNext = stroke("playNext", "M4 6h16", "M4 12h8", "M4 18h8", "M16 11v8l6-4z")
+    val Pin = stroke("pin", "M9 4h6", "M10 4v6l-3 4h10l-3-4V4", "M12 14v6")
     val PlaylistAdd = stroke("playlistAdd", "M3 6h12", "M3 12h12", "M3 18h8", "M18 13v8", "M14 17h8")
     val Wrapped = mixed(
         "wrapped",
