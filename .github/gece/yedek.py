@@ -24,7 +24,7 @@ if _yedek_sayfasi() and dokun("Kütüphaneyi yedekle", bekle=4):
         ac(); time.sleep(5); resim("ek-72-bos")
         if _yedek_sayfasi() and dokun("Yedekten geri yükle", bekle=4):
             resim("ek-73-sec"); sh("input tap 294 860"); time.sleep(5); resim("ek-74-soru")
-            _soruldu = dokun("Ayarları getir", True, 3); resim("ek-75-geldi")
+            _soruldu = dokun("AYARLARI GETİR", True, 3); resim("ek-75-geldi")
             sh(f"am force-stop {PKG}"); time.sleep(1); _sonra = _sayim()
             yaz("YEDEK", "TAMAM" if _once == _sonra else "FARKLI", _once, _sonra); yaz("tema:", _tema, "->", sh(f"grep -o 'name=\"theme\">[a-z]*' {DATA}/shared_prefs/adt_settings.xml").strip(), "soruldu:", bool(_soruldu))
             ac(); time.sleep(4); resim("ek-76-son")
