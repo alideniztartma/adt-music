@@ -188,6 +188,23 @@ class ScreenshotTest {
         letters("19i-harf-harf-uzun", "[00:77.00]Işıl ışıl İstanbul'da çığlık çığlığa koşan çocukların düşü güğümlerde 👨‍👩‍👧 🇹🇷 kaldı ❤️\n[00:90.00]son", at = 79_600)
     }
     @Test fun lyricsLettersRtl() { dark(); letters("19j-harf-harf-sagdan-sola", "[00:70.00]שלום עולם יפה\n[00:77.00]يا حبيبي تعال معي إلى البحر الليلة\n[00:90.00]son", at = 78_900) }
+    /** Geçici: animasyonun kare kare görüntüsü (hareketli resim için). */
+    @Test fun lyricsLettersClip() {
+        dark(); app.settings.lyricsAnimation.set("letters"); app.settings.playerStyle.set("minimal"); playing()
+        app.player.showForTest(app.player.state.value.copy(isPlaying = false), Progress(66_600, 212_000, 140_000))
+        shot("klip-son", openPlayer = true) {
+            tap("Sözler"); settle()
+            var at = 66_600L
+            repeat(270) { k ->
+                app.player.showForTest(app.player.state.value.copy(isPlaying = false), Progress(at, 212_000, 140_000))
+                shadowOf(android.os.Looper.getMainLooper()).idle()
+                rule.mainClock.advanceTimeBy(40)
+                shadowOf(android.os.Looper.getMainLooper()).idle()
+                rule.onAllNodes(isRoot()).onFirst().captureRoboImage(File("build/shots/klip/%03d.png".format(k)).path, roborazziOptions = RoborazziOptions(recordOptions = RoborazziOptions.RecordOptions(resizeScale = 0.6)))
+                at += 40
+            }
+        }
+    }
     @Test fun settingsLyrics() { app.settings.lyricsAnimation.set("letters"); settingsAt("sozler", "65-ayarlar-sozler") }
     // ------------------------------------------------------------ tablet
     @Test @Config(sdk = [34], qualifiers = "w800dp-h1280dp-xhdpi")
