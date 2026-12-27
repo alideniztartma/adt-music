@@ -462,7 +462,7 @@ private fun StoryPlayer(w: WrappedData) {
                 .fillMaxWidth()
                 .navigationBarsPadding()
                 .padding(16.dp),
-            horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally),
+            horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
         ) {
             Pill("Paylaş", AdtIcons.Share, filled = true) {
                 val layer = layers[pager.currentPage] ?: return@Pill
@@ -504,12 +504,12 @@ private fun Pill(text: String, icon: androidx.compose.ui.graphics.vector.ImageVe
             .clip(CircleShape)
             .background(if (filled) Color.White else Color.Black.copy(alpha = 0.45f))
             .press(label = text, onClick = onClick)
-            .padding(horizontal = 18.dp, vertical = 12.dp),
+            .padding(horizontal = 14.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         AdtIcon(icon, null, tint = if (filled) Ink else Color.White, size = 18.dp)
-        Spacer(Modifier.width(8.dp))
-        Txt(text, AdtTheme.type.bodyStrong, color = if (filled) Ink else Color.White)
+        Spacer(Modifier.width(7.dp))
+        Txt(text, AdtTheme.type.bodyStrong, color = if (filled) Ink else Color.White, maxLines = 1)
     }
 }
 
@@ -715,9 +715,13 @@ private fun ColumnScope.CalendarSlide(w: WrappedData, t: Float, fg: Color, pal: 
     val max = (w.calendar.maxOrNull() ?: 0L).coerceAtLeast(1L)
     val bigIndex = w.calendar.indices.maxByOrNull { w.calendar[it] } ?: -1
     BoxWithConstraints(Modifier.fillMaxWidth()) {
-        val gap = if (weeks > 20) 1.5.dp else 4.dp
-        val cell = min(((maxWidth - gap * (weeks - 1)) / weeks).value, 36f).dp
-        Canvas(Modifier.width((cell + gap) * weeks).height((cell + gap) * 7)) {
+        // Yıl tek sırada iğne ucu gibi kalıyordu: iki sıraya bölünce günler seçilir
+        val bands = if (weeks > 20) 2 else 1
+        val perBand = ceil(weeks / bands.toFloat()).toInt()
+        val gap = if (bands > 1) 2.dp else 4.dp
+        val cell = min(((maxWidth - gap * (perBand - 1)) / perBand).value, 36f).dp
+        val bandGap = 14.dp
+        Canvas(Modifier.width((cell + gap) * perBand).height((cell + gap) * 7 * bands + bandGap * (bands - 1))) {
             val c = cell.toPx()
             val g = gap.toPx()
             w.calendar.forEachIndexed { i, mins ->
@@ -735,8 +739,9 @@ private fun ColumnScope.CalendarSlide(w: WrappedData, t: Float, fg: Color, pal: 
                 }
                 val color = if (i == bigIndex && mins > 0) pal.a else fg.copy(alpha = level)
                 val sz = c * p.coerceAtMost(1.15f)
-                val x = col * (c + g) + (c - sz) / 2
-                val y = row * (c + g) + (c - sz) / 2
+                val band = col / perBand
+                val x = (col % perBand) * (c + g) + (c - sz) / 2
+                val y = row * (c + g) + (c - sz) / 2 + band * ((c + g) * 7 + bandGap.toPx())
                 drawRoundRect(color, Offset(x, y), Size(sz, sz), CornerRadius(c * 0.25f))
             }
         }
@@ -1177,7 +1182,7 @@ private fun ColumnScope.HabitsSlide(w: WrappedData, t: Float, fg: Color, pal: Pa
     }
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         if (w.completion >= 0) {
-            Tile(0, "%${(w.completion * t.at(0.8f, 1.2f)).toInt()}", "şarkıyı neredeyse sonuna kadar dinledin", Modifier.weight(1f), ring = w.completion / 100f)
+            Tile(0, "%${(w.completion * t.at(0.8f, 1.2f)).toInt()}", "şarkıyı sonuna kadar dinledin", Modifier.weight(1f), ring = w.completion / 100f)
         } else Tile(0, fmt(w.sessions), "dinleme seansı", Modifier.weight(1f))
         Tile(1, fmt(countUp(w.skips.toLong(), t, 0.8f, 1f)), "kez şarkı atladın", Modifier.weight(1f))
     }
