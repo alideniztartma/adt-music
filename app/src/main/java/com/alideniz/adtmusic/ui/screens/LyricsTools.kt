@@ -85,7 +85,7 @@ fun LyricsToolsContent(spec: SheetSpec.LyricsTools, ui: AppUi) {
             // Çalan satır burada da akar: kaydırınca sonucu hemen görülür
             if (app.player.state.collectAsState().value.current?.id == song.id) {
                 Box(Modifier.fillMaxWidth().heightIn(min = 72.dp), contentAlignment = Alignment.CenterStart) {
-                    LyricLinePreview(song, app.player.progress.collectAsState()) {}
+                    LyricLinePreview(song, app.player.progress.collectAsState()) { ui.dismiss() }
                 }
                 Spacer(Modifier.height(8.dp))
             }
