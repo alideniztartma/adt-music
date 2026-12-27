@@ -1,5 +1,6 @@
 package com.alideniz.adtmusic.ui.screens
 
+import com.alideniz.adtmusic.ui.components.DeskList
 import coil3.network.httpHeaders
 import coil3.request.crossfade
 import androidx.compose.foundation.background
@@ -16,7 +17,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
@@ -138,7 +138,7 @@ fun CollectionScreen(url: String, kind: CollectionKind) {
     val downloads by app.downloads.states.collectAsState()
     val liked = remember(likedIds) { likedIds.toSet() }
 
-    LazyColumn(Modifier.fillMaxSize()) {
+    DeskList {
         item {
             Row(Modifier.statusBarsPadding().padding(horizontal = 8.dp, vertical = 4.dp)) {
                 IconBtn(AdtIcons.Back, "Geri", { ui.back() })
@@ -228,7 +228,7 @@ fun ArtistScreen(name: String, thumb: String?) {
     val liked = remember(likedIds) { likedIds.toSet() }
     val bio by produceState<com.alideniz.adtmusic.data.Bio?>(null, name) { value = app.wiki.artist(name) }
 
-    LazyColumn(Modifier.fillMaxSize()) {
+    DeskList {
         item {
             val art = (state as? Load.Ok<ArtistDetail>)?.data?.let { it.thumbnail ?: it.songs.firstOrNull()?.thumbnail } ?: thumb
             // Büyük kapak: Vikipedi'deki fotoğraf (yoksa YouTube görseli büyük boyutta), alta doğru arka plana kaybolur
@@ -351,7 +351,7 @@ fun MoodScreen(label: String, query: String) {
     val downloads by app.downloads.states.collectAsState()
     val liked = remember(likedIds) { likedIds.toSet() }
 
-    LazyColumn(Modifier.fillMaxSize()) {
+    DeskList {
         item { ScreenHeader(label, onBack = { ui.back() }) }
         when (val s = state) {
             Load.Loading -> item { LoadingBlock() }
@@ -413,7 +413,7 @@ fun LocalPlaylistScreen(id: Long) {
     val words = remember(query) { queryWords(query) }
     val shownSongs = remember(songs, words) { if (words.isEmpty()) songs else songs.filter { it.matchesQuery(words) } }
 
-    LazyColumn(Modifier.fillMaxSize()) {
+    DeskList {
         item {
             Row(
                 Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 8.dp, vertical = 4.dp),

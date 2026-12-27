@@ -1,5 +1,6 @@
 package com.alideniz.adtmusic.ui.screens
 
+import com.alideniz.adtmusic.ui.components.DeskList
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -19,7 +20,6 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
@@ -277,7 +277,7 @@ fun MomentsScreen() {
     val dateFmt = remember { SimpleDateFormat("d MMMM yyyy · HH:mm", trLocale) }
     val shown = moments.filter { filter == null || it.moment.mood == filter }
 
-    LazyColumn(Modifier.fillMaxSize()) {
+    DeskList {
         item {
             ScreenHeader("Anıların", "Şarkıların sende bıraktığı izler", onBack = { ui.back() })
             Row(Modifier.padding(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {

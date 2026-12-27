@@ -90,7 +90,7 @@ private fun QueuePanel() {
         return
     }
     val upcoming = state.queue.withIndex().drop(state.index + 1)
-    LazyColumn(state = list, modifier = Modifier.fillMaxSize()) {
+    com.alideniz.adtmusic.ui.components.DeskList(state = list) {
         item {
             PanelLabel("Şimdi çalıyor")
             state.current?.let { QueueRow(it, state.index, current = true, playing = state.isPlaying) }

@@ -1,5 +1,6 @@
 package com.alideniz.adtmusic.ui.screens
 
+import com.alideniz.adtmusic.ui.components.DeskList
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -12,7 +13,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -248,7 +248,7 @@ fun SearchScreen() {
         if (nearEnd && showResults) vm.loadMore()
     }
 
-    LazyColumn(Modifier.fillMaxSize(), state = listState) {
+    DeskList(state = listState) {
         item {
             Column(Modifier.statusBarsPadding().padding(top = 16.dp)) {
                 Txt("Ara", AdtTheme.type.display, modifier = Modifier.padding(horizontal = 20.dp))
