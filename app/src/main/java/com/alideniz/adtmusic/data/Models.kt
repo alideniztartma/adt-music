@@ -84,7 +84,12 @@ data class HomeFeed(
 
 /** Zaman damgalı söz satırı. [timeMs] < 0 ise senkron değildir. */
 @Immutable
-data class LyricLine(val timeMs: Long, val text: String)
+data class LyricLine(
+    val timeMs: Long,
+    val text: String,
+    /** Kelime zamanları (sözde varsa), şarkının başından ms. */
+    val words: List<com.alideniz.adtmusic.core.Lrc.Word> = emptyList(),
+)
 
 @Immutable
 data class Lyrics(

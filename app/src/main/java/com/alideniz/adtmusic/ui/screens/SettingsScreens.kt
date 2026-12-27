@@ -633,7 +633,7 @@ fun SettingsScreen() {
             Group("Sözler") {
                 Choice(
                     "Animasyon",
-                    listOf("apple" to "Apple Music", "word" to "Kelime kelime", "fill" to "Dolgu", "glow" to "Parlama", "focus" to "Odak"),
+                    listOf("apple" to "Apple Music", "letters" to "Harf harf", "word" to "Kelime kelime", "fill" to "Dolgu", "glow" to "Parlama", "focus" to "Odak"),
                     lyricsAnim,
                 ) { s.lyricsAnimation.set(it) }
                 LyricsPreview(lyricsAnim, lyricsAlign)
@@ -1126,6 +1126,11 @@ private fun LyricsPreview(animation: String, align: String) {
             "glow" -> androidx.compose.foundation.text.BasicText(
                 text, Modifier.fillMaxWidth(),
                 style = style.copy(color = c.accent, shadow = androidx.compose.ui.graphics.Shadow(c.accent.copy(alpha = 0.7f), blurRadius = 24f)),
+            )
+            "letters" -> LetterLine(
+                text, androidx.compose.runtime.remember { com.alideniz.adtmusic.core.LetterTiming.plan(text, 2_200) }, current = true, atMs = { f * 2_600f },
+                style = style.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.ExtraBold, fontSize = style.fontSize * 1.08f),
+                modifier = Modifier.fillMaxWidth(),
             )
             "apple" -> {
                 val words = text.split(" ")

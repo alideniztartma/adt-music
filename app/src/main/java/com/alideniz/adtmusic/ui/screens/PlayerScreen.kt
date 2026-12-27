@@ -65,6 +65,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -80,6 +81,7 @@ import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameMillis
 import androidx.compose.ui.geometry.Size
+import com.alideniz.adtmusic.core.LetterTiming
 import com.alideniz.adtmusic.core.Lrc
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
@@ -756,7 +758,9 @@ fun LyricsPane(song: Song, progress: State<Progress>, modifier: Modifier = Modif
                     else -> SyncedLyrics(song, data, progress, textSize, animationOverride)
                 }
                 // Köşede iki küçük, soluk düğme: karaoke (vokali kıs) ve söz ayarı (kaymışsa ya da yanlışsa)
-                if (data != null) Row(Modifier.align(Alignment.BottomEnd).padding(bottom = 4.dp).clip(androidx.compose.foundation.shape.CircleShape).background(c.surface.copy(alpha = 0.85f))) {
+                // Kendi koyu zemini olan oynatıcıda (açık temada) düğmeler beyaz üstüne beyaz kalmasın
+                val corner = if (c.ink.luminance() > 0.5f && c.surface.luminance() > 0.5f) Color.Black.copy(alpha = 0.25f) else c.surface.copy(alpha = 0.85f)
+                if (data != null) Row(Modifier.align(Alignment.BottomEnd).padding(bottom = 4.dp).clip(androidx.compose.foundation.shape.CircleShape).background(corner)) {
                     val karaoke by app.karaoke.collectAsState()
                     IconBtn(AdtIcons.Mic, if (karaoke) "Karaokeyi kapat" else "Karaoke: vokali kıs", {
                         val on = !app.karaoke.value
@@ -777,13 +781,15 @@ private fun SyncedLyrics(song: Song, lyrics: Lyrics, progress: State<Progress>, 
     val ui = LocalAppUi.current
     val c = AdtTheme.colors
     val animationPref by app.settings.lyricsAnimation.flow.collectAsState()
-    val animation = animationOverride ?: animationPref
+    // Oynatıcının kendi söz animasyonu olsa da ayarlardan seçilen "Harf harf" geçerlidir
+    val animation = if (animationPref == "letters") animationPref else animationOverride ?: animationPref
+    val soft = animation == "apple" || animation == "letters"
     val weightPref by app.settings.lyricsWeight.flow.collectAsState()
     val spacing by app.settings.lyricsSpacing.flow.collectAsState()
     val upper by app.settings.lyricsUppercase.flow.collectAsState()
     val highlightPref by app.settings.lyricsHighlight.flow.collectAsState()
     val blurPref by app.settings.lyricsBlur.flow.collectAsState()
-    val hi = if (highlightPref == "ink" || animation == "apple") c.ink else c.accent
+    val hi = if (highlightPref == "ink" || soft) c.ink else c.accent
     val lineFactor = when (spacing) { "tight" -> 1.05f; "wide" -> 1.32f; else -> 1.15f }
     val linePad = when (spacing) { "tight" -> 5.dp; "wide" -> 16.dp; else -> 10.dp }
     val align by app.settings.lyricsAlign.flow.collectAsState()
@@ -841,7 +847,7 @@ private fun SyncedLyrics(song: Song, lyrics: Lyrics, progress: State<Progress>, 
             }
 
             val targetScale = when {
-                animation == "apple" -> if (isCurrent) 1f else 0.965f
+                soft -> if (isCurrent) 1f else 0.965f
                 !isCurrent -> 1f
                 animation == "glow" -> 1.06f
                 animation == "focus" -> 1.04f
@@ -850,13 +856,13 @@ private fun SyncedLyrics(song: Song, lyrics: Lyrics, progress: State<Progress>, 
             val targetAlpha = when (animation) {
                 "focus" -> if (isCurrent) 1f else (1f - distance * 0.22f).coerceAtLeast(0.15f)
                 "glow" -> if (isCurrent) 1f else 0.35f
-                "apple" -> if (isCurrent) 1f else if (i < currentIndex) 0.3f else (0.5f - distance * 0.04f).coerceAtLeast(0.28f)
+                "apple", "letters" -> if (isCurrent) 1f else if (i < currentIndex) 0.3f else (0.5f - distance * 0.04f).coerceAtLeast(0.28f)
                 else -> 1f
             }
             val scale by animateFloatAsState(targetScale, spring(dampingRatio = 0.7f, stiffness = 220f), label = "lyScale")
             val alpha by animateFloatAsState(targetAlpha, tween(420), label = "lyAlpha")
-            val wantsBlur = (animation == "focus" || animation == "apple" || blurPref) && !isCurrent && Build.VERSION.SDK_INT >= 31
-            val blurTarget = if (wantsBlur) (distance * if (animation == "apple") 1.4f else 1.2f).coerceAtMost(if (animation == "apple") 5f else 4f) else 0f
+            val wantsBlur = (animation == "focus" || soft || blurPref) && !isCurrent && Build.VERSION.SDK_INT >= 31
+            val blurTarget = if (wantsBlur) (distance * if (soft) 1.4f else 1.2f).coerceAtMost(if (soft) 5f else 4f) else 0f
             val blurAnim by animateFloatAsState(blurTarget, tween(420), label = "lyBlur")
             val blur = blurAnim.dp
 
@@ -869,12 +875,26 @@ private fun SyncedLyrics(song: Song, lyrics: Lyrics, progress: State<Progress>, 
                 .padding(vertical = linePad)
                 .graphicsLayer {
                     scaleX = scale; scaleY = scale; this.alpha = alpha
+                    // Harf harf: yükselen harf ve parıltısı satırın kenarında kesilmesin
+                    if (animation == "letters") compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.ModulateAlpha
                     transformOrigin = androidx.compose.ui.graphics.TransformOrigin(if (textAlign == TextAlign.Center) 0.5f else 0f, 0.5f)
                 }
-                .then(if (blur > 0.3.dp) Modifier.blur(blur) else Modifier)
+                .then(when {
+                    blur <= 0.3.dp -> Modifier
+                    animation == "letters" -> Modifier.blur(blur, androidx.compose.ui.draw.BlurredEdgeTreatment.Unbounded)
+                    else -> Modifier.blur(blur)
+                })
 
             val pastColor = if (animation == "fill" || animation == "word") c.faint else c.muted
             when {
+                animation == "letters" -> {
+                    val plan = remember(line, text, next) {
+                        val words = line.words.map { it.copy(timeMs = it.timeMs - line.timeMs) }
+                        val placed = if (upper) LetterTiming.upperWords(line.text, words) { it.uppercase(java.util.Locale("tr")) } else words
+                        LetterTiming.plan(text, next - line.timeMs, placed)
+                    }
+                    LetterLine(text, plan, isCurrent, { (position.longValue + LYRIC_LEAD_MS - line.timeMs).toFloat() }, baseStyle, modifier)
+                }
                 isCurrent && animation in SUNG_STYLES -> SungLine(text, animation, sung, hi, baseStyle, modifier)
                 isCurrent -> Txt(text, baseStyle, modifier = modifier, color = c.ink)
                 animation == "apple" -> Txt(text, baseStyle, modifier = modifier, color = c.ink)
