@@ -23,7 +23,7 @@ if dokun("Liste seçenekleri", bekle=1.5) and dokun("İnternetsiz hazır tut", b
 # Önceki sıraya dönüş (internet kapalı; indirilen iki şarkı çalar, sıra yine kurulur)
 ag(False); sh(f"am force-stop {PKG}"); ac(); time.sleep(4); dokun("Kütüphane", True, 2)
 if dokun("Yolda", bekle=2.5) and dokun("ÇAL", True, 4):
-    geri(); dokun("Beğenilenler", bekle=2); dokun("ÇAL", True, 4); _m = bul("Oynatıcıyı aç")
+    geri(); dokun("Beğenilenler", bekle=2); dokun("ÇAL", True, 4); _m = bul("Oynatıcıyı aç") or (400, 2010)
     yaz("mini:", _m)
     if _m: sh(f"input tap 400 {_m[1]}"); time.sleep(3)
     resim("ek-39-oynatici"); yaz("ekrandakiler:", [n.get("text") or n.get("content-desc") for n in agac().iter("node") if n.get("text") or n.get("content-desc")][:40])
@@ -64,7 +64,8 @@ if dokun("İndirilenler", bekle=2.5) and dokun("Gece Vapuru", bekle=4):
 ag(True); cokme("geri al")
 # Ayarlarda arama
 sh(f"am force-stop {PKG}"); ac(); time.sleep(4)
-if dokun("Ayarlar", True, 2) and dokun("Ayarlarda ara", bekle=1.5):
+_a = dokun("Ayarlar", True, 2.5); resim("ek-07-ayarlar")
+if _a and dokun("Ayarlarda ara", bekle=1.5):
     sh("input text kalite"); time.sleep(1.5); resim("ek-07-ayar-ara"); geri_klavye(); dokun("Mobil veride ses kalitesi", bekle=2); resim("ek-08-ayar-sonuc")
 cokme("ayar arama")
 # Birden çok seçme: beğenilenlerden iki şarkı listeye, sonra listeden iki şarkı çıkar ve geri al
@@ -86,7 +87,7 @@ cokme("seçim")
 # Söz ayarı: elle söz arama ve zaman kaydırma (söz sitesine internet gerekir)
 sh(f"am force-stop {PKG}"); ac(); time.sleep(4)
 if dokun("Kütüphane", True, 2) and dokun("İndirilenler", bekle=2.5) and dokun("Gece Vapuru", bekle=4):
-    _m = bul("Oynatıcıyı aç")
+    _m = bul("Oynatıcıyı aç") or (400, 2010)
     if _m: sh(f"input tap 400 {_m[1]}"); time.sleep(2.5)
     dokun("Sözler", True, 4); resim("ek-50-soz-yok")
     if dokun("SÖZ ARA", bekle=2):
