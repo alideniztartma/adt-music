@@ -1,0 +1,42 @@
+Performing Streamed Install
+Success
+çökme yok: eski ilk açılış
+şema (5,) ['id', 'title', 'artist', 'thumbnail', 'duration', 'artistUrl', 'likedAt', 'playCount', 'lastPlayedAt', 'totalPlayMs', 'addedAt']
+HIZ eski ana kaydırma: kare 104 takılan 103 (99.04%) p50 69ms p90 109ms p99 150ms
+HIZ eski kütüphane kaydırma: kare 115 takılan 113 (98.26%) p50 57ms p90 73ms p99 93ms
+HIZ eski liste kaydırma: kare 116 takılan 111 (95.69%) p50 57ms p90 73ms p99 89ms
+HIZ eski oynatıcı aç/kapat: kare 52 takılan 52 (100.00%) p50 97ms p90 150ms p99 200ms
+  BULUNAMADI: Oynatıcıyı aç
+çökme yok: eski gezinti
+HIZ eski soğuk açılış ms: [2248, 2317, 1939, 1875, 2416, 2396] ortanca 2317
+eski gerçek çalma: ('7', '0')
+exo tabloları ['android_metadata', 'ExoPlayerVersions', 'ExoPlayerCacheIndex473b000d9e07a0d8', 'ExoPlayerCacheFileMetadata473b000d9e07a0d8', 'ExoPlayerCacheIndex53a76bd955dd627', 'ExoPlayerCacheFileMetadata53a76bd955dd627', 'ExoPlayerDownloads'] uid 53a76bd955dd627
+eski indirilen çalıyor: ('3', '3203') -> ('3', '6248')
+eski sonraki: ('3', '129') başlık: null
+ÖNCE  {'songs': 72, 'playlists': 5, 'playlist_songs': 40, 'history': 129, 'moments': 1, 'followed_artists': 1, 'lyrics': 2, 'search_history': 1, 'liked': 36, 'plays': 150, 'ayar': {'theme': (None, 'light'), 'corner_style': (None, 'soft'), 'font_scale': ('1.0', None), 'player_style': (None, 'minimal'), 'accent_color': ('-42465', None), 'crossfade_sec': ('3', None)}, 'hesap': True, 'indirme': 2}
+Performing Streamed Install
+Success
+çökme yok: yeni ilk açılış (güncelleme)
+SONRA {'songs': 72, 'playlists': 5, 'playlist_songs': 40, 'history': 129, 'moments': 1, 'followed_artists': 1, 'lyrics': 2, 'search_history': 1, 'liked': 36, 'plays': 150, 'ayar': {'theme': (None, 'light'), 'corner_style': (None, 'soft'), 'font_scale': ('1.0', None), 'player_style': (None, 'minimal'), 'accent_color': ('-42465', None), 'crossfade_sec': ('3', None)}, 'hesap': True, 'indirme': 2}
+VERİ KORUNDU
+yeni indirilen çalıyor: ('3', '2989') -> ('3', '6029')
+yeni sonraki: ('3', '3016') başlık: null
+yeni widget öncesi süreç: 8184 ('yok', '0')
+com.alideniz.adtmusic/.playback.NowPlayingWidget }
+Broadcast completed: result=0
+yeni widget çal sonrası: ('3', '19470')
+yeni widget sonraki: ('3', '25472')
+çökme yok: yeni çevrimdışı ve widget
+HIZ yeni ana kaydırma: kare 8 takılan 8 (100.00%) p50 150ms p90 350ms p99 350ms
+HIZ yeni kütüphane kaydırma: kare 109 takılan 109 (100.00%) p50 69ms p90 89ms p99 117ms
+HIZ yeni liste kaydırma: kare 66 takılan 66 (100.00%) p50 48ms p90 81ms p99 121ms
+  BULUNAMADI: Gece Vapuru
+çökme yok: yeni gezinti
+HIZ yeni soğuk açılış ms: [2429, 2327, 2346, 2220, 2276, 2298] ortanca 2327
+yeni gerçek çalma: ('2', '25766')
+çökme yok: yeni gerçek çalma
+HIZ koyu ana kaydırma: kare 77 takılan 73 (94.81%) p50 53ms p90 93ms p99 200ms
+HIZ koyu kütüphane kaydırma: kare 156 takılan 155 (99.36%) p50 61ms p90 81ms p99 113ms
+HIZ koyu liste kaydırma: kare 111 takılan 108 (97.30%) p50 53ms p90 77ms p99 97ms
+  BULUNAMADI: Gece Vapuru
+çökme yok: koyu
