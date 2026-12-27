@@ -68,7 +68,7 @@ internal fun LetterLine(
                 val font = style.fontSize.toPx()
                 val boxes by lazy(LazyThreadSafetyMode.NONE) { letterBoxes(l, plan, font) }
                 val halo = if (still || color.luminance() < 0.5f) null else Brush.radialGradient(
-                    listOf(color.copy(alpha = 0.2f), color.copy(alpha = 0f)), center = Offset.Zero, radius = font * 0.95f,
+                    listOf(color.copy(alpha = 0.16f), color.copy(alpha = 0f)), center = Offset.Zero, radius = font * 0.95f,
                 )
                 onDrawWithContent {
                     val a = active
