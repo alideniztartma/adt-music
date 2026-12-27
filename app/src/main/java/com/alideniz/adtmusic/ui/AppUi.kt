@@ -45,7 +45,14 @@ sealed interface SheetSpec {
     data object NotWanted : SheetSpec
     /** Sözlerin zamanını kaydırma ve başka söz seçme. */
     data class LyricsTools(val song: Song) : SheetSpec
-    data class LyricCard(val song: Song, val line: String) : SheetSpec
+    /** [lines]: şarkının boş olmayan bütün satırları; [index]: dokunulan. Kartta yanındaki satırlar eklenebilir. */
+    data class LyricCard(val song: Song, val lines: List<String>, val index: Int) : SheetSpec {
+        companion object {
+            /** [at]: boş satırlar da sayılarak dokunulan satır. */
+            fun of(song: Song, all: List<com.alideniz.adtmusic.data.LyricLine>, at: Int): LyricCard =
+                LyricCard(song, all.map { it.text.trim() }.filter { it.isNotEmpty() }, all.take(at).count { it.text.isNotBlank() })
+        }
+    }
     data class Recommend(val song: Song) : SheetSpec
     data class Input(
         val title: String,

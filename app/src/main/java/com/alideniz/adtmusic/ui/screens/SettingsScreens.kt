@@ -428,24 +428,41 @@ fun SettingsScreen() {
 
     val exportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
         if (uri == null) return@rememberLauncherForActivityResult
-        scope.launch {
+        app.appScope.launch { // sayfadan çıkılsa da yarım kalmasın
             runCatching {
-                val json = Backup.export(app)
+                val json = Backup.export(app, full = true)
                 withContext(Dispatchers.IO) {
-                    context.contentResolver.openOutputStream(uri)?.use { it.write(json.toByteArray()) }
+                    // "wt": var olan bir dosyanın üstüne yazılırsa sonunda eski yedekten artık kalmasın
+                    val out = runCatching { context.contentResolver.openOutputStream(uri, "wt") }.getOrNull() ?: context.contentResolver.openOutputStream(uri)
+                    (out ?: error("Dosya açılamadı")).use { it.write(json.toByteArray()) }
                 }
             }.onSuccess { app.toast("Yedek kaydedildi") }.onFailure { app.toast("Yedek kaydedilemedi") }
         }
     }
     val importLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri == null) return@rememberLauncherForActivityResult
-        scope.launch {
+        app.appScope.launch { // sayfadan çıkılsa da yarım kalmasın
             runCatching {
                 val text = withContext(Dispatchers.IO) {
                     context.contentResolver.openInputStream(uri)?.use { it.readBytes().toString(Charsets.UTF_8) }
                 } ?: error("Dosya okunamadı")
                 Backup.import(app, text)
-            }.onSuccess { app.toast("$it öğe geri yüklendi") }.onFailure { app.toast("Bu dosya bir ADT Music yedeği değil") }
+            }.onSuccess { r ->
+                app.toast(r.message())
+                r.settings?.let { saved ->
+                    ui.show(
+                        SheetSpec.Confirm(
+                            "Ayarların da gelsin mi?",
+                            "Yedekte tema, oynatıcı ve ses ayarların da var. Getirirsen şimdiki ayarlarının yerine geçer.",
+                            "Ayarları getir",
+                        ) {
+                            app.settings.restore(saved)
+                            app.downloads.setWifiOnly(app.settings.downloadWifiOnly.value)
+                            app.toast("Ayarların geri geldi")
+                        }
+                    )
+                }
+            }.onFailure { app.toast("Bu dosya bir ADT Music yedeği değil") }
         }
     }
 
@@ -751,10 +768,10 @@ fun SettingsScreen() {
 
                 // ------------------------------------------------------------ yedekleme
             Group("Yedekleme") {
-                NavRow("Kütüphaneyi yedekle", "Beğeniler, listeler ve sanatçılar tek bir dosyaya") {
+                NavRow("Kütüphaneyi yedekle", "Beğeniler, listeler, dinleme geçmişi ve ayarlar tek dosyada") {
                     exportLauncher.launch("adt-music-yedek.json")
                 }
-                NavRow("Yedekten geri yükle", "Mevcut kütüphanene eklenir") {
+                NavRow("Yedekten geri yükle", "Kütüphanene eklenir, hiçbir şey silinmez") {
                     importLauncher.launch(arrayOf("application/json", "text/plain", "*/*"))
                 }
             }
@@ -1157,7 +1174,7 @@ private fun Note(text: String) {
 }
 
 @Composable
-private fun SwitchRow(title: String, subtitle: String?, checked: Boolean, onChange: (Boolean) -> Unit) {
+internal fun SwitchRow(title: String, subtitle: String?, checked: Boolean, onChange: (Boolean) -> Unit) {
     val c = AdtTheme.colors
     Column {
         Row(

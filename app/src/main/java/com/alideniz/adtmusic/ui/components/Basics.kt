@@ -31,6 +31,10 @@ import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.withFrameMillis
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.State
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -402,14 +406,29 @@ fun SkeletonShelf(modifier: Modifier = Modifier, title: Boolean = true, size: Dp
 private fun Modifier.androidxNoClipRow(): Modifier =
     this.wrapContentWidth(Alignment.Start, unbounded = true)
 
+/**
+ * Müzik çaldığı sürece dönen küçük animasyonlar için 0..1 arası tekrar eden değer. 120 Hz ekranda da
+ * saniyede en çok 30 kez değişir: gözle aynı görünür, ekran ve işlemci dörtte bir çalışır.
+ */
+@Composable
+fun rememberCalmPhase(periodMs: Int): State<Float> {
+    val phase = remember { mutableFloatStateOf(0f) }
+    LaunchedEffect(periodMs) {
+        var start = -1L
+        while (true) {
+            val now = withFrameMillis { it }
+            if (start < 0) start = now
+            phase.floatValue = ((now - start) % periodMs).toFloat() / periodMs
+            kotlinx.coroutines.delay(26)
+        }
+    }
+    return phase
+}
+
 /** Çalmakta olan şarkıyı gösteren üç çubuklu küçük animasyon. Duraklayınca hiç kare çizilmez. */
 @Composable
 fun PlayingBars(color: Color, playing: Boolean, modifier: Modifier = Modifier) {
-    val phase = if (playing && !AdtTheme.reduceMotion) {
-        rememberInfiniteTransition(label = "bars").animateFloat(
-            0f, 1f, infiniteRepeatable(tween(1100, easing = LinearEasing)), label = "barsPhase",
-        )
-    } else null
+    val phase = if (playing && !AdtTheme.reduceMotion) rememberCalmPhase(1100) else null
     val sharp = AdtTheme.corner <= 0.dp
     // Değer yalnızca çizimde okunur: satır her karede yeniden kurulmaz
     Canvas(modifier.size(18.dp)) {

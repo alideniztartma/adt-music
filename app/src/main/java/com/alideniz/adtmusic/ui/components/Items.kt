@@ -96,6 +96,8 @@ fun SongRow(
     swipe: Boolean = true,
     /** Birden çok seçerken satır seçili mi (null: seçim kipi kapalı). */
     selected: Boolean? = null,
+    /** Verilirse sağda ⋯ yerine + durur (öneriler); menü basılı tutunca açılır. */
+    onAdd: (() -> Unit)? = null,
 ) {
     val c = AdtTheme.colors
     val app = LocalContext.current.container
@@ -141,6 +143,7 @@ fun SongRow(
             }
         }
         if (selected != null) SelectMark(selected)
+        else if (onAdd != null) IconBtn(AdtIcons.Plus, "Listeye ekle: ${song.title}", onAdd, tint = c.accent, size = 40.dp, iconSize = 22.dp)
         else IconBtn(AdtIcons.More, "Seçenekler", onMore, tint = c.muted, size = 40.dp, iconSize = 20.dp)
     }
 }

@@ -11,7 +11,22 @@ class Settings(context: Context) {
 
     private val prefs: SharedPreferences = context.getSharedPreferences("adt_settings", Context.MODE_PRIVATE)
 
-    inner class Pref<T>(private val key: String, private val default: T) {
+    private val all = mutableListOf<Pref<*>>()
+
+    /**
+     * Yedeğe girecek ayarlar. Bu telefona özgü olanlar (sayaçlar, oturum, son sıra, liste kimlikleri,
+     * izin isteyenler) girmez; bkz. [LOCAL_KEYS].
+     */
+    fun snapshot(): org.json.JSONObject = org.json.JSONObject().apply {
+        all.filter { it.key !in LOCAL_KEYS }.forEach { put(it.key, it.value) }
+    }
+
+    /** Yedekteki ayarları uygular; tanınmayan ya da türü tutmayan kayıtlar atlanır. Uygulanan sayıyı döner. */
+    fun restore(o: org.json.JSONObject): Int =
+        all.count { it.key !in LOCAL_KEYS && o.has(it.key) && it.setRaw(o.opt(it.key)) }
+
+    inner class Pref<T>(val key: String, private val default: T) {
+        init { all += this }
         private val state = MutableStateFlow(read())
         val flow: StateFlow<T> = state.asStateFlow()
         val value: T get() = state.value
@@ -39,6 +54,31 @@ class Settings(context: Context) {
             }.apply()
             state.value = v
         }
+
+        /** JSON'dan gelen değeri ayarın kendi türüne çevirir. */
+        @Suppress("UNCHECKED_CAST")
+        internal fun setRaw(raw: Any?): Boolean {
+            val v: Any = when (default) {
+                is Boolean -> raw as? Boolean
+                is Int -> (raw as? Number)?.toInt()
+                is Long -> (raw as? Number)?.toLong()
+                is Float -> (raw as? Number)?.toFloat()?.takeIf { it.isFinite() }
+                is String -> raw as? String
+                else -> null
+            } ?: return false
+            set(v as T)
+            return true
+        }
+    }
+
+    companion object {
+        /** Başka telefona taşınması anlamsız ya da yanlış olan ayarlar. */
+        val LOCAL_KEYS = setOf(
+            "data_month", "data_mobile_bytes", "data_wifi_bytes", "yt_visitor_data", "yt_visitor_at",
+            "bt_auto_play", "instant_always", "offline_lists", "pinned_lists", "seen_news", "seen_wrapped",
+            "watcher_cursor", "artist_urls", "artist_last_seen", "last_weekly_notice", "last_update_check",
+            "last_queue", "last_index", "last_position", "last_shuffle", "last_repeat", "last_order",
+        )
     }
 
     /** "system", "light" veya "dark" */

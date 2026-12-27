@@ -229,7 +229,8 @@ fun ApplePlayerScreen() {
     val volumeBar by app.settings.playerVolumeBar.flow.collectAsState()
     val scope = rememberCoroutineScope()
     val liked = song.id in likedIds
-    val soundChanged = abs(state.speed - 1f) > 0.001f || abs(state.semitones) > 0.05f
+    val karaoke by app.karaoke.collectAsState()
+    val soundChanged = karaoke || abs(state.speed - 1f) > 0.001f || abs(state.semitones) > 0.05f
     val colors = appleColors(AdtTheme.colors)
 
     AutoOpenLyrics(song, placement)
@@ -349,12 +350,8 @@ fun ApplePlayerScreen() {
                 Spacer(Modifier.height(18.dp))
                 AppleSeek(progress, onSeek = { app.player.seekTo(it) })
                 if (soundChanged || state.isBuffering) {
-                    val st = kotlin.math.round(state.semitones).toInt()
                     Txt(
-                        if (state.isBuffering) "YÜKLENİYOR" else listOfNotNull(
-                            if (state.speed != 1f) "%.2fx".format(state.speed) else null,
-                            if (st != 0) (if (st > 0) "+$st ton" else "$st ton") else null,
-                        ).joinToString(" · "),
+                        if (state.isBuffering) "YÜKLENİYOR" else soundLabel(state, karaoke).orEmpty(),
                         AdtTheme.type.label, color = Color.White.copy(alpha = 0.6f),
                         modifier = Modifier.fillMaxWidth().padding(top = 2.dp).press { ui.show(SheetSpec.Speed) },
                         align = androidx.compose.ui.text.style.TextAlign.Center,

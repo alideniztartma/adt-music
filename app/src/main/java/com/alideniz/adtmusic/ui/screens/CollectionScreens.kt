@@ -34,6 +34,7 @@ import com.alideniz.adtmusic.ui.components.SkeletonRows
 import com.alideniz.adtmusic.ui.icons.AdtIcon
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -437,6 +438,7 @@ fun LocalPlaylistScreen(id: Long) {
     val selection = rememberSelection(id)
     val words = remember(query) { queryWords(query) }
     val shownSongs = remember(songs, words) { if (words.isEmpty()) songs else songs.filter { it.matchesQuery(words) } }
+    val ideas = remember(id) { IdeasState() }
 
     fun editCover() = ui.show(
         SheetSpec.PlaylistCover(
@@ -518,6 +520,10 @@ fun LocalPlaylistScreen(id: Long) {
             onMore = { ui.show(SheetSpec.SongOptions(it, playlistId = id, onSelect = { selection.start(it) })) },
             selection = selection,
         )
+        if (words.isEmpty() && !selection.active) listIdeas(ideas, songs, player.current?.id, player.isPlaying, liked, downloads,
+            onPlay = { l, i -> app.player.play(l, i) },
+            onMore = { ui.show(SheetSpec.SongOptions(it)) },
+            onAdd = { s -> app.appScope.launch { app.dao.addToPlaylist(id, s); app.toast("Listeye eklendi: ${s.title}") } })
         item { Spacer(Modifier.height(LocalBottomInset.current + if (selection.active) 110.dp else 24.dp)) }
     }
     DetailBar(name, listState, { ui.back() }, from = 280.dp, fillFrom = 8.dp) {
@@ -532,6 +538,60 @@ fun LocalPlaylistScreen(id: Long) {
             }
         }
     })
+    }
+}
+
+/** Liste sonundaki öneriler; listenin sonuna inilene kadar hiçbir şey istenmez. */
+private class IdeasState {
+    var round by mutableIntStateOf(0)
+    var loading by mutableStateOf(false)
+    var songs by mutableStateOf<List<Song>>(emptyList())
+    var loadedRound = -1
+}
+
+private const val IDEAS_SHOWN = 6
+
+private fun androidx.compose.foundation.lazy.LazyListScope.listIdeas(
+    st: IdeasState,
+    songs: List<Song>,
+    currentId: String?,
+    isPlaying: Boolean,
+    liked: Set<String>,
+    downloads: Map<String, com.alideniz.adtmusic.playback.DlInfo>,
+    onPlay: (List<Song>, Int) -> Unit,
+    onMore: (Song) -> Unit,
+    onAdd: (Song) -> Unit,
+) {
+    if (songs.size < 3) return
+    val have = songs.mapTo(HashSet()) { it.id }
+    val shown = st.songs.filter { it.id !in have }.take(IDEAS_SHOWN)
+    item(key = "oneri-baslik") {
+        val app = LocalContext.current.container
+        val online by app.network.online.collectAsState()
+        // Eklene eklene azalınca kendiliğinden yenileri gelir
+        LaunchedEffect(st.round, online, shown.size < 2) {
+            if (!online || (st.loadedRound == st.round && shown.size >= 2)) return@LaunchedEffect
+            if (st.loadedRound == st.round) { if (st.songs.isNotEmpty()) st.round++; return@LaunchedEffect }
+            st.loading = true
+            try { app.listIdeas.load(songs, st.round).let { if (it.isNotEmpty()) st.songs = it }; st.loadedRound = st.round } finally { st.loading = false }
+        }
+        if (shown.isNotEmpty() || st.loading) Column {
+            Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 12.dp, top = 26.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Txt("Bunlar da yakışır", AdtTheme.type.title)
+                    Txt("Listendeki şarkılara göre", AdtTheme.type.caption, color = AdtTheme.colors.muted)
+                }
+                IconBtn(AdtIcons.Refresh, "Başka öneriler", { if (!st.loading) st.round++ }, tint = AdtTheme.colors.muted, size = 40.dp, iconSize = 20.dp)
+            }
+            if (st.loading) SkeletonRows(4)
+        }
+    }
+    if (!st.loading) itemsIndexed(shown, key = { _, s -> "oneri-${s.id}" }) { i, s ->
+        SongRow(
+            song = s, onClick = { onPlay(shown, i) }, onMore = { onMore(s) },
+            isCurrent = currentId == s.id, isPlaying = isPlaying, liked = s.id in liked, download = downloads[s.id],
+            onAdd = { onAdd(s) },
+        )
     }
 }
 

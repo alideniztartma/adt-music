@@ -48,10 +48,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
@@ -151,7 +148,8 @@ private fun MinimalPlayerScreen() {
     // Saniyede 5 kez değişir: burada okunmaz, gösteren parçalara kaynak olarak verilir
     val progress = app.player.progress.collectAsState()
     val song = state.current ?: return
-    val soundChanged = kotlin.math.abs(state.speed - 1f) > 0.001f || kotlin.math.abs(state.semitones) > 0.05f
+    val karaoke by app.karaoke.collectAsState()
+    val soundChanged = karaoke || kotlin.math.abs(state.speed - 1f) > 0.001f || kotlin.math.abs(state.semitones) > 0.05f
     val songMomentsAll by remember(song.id) { app.dao.momentsForSong(song.id) }.collectAsState(initial = emptyList())
     val nowMs = System.currentTimeMillis()
     val songMoments = songMomentsAll.filter { it.revealAt == null || it.revealed || it.revealAt <= nowMs }
@@ -469,12 +467,9 @@ private fun MinimalProgress(
         if (state.isBuffering) {
             Txt(if (online) "YÜKLENİYOR" else "İNTERNET BEKLENİYOR", AdtTheme.type.label, color = c.accent)
         } else if (soundChanged) {
-            val st = kotlin.math.round(state.semitones).toInt()
+            val karaoke by app.karaoke.collectAsState()
             Txt(
-                listOfNotNull(
-                    if (state.speed != 1f) "%.2fx".format(state.speed) else null,
-                    if (st != 0) (if (st > 0) "+$st TON" else "$st TON") else null,
-                ).joinToString(" · "),
+                soundLabel(state, karaoke).orEmpty().uppercase(java.util.Locale("tr")),
                 AdtTheme.type.label, color = c.accent,
                 modifier = Modifier.press(label = "Hız ve ton") { ui.show(SheetSpec.Speed) },
             )
@@ -541,11 +536,7 @@ private fun SwipeCover(song: Song, state: PlayerUiState, modifier: Modifier = Mo
     val beatActive by app.spectrum.active.collectAsState()
     val level = app.spectrum.level.collectAsState()
     val breath = if (mode != "off" && (state.isPlaying || amount > 0f)) { // dururken boşuna kare istemesin
-        rememberInfiniteTransition(label = "breath").animateFloat(
-            0f, 1f,
-            infiniteRepeatable(tween(2400, easing = FastOutSlowInEasing), RepeatMode.Reverse),
-            label = "breathV",
-        )
+        com.alideniz.adtmusic.ui.components.rememberCalmPhase(4800)
     } else null
     val useBeat = beatMode && beatActive
 
@@ -560,7 +551,8 @@ private fun SwipeCover(song: Song, state: PlayerUiState, modifier: Modifier = Mo
                     val pulse = when {
                         amount == 0f -> 0f
                         useBeat -> level.value
-                        else -> breath?.value ?: 0f
+                        // Bir yarısında büyür, öbüründe küçülür
+                        else -> breath?.let { FastOutSlowInEasing.transform(1f - kotlin.math.abs(it.value * 2f - 1f)) } ?: 0f
                     }
                     val sc = 1f - 0.035f * amount + 0.035f * amount * pulse
                     scaleX = sc; scaleY = sc
@@ -743,7 +735,7 @@ fun LyricsPane(song: Song, progress: State<Progress>, modifier: Modifier = Modif
                             "SENKRON DEĞİL", AdtTheme.type.label, color = c.muted,
                             modifier = Modifier.padding(bottom = 12.dp),
                         )
-                        data.lines.forEach { line ->
+                        data.lines.forEachIndexed { at, line ->
                             Txt(
                                 line.text.ifBlank { " " }.let { if (upper) it.uppercase(java.util.Locale("tr")) else it },
                                 AdtTheme.type.title.copy(
@@ -753,7 +745,7 @@ fun LyricsPane(song: Song, progress: State<Progress>, modifier: Modifier = Modif
                                 ),
                                 modifier = if (line.text.isBlank()) Modifier else Modifier.press(
                                     label = "Söz kartı",
-                                    onLongClick = { ui.show(SheetSpec.LyricCard(song, line.text)) },
+                                    onLongClick = { ui.show(SheetSpec.LyricCard.of(song, data.lines, at)) },
                                 ) {},
                             )
                         }
@@ -864,7 +856,7 @@ private fun SyncedLyrics(song: Song, lyrics: Lyrics, progress: State<Progress>, 
                 .fillMaxWidth()
                 .press(
                     label = "Buraya atla",
-                    onLongClick = if (line.text.isBlank()) null else ({ ui.show(SheetSpec.LyricCard(song, line.text)) }),
+                    onLongClick = if (line.text.isBlank()) null else ({ ui.show(SheetSpec.LyricCard.of(song, lyrics.lines, i)) }),
                 ) { app.player.seekTo(line.timeMs) }
                 .padding(vertical = linePad)
                 .graphicsLayer {
@@ -1013,9 +1005,10 @@ val MINI_PLAYER_SPACE = 72.dp
 /**
  * Alt menünün üstünde duran küçük oynatıcı: çalan şarkının renginden hafifçe boyanan bir kart.
  * Yukarı çekince parmağı izleyerek açılır, yana kaydırınca şarkı değişir, aşağı çekince çalma biter.
+ * [inBar]: yan tutulan telefonda sekmelerle aynı satırdadır (altında liste yok, gölge ve geçiş gerekmez).
  */
 @Composable
-fun MiniPlayer(modifier: Modifier = Modifier) {
+fun MiniPlayer(modifier: Modifier = Modifier, inBar: Boolean = false) {
     val app = LocalContext.current.container
     val ui = LocalAppUi.current
     val c = AdtTheme.colors
@@ -1031,22 +1024,23 @@ fun MiniPlayer(modifier: Modifier = Modifier) {
     val showProgress by app.settings.miniPlayerProgress.flow.collectAsState()
     val online by app.network.online.collectAsState()
     val shape = AdtTheme.cardShape
+    val coverSize = if (inBar) 40.dp else 46.dp
     val bg by animateColorAsState(c.tint(if (c.isDark) 0.20f else 0.16f), tween(600), label = "miniBg")
     val fade = c.paper
 
     Box(
         modifier
             .fillMaxWidth()
-            .height(MINI_PLAYER_SPACE)
+            .height(if (inBar) 60.dp else MINI_PLAYER_SPACE)
             // Listenin sonu kartın arkasında yumuşakça kaybolsun
-            .background(Brush.verticalGradient(0f to fade.copy(alpha = 0f), 0.55f to fade.copy(alpha = 0.92f), 1f to fade))
+            .then(if (inBar) Modifier else Modifier.background(Brush.verticalGradient(0f to fade.copy(alpha = 0f), 0.55f to fade.copy(alpha = 0.92f), 1f to fade)))
             .graphicsLayer {
                 translationY = dragY.value.coerceAtLeast(0f)
                 alpha = (1f - (dragY.value / 260f).coerceIn(0f, 0.85f)) * (1f - (ui.player.fraction.value / 0.2f).coerceIn(0f, 1f))
             }
             .padding(horizontal = 8.dp)
-            .padding(bottom = 8.dp)
-            .shadow(if (c.isDark) 0.dp else 6.dp, shape, ambientColor = Color.Black.copy(alpha = 0.35f), spotColor = Color.Black.copy(alpha = 0.35f))
+            .padding(top = if (inBar) 4.dp else 0.dp, bottom = if (inBar) 4.dp else 8.dp)
+            .shadow(if (c.isDark || inBar) 0.dp else 6.dp, shape, ambientColor = Color.Black.copy(alpha = 0.35f), spotColor = Color.Black.copy(alpha = 0.35f))
             .clip(shape)
             .background(bg)
             .pointerInput(Unit) {
@@ -1104,11 +1098,11 @@ fun MiniPlayer(modifier: Modifier = Modifier) {
                     },
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Box(Modifier.size(46.dp).miniCoverSpot(AdtTheme.corner * 0.6f), contentAlignment = Alignment.Center) {
-                    Crossfade(song.thumbnail, animationSpec = tween(260), label = "miniCover") { Cover(it, Modifier.size(46.dp), shape = AdtTheme.smallShape) }
+                Box(Modifier.size(coverSize).miniCoverSpot(AdtTheme.corner * 0.6f), contentAlignment = Alignment.Center) {
+                    Crossfade(song.thumbnail, animationSpec = tween(260), label = "miniCover") { Cover(it, Modifier.size(coverSize), shape = AdtTheme.smallShape) }
                     // İlk çalmada / ararken yükleniyor olduğu görülsün
                     if (state.isBuffering) {
-                        Box(Modifier.size(46.dp).clip(AdtTheme.smallShape).background(Color.Black.copy(alpha = 0.45f)), contentAlignment = Alignment.Center) {
+                        Box(Modifier.size(coverSize).clip(AdtTheme.smallShape).background(Color.Black.copy(alpha = 0.45f)), contentAlignment = Alignment.Center) {
                             PlayingBars(Color.White, true)
                         }
                     }

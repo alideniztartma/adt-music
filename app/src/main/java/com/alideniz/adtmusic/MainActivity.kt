@@ -458,6 +458,12 @@ private fun AdtRoot(
             app.appScope.launch { com.alideniz.adtmusic.ui.screens.openSharedList(app, ui, shared) }
             return@LaunchedEffect
         }
+        // Spotify listesi paylaşıldı: aktarma kendiliğinden başlar
+        if ("spotify.com/" in link || "spotify.link/" in link) {
+            app.importer.start(link)
+            ui.navigate(Routes.IMPORT)
+            return@LaunchedEffect
+        }
         val list = YouTubeRepository.playlistIdOf(link)
         val video = YouTubeRepository.videoIdOf(link)
         when {
@@ -482,7 +488,10 @@ private fun AdtRoot(
     val navBarInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     // Wrapped bir hikâye: ekranın tamamını kaplar (alt çubuk Paylaş düğmelerinin üstüne binmesin)
     val immersive = currentRoute == Routes.WRAPPED
-    val bottomInset = if (immersive) navBarInset else navBarInset + 61.dp + if (hasSong) MINI_PLAYER_SPACE else 0.dp
+    // Yan tutulan telefonda yükseklik az: mini oynatıcı sekmelerin yanına, aynı satıra geçer
+    val oneRow = androidx.compose.ui.platform.LocalConfiguration.current.let { it.screenWidthDp > it.screenHeightDp && it.screenHeightDp < 500 }
+    val miniSpace = if (oneRow) 0.dp else MINI_PLAYER_SPACE
+    val bottomInset = if (immersive) navBarInset else navBarInset + 61.dp + if (hasSong) miniSpace else 0.dp
 
     val emphasized = CubicBezierEasing(0.2f, 0f, 0f, 1f)
     val pageAnim by app.settings.pageTransition.flow.collectAsState()
@@ -500,7 +509,7 @@ private fun AdtRoot(
         com.alideniz.adtmusic.ui.components.LocalHapticsEnabled provides haptics,
         com.alideniz.adtmusic.ui.components.LocalPressStyle provides (if (reduce) "none" else pressAnim),
     ) {
-        val miniTop = with(androidx.compose.ui.platform.LocalDensity.current) { (navBarInset + 61.dp + MINI_PLAYER_SPACE).toPx() }
+        val miniTop = with(androidx.compose.ui.platform.LocalDensity.current) { (navBarInset + 61.dp + miniSpace).toPx() }
         Box(
             Modifier.fillMaxSize().background(c.paper).onGloballyPositioned {
                 ui.player.root = it
@@ -641,16 +650,24 @@ private fun AdtRoot(
                     // Oynatıcı yükselirken alt bölüm aşağı iner; tam ekran sayfada bütünüyle çekilir
                     .graphicsLayer { translationY = maxOf(ui.player.fraction.value.coerceIn(0f, 1f) * 0.6f, barsAway.value) * size.height }
             ) {
-                AnimatedVisibility(
-                    visible = hasSong,
-                    enter = slideInVertically(spring(dampingRatio = 0.8f, stiffness = Spring.StiffnessMediumLow)) { it } + fadeIn(),
-                    exit = slideOutVertically(tween(220)) { it } + fadeOut(tween(160)),
-                ) {
-                    MiniPlayer()
-                }
-                BottomTabs(currentRoute, navLabels) { route ->
+                val onTab: (String) -> Unit = { route ->
                     // Zaten bu sekmenin kökündeysek listeyi başa al
                     if (currentRoute == route) ui.scrollTop++ else navigateTo(nav, route)
+                }
+                val mini: @Composable (Modifier) -> Unit = { m ->
+                    AnimatedVisibility(
+                        visible = hasSong,
+                        modifier = m,
+                        enter = slideInVertically(spring(dampingRatio = 0.8f, stiffness = Spring.StiffnessMediumLow)) { it } + fadeIn(),
+                        exit = slideOutVertically(tween(220)) { it } + fadeOut(tween(160)),
+                    ) {
+                        MiniPlayer(inBar = oneRow)
+                    }
+                }
+                if (oneRow) BottomTabs(currentRoute, labels = false, onSelect = onTab, beside = { mini(Modifier.weight(3f)) })
+                else {
+                    mini(Modifier)
+                    BottomTabs(currentRoute, navLabels, onSelect = onTab)
                 }
             }
 
@@ -750,7 +767,12 @@ private fun tabOf(route: String?): String? = when (route) {
 }
 
 @Composable
-private fun BottomTabs(currentRoute: String?, labels: Boolean, onSelect: (String) -> Unit) {
+private fun BottomTabs(
+    currentRoute: String?,
+    labels: Boolean,
+    onSelect: (String) -> Unit,
+    beside: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit = {},
+) {
     val c = AdtTheme.colors
     val activeTab = tabOf(currentRoute)
     Column(Modifier.fillMaxWidth().background(c.paper)) {
@@ -776,6 +798,7 @@ private fun BottomTabs(currentRoute: String?, labels: Boolean, onSelect: (String
                     }
                 }
             }
+            beside()
         }
         Spacer(Modifier.navigationBarsPadding())
     }

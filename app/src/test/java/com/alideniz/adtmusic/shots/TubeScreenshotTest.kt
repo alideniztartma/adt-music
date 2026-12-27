@@ -99,6 +99,24 @@ class TubeScreenshotTest {
         open(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(link))) { settle(12); assertEquals(1, runBlocking { app.dao.playlistsOnce() }.count { it.name == "Yol için" }) }
     }
 
+    @Test fun spotifyShareImportsList() {
+        app.importer.readPage = { com.alideniz.adtmusic.ListImportTest.PAGE }
+        fun share(after: () -> Unit) = open(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, "Şuna bak https://open.spotify.com/playlist/ab12?si=1")) {
+            repeat(80) { if (app.importer.state.value.running) Thread.sleep(50) } // boş arama bir kez yinelenir
+            settle(24); after()
+        }
+        fun songs() = runBlocking { app.dao.playlistsOnce().single { it.name == "Yol" }.let { app.dao.playlistSongsOnce(it.id) } }
+        share {
+            shot("d9-aktarildi")
+            assertEquals(listOf("Gece Vapuru", "Son Vapur"), songs().map { it.title })
+            assertEquals(listOf("Hiç Olmayan Şarkı · Kimse"), app.importer.state.value.missing)
+        }
+        // Yeniden paylaşılınca kopya yok; elle çıkarılan şarkı yerine gelir
+        runBlocking { val l = app.dao.playlistsOnce().single { it.name == "Yol" }; app.dao.removeFromPlaylist(l.id, songs()[0].id) }
+        share { assertEquals(2, songs().size); assertEquals(1, app.importer.state.value.added) }
+        app.importer.cancel()
+    }
+
     @Test fun albumIsSavedOnce() = open {
         search(); tap("Vapur Saatleri"); settle(8)
         assertTrue("liste:alb0" in tube.asked)
@@ -106,5 +124,34 @@ class TubeScreenshotTest {
         val l = runBlocking { app.dao.playlistsOnce() }.filter { it.name == "Vapur Saatleri" }
         assertEquals(1, l.size)
         assertEquals(10, runBlocking { app.dao.playlistSongsOnce(l[0].id) }.size)
+    }
+
+    @Test fun listIdeasAddToPlaylist() {
+        val id = runBlocking { app.dao.createPlaylistWith("Yol için", s.take(4), null) }
+        fun ids() = runBlocking { app.dao.playlistSongsOnce(id).map { it.id } }
+        open(Intent().putExtra("shortcut", "playlist:$id")) {
+            settle(12)
+            rule.onAllNodes(androidx.compose.ui.test.hasScrollToIndexAction()).onFirst().performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, 1600f) }
+            settle(16); shot("e1-liste-onerileri")
+            val seeds = tube.asked.filter { it.startsWith("radyo:") }
+            assertEquals("Üç şarkının radyosu istenir", 3, seeds.size)
+            val row = rule.onAllNodes(hasContentDescription("Listeye ekle:", substring = true) and hasClickAction()).onFirst()
+            row.performSemanticsAction(SemanticsActions.OnClick); settle(12)
+            assertEquals(5, ids().size)
+            assertEquals("Var olanların sırası değişmez", s.take(4).map { it.id }, ids().take(4))
+            shot("e2-oneri-eklendi")
+        }
+    }
+
+    @Test fun secondSharedListWaitsItsTurn() = open {
+        app.importer.readPage = { url -> com.alideniz.adtmusic.ListImportTest.PAGE.replace("\"Yol\"", if ("ab12" in url) "\"Birinci\"" else "\"İkinci\"") }
+        app.importer.start("https://open.spotify.com/playlist/ab12"); app.importer.start("https://open.spotify.com/playlist/cd34")
+        app.importer.start("https://open.spotify.com/playlist/cd34") // aynısı iki kez sıraya girmez
+        fun names() = runBlocking { app.dao.playlistsOnce().map { it.name }.filter { it == "Birinci" || it == "İkinci" } }
+        repeat(60) { if (names().size < 2) settle(2) }
+        settle(6)
+        assertEquals(listOf("Birinci", "İkinci"), names())
+        assertEquals("İkinci", app.importer.state.value.title)
+        app.importer.cancel()
     }
 }
