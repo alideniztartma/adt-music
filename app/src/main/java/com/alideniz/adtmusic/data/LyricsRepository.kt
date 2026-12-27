@@ -95,7 +95,7 @@ class LyricsRepository(
 
     private fun build(synced: String?, plain: String?): Lyrics? {
         if (!synced.isNullOrBlank()) {
-            val lines = Lrc.parse(synced).map { LyricLine(it.timeMs, it.text, it.words) }
+            val lines = Lrc.withBreaks(Lrc.parse(synced)).map { LyricLine(it.timeMs, it.text, it.words) }
             if (lines.isNotEmpty()) return Lyrics(lines, synced = true)
         }
         if (!plain.isNullOrBlank()) {

@@ -633,12 +633,12 @@ fun SettingsScreen() {
             Group("Sözler") {
                 Choice(
                     "Animasyon",
-                    listOf("apple" to "Apple Music", "letters" to "Harf harf", "word" to "Kelime kelime", "fill" to "Dolgu", "glow" to "Parlama", "focus" to "Odak"),
+                    LYRIC_ANIMATIONS,
                     lyricsAnim,
                 ) { s.lyricsAnimation.set(it) }
                 LyricsPreview(lyricsAnim, lyricsAlign)
                 Choice("Hizalama", listOf("start" to "Sola", "center" to "Ortala"), lyricsAlign) { s.lyricsAlign.set(it) }
-                Choice("Yazı boyutu", listOf(22 to "Küçük", 26 to "Orta", 32 to "Büyük", 38 to "Dev"), lyricsSize) { s.lyricsTextSize.set(it) }
+                Choice("Yazı boyutu", LYRIC_SIZES, lyricsSize) { s.lyricsTextSize.set(it) }
                 Choice("Kalınlık", listOf("medium" to "İnce", "bold" to "Kalın", "extrabold" to "Çok kalın"), lyricsWeight) { s.lyricsWeight.set(it) }
                 Choice("Satır aralığı", listOf("tight" to "Sıkı", "normal" to "Normal", "wide" to "Geniş"), lyricsSpacing) { s.lyricsSpacing.set(it) }
                 Choice("Çalan satırın rengi", listOf("accent" to "Vurgu rengi", "ink" to "Yazı rengi"), lyricsHighlight) { s.lyricsHighlight.set(it) }

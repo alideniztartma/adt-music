@@ -858,10 +858,11 @@ private fun SyncedLyrics(song: Song, lyrics: Lyrics, progress: State<Progress>, 
                 "glow" -> if (isCurrent) 1f else 0.35f
                 "apple", "letters" -> if (isCurrent) 1f else if (i < currentIndex) 0.3f else (0.5f - distance * 0.04f).coerceAtLeast(0.28f)
                 else -> 1f
-            }
+            }.let { if (userScrolling && !isCurrent) maxOf(it, 0.6f) else it }
             val scale by animateFloatAsState(targetScale, spring(dampingRatio = 0.7f, stiffness = 220f), label = "lyScale")
             val alpha by animateFloatAsState(targetAlpha, tween(420), label = "lyAlpha")
-            val wantsBlur = (animation == "focus" || soft || blurPref) && !isCurrent && Build.VERSION.SDK_INT >= 31
+            // Parmakla gezerken bütün satırlar okunur olsun
+            val wantsBlur = !userScrolling && (animation == "focus" || soft || blurPref) && !isCurrent && Build.VERSION.SDK_INT >= 31
             val blurTarget = if (wantsBlur) (distance * if (soft) 1.4f else 1.2f).coerceAtMost(if (soft) 5f else 4f) else 0f
             val blurAnim by animateFloatAsState(blurTarget, tween(420), label = "lyBlur")
             val blur = blurAnim.dp
@@ -887,6 +888,10 @@ private fun SyncedLyrics(song: Song, lyrics: Lyrics, progress: State<Progress>, 
 
             val pastColor = if (animation == "fill" || animation == "word") c.faint else c.muted
             when {
+                line.text.isBlank() && next - line.timeMs >= 3_000 && i < lines.lastIndex -> BreakDots(
+                    isCurrent, { position.longValue + LYRIC_LEAD_MS - line.timeMs }, next - line.timeMs,
+                    textSize, lineFactor, centered = textAlign == TextAlign.Center, color = if (isCurrent) hi else c.muted, modifier = modifier,
+                )
                 animation == "letters" -> {
                     val plan = remember(line, text, next) {
                         val words = line.words.map { it.copy(timeMs = it.timeMs - line.timeMs) }

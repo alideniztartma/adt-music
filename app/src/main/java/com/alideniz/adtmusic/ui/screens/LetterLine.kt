@@ -3,6 +3,7 @@ package com.alideniz.adtmusic.ui.screens
 import android.animation.ValueAnimator
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.derivedStateOf
@@ -12,6 +13,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
@@ -21,9 +23,12 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
+import androidx.compose.ui.unit.sp
 import com.alideniz.adtmusic.core.LetterTiming
 import com.alideniz.adtmusic.ui.theme.AdtTheme
 import kotlin.math.PI
@@ -174,4 +179,35 @@ private fun DrawScope.drawPart(l: TextLayoutResult, r: Rect, color: Color, alpha
         if (grow != 1f) scale(grow, grow, pivot)
         clipRect(r.left, r.top, r.right, r.bottom)
     }) { drawText(l, color = color.copy(alpha = color.alpha * alpha)) }
+}
+
+/**
+ * Çalgı arası: sırayla dolan üç nokta, sözün ne zaman geleceğini gösterir. Hareketi yalnızca şarkının
+ * konumundan gelir: şarkı durunca durur, çalan satır değilken yeniden çizilmez.
+ */
+@Composable
+internal fun BreakDots(
+    current: Boolean, atMs: () -> Long, lengthMs: Long, textSize: Int, lineFactor: Float, centered: Boolean, color: Color, modifier: Modifier = Modifier,
+) {
+    val systemStill = remember { !ValueAnimator.areAnimatorsEnabled() }
+    val still = AdtTheme.reduceMotion || systemStill
+    val density = androidx.compose.ui.platform.LocalDensity.current
+    val height = with(density) { (textSize * lineFactor).sp.toDp() }
+    val clock by rememberUpdatedState(atMs)
+    androidx.compose.foundation.layout.Box(
+        modifier.height(height).semantics { contentDescription = "Çalgı arası" }.drawBehind {
+            val r = textSize.sp.toPx() * 0.19f
+            val gap = r * 3.1f
+            val at = if (current) clock().coerceIn(0, lengthMs) else 0L
+            val f = at.toFloat() / lengthMs
+            // Söz gelmeden hemen önce noktalar toplanıp kaybolur
+            val leave = if (current && !still) ((lengthMs - at) / 450f).coerceIn(0f, 1f) else 1f
+            val breath = if (current && !still) 1f + 0.12f * sin(at / 1000f * PI.toFloat()) else 1f
+            val first = if (centered) size.width / 2f - gap else r * 1.25f
+            for (k in 0 until 3) {
+                val full = if (current) (f * 3f - k).coerceIn(0f, 1f) else 0f
+                drawCircle(color, r * breath * leave, Offset(first + k * gap, size.height / 2f), alpha = if (current) 0.3f + 0.7f * full else 0.5f)
+            }
+        },
+    )
 }

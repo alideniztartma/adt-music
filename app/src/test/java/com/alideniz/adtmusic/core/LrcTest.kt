@@ -37,6 +37,21 @@ class LrcTest {
         assertEquals(emptyList<Lrc.Word>(), Lrc.parse("[00:10.00]Bir iki").single().words)
     }
 
+    @Test fun calgiAralari() {
+        val l = Lrc.withBreaks(Lrc.parse("[00:20.00]Bir iki\n[00:24.00]üç dört\n[00:50.00]beş\n[00:58.00]son"))
+        assertEquals(listOf("", "Bir iki", "üç dört", "", "beş", "son"), l.map { it.text })
+        assertEquals(0L, l[0].timeMs)
+        assertEquals(26_970L, l[3].timeMs) // üç dört: 1,97 sn söylenir, 1 sn pay
+        assertEquals(l.map { it.timeMs }.sorted(), l.map { it.timeMs })
+        // Yazan zaten boş satır koyduysa ya da giriş kısaysa eklenmez
+        val own = Lrc.parse("[00:03.00]Bir\n[00:06.00]\n[00:40.00]iki")
+        assertEquals(own, Lrc.withBreaks(own))
+        // Kelime zamanı varsa ara, son kelimeden sonra başlar
+        val w = Lrc.withBreaks(Lrc.parse("[00:01.00]<00:01.00>Uzun <00:09.00>nota<00:12.00>\n[00:30.00]son"))
+        assertEquals(12_000L, w[1].timeMs)
+        assertEquals(emptyList<Lrc.Line>(), Lrc.withBreaks(emptyList()))
+    }
+
     @Test fun elleKaydirma() {
         val lrc = "[ar:Biri]\n[00:10.00]bir\n[00:20.00]iki"
         val early = Lrc.withOffset(lrc, 1500)

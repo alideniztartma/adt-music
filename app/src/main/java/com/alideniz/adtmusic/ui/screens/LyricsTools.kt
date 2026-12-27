@@ -42,6 +42,12 @@ import com.alideniz.adtmusic.ui.theme.AdtTheme
 import com.alideniz.adtmusic.util.formatMs
 import kotlinx.coroutines.launch
 
+/** Söz animasyonları: hem Ayarlar'da hem söz ekranındaki panelde. */
+internal val LYRIC_ANIMATIONS = listOf(
+    "apple" to "Apple Music", "letters" to "Harf harf", "word" to "Kelime kelime", "fill" to "Dolgu", "glow" to "Parlama", "focus" to "Odak",
+)
+internal val LYRIC_SIZES = listOf(22 to "Küçük", 26 to "Orta", 32 to "Büyük", 38 to "Dev")
+
 /** Bir dokunuş sözleri bu kadar kaydırır. */
 private const val STEP_MS = 500L
 
@@ -104,7 +110,14 @@ fun LyricsToolsContent(spec: SheetSpec.LyricsTools, ui: AppUi) {
                     modifier = Modifier.press(label = "Sıfırla") { scope.launch { app.lyrics.shift(song.id, -ms) } }.padding(vertical = 12.dp, horizontal = 4.dp),
                 )
             }
-            Spacer(Modifier.height(8.dp))
+            Spacer(Modifier.height(4.dp))
+            // Görünüm de buradan değişir: Ayarlar'a gidip dönmek gerekmesin
+            val chosen by app.settings.lyricsAnimation.flow.collectAsState()
+            val size by app.settings.lyricsTextSize.flow.collectAsState()
+            // Apple görünümlü oynatıcının kendi söz animasyonu var; orada yalnızca "Harf harf" onun yerine geçer
+            val apple = app.settings.playerStyle.flow.collectAsState().value == "apple"
+            Pick(if (apple) LYRIC_ANIMATIONS.take(2) else LYRIC_ANIMATIONS, if (apple && chosen != "letters") "apple" else chosen, "Animasyon") { app.settings.lyricsAnimation.set(it) }
+            Pick(LYRIC_SIZES, size, "Yazı boyutu") { app.settings.lyricsTextSize.set(it) }
         }
 
         Txt(if (offset == null) "Şarkıcı ve şarkı adıyla ara" else "Sözler yanlış mı? Başkasını seç", AdtTheme.type.bodyStrong)
@@ -145,6 +158,17 @@ fun LyricsToolsContent(spec: SheetSpec.LyricsTools, ui: AppUi) {
         }
         Spacer(Modifier.height(16.dp))
     }
+}
+
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+@Composable
+private fun <T> Pick(options: List<Pair<T, String>>, selected: T, title: String, onSelect: (T) -> Unit) {
+    Txt(title, AdtTheme.type.bodyStrong)
+    Spacer(Modifier.height(8.dp))
+    androidx.compose.foundation.layout.FlowRow(
+        Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) { options.forEach { (value, label) -> com.alideniz.adtmusic.ui.components.Chip(label, value == selected, { onSelect(value) }) } }
+    Spacer(Modifier.height(18.dp))
 }
 
 @Composable

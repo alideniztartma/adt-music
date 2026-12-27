@@ -90,6 +90,29 @@ object Lrc {
         return found
     }
 
+    /** Bundan uzun sessizlik çalgı arasıdır. */
+    private const val BREAK_MS = 8_000L
+
+    /**
+     * Uzun girişe ve satır aralarındaki uzun çalgı bölümlerine boş satır koyar: ekranda ne kadar kaldığı görünür.
+     * Sözü yazan zaten boş satır koyduysa eklenmez.
+     */
+    fun withBreaks(lines: List<Line>): List<Line> {
+        if (lines.none { it.text.isNotBlank() }) return lines
+        val out = ArrayList<Line>(lines.size + 4)
+        if (lines.first().text.isNotBlank() && lines.first().timeMs >= BREAK_MS) out += Line(0, "")
+        lines.forEachIndexed { i, l ->
+            out += l
+            val next = lines.getOrNull(i + 1) ?: return@forEachIndexed
+            if (l.text.isBlank() || next.text.isBlank()) return@forEachIndexed
+            // Kelime zamanı varsa satırın gerçekten bittiği yer, yoksa tahmini süresi (yavaş söylenene pay bırakarak)
+            val lastWord = l.words.lastOrNull()?.let { it.timeMs + if (it.at < l.text.length) 1_500 else 0 }
+            val end = maxOf(lastWord ?: 0, l.timeMs + singMs(l.text, Long.MAX_VALUE) + 1_000)
+            if (next.timeMs - end >= BREAK_MS) out += Line(end, "")
+        }
+        return out
+    }
+
     /**
      * Satırın söylenme süresi: sonraki satıra kadar olan süre, ama araya giren çalgı bölümü sayılmaz.
      * Yoksa kısa bir satırın dolgusu 20 saniye boyunca sürünerek ilerler.

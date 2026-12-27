@@ -188,6 +188,12 @@ class ScreenshotTest {
         letters("19i-harf-harf-uzun", "[00:77.00]Işıl ışıl İstanbul'da çığlık çığlığa koşan çocukların düşü güğümlerde 👨‍👩‍👧 🇹🇷 kaldı ❤️\n[00:90.00]son", at = 79_600)
     }
     @Test fun lyricsLettersRtl() { dark(); letters("19j-harf-harf-sagdan-sola", "[00:70.00]שלום עולם יפה\n[00:77.00]يا حبيبي تعال معي إلى البحر الليلة\n[00:90.00]son", at = 78_900) }
+    @Test fun lyricsIntro() { dark(); letters("19k-calgi-arasi", at = 40_000) }
+    @Test fun lyricsToolsLook() {
+        app.settings.playerStyle.set("minimal"); playing()
+        shot("19l-soz-gorunum", openPlayer = true) { tap("Sözler"); settle(); tap("Söz ayarı"); settle(); tap("Harf harf"); settle(6) }
+        assertEquals("letters", app.settings.lyricsAnimation.value)
+    }
     @Test fun settingsLyrics() { app.settings.lyricsAnimation.set("letters"); settingsAt("sozler", "65-ayarlar-sozler") }
     // ------------------------------------------------------------ tablet
     @Test @Config(sdk = [34], qualifiers = "w800dp-h1280dp-xhdpi")
@@ -228,7 +234,8 @@ class ScreenshotTest {
         shot("19d-soz-karti", openPlayer = true) {
             tap("Sözler"); settle()
             rule.onAllNodes(androidx.compose.ui.test.SemanticsMatcher("söz satırı") { n ->
-                n.config.getOrNull(androidx.compose.ui.semantics.SemanticsActions.OnClick)?.label == "Buraya atla"
+                n.config.getOrNull(androidx.compose.ui.semantics.SemanticsActions.OnClick)?.label == "Buraya atla" &&
+                    n.config.getOrNull(androidx.compose.ui.semantics.SemanticsActions.OnLongClick) != null
             }).onFirst()
                 .performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnLongClick)
             settle(10); tap("+ Alt satır"); settle(4); tap("+ Alt satır"); settle(6)
