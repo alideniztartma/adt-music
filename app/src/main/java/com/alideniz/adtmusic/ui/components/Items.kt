@@ -496,6 +496,8 @@ fun TextInput(
                 keyboardActions = KeyboardActions(onSearch = { onSubmit?.invoke() }, onDone = { onSubmit?.invoke() }),
                 modifier = Modifier
                     .fillMaxWidth()
+                    // Boş kutu ekran okuyucuda adsız kalmasın
+                    .then(if (value.isEmpty()) Modifier.semantics { contentDescription = placeholder } else Modifier)
                     .onFocusChanged { focused = it.isFocused }
                     .then(if (focusRequester != null) Modifier.focusRequester(focusRequester) else Modifier),
             )
