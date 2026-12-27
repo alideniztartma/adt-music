@@ -23,6 +23,20 @@ class LrcTest {
         assertEquals("Bir iki", l[1].text)
     }
 
+    @Test fun kelimeZamanlariSaklanir() {
+        val l = Lrc.parse("[offset:+500]\n[00:10.00]<00:10.00>Bir <00:10.50>iki  <00:11.20>üç<00:12.00>").single()
+        assertEquals("Bir iki üç", l.text)
+        assertEquals(listOf(Lrc.Word(0, 9_500), Lrc.Word(4, 10_000), Lrc.Word(8, 10_700), Lrc.Word(10, 11_500)), l.words)
+        // Tekrarlanan satırda zamanlar o söylenişe kayar
+        val r = Lrc.parse("[00:10.00][00:40.00]<00:10.00>Bir <00:10.50>iki")
+        assertEquals(listOf(40_000L, 40_500L), r[1].words.map { it.timeMs })
+        // Zamanı geri giden bozuk kelimeler kullanılmaz, satır yine görünür
+        val bad = Lrc.parse("[00:10.00]<00:12.00>Bir <00:10.50>iki").single()
+        assertEquals("Bir iki", bad.text)
+        assertEquals(emptyList<Lrc.Word>(), bad.words)
+        assertEquals(emptyList<Lrc.Word>(), Lrc.parse("[00:10.00]Bir iki").single().words)
+    }
+
     @Test fun elleKaydirma() {
         val lrc = "[ar:Biri]\n[00:10.00]bir\n[00:20.00]iki"
         val early = Lrc.withOffset(lrc, 1500)

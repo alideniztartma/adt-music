@@ -4,12 +4,15 @@ package com.alideniz.adtmusic.core
 object Lrc {
 
     /** Zamanı (ms) ve metni olan bir satır. */
-    data class Line(val timeMs: Long, val text: String)
+    data class Line(val timeMs: Long, val text: String, val words: List<Word> = emptyList())
+
+    /** Metnin [at] yerinden başlayan kelimenin (ya da hecenin) zamanı; metnin sonundaki, satırın bittiği andır. */
+    data class Word(val at: Int, val timeMs: Long)
 
     private val TIME = Regex("\\[(\\d{1,3}):(\\d{1,2})(?:[.:](\\d{1,3}))?]")
     private val OFFSET = Regex("\\[offset:\\s*([+-]?\\d+)\\s*]", RegexOption.IGNORE_CASE)
     /** Gelişmiş LRC'deki kelime zamanları: <00:12.34> */
-    private val WORD_TIME = Regex("<\\d{1,3}:\\d{1,2}(?:[.:]\\d{1,3})?>")
+    private val WORD_TIME = Regex("<(\\d{1,3}):(\\d{1,2})(?:[.:](\\d{1,3}))?>")
     private val SPACES = Regex("[ \\t]{2,}")
 
     fun parse(lrc: String): List<Line> {
@@ -19,21 +22,51 @@ object Lrc {
         lrc.removePrefix("\uFEFF").lineSequence().forEach { raw ->
             val stamps = TIME.findAll(raw).toList()
             if (stamps.isEmpty()) return@forEach
-            val text = raw.substring(stamps.last().range.last + 1)
-                .replace(WORD_TIME, " ").replace(SPACES, " ").trim()
+            val body = raw.substring(stamps.last().range.last + 1)
+            val text = body.replace(WORD_TIME, " ").replace(SPACES, " ").trim()
+            val words = wordTimes(body, text)
+            val first = millis(stamps.first())
             stamps.forEach { m ->
-                val (min, sec, frac) = m.destructured
-                val ms = when (frac.length) {
-                    0 -> 0L
-                    1 -> frac.toLong() * 100
-                    2 -> frac.toLong() * 10
-                    else -> frac.toLong()
-                }
-                val t = min.toLong() * 60_000 + sec.toLong() * 1000 + ms - offset
-                out += Line(t.coerceAtLeast(0), text)
+                val at = millis(m)
+                // Tekrarlanan satırda kelime zamanları ilk söylenişe göredir
+                out += Line((at - offset).coerceAtLeast(0), text, words.map { it.copy(timeMs = (it.timeMs + at - first - offset).coerceAtLeast(0)) })
             }
         }
         return out.sortedBy { it.timeMs }
+    }
+
+    private fun millis(m: MatchResult): Long {
+        val (min, sec, frac) = m.destructured
+        val ms = when (frac.length) {
+            0 -> 0L
+            1 -> frac.toLong() * 100
+            2 -> frac.toLong() * 10
+            else -> frac.toLong()
+        }
+        return min.toLong() * 60_000 + sec.toLong() * 1000 + ms
+    }
+
+    /** [body] içindeki kelime zamanları, temizlenmiş [text] üzerindeki yerleriyle. Tutarsızsa boş: satır zamanı yeter. */
+    private fun wordTimes(body: String, text: String): List<Word> {
+        val marks = WORD_TIME.findAll(body).toList()
+        if (marks.isEmpty() || text.isEmpty()) return emptyList()
+        val out = mutableListOf<Word>()
+        val built = StringBuilder()
+        fun piece(s: String, time: Long?) {
+            val t = s.replace(SPACES, " ").trim()
+            if (t.isEmpty()) return
+            if (built.isNotEmpty()) built.append(' ')
+            if (time != null) out += Word(built.length, time)
+            built.append(t)
+        }
+        piece(body.substring(0, marks.first().range.first), null)
+        marks.forEachIndexed { i, m ->
+            val end = marks.getOrNull(i + 1)?.range?.first ?: body.length
+            piece(body.substring(m.range.last + 1, end), millis(m))
+        }
+        if (body.substring(marks.last().range.last + 1).isBlank()) out += Word(text.length, millis(marks.last()))
+        val ordered = out.zipWithNext().all { (a, b) -> a.timeMs <= b.timeMs }
+        return if (ordered && built.toString() == text) out else emptyList()
     }
 
     /** Sözlerin kaç ms öne alındığı (artı: daha erken görünür). */

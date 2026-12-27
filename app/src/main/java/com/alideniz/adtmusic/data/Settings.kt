@@ -137,7 +137,7 @@ class Settings(context: Context) {
     val showFps = Pref("show_fps", false)
     /** "tint", "plain" veya "blur" */
     val playerBackground = Pref("player_background", "tint")
-    /** "fill", "word", "glow" veya "focus" */
+    /** "word", "apple", "letters" (harf harf), "fill", "glow", "focus" */
     val lyricsAnimation = Pref("lyrics_animation", "word")
     /** "start" veya "center" */
     val lyricsAlign = Pref("lyrics_align", "start")

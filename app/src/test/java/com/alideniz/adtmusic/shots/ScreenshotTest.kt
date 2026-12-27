@@ -171,6 +171,24 @@ class ScreenshotTest {
     @Test fun playerIpod() = player("ipod", "17-oynatici-ipod")
     @Test fun playerBrutal() = player("brutal", "18-oynatici-brutalist")
     @Test fun lyrics() { app.settings.playerStyle.set("minimal"); playing(); shot("19-sozler", openPlayer = true) { tap("Sözler") } }
+    // Harf harf söz animasyonu: 80. saniyede "Gece, bana adını söyle" söyleniyor
+    private fun letters(name: String, lrc: String = Samples.lrc, style: String = "minimal", at: Long = 78_300) {
+        app.settings.lyricsAnimation.set("letters")
+        app.settings.playerStyle.set(style); playing()
+        runBlocking { app.dao.saveLyrics(LyricsEntity(Samples.songs[0].id, lrc, null, now)) }
+        app.player.showForTest(app.player.state.value.copy(isPlaying = false), Progress(at, 212_000, 140_000))
+        shot(name, openPlayer = true) { tap("Sözler") }
+    }
+    @Test fun lyricsLetters() = letters("19e-harf-harf")
+    @Test fun lyricsLettersDark() { dark(); letters("19f-harf-harf-koyu") }
+    @Test fun lyricsLettersApple() = letters("19g-harf-harf-apple", style = "apple")
+    @Test fun lyricsLettersReduced() { dark(); app.settings.reduceMotion.set(true); letters("19h-harf-harf-azaltilmis") }
+    @Test fun lyricsLettersMixed() {
+        dark(); app.settings.lyricsUppercase.set(true)
+        letters("19i-harf-harf-uzun", "[00:77.00]Işıl ışıl İstanbul'da çığlık çığlığa koşan çocukların düşü güğümlerde 👨‍👩‍👧 🇹🇷 kaldı ❤️\n[00:90.00]son", at = 79_600)
+    }
+    @Test fun lyricsLettersRtl() { dark(); letters("19j-harf-harf-sagdan-sola", "[00:70.00]שלום עולם יפה\n[00:77.00]يا حبيبي تعال معي إلى البحر الليلة\n[00:90.00]son", at = 78_900) }
+    @Test fun settingsLyrics() { app.settings.lyricsAnimation.set("letters"); settingsAt("sozler", "65-ayarlar-sozler") }
     // ------------------------------------------------------------ tablet
     @Test @Config(sdk = [34], qualifiers = "w800dp-h1280dp-xhdpi")
     fun tabletHome() { playing(); shot("t1-tablet-ana") }
