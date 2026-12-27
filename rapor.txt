@@ -1,0 +1,71 @@
+Performing Streamed Install
+Success
+çökme yok: eski ilk açılış
+şema (5,) ['id', 'title', 'artist', 'thumbnail', 'duration', 'artistUrl', 'likedAt', 'playCount', 'lastPlayedAt', 'totalPlayMs', 'addedAt']
+HIZ eski ana kaydırma: kare 62 takılan 62 (100.00%) p50 117ms p90 150ms p99 500ms
+HIZ eski kütüphane kaydırma: kare 51 takılan 49 (96.08%) p50 150ms p90 200ms p99 500ms
+HIZ eski liste kaydırma: kare 44 takılan 43 (97.73%) p50 101ms p90 150ms p99 200ms
+HIZ eski oynatıcı aç/kapat: kare 36 takılan 36 (100.00%) p50 150ms p90 250ms p99 400ms
+  BULUNAMADI: Oynatıcıyı aç
+çökme yok: eski gezinti
+HIZ eski soğuk açılış ms: [2235, 1970, 2246, 2525, 1981, 2013] ortanca 2235
+eski gerçek çalma: ('ERROR(7)', '0')
+exo tabloları ['android_metadata', 'ExoPlayerVersions', 'ExoPlayerCacheIndex6ef60c1acefca944', 'ExoPlayerDownloads', 'ExoPlayerCacheFileMetadata6ef60c1acefca944', 'ExoPlayerCacheIndex39b3d0efbe8a2012', 'ExoPlayerCacheFileMetadata39b3d0efbe8a2012'] uid 6ef60c1acefca944
+eski indirilen çalıyor: ('PLAYING(3)', '3273') -> ('PLAYING(3)', '6313')
+eski sonraki: ('PLAYING(3)', '93') başlık: Kırık Plak, Mavi Pazartesi, null
+ÖNCE  {'songs': 72, 'playlists': 5, 'playlist_songs': 40, 'history': 125, 'moments': 1, 'followed_artists': 1, 'lyrics': 2, 'search_history': 1, 'liked': 36, 'plays': 146, 'ayar': {'theme': (None, 'light'), 'corner_style': (None, 'soft'), 'font_scale': ('1.0', None), 'player_style': (None, 'minimal'), 'accent_color': ('-42465', None), 'crossfade_sec': ('3', None)}, 'hesap': True, 'indirme': 2}
+Performing Streamed Install
+Success
+çökme yok: yeni ilk açılış (güncelleme)
+SONRA {'songs': 72, 'playlists': 5, 'playlist_songs': 40, 'history': 125, 'moments': 1, 'followed_artists': 1, 'lyrics': 2, 'search_history': 1, 'liked': 36, 'plays': 146, 'ayar': {'theme': (None, 'light'), 'corner_style': (None, 'soft'), 'font_scale': ('1.0', None), 'player_style': (None, 'minimal'), 'accent_color': ('-42465', None), 'crossfade_sec': ('3', None)}, 'hesap': True, 'indirme': 2}
+VERİ KORUNDU
+yeni indirilen çalıyor: ('PLAYING(3)', '3147') -> ('PLAYING(3)', '6257')
+yeni sonraki: ('PLAYING(3)', '168') başlık: Kırık Plak, Mavi Pazartesi, null
+yeni widget öncesi süreç: 8699 ('ERROR(7)', '0')
+com.alideniz.adtmusic/.playback.NowPlayingWidget }
+Broadcast completed: result=0
+yeni widget çal sonrası: ('PLAYING(3)', '19207')
+yeni widget sonraki: ('PLAYING(3)', '25207')
+çökme yok: yeni çevrimdışı ve widget
+HIZ yeni ana kaydırma: kare 0 takılan 0 (0.00%) p50 4950ms p90 4950ms p99 4950ms
+HIZ yeni kütüphane kaydırma: kare 53 takılan 51 (96.23%) p50 150ms p90 200ms p99 600ms
+HIZ yeni liste kaydırma: kare 46 takılan 46 (100.00%) p50 101ms p90 150ms p99 150ms
+  BULUNAMADI: Gece Vapuru
+çökme yok: yeni gezinti
+HIZ yeni soğuk açılış ms: [2610, 1709, 2062, 1896, 1926, 2022] ortanca 2022
+yeni gerçek çalma: ('ERROR(7)', '0')
+çökme yok: yeni gerçek çalma
+HIZ koyu ana kaydırma: kare 61 takılan 54 (88.52%) p50 85ms p90 150ms p99 500ms
+HIZ koyu kütüphane kaydırma: kare 61 takılan 59 (96.72%) p50 150ms p90 150ms p99 300ms
+HIZ koyu liste kaydırma: kare 41 takılan 40 (97.56%) p50 81ms p90 150ms p99 150ms
+  BULUNAMADI: Gece Vapuru
+çökme yok: koyu
+çökme yok: ana ekrana ekle
+listeler: [('Yolda', 8), ('Ders çalışırken', 8), ('Gece', 8), ('Spor', 8), ('Eski favoriler', 8), ('Paylaşılan deneme', 3)]
+çökme yok: paylaşılan liste
+ayar: <string name="offline_lists">6</string>
+indirme sırası: ['2 şarkı indiriliyor']
+çökme yok: hazır tut
+mini: (400, 2010)
+ekrandakiler: ['Beğenilenler', '36 şarkı', 'Seçenekler', 'Seçenekler', 'Seçenekler', 'Dolunay', 'Beğenildi', 'Lale Sokağı · 3:12', 'Seçenekler', 'Sessiz Film', 'Mavi Pazartesi · 3:26', 'Son Tren', 'Beğenildi', 'Peron Dokuz · 3:40', 'Seçenekler', 'Deneme Şarkısı 0', 'Beğenildi', 'Sanatçı 0 · 3:54', 'Seçenekler', 'Deneme Şarkısı 2', 'Sanatçı 2 · 4:08', 'Seçenekler', 'Deneme Şarkısı 4', 'Beğenildi', 'Sanatçı 4 · 4:22', 'Seçenekler', 'Küçült', 'ŞU AN ÇALIYOR', 'Sıradaki: Yarım Kalan Mektup ve Eski Bir Fotoğraf', 'Yorumlar', 'Seçenekler', 'Gece Vapuru', 'Gece Vapuru', 'Lale Sokağı', 'Beğenmekten vazgeç', 'Şarkı konumu', '0:21', '0:40', 'Karıştır', 'Önceki']
+çökme yok: önceki sıra
+sıra önce: ['Gece Vapuru', 'Kırık Plak', 'Yarım Kalan Mektup ve Eski Bir Fotoğraf', 'Işıklar Sönünce', 'Portakal Bahçesi', 'Rüzgâr Gülü', 'Dolunay', 'Sahilde Bir Gün']
+tutma kolları [1100, 1252, 1404, 1556, 1708, 1860, 2012]
+sıra sonra: ['Kırık Plak', 'Yarım Kalan Mektup ve Eski Bir Fotoğraf', 'Işıklar Sönünce', 'Gece Vapuru', 'Portakal Bahçesi', 'Rüzgâr Gülü', 'Dolunay', 'Sahilde Bir Gün']
+çökme yok: sıralama
+kapatmadan önce: ('PLAYING(3)', '3196')
+kapatınca: ('NONE(0)', '0')
+geri alınca: ('PLAYING(3)', '10735')
+biraz sonra: ('PLAYING(3)', '16908')
+çökme yok: geri al
+çökme yok: ayar arama
+eklenince: ['Kırık Plak', 'Yarım Kalan Mektup ve Eski Bir Fotoğraf', 'Işıklar Sönünce', 'Gece Vapuru', 'Portakal Bahçesi', 'Rüzgâr Gülü', 'Dolunay', 'Sahilde Bir Gün', 'Sessiz Film']
+çıkarıp geri alınca: ['Kırık Plak', 'Yarım Kalan Mektup ve Eski Bir Fotoğraf', 'Işıklar Sönünce', 'Gece Vapuru', 'Portakal Bahçesi', 'Rüzgâr Gülü', 'Dolunay', 'Sahilde Bir Gün', 'Sessiz Film']
+çökme yok: seçim
+  BULUNAMADI: Söz ayarı
+çökme yok: söz ayarı
+istenmeyen: <string name="not_wanted">[{&quot;id&quot;:&quot;sample00001&quot;,&quot;title&quot;:&quot;Kırık Plak&quot;,&quot;artist&quot;:&quot;Mavi Pazartesi&quot;,&quot;
+çökme yok: önerme
+uzun kayıt: sample00000 long_positions">sample00000|20000</string></map>
+sürdü: ('PLAYING(3)', '20133')
+çökme yok: uzun kayıt
