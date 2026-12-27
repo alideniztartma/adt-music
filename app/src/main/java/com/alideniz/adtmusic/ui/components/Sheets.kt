@@ -177,6 +177,7 @@ fun SheetHost(ui: AppUi) {
                     is SheetSpec.Input -> InputContent(s, ui)
                     is SheetSpec.AddMoment -> com.alideniz.adtmusic.ui.screens.AddMomentContent(s, ui)
                     is SheetSpec.Capsule -> com.alideniz.adtmusic.ui.screens.CapsuleContent(s, ui)
+                    is SheetSpec.LyricsTools -> com.alideniz.adtmusic.ui.screens.LyricsToolsContent(s, ui)
                     SheetSpec.News -> com.alideniz.adtmusic.ui.screens.NewsContent(ui)
                     SheetSpec.Update -> com.alideniz.adtmusic.ui.screens.UpdateContent(ui)
                     is SheetSpec.PlaylistMenu -> com.alideniz.adtmusic.ui.screens.PlaylistMenuContent(s, ui)

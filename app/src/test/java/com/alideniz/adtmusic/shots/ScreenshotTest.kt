@@ -27,6 +27,7 @@ import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
 import com.github.takahirom.roborazzi.RoborazziOptions
 import com.github.takahirom.roborazzi.captureRoboImage
 import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertEquals
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -165,6 +166,25 @@ class ScreenshotTest {
     @Test fun playerIpod() = player("ipod", "17-oynatici-ipod")
     @Test fun playerBrutal() = player("brutal", "18-oynatici-brutalist")
     @Test fun lyrics() { app.settings.playerStyle.set("minimal"); playing(); shot("19-sozler", openPlayer = true) { tap("Sözler") } }
+    @Test fun lyricsTools() {
+        app.settings.playerStyle.set("minimal"); playing()
+        shot("19b-soz-ayari", openPlayer = true) { tap("Sözler"); settle(); tap("Söz ayarı"); settle(); tap("Söz geç kalıyor"); settle() }
+        assertEquals(500L, runBlocking { app.lyrics.offset(Samples.songs[0].id) })
+    }
+    @Test fun lyricsMissing() {
+        app.settings.playerStyle.set("minimal"); playing()
+        runBlocking { app.dao.saveLyrics(LyricsEntity(Samples.songs[0].id, null, null, now)) }
+        shot("19c-soz-yok", openPlayer = true) { tap("Sözler"); settle(); tap("Söz ara"); settle() }
+    }
+    @Test fun lyricsChoices() {
+        val r = app.lyrics.choices(
+            """[{"trackName":"a","artistName":"x","duration":200,"plainLyrics":"p","syncedLyrics":null},
+               {"trackName":"b","artistName":"x","duration":260,"plainLyrics":"p","syncedLyrics":"[00:01.00]s"},
+               {"trackName":"c","artistName":"x","duration":201,"plainLyrics":null,"syncedLyrics":"[00:01.00]s"},
+               {"trackName":"d","artistName":"x","duration":200,"plainLyrics":null,"syncedLyrics":null}]""", 200,
+        )
+        assertEquals(listOf("c", "b", "a"), r.map { it.title })
+    }
     @Test fun queue() { playing(shuffle = true); shot("20-sira", openPlayer = true) { tap("Sıra") } }
 
     // ------------------------------------------------------------ Love teması

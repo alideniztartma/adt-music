@@ -41,6 +41,8 @@ sealed interface SheetSpec {
         val covers: List<String?>,
         val hasCustom: Boolean,
     ) : SheetSpec
+    /** Sözlerin zamanını kaydırma ve başka söz seçme. */
+    data class LyricsTools(val song: Song) : SheetSpec
     data class LyricCard(val song: Song, val line: String) : SheetSpec
     data class Recommend(val song: Song) : SheetSpec
     data class Input(

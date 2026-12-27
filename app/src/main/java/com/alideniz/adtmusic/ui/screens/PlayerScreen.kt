@@ -712,8 +712,12 @@ fun LyricsPane(song: Song, progress: State<Progress>, modifier: Modifier = Modif
     val weightPref by app.settings.lyricsWeight.flow.collectAsState()
     val upper by app.settings.lyricsUppercase.flow.collectAsState()
     var reload by remember { mutableIntStateOf(0) }
-    val lyrics by produceState<Load<Lyrics?>>(Load.Loading, song.id, reload) {
-        value = Load.Loading
+    val version by app.lyrics.version.collectAsState()
+    val shownFor = remember { arrayOf("") }
+    val lyrics by produceState<Load<Lyrics?>>(Load.Loading, song.id, reload, version) {
+        // Zamanı kaydırınca sayfa bir an boşalmasın: yalnızca başka şarkıda ya da yeniden denemede beklet
+        if (shownFor[0] != "${song.id}#$reload") value = Load.Loading
+        shownFor[0] = "${song.id}#$reload"
         value = runCatching { app.lyrics.lyricsFor(song) }
             .fold({ Load.Ok(it) }, { Load.Err(com.alideniz.adtmusic.util.friendlyError(it)) })
     }
@@ -725,8 +729,8 @@ fun LyricsPane(song: Song, progress: State<Progress>, modifier: Modifier = Modif
             is Load.Ok -> {
                 val data = l.data
                 when {
-                    data == null -> LyricsMessage("Söz bulunamadı", "Bu şarkı için henüz söz yok. Bir süre sonra tekrar bakılır.") {
-                        app.appScope.launch { app.lyrics.clearFor(song.id); reload++ }
+                    data == null -> LyricsMessage("Söz bulunamadı", "Başka bir adla aramayı deneyebilirsin.", action = "Söz ara") {
+                        ui.show(SheetSpec.LyricsTools(song))
                     }
                     !data.synced -> Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
                         Txt(
@@ -750,6 +754,10 @@ fun LyricsPane(song: Song, progress: State<Progress>, modifier: Modifier = Modif
                         Spacer(Modifier.height(40.dp))
                     }
                     else -> SyncedLyrics(song, data, progress, textSize, animationOverride)
+                }
+                // Söz kaymışsa ya da yanlışsa: küçük, soluk bir düğme
+                if (data != null) Box(Modifier.align(Alignment.BottomEnd).padding(bottom = 4.dp).clip(androidx.compose.foundation.shape.CircleShape).background(c.surface.copy(alpha = 0.85f))) {
+                    IconBtn(AdtIcons.Settings, "Söz ayarı", { ui.show(SheetSpec.LyricsTools(song)) }, tint = c.muted, size = 40.dp, iconSize = 18.dp)
                 }
             }
         }
@@ -982,14 +990,14 @@ private fun rememberSmoothPosition(progress: State<Progress>): LongState {
 }
 
 @Composable
-private fun LyricsMessage(title: String, message: String, onRetry: () -> Unit) {
+private fun LyricsMessage(title: String, message: String, action: String = "Tekrar dene", onRetry: () -> Unit) {
     val c = AdtTheme.colors
     Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.Center) {
         Txt(title, AdtTheme.type.headline)
         Spacer(Modifier.height(6.dp))
         Txt(message, AdtTheme.type.body, color = c.muted)
         Spacer(Modifier.height(14.dp))
-        Txt("TEKRAR DENE", AdtTheme.type.label, color = c.accent, modifier = Modifier.press(onClick = onRetry).padding(vertical = 8.dp))
+        Txt(action.uppercase(java.util.Locale("tr")), AdtTheme.type.label, color = c.accent, modifier = Modifier.press(label = action, onClick = onRetry).padding(vertical = 8.dp))
     }
 }
 
