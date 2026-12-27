@@ -129,6 +129,7 @@ class AppContainer(val context: Context) {
         @androidx.annotation.VisibleForTesting set
     val lyrics = LyricsRepository(http, dao)
     val notWanted = com.alideniz.adtmusic.data.NotWanted(settings, appScope)
+    val listIdeas = com.alideniz.adtmusic.data.ListIdeas({ youtube.radio(it) }, notWanted::filter)
     val mixes = com.alideniz.adtmusic.data.Mixes(dao, youtube, notWanted)
     val homeCache = com.alideniz.adtmusic.data.HomeCache(java.io.File(context.filesDir, "home_feed.json"))
     val updater = com.alideniz.adtmusic.data.Updater(context, http, settings)

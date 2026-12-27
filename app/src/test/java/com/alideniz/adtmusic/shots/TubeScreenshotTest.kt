@@ -125,4 +125,21 @@ class TubeScreenshotTest {
         assertEquals(1, l.size)
         assertEquals(10, runBlocking { app.dao.playlistSongsOnce(l[0].id) }.size)
     }
+
+    @Test fun listIdeasAddToPlaylist() {
+        val id = runBlocking { app.dao.createPlaylistWith("Yol için", s.take(4), null) }
+        fun ids() = runBlocking { app.dao.playlistSongsOnce(id).map { it.id } }
+        open(Intent().putExtra("shortcut", "playlist:$id")) {
+            settle(12)
+            rule.onAllNodes(androidx.compose.ui.test.hasScrollToIndexAction()).onFirst().performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, 1600f) }
+            settle(16); shot("e1-liste-onerileri")
+            val seeds = tube.asked.filter { it.startsWith("radyo:") }
+            assertEquals("Üç şarkının radyosu istenir", 3, seeds.size)
+            val row = rule.onAllNodes(hasContentDescription("Listeye ekle:", substring = true) and hasClickAction()).onFirst()
+            row.performSemanticsAction(SemanticsActions.OnClick); settle(12)
+            assertEquals(5, ids().size)
+            assertEquals("Var olanların sırası değişmez", s.take(4).map { it.id }, ids().take(4))
+            shot("e2-oneri-eklendi")
+        }
+    }
 }
