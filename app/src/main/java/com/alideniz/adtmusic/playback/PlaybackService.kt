@@ -145,6 +145,7 @@ class PlaybackService : MediaLibraryService() {
             .setSeekForwardIncrementMs(10_000)
             .build()
         player.setAudioSessionId(audioSessionId)
+        live = player
         player.skipSilenceEnabled = c.settings.skipSilence.value
         player.playbackParameters = PlaybackParameters(
             c.settings.playbackSpeed.value.coerceIn(0.25f, 3f),
@@ -262,6 +263,7 @@ class PlaybackService : MediaLibraryService() {
         crossfade.release()
         session.release()
         player.removeListener(listener)
+        if (live === player) live = null
         player.release()
         scope.cancel()
         super.onDestroy()
@@ -918,6 +920,9 @@ class PlaybackService : MediaLibraryService() {
     }
 
     companion object {
+        /** Aynı süreçteki gerçek oynatıcı: arayüz konumu buradan okur (yalnızca ana iş parçacığında). */
+        var live: Player? = null
+            private set
         const val CMD_LIKE = "adt.like"
         /** Karıştırma açıkken yeni eklenen şarkıyı gerçekten sıradaki yapar. */
         val PLACE_NEXT = SessionCommand("adt.place_next", Bundle.EMPTY)
