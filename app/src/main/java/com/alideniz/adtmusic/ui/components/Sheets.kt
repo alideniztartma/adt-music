@@ -477,7 +477,7 @@ private fun SpeedContent(ui: AppUi) {
             Txt("0.5x", AdtTheme.type.caption, color = c.faint)
             Spacer(Modifier.weight(1f))
             Txt("1x", AdtTheme.type.caption, color = c.faint)
-            Spacer(Modifier.weight(1f))
+            Spacer(Modifier.weight(2f)) // 0,5 ile 2 arasında 1x üçte birde durur
             Txt("2x", AdtTheme.type.caption, color = c.faint)
         }
 
