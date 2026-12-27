@@ -2,6 +2,7 @@ package com.alideniz.adtmusic.shots
 
 import android.content.ComponentName
 import android.content.Intent
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.isRoot
@@ -174,8 +175,9 @@ class ScreenshotTest {
         app.settings.playerStyle.set("minimal"); playing()
         shot("19d-soz-karti", openPlayer = true) {
             tap("Sözler"); settle()
-            // Söz satırı görünümün içinde çizilir; uzun basma üstündeki kutudadır
-            rule.onAllNodes(androidx.compose.ui.test.hasContentDescription("Buraya atla") and hasClickAction()).onFirst()
+            rule.onAllNodes(androidx.compose.ui.test.SemanticsMatcher("söz satırı") { n ->
+                n.config.getOrNull(androidx.compose.ui.semantics.SemanticsActions.OnClick)?.label == "Buraya atla"
+            }).onFirst()
                 .performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnLongClick)
             settle(10); tap("+ Alt satır"); settle(4); tap("+ Alt satır"); settle(6)
         }
