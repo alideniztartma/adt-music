@@ -66,6 +66,7 @@ import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.layer.GraphicsLayer
 import androidx.compose.ui.graphics.layer.drawLayer
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
@@ -346,7 +347,7 @@ private fun StoryPlayer(w: WrappedData) {
         val before = bars?.isAppearanceLightStatusBars
         onDispose { if (before != null) bars.isAppearanceLightStatusBars = before }
     }
-    val darkText = pals[current % pals.size].fg == Ink
+    val darkText = pals[current % pals.size].fg.luminance() < 0.5f
     LaunchedEffect(bars, darkText) { bars?.isAppearanceLightStatusBars = darkText }
     // ---- hikâye saati: sayfa animasyonlarını da bu saat sürer, duraklatınca her şey donar
     LaunchedEffect(current, holding, moving, quizAnswer) {
