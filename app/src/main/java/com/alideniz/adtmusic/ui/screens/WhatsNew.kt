@@ -49,6 +49,8 @@ object WhatsNew {
         Item(AdtIcons.Check, "Birden çok seç", "Bir şarkının ⋯ menüsünde. Seçtiklerini topluca çal, listeye ekle, indir."),
         Item(AdtIcons.Queue, "Kaydırarak yönet", "Şarkıyı sağa kaydır, sıraya girsin. Mini oynatıcıyı aşağı at, müzik dursun."),
         Item(AdtIcons.Reply, "Önceki sırana dön", "Yanlışlıkla başka bir şarkı açtıysan Sıra'dan geri al."),
+        Item(AdtIcons.Lyrics, "Sözü düzelt", "Sözler kayıyorsa öne ya da geri al, yanlışsa başkasını seç."),
+        Item(AdtIcons.NotWanted, "Bir daha önerme", "Sevmediğin şarkı radyoda ve karışımlarda çıkmasın."),
         Item(AdtIcons.Mic, "Sesle iste", "Google Asistan'a ya da arabada “beğenilenleri çal” de."),
         Item(AdtIcons.Home, "Ana ekran widget'ı", "Uygulamayı açmadan çal, geç, beğen."),
     )
