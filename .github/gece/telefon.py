@@ -85,7 +85,8 @@ def kaydir(n=6):
 def cokme(ad):
     l = adb("logcat", "-d", "-v", "brief", "*:E")
     f = [x for x in l.splitlines() if "AndroidRuntime" in x or "ANR in " + PKG in x]
-    if any("FATAL" in x or "ANR" in x for x in f):
+    # Deneme aracının (uiautomator) kendi çökmesi uygulamanın değildir
+    if any(("FATAL" in x or "ANR" in x) for x in f) and any(PKG in x for x in f):
         yaz("!!! ÇÖKME", ad); [yaz("   ", x) for x in f[:40]]
     else: yaz("çökme yok:", ad)
     adb("logcat", "-c")

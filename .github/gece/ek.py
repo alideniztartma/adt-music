@@ -107,11 +107,17 @@ if dokun("Kütüphane", True, 2) and dokun("İndirilenler", bekle=2.5):
         _b = list(map(int, re.findall(r"\d+", _s[3].get("bounds")))); sh(f"input tap {(_b[0] + _b[2]) // 2} {(_b[1] + _b[3]) // 2}"); time.sleep(1.5); resim("ek-60-menu")
         dokun("Bir daha önerme", bekle=1.5); resim("ek-61-onerme"); yaz("istenmeyen:", sh(f"grep not_wanted {DATA}/shared_prefs/adt_settings.xml").strip()[:160])
 cokme("önerme")
-# Uzun kayıt kaldığı yerden sürer: süresi 20 dakika yazılan şarkının kayıtlı yeri 1:30
+# Uzun kayıt kaldığı yerden sürer: süresi 20 dakika yazılan şarkının kayıtlı yeri 0:20
 sh(f"am force-stop {PKG}"); time.sleep(1)
-_id = sh(f"sqlite3 {DATA}/databases/adt_music.db \"SELECT id FROM songs WHERE title='Gece Vapuru' LIMIT 1\"").strip()
-sh(f"sqlite3 {DATA}/databases/adt_music.db \"UPDATE songs SET duration=1200 WHERE id='{_id}'\"")
-sh(f"sed -i '/long_positions/d; s#</map>#<string name=\"long_positions\">{_id}|90000</string></map>#' {DATA}/shared_prefs/adt_settings.xml")
+_id = "sample00000"
+for e in ("", "-wal", "-shm"):
+    try: os.remove("/tmp/q.db" + e)
+    except OSError: pass
+    adb("pull", f"{DATA}/databases/adt_music.db{e}", "/tmp/q.db" + e)
+_c = sqlite3.connect("/tmp/q.db"); _c.execute("UPDATE songs SET duration=1200 WHERE id=?", (_id,)); _c.commit(); _c.execute("PRAGMA wal_checkpoint(TRUNCATE)"); _c.close()
+sh(f"rm -f {DATA}/databases/adt_music.db-wal {DATA}/databases/adt_music.db-shm"); adb("push", "/tmp/q.db", f"{DATA}/databases/adt_music.db")
+_own = sh(f"stat -c %u {DATA}").strip(); sh(f"chown -R {_own}:{_own} {DATA}/databases; restorecon -R {DATA}")
+sh(f"sed -i '/long_positions/d; s#</map>#<string name=\"long_positions\">{_id}|20000</string></map>#' {DATA}/shared_prefs/adt_settings.xml")
 yaz("uzun kayıt:", _id, sh(f"grep -o long_positions.* {DATA}/shared_prefs/adt_settings.xml").strip()[:80]); ac(); time.sleep(4)
 if dokun("Kütüphane", True, 2) and dokun("İndirilenler", bekle=2.5) and dokun("Kırık Plak", bekle=3) and dokun("Gece Vapuru", bekle=1.2):
     resim("ek-65-uzun"); yaz("sürdü:", calma()); sh("input tap 400 2010"); time.sleep(2.5); resim("ek-66-uzun-oynatici")
