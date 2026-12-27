@@ -664,7 +664,7 @@ private fun AdtRoot(
                         MiniPlayer(inBar = oneRow)
                     }
                 }
-                if (oneRow) BottomTabs(currentRoute, labels = false, onSelect = onTab, beside = { mini(Modifier.weight(1.2f)) })
+                if (oneRow) BottomTabs(currentRoute, labels = false, onSelect = onTab, beside = { mini(Modifier.weight(3f)) })
                 else {
                     mini(Modifier)
                     BottomTabs(currentRoute, navLabels, onSelect = onTab)
