@@ -1,0 +1,37 @@
+name: Windows güncelleme denemesi (geçici, yayınlamaz)
+on:
+  push:
+    branches: [ claude/masaustu-olcum ]
+    paths: [ desktop/perf/win/**, .github/workflows/masaustu-win.yml ]
+permissions: { contents: read }
+jobs:
+  dene:
+    runs-on: windows-latest
+    defaults: { run: { shell: bash } }
+    steps:
+      - uses: actions/checkout@v4
+        with: { path: arac }
+      - uses: actions/checkout@v4
+        with: { path: kod, ref: masaustu-cubuk }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21 }
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Derle
+        working-directory: kod/desktop
+        run: |
+          mkdir -p src/main/kotlin/dn && cp ../../arac/desktop/perf/win/Dene.kt src/main/kotlin/dn/
+          sed -i 's/com.alideniz.adtmusic.MainKt/dn.Dene/' build.gradle.kts
+          ./gradlew createDistributable
+      - name: Dene
+        env:
+          DN_URL: https://github.com/alideniztartma/adt-music/releases/download/desktop-27/ADT-Music-27-windows-portable.zip
+          DN_SHA: f72c08f3af644cd07b5cd2d7c02b11760051026a9435da14d45fb002e13bdfa9
+        run: |
+          K="/c/Users/runneradmin/Müzik Çalar"; mkdir -p "$K"; cp -r "kod/desktop/build/compose/binaries/main/app/ADT Music" "$K/"; touch "$K/ADT Music/app/tasinabilir"
+          export APPDATA="$(cygpath -w "$PWD/veri")" LOCALAPPDATA="$(cygpath -w "$PWD/veri")"; mkdir -p veri
+          surum() { grep -a "app-version" "$K/ADT Music/app/ADT Music.cfg"; }
+          echo "once: $(surum)"; ls -A "$K"
+          "$K/ADT Music/ADT Music.exe" > cikti.log 2>&1 & 
+          for i in $(seq 90); do sleep 2; grep -q "app-version=1.7.27" "$K/ADT Music/app/ADT Music.cfg" 2>/dev/null && break; done; echo "degisti mi: $((i*2)) sn, $(surum)"; ls -A "$K"
+          sleep 12; tasklist | grep -i "ADT Music" || echo "CALISMIYOR"; sleep 25; echo "temizlik:"; ls -A "$K"; tasklist | grep -i "ADT Music" || echo "CALISMIYOR"
+          grep -aE "DENE|xception" cikti.log | head; taskkill //F //IM "ADT Music.exe" || true
