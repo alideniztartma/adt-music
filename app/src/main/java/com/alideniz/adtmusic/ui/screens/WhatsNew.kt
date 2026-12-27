@@ -40,11 +40,12 @@ import com.alideniz.adtmusic.ui.theme.AdtTheme
 /** Güncellemeden sonra bir kez gösterilen yenilikler. Çoğu bir hareketin arkasında: söylenmezse fark edilmez. */
 object WhatsNew {
     /** Yeni maddeler eklenince artırılır; daha önce görenlere kart yeniden çıkar. */
-    const val EDITION = 1
+    const val EDITION = 2
 
     class Item(val icon: ImageVector, val title: String, val text: String)
 
     val items = listOf(
+        Item(AdtIcons.Import, "Listeni getir", "Spotify'da listeni paylaş, ADT Music'i seç. Şarkılar kendiliğinden gelir."),
         Item(AdtIcons.PlaylistAdd, "Listeye basılı tut", "Paylaş, ana ekrana ekle, başa tuttur ya da internetsiz hazır tut."),
         Item(AdtIcons.Check, "Birden çok seç", "Bir şarkının ⋯ menüsünde. Seçtiklerini topluca çal, listeye ekle, indir."),
         Item(AdtIcons.Queue, "Kaydırarak yönet", "Şarkıyı sağa kaydır, sıraya girsin. Mini oynatıcıyı aşağı at, müzik dursun."),
@@ -83,7 +84,7 @@ fun NewsCard() {
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f).padding(vertical = 4.dp)) {
                 Txt("Güncellendi: bunları dene", AdtTheme.type.bodyStrong, maxLines = 1)
-                Txt("Listeye basılı tut, birden çok seç, sesle iste…", AdtTheme.type.caption, color = c.muted, maxLines = 1)
+                Txt("Spotify listeni getir, listeye basılı tut…", AdtTheme.type.caption, color = c.muted, maxLines = 1)
             }
             IconBtn(AdtIcons.Close, "Kapat", { app.settings.seenNews.set(WhatsNew.EDITION) }, tint = c.faint, size = 40.dp, iconSize = 18.dp)
         }

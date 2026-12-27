@@ -211,6 +211,7 @@ fun ImportScreen() {
 /** Aktarma sürerken ilerleme, bitince sonuç: listeyi aç ve bulunamayanlar. */
 @Composable
 private fun ImportProgress(st: com.alideniz.adtmusic.data.ListImport.State) {
+    val app = LocalContext.current.container
     val ui = LocalAppUi.current
     val c = AdtTheme.colors
     Spacer(Modifier.height(22.dp))
@@ -233,6 +234,10 @@ private fun ImportProgress(st: com.alideniz.adtmusic.data.ListImport.State) {
                 Box(Modifier.fillMaxWidth(f).height(6.dp).clip(CircleShape).background(c.accent))
             }
         }
+        if (st.maybeCut) {
+            Spacer(Modifier.height(8.dp))
+            Txt("Listen daha uzunsa Spotify yalnızca ilk 100 şarkıyı gösteriyor.", AdtTheme.type.caption, color = c.muted)
+        }
         st.listId?.let { id ->
             Spacer(Modifier.height(14.dp))
             Btn("Listeyi aç", { ui.navigate(Routes.playlist(id)) }, Modifier.fillMaxWidth(), style = BtnStyle.INK)
@@ -241,7 +246,16 @@ private fun ImportProgress(st: com.alideniz.adtmusic.data.ListImport.State) {
     if (!st.running && st.missing.isNotEmpty()) {
         Spacer(Modifier.height(22.dp))
         Txt("BULUNAMAYANLAR · ${st.missing.size}", AdtTheme.type.label, color = c.muted)
+        Txt("Dokun, kendin ara.", AdtTheme.type.caption, color = c.muted)
         Spacer(Modifier.height(4.dp))
-        st.missing.take(50).forEach { Txt(it, AdtTheme.type.body, modifier = Modifier.padding(vertical = 5.dp), maxLines = 1) }
+        st.missing.take(50).forEach { m ->
+            Row(
+                Modifier.fillMaxWidth().press(label = "Ara: $m") { app.pendingSearch.value = m.replace(" · ", " "); ui.navigate(Routes.SEARCH) }.padding(vertical = 10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Txt(m, AdtTheme.type.body, modifier = Modifier.weight(1f), maxLines = 1)
+                AdtIcon(AdtIcons.Search, null, tint = c.faint, size = 18.dp)
+            }
+        }
     }
 }

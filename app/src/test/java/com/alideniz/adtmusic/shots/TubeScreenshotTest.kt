@@ -101,7 +101,10 @@ class TubeScreenshotTest {
 
     @Test fun spotifyShareImportsList() {
         app.importer.readPage = { com.alideniz.adtmusic.ListImportTest.PAGE }
-        fun share(after: () -> Unit) = open(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, "Şuna bak https://open.spotify.com/playlist/ab12?si=1")) { settle(24); after() }
+        fun share(after: () -> Unit) = open(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, "Şuna bak https://open.spotify.com/playlist/ab12?si=1")) {
+            repeat(80) { if (app.importer.state.value.running) Thread.sleep(50) } // boş arama bir kez yinelenir
+            settle(24); after()
+        }
         fun songs() = runBlocking { app.dao.playlistsOnce().single { it.name == "Yol" }.let { app.dao.playlistSongsOnce(it.id) } }
         share {
             shot("d9-aktarildi")

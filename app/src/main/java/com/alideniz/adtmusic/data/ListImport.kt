@@ -8,6 +8,9 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
@@ -38,7 +41,10 @@ class ListImport(private val app: AppContainer) {
         /** Bitince: kütüphanedeki liste ve eklenen şarkı sayısı. */
         val listId: Long? = null,
         val added: Int = 0,
-    )
+    ) {
+        /** Spotify'ın açık sayfası en çok 100 şarkı gösterir: tam 100 ise liste daha uzun olabilir. */
+        val maybeCut: Boolean get() = total == SPOTIFY_PAGE && isSpotify(url)
+    }
 
     private val _state = MutableStateFlow(State())
     val state: StateFlow<State> = _state
@@ -77,7 +83,10 @@ class ListImport(private val app: AppContainer) {
             page.tracks.map { t ->
                 async {
                     gate.withPermit {
-                        val list = app.youtube.searchSongs("${t.title} ${t.artist}", 6)
+                        // Boş sonuç çoğu kez anlık bir ağ hatasıdır: bir kez daha dene
+                        var list = app.youtube.searchSongs("${t.title} ${t.artist}", 6)
+                        if (list.isEmpty()) { delay(700); list = app.youtube.searchSongs("${t.title} ${t.artist}", 6) }
+                        currentCoroutineContext().ensureActive() // arama iptali yutar; durdurulduysa sayaç oynamasın
                         val song = SongMatch.best(t, list, ::foldForSearch) { SongMatch.Wanted(it.title, it.artist, it.durationSec) }
                         _state.update {
                             if (song != null) it.copy(done = it.done + 1, found = it.found + 1)
@@ -130,6 +139,7 @@ class ListImport(private val app: AppContainer) {
         private val SPOTIFY = Regex("spotify\\.com/(?:[a-z-]+/)?(playlist|album)/([A-Za-z0-9]+)")
         private val LINK = Regex("https?://\\S+")
         private const val MAX = 200
+        private const val SPOTIFY_PAGE = 100
 
         private fun isSpotify(url: String) = "spotify.com/" in url || "spotify.link/" in url
 
