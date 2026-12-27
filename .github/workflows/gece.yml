@@ -104,7 +104,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 45
     # Parçalar aynı anda: güncelleme, tek tek özellikler, eski ve yeni Android'de güncelleme
-    strategy: { fail-fast: false, matrix: { include: [ { bolum: ek, api: 34 } ] } }
+    strategy: { fail-fast: false, matrix: { include: [ { bolum: guncelleme, api: 34 }, { bolum: ek, api: 34 } ] } }
     env: { BOLUM: "${{ matrix.bolum }}" }
     steps:
       - uses: actions/checkout@v4
@@ -114,7 +114,7 @@ jobs:
         with: { name: deneme, path: deneme }
       - name: Eski sürüm
         env: { GH_TOKEN: "${{ github.token }}" }
-        run: gh release download build-147 -R ${{ github.repository }} -D eski && ls -la eski yeni
+        run: gh release download build-149 -R ${{ github.repository }} -D eski && ls -la eski yeni
       - run: sudo apt-get install -y -q python3-pil
       - name: KVM
         run: |
