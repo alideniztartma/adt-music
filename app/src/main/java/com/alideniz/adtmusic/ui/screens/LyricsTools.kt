@@ -79,7 +79,11 @@ fun LyricsToolsContent(spec: SheetSpec.LyricsTools, ui: AppUi) {
         }
     }
 
-    Txt("Söz ayarı", AdtTheme.type.headline, modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp))
+    Column(Modifier.padding(horizontal = 24.dp).padding(top = 8.dp, bottom = 10.dp)) {
+        Txt("Söz ayarı", AdtTheme.type.headline)
+        // Panel açıkken şarkı değişebilir: hangisinin sözü olduğu belli olsun
+        Txt("${song.title} · ${song.artist}", AdtTheme.type.caption, color = c.muted, maxLines = 1)
+    }
     Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 24.dp)) {
         offset?.let { ms ->
             // Çalan satır burada da akar: kaydırınca sonucu hemen görülür
