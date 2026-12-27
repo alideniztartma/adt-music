@@ -30,7 +30,7 @@ data class UpdateInfo(
 
 /**
  * Masaüstü güncelleme denetimi: GitHub'daki son masaüstü sürümüne ("desktop-<n>")
- * bakar. Linux'taki taşınabilir paket kendini yeniler; öbürlerinde indirme sayfası tarayıcıda açılır.
+ * bakar. Taşınabilir paketler (tar.gz, zip) kendini yeniler; öbürlerinde indirme sayfası tarayıcıda açılır.
  */
 class Updater(private val context: Context, private val client: OkHttpClient, private val settings: Settings) {
 
@@ -57,7 +57,10 @@ class Updater(private val context: Context, private val client: OkHttpClient, pr
         }.getOrNull() ?: return@withContext null
         val list = JSONArray(body)
         val portable = PortableUpdate.root() != null
-        val suffix = if (isWindows) ".msi" else if (portable) "-linux-x64.tar.gz" else ".deb"
+        val suffix = when {
+            isWindows -> if (portable) "-windows-portable.zip" else ".msi"
+            else -> if (portable) "-linux-x64.tar.gz" else ".deb"
+        }
         var info: UpdateInfo? = null
         for (i in 0 until list.length()) {
             val o = list.getJSONObject(i)
@@ -82,7 +85,7 @@ class Updater(private val context: Context, private val client: OkHttpClient, pr
         info
     }
 
-    /** Taşınabilir Linux paketini indirip yerine koyar ve uygulamayı yeniden başlatır; öbürlerinde sürüm sayfasını açar. */
+    /** Taşınabilir paketi indirip yerine koyar ve uygulamayı yeniden başlatır; öbürlerinde sürüm sayfasını açar. */
     suspend fun downloadAndInstall(info: UpdateInfo) {
         val root = PortableUpdate.root()
         if (root == null || info.packageUrl == null || info.sha256 == null) {
@@ -94,7 +97,7 @@ class Updater(private val context: Context, private val client: OkHttpClient, pr
         try {
             withContext(Dispatchers.IO) {
                 val work = PortableUpdate.workDir(root).apply { deleteRecursively(); mkdirs() }
-                val archive = File(work, "paket.tar.gz")
+                val archive = File(work, if (isWindows) "paket.zip" else "paket.tar.gz")
                 download(info.packageUrl, archive, info.sizeBytes)
                 if (!PortableUpdate.sha256(archive).equals(info.sha256, ignoreCase = true)) {
                     work.deleteRecursively()
