@@ -7,6 +7,8 @@ import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performSemanticsAction
@@ -330,6 +332,25 @@ class ScreenshotTest {
     @Test fun friendsGuest() { shot("93-arkadaslar-misafir") { tap("Kütüphane"); settle(8); tap("Arkadaşlar"); settle(8) } }
     @Test fun mixtapeGuest() { shot("94-mixtape-misafir") { tap("Kütüphane"); settle(8); tap("Mixtape"); settle(8) } }
     @Test fun wrapped() { shot("95-wrapped", after = 24) { tap("Kütüphane"); settle(8); rule.onNode(androidx.compose.ui.test.hasText("ADT Wrapped") and hasClickAction()).performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick); settle(12) } }
+    /** Hikâyenin bütün sayfaları: her biri animasyonu bitmiş hâliyle. */
+    @Test fun wrappedPages() {
+        playing()
+        shot("95z-wrapped-son") {
+            tap("Kütüphane"); settle(8)
+            rule.onNode(androidx.compose.ui.test.hasText("ADT Wrapped") and hasClickAction()).performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick); settle(14)
+            for (i in 1..20) {
+                if (rule.onAllNodes(androidx.compose.ui.test.hasText("Baştan")).fetchSemanticsNodes().isNotEmpty()) break
+                // İlk dokunuş animasyonu bitirir, ikincisi sayfayı çevirir
+                rule.onRoot().performTouchInput { click(androidx.compose.ui.geometry.Offset(width * 0.93f, height * 0.6f)) }; settle(3)
+                rule.onAllNodes(isRoot()).onFirst().captureRoboImage(
+                    File("build/shots/95-wrapped-${"%02d".format(i)}.png").path,
+                    roborazziOptions = RoborazziOptions(recordOptions = RoborazziOptions.RecordOptions(resizeScale = 0.5)),
+                )
+                rule.onRoot().performTouchInput { click(androidx.compose.ui.geometry.Offset(width * 0.93f, height * 0.6f)) }; settle(8)
+            }
+            settle(20)
+        }
+    }
     @Test fun speedSheet() { playing(); shot("96-hiz", openPlayer = true) { tap("Hız") } }
     @Test fun sleepSheet() { playing(); shot("97-uyku", openPlayer = true) { tap("Uyku") } }
     @Test fun mixOffline() { shot("98-karisim-internetsiz", after = 30) { tap("Günlük Karışım"); settle(20) } }
