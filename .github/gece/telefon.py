@@ -38,8 +38,13 @@ def agac():
         except Exception: time.sleep(1)
     return None
 
-def bul(metin, kesin=False):
+def bul(metin, kesin=False, _tekrar=True):
     t = agac()
+    # Öykünücünün kendi ana ekranı donarsa çıkan kutuyu kapat
+    kutu = next((n for n in t.iter("node") if (n.get("text") or "") == "Close app"), None) if t is not None else None
+    if kutu is not None and _tekrar:
+        x1, y1, x2, y2 = map(int, re.findall(r"\d+", kutu.get("bounds"))); sh(f"input tap {(x1 + x2) // 2} {(y1 + y2) // 2}"); time.sleep(2)
+        return bul(metin, kesin, False)
     if t is None: return None
     for n in t.iter("node"):
         for k in ("content-desc", "text"):
