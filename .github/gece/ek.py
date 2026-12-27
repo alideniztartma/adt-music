@@ -103,8 +103,8 @@ cokme("söz ayarı")
 sh(f"am force-stop {PKG}"); ac(); time.sleep(4)
 if dokun("Kütüphane", True, 2) and dokun("İndirilenler", bekle=2.5):
     _s = [n for n in agac().iter("node") if (n.get("content-desc") or "") == "Seçenekler"]
-    if len(_s) > 2:
-        _b = list(map(int, re.findall(r"\d+", _s[2].get("bounds")))); sh(f"input tap {(_b[0] + _b[2]) // 2} {(_b[1] + _b[3]) // 2}"); time.sleep(1.5); resim("ek-60-menu")
+    if len(_s) > 3: # dördüncü: beğenilmemiş şarkı
+        _b = list(map(int, re.findall(r"\d+", _s[3].get("bounds")))); sh(f"input tap {(_b[0] + _b[2]) // 2} {(_b[1] + _b[3]) // 2}"); time.sleep(1.5); resim("ek-60-menu")
         dokun("Bir daha önerme", bekle=1.5); resim("ek-61-onerme"); yaz("istenmeyen:", sh(f"grep not_wanted {DATA}/shared_prefs/adt_settings.xml").strip()[:160])
 cokme("önerme")
 # Uzun kayıt kaldığı yerden sürer: süresi 20 dakika yazılan şarkının kayıtlı yeri 1:30
