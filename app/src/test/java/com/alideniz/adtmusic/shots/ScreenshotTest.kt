@@ -171,6 +171,12 @@ class ScreenshotTest {
     @Test fun playerIpod() = player("ipod", "17-oynatici-ipod")
     @Test fun playerBrutal() = player("brutal", "18-oynatici-brutalist")
     @Test fun lyrics() { app.settings.playerStyle.set("minimal"); playing(); shot("19-sozler", openPlayer = true) { tap("Sözler") } }
+    @Test fun karaoke() {
+        app.settings.playerStyle.set("minimal"); playing()
+        shot("96b-karaoke", openPlayer = true) { tap("Hız"); settle(); tap("Karaoke"); settle(8) }
+        org.junit.Assert.assertTrue(app.karaoke.value)
+        app.karaoke.value = false
+    }
     @Test fun lyricCard() {
         app.settings.playerStyle.set("minimal"); playing()
         shot("19d-soz-karti", openPlayer = true) {

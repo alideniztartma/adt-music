@@ -148,7 +148,8 @@ private fun MinimalPlayerScreen() {
     // Saniyede 5 kez değişir: burada okunmaz, gösteren parçalara kaynak olarak verilir
     val progress = app.player.progress.collectAsState()
     val song = state.current ?: return
-    val soundChanged = kotlin.math.abs(state.speed - 1f) > 0.001f || kotlin.math.abs(state.semitones) > 0.05f
+    val karaoke by app.karaoke.collectAsState()
+    val soundChanged = karaoke || kotlin.math.abs(state.speed - 1f) > 0.001f || kotlin.math.abs(state.semitones) > 0.05f
     val songMomentsAll by remember(song.id) { app.dao.momentsForSong(song.id) }.collectAsState(initial = emptyList())
     val nowMs = System.currentTimeMillis()
     val songMoments = songMomentsAll.filter { it.revealAt == null || it.revealed || it.revealAt <= nowMs }
@@ -466,12 +467,9 @@ private fun MinimalProgress(
         if (state.isBuffering) {
             Txt(if (online) "YÜKLENİYOR" else "İNTERNET BEKLENİYOR", AdtTheme.type.label, color = c.accent)
         } else if (soundChanged) {
-            val st = kotlin.math.round(state.semitones).toInt()
+            val karaoke by app.karaoke.collectAsState()
             Txt(
-                listOfNotNull(
-                    if (state.speed != 1f) "%.2fx".format(state.speed) else null,
-                    if (st != 0) (if (st > 0) "+$st TON" else "$st TON") else null,
-                ).joinToString(" · "),
+                soundLabel(state, karaoke).orEmpty().uppercase(java.util.Locale("tr")),
                 AdtTheme.type.label, color = c.accent,
                 modifier = Modifier.press(label = "Hız ve ton") { ui.show(SheetSpec.Speed) },
             )

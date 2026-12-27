@@ -129,6 +129,8 @@ class AppContainer(val context: Context) {
         @androidx.annotation.VisibleForTesting set
     val lyrics = LyricsRepository(http, dao)
     val notWanted = com.alideniz.adtmusic.data.NotWanted(settings, appScope)
+    /** Karaoke (vokali kıs). Kaydedilmez: uygulama yeniden açılınca şarkılar asıl hâliyle çalar. */
+    val karaoke = kotlinx.coroutines.flow.MutableStateFlow(false)
     val listIdeas = com.alideniz.adtmusic.data.ListIdeas({ youtube.radio(it) }, notWanted::filter)
     val mixes = com.alideniz.adtmusic.data.Mixes(dao, youtube, notWanted)
     val homeCache = com.alideniz.adtmusic.data.HomeCache(java.io.File(context.filesDir, "home_feed.json"))
