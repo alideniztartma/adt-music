@@ -428,7 +428,7 @@ fun SettingsScreen() {
 
     val exportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
         if (uri == null) return@rememberLauncherForActivityResult
-        scope.launch {
+        app.appScope.launch { // sayfadan çıkılsa da yarım kalmasın
             runCatching {
                 val json = Backup.export(app, full = true)
                 withContext(Dispatchers.IO) {
@@ -441,7 +441,7 @@ fun SettingsScreen() {
     }
     val importLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri == null) return@rememberLauncherForActivityResult
-        scope.launch {
+        app.appScope.launch { // sayfadan çıkılsa da yarım kalmasın
             runCatching {
                 val text = withContext(Dispatchers.IO) {
                     context.contentResolver.openInputStream(uri)?.use { it.readBytes().toString(Charsets.UTF_8) }
