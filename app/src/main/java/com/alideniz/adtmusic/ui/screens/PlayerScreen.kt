@@ -706,7 +706,9 @@ fun LyricsPane(song: Song, progress: State<Progress>, modifier: Modifier = Modif
     val app = LocalContext.current.container
     val ui = LocalAppUi.current
     val c = AdtTheme.colors
-    val textSize by app.settings.lyricsTextSize.flow.collectAsState()
+    val chosenSize by app.settings.lyricsTextSize.flow.collectAsState()
+    // Tablette yer bol ve ekran uzakta durur: sözler biraz daha büyük
+    val textSize = if (androidx.compose.ui.platform.LocalConfiguration.current.smallestScreenWidthDp >= 600) (chosenSize * 1.35f).toInt() else chosenSize
     val weightPref by app.settings.lyricsWeight.flow.collectAsState()
     val upper by app.settings.lyricsUppercase.flow.collectAsState()
     var reload by remember { mutableIntStateOf(0) }
