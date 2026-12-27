@@ -83,6 +83,7 @@ import androidx.compose.runtime.withFrameMillis
 import androidx.compose.ui.geometry.Size
 import com.alideniz.adtmusic.core.LetterTiming
 import com.alideniz.adtmusic.core.Lrc
+import com.alideniz.adtmusic.core.SmoothClock
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import com.alideniz.adtmusic.container
@@ -794,6 +795,9 @@ private fun SyncedLyrics(song: Song, lyrics: Lyrics, progress: State<Progress>, 
     val linePad = when (spacing) { "tight" -> 5.dp; "wide" -> 16.dp; else -> 10.dp }
     val align by app.settings.lyricsAlign.flow.collectAsState()
     val textAlign = if (align == "center") TextAlign.Center else TextAlign.Start
+    // Pil tasarrufunda telefon yavaşlar: bulanıklık her karede yeniden çizildiği için bırakılır
+    val context = LocalContext.current
+    val saver = remember { context.getSystemService(android.os.PowerManager::class.java)?.isPowerSaveMode == true }
     val listState = rememberLazyListState()
     val lines = lyrics.lines
     val times = remember(lyrics) { LongArray(lines.size) { lines[it].timeMs } }
@@ -862,7 +866,7 @@ private fun SyncedLyrics(song: Song, lyrics: Lyrics, progress: State<Progress>, 
             val scale by animateFloatAsState(targetScale, spring(dampingRatio = 0.7f, stiffness = 220f), label = "lyScale")
             val alpha by animateFloatAsState(targetAlpha, tween(420), label = "lyAlpha")
             // Parmakla gezerken bütün satırlar okunur olsun
-            val wantsBlur = !userScrolling && (animation == "focus" || soft || blurPref) && !isCurrent && Build.VERSION.SDK_INT >= 31
+            val wantsBlur = !saver && !userScrolling && (animation == "focus" || soft || blurPref) && !isCurrent && Build.VERSION.SDK_INT >= 31
             val blurTarget = if (wantsBlur) (distance * if (soft) 1.4f else 1.2f).coerceAtMost(if (soft) 5f else 4f) else 0f
             val blurAnim by animateFloatAsState(blurTarget, tween(420), label = "lyBlur")
             val blur = blurAnim.dp
@@ -991,30 +995,27 @@ private fun SungLine(text: String, animation: String, sung: () -> Float, hi: Col
 }
 
 /**
- * Oynatıcının konumu saniyede 5 kez gelir; söz dolgusu akıcı olsun diye aradaki kareler
- * geçen süreye (ve çalma hızına) göre doldurulur.
+ * Oynatıcının konumu saniyede 5 kez gelir; sözler akıcı olsun diye aradaki kareler geçen süreye
+ * ve çalma hızına göre doldurulur ([SmoothClock]: sarma olmadıkça geri gitmez).
  */
 @Composable
 private fun rememberSmoothPosition(progress: State<Progress>): LongState {
     val app = LocalContext.current.container
+    val clock = remember { SmoothClock(progress.value.position) }
     val out = remember { mutableLongStateOf(progress.value.position) }
     val playing by remember { app.player.state.map { it.isPlaying to it.speed }.distinctUntilChanged() }
         .collectAsState(app.player.state.value.let { it.isPlaying to it.speed })
     LaunchedEffect(playing) {
         val (run, speed) = playing
         if (!run) {
-            snapshotFlow { progress.value.position }.collect { out.longValue = it }
+            snapshotFlow { progress.value }.collect { out.longValue = clock.rest(it.position, it.seek) }
             return@LaunchedEffect
         }
-        var anchor = progress.value
-        var anchorAt = withFrameMillis { it }
         while (true) {
-            val now = withFrameMillis { it }
+            val frame = withFrameMillis { it }
             val p = progress.value
-            if (p !== anchor) { anchor = p; anchorAt = now }
-            val guess = anchor.position + ((now - anchorAt).coerceAtMost(600) * speed).toLong()
-            // Küçük geri düzeltmelerde titreme olmasın; gerçek sarma anında uygulanır
-            out.longValue = if (guess < out.longValue && out.longValue - guess < 220) out.longValue else guess
+            val age = if (p.at == 0L) 0L else System.nanoTime() / 1_000_000 - p.at
+            out.longValue = clock.frame(frame, p.position, age, speed, p.seek)
         }
     }
     return out

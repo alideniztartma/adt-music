@@ -246,6 +246,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onStart() {
         super.onStart()
+        visibleOwner = java.lang.ref.WeakReference(this)
         container.player.uiVisible.value = true
     }
 
@@ -261,7 +262,8 @@ class MainActivity : ComponentActivity() {
     override fun onStop() {
         super.onStop()
         val app = container
-        app.player.uiVisible.value = false
+        // Yeni pencere açılmışken eskisi geç kapanırsa ilerleme durmasın
+        if (visibleOwner?.get().let { it == null || it === this }) app.player.uiVisible.value = false
         app.social.foreground = false
         if (!isChangingConfigurations && app.account.signedIn) app.appScope.launch { runCatching { app.social.touchPresence(active = false) } }
         runCatching { app.dataUsage.flush() }
@@ -310,6 +312,7 @@ class MainActivity : ComponentActivity() {
 
     companion object {
         const val EXTRA_OPEN_PLAYER = "open_player"
+        private var visibleOwner: java.lang.ref.WeakReference<MainActivity>? = null
     }
 }
 
