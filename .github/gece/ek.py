@@ -122,4 +122,11 @@ yaz("uzun kayıt:", _id, sh(f"grep -o long_positions.* {DATA}/shared_prefs/adt_s
 if dokun("Kütüphane", True, 2) and dokun("İndirilenler", bekle=2.5) and dokun("Kırık Plak", bekle=3) and dokun("Gece Vapuru", bekle=1.2):
     resim("ek-65-uzun"); yaz("sürdü:", calma()); sh("input tap 400 2010"); time.sleep(2.5); resim("ek-66-uzun-oynatici")
 cokme("uzun kayıt")
+# Karaoke açılıp kapanınca çalma sürüyor mu
+ag(False); sh(f"am force-stop {PKG}"); ac(); time.sleep(4)
+if dokun("Kütüphane", True, 2) and dokun("İndirilenler", bekle=2.5) and dokun("Gece Vapuru", bekle=3):
+    sh("input tap 400 2010"); time.sleep(2.5)
+    if dokun("Hız", True, 1.5) and dokun("Karaoke", bekle=1):
+        resim("ek-67-karaoke"); yaz("karaoke açık:", calma()); time.sleep(4); yaz("sürüyor:", calma()); dokun("Karaoke", bekle=1); geri(); resim("ek-68-karaoke-kapali"); yaz("kapalı:", calma())
+ag(True); cokme("karaoke")
 exec(open(os.path.join(os.path.dirname(__file__), "yedek.py")).read())
