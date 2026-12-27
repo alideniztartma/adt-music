@@ -146,9 +146,10 @@ def ayar_koy(dosya, satirlar):
 def ses(i):
     """Kısa, uydurma bir melodi (WAV): gerçek çalma ve indirme denemesi için."""
     p = f"/tmp/s{i}.wav"; hz = 8000; n = hz * 40
-    w = wave.open(p, "wb"); w.setnchannels(1); w.setsampwidth(2); w.setframerate(hz)
+    w = wave.open(p, "wb"); w.setnchannels(2); w.setsampwidth(2); w.setframerate(hz)
     nota = [262, 330, 392, 523, 392, 330] if i == 0 else [220, 277, 330, 440, 330, 277]
-    w.writeframes(b"".join(struct.pack("<h", int(9000 * math.sin(2 * math.pi * nota[(t // 4000) % 6] * t / hz) * (1 - (t % 4000) / 5000))) for t in range(n)))
+    m = lambda t: int(9000 * math.sin(2 * math.pi * nota[(t // 4000) % 6] * t / hz) * (1 - (t % 4000) / 5000))
+    w.writeframes(b"".join(struct.pack("<hh", m(t), m(t) + int(3000 * math.sin(2 * math.pi * 165 * t / hz))) for t in range(n)))
     w.close(); return p
 
 def indirme_koy(adet=2):
