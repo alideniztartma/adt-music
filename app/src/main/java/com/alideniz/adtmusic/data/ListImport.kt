@@ -49,6 +49,7 @@ class ListImport(private val app: AppContainer) {
     private val _state = MutableStateFlow(State())
     val state: StateFlow<State> = _state
     private var job: Job? = null
+    private val waiting = ArrayDeque<String>()
 
     /** Testlerde ağ yerine örnek sayfa verilir. */
     @androidx.annotation.VisibleForTesting
@@ -56,7 +57,11 @@ class ListImport(private val app: AppContainer) {
 
     fun start(raw: String) {
         val url = linkIn(raw)
-        if (_state.value.running) return
+        if (_state.value.running) {
+            // Peş peşe birkaç liste paylaşılabilir: sıraya girer
+            if (url != null && url != _state.value.url && url !in waiting) { waiting += url; app.toast("Sıraya alındı: bu liste bitince gelecek") }
+            return
+        }
         if (url == null) { _state.value = State(error = "Spotify ya da YouTube çalma listesi bağlantısı yapıştır."); return }
         _state.value = State(url = url, running = true)
         job = app.appScope.launch {
@@ -67,10 +72,11 @@ class ListImport(private val app: AppContainer) {
             } catch (e: Exception) {
                 _state.update { it.copy(running = false, error = (e as? ImportError)?.message ?: com.alideniz.adtmusic.util.friendlyError(e)) }
             }
+            waiting.removeFirstOrNull()?.let(::start)
         }
     }
 
-    fun cancel() { job?.cancel(); _state.value = State() }
+    fun cancel() { waiting.clear(); job?.cancel(); _state.value = State() }
 
     private class ImportError(message: String) : Exception(message)
 

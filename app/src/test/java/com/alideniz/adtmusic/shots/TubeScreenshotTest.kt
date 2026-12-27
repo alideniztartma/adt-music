@@ -142,4 +142,16 @@ class TubeScreenshotTest {
             shot("e2-oneri-eklendi")
         }
     }
+
+    @Test fun secondSharedListWaitsItsTurn() = open {
+        app.importer.readPage = { url -> com.alideniz.adtmusic.ListImportTest.PAGE.replace("\"Yol\"", if ("ab12" in url) "\"Birinci\"" else "\"İkinci\"") }
+        app.importer.start("https://open.spotify.com/playlist/ab12"); app.importer.start("https://open.spotify.com/playlist/cd34")
+        app.importer.start("https://open.spotify.com/playlist/cd34") // aynısı iki kez sıraya girmez
+        fun names() = runBlocking { app.dao.playlistsOnce().map { it.name }.filter { it == "Birinci" || it == "İkinci" } }
+        repeat(60) { if (names().size < 2) settle(2) }
+        settle(6)
+        assertEquals(listOf("Birinci", "İkinci"), names())
+        assertEquals("İkinci", app.importer.state.value.title)
+        app.importer.cancel()
+    }
 }
