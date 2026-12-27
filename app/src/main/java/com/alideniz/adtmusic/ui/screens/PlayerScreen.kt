@@ -757,8 +757,9 @@ fun LyricsPane(song: Song, progress: State<Progress>, modifier: Modifier = Modif
                 if (data != null) Row(Modifier.align(Alignment.BottomEnd).padding(bottom = 4.dp).clip(androidx.compose.foundation.shape.CircleShape).background(c.surface.copy(alpha = 0.85f))) {
                     val karaoke by app.karaoke.collectAsState()
                     IconBtn(AdtIcons.Mic, if (karaoke) "Karaokeyi kapat" else "Karaoke: vokali kıs", {
-                        app.karaoke.value = !karaoke
-                        app.toast(if (karaoke) "Vokal geri geldi" else "Vokal kısıldı, sıra sende")
+                        val on = !app.karaoke.value
+                        app.karaoke.value = on
+                        app.toast(if (on) "Vokal kısıldı, sıra sende" else "Vokal geri geldi")
                     }, tint = if (karaoke) c.accent else c.muted, size = 40.dp, iconSize = 18.dp)
                     IconBtn(AdtIcons.Settings, "Söz ayarı", { ui.show(SheetSpec.LyricsTools(song)) }, tint = c.muted, size = 40.dp, iconSize = 18.dp)
                 }

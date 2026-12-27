@@ -179,7 +179,8 @@ class ScreenshotTest {
     }
     @Test fun karaokeFromLyrics() {
         app.settings.playerStyle.set("minimal"); playing()
-        shot("96c-karaoke-soz", openPlayer = true) { tap("Sözler"); settle(); tap("Karaoke: vokali kıs"); settle(8) }
+        shot("96c-karaoke-soz", openPlayer = true) { tap("Sözler"); settle(); tap("Karaoke: vokali kıs"); settle(8)
+            assertEquals(1, rule.onAllNodes(androidx.compose.ui.test.hasText("Vokal kısıldı, sıra sende")).fetchSemanticsNodes().size) }
         org.junit.Assert.assertTrue(app.karaoke.value)
         app.karaoke.value = false
     }
