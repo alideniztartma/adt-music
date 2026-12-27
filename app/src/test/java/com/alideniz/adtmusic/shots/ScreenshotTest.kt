@@ -8,7 +8,7 @@ import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
 import androidx.media3.common.Player
@@ -202,8 +202,10 @@ class ScreenshotTest {
         com.alideniz.adtmusic.ui.screens.SettingsSection.next = "calma"
         shot("62b-onerilmeyen") {
             tap("Ayarlar"); settle()
-            rule.onAllNodes(androidx.compose.ui.test.hasText("Önerilmeyen şarkılar")).onFirst().performScrollTo()
-            settle(); tap("Önerilmeyen şarkılar"); settle()
+            // Satır ekranın altında: saat elle ilerlerken kaydırmak takılıyor, eylemi doğrudan çağır
+            rule.onAllNodes(androidx.compose.ui.test.hasText("Önerilmeyen şarkılar") and hasClickAction()).onFirst()
+                .performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+            settle()
         }
     }
     @Test fun lyricsChoices() {
