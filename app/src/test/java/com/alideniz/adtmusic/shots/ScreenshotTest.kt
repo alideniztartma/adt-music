@@ -177,6 +177,12 @@ class ScreenshotTest {
         org.junit.Assert.assertTrue(app.karaoke.value)
         app.karaoke.value = false
     }
+    @Test fun karaokeFromLyrics() {
+        app.settings.playerStyle.set("minimal"); playing()
+        shot("96c-karaoke-soz", openPlayer = true) { tap("Sözler"); settle(); tap("Karaoke: vokali kıs"); settle(8) }
+        org.junit.Assert.assertTrue(app.karaoke.value)
+        app.karaoke.value = false
+    }
     @Test fun lyricCard() {
         app.settings.playerStyle.set("minimal"); playing()
         shot("19d-soz-karti", openPlayer = true) {
