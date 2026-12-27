@@ -290,7 +290,7 @@ try:
         ac(); time.sleep(3); gercek("yeni"); cokme("yeni gerçek çalma")
         for t in ("dark",):
             ayar_koy("adt_settings", [a.replace(">light<", f">{t}<") for a in AYAR]); gez("koyu"); oynatici("koyu"); cokme("koyu")
-    _ek = next((x + ".py" for x in ("buyuk", "dayanik") if os.path.exists(os.path.join(os.path.dirname(__file__), x))), "ek.py")
+    _ek = next((x + ".py" for x in ("buyuk", "dayanik", "yalniz") if os.path.exists(os.path.join(os.path.dirname(__file__), x))), "ek.py")
     if BOLUM in ("", "ek"): exec(open(os.path.join(os.path.dirname(__file__), _ek)).read()) if os.path.exists(os.path.join(os.path.dirname(__file__), "ek.py")) else None
 except Exception:
     yaz("BETİK HATASI", traceback.format_exc())
