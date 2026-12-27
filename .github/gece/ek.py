@@ -83,3 +83,18 @@ if dokun("Kütüphane", True, 2) and dokun("Yolda", bekle=2.5):
         if dokun("Çıkar", True, .8): resim("ek-14-cikarildi"); sh("input tap 930 1902"); time.sleep(2); resim("ek-15-geri-alindi")
     yaz("çıkarıp geri alınca:", _sira())
 cokme("seçim")
+# Söz ayarı: elle söz arama ve zaman kaydırma (söz sitesine internet gerekir)
+sh(f"am force-stop {PKG}"); ac(); time.sleep(4)
+if dokun("Kütüphane", True, 2) and dokun("İndirilenler", bekle=2.5) and dokun("Gece Vapuru", bekle=4):
+    _m = bul("Oynatıcıyı aç")
+    if _m: sh(f"input tap 400 {_m[1]}"); time.sleep(2.5)
+    dokun("Sözler", True, 4); resim("ek-50-soz-yok")
+    if dokun("Söz ara", bekle=2):
+        _g = next((n for n in agac().iter("node") if n.get("class", "").endswith("EditText")), None)
+        if _g is not None:
+            _b = list(map(int, re.findall(r"\d+", _g.get("bounds")))); sh(f"input tap {_b[2] - 20} {(_b[1] + _b[3]) // 2}"); time.sleep(1)
+            sh("input keyevent 123"); sh("input keyevent --longpress " + " ".join(["67"] * 40)); sh("input text tarkan%skuzu%skuzu"); sh("input keyevent 66"); time.sleep(5); resim("ek-51-soz-sonuc")
+            if dokun("Akan söz", bekle=4):
+                resim("ek-52-soz-secildi")
+                if dokun("Söz ayarı", bekle=2): resim("ek-53-soz-ayari"); dokun("Söz geç kalıyor", bekle=1); dokun("Söz geç kalıyor", bekle=1.5); resim("ek-54-kaydirildi")
+cokme("söz ayarı")
