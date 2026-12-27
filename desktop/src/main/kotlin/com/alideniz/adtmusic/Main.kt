@@ -151,9 +151,9 @@ fun main() {
             .crossfade(220)
             .build()
     }
-    // Yalnız paketlemede (acilis-arsivi.sh): yüklenen sınıflar arşive yazılsın diye kısa süre açık kalıp kapanır
-    if (System.getProperty("adt.arsiv") != null) kotlin.concurrent.thread(isDaemon = true) {
-        Thread.sleep(15_000)
+    // Yalnız paketlemede (acilis-arsivi.sh): yüklenen sınıflar arşive yazılsın diye sayfaları gezip kapanır
+    if (ArchiveTour.active) kotlin.concurrent.thread(isDaemon = true) {
+        kotlinx.coroutines.runBlocking { kotlinx.coroutines.withTimeoutOrNull(75_000) { ArchiveTour.finished.await() } }
         kotlin.system.exitProcess(0)
     }
     // Veritabanı ve ayarlar burada, yazı tipleri ve arayüz sınıfları yan iş parçacığında: ikisi birlikte biter
@@ -415,6 +415,8 @@ private fun DesktopRoot() {
             if (info != null) ui.show(SheetSpec.Update)
         }
     }
+
+    if (ArchiveTour.active) LaunchedEffect(Unit) { ArchiveTour.run(app, ui, desk) }
 
     // Esc / fare geri düğmesi: önce oynatıcıyı kapat, sonra sayfayı geri al
     globalBack = {

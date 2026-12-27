@@ -55,7 +55,7 @@ jobs:
 
       - name: rpm aracı ve sanal ekran (Linux)
         if: matrix.name == 'linux'
-        run: sudo apt-get update && sudo apt-get install -y rpm xvfb libgl1
+        run: sudo apt-get update && sudo apt-get install -y rpm xvfb libgl1 libvlc5 vlc-plugin-base
 
       - name: Derle ve paketle
         env:
