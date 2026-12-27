@@ -5,6 +5,7 @@ package com.alideniz.adtmusic.playback
 import android.content.ComponentName
 import android.content.Context
 import android.os.Bundle
+import android.os.SystemClock
 import androidx.compose.runtime.Immutable
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
@@ -15,6 +16,7 @@ import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
 import com.alideniz.adtmusic.container
 import com.alideniz.adtmusic.core.PlayOrder
+import com.alideniz.adtmusic.core.LivePosition
 import com.alideniz.adtmusic.data.Song
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
@@ -57,7 +59,15 @@ data class PlayerUiState(
 }
 
 @Immutable
-data class Progress(val position: Long = 0, val duration: Long = 0, val buffered: Long = 0) {
+data class Progress(
+    val position: Long = 0,
+    val duration: Long = 0,
+    val buffered: Long = 0,
+    /** Ölçüldüğü an ([System.nanoTime], ms); 0: bilinmiyor, ileri sayılmaz. */
+    val at: Long = 0,
+    /** Her gerçek sarmada ve şarkı değişiminde artar. */
+    val seek: Int = 0,
+) {
     val fraction: Float get() = if (duration > 0) (position.toFloat() / duration).coerceIn(0f, 1f) else 0f
 }
 
@@ -82,6 +92,13 @@ class PlayerConnection(private val context: Context, private val scope: Coroutin
     val jumps: StateFlow<Int> = _jumps.asStateFlow()
 
     private val listener = object : Player.Listener {
+        override fun onPositionDiscontinuity(oldPosition: Player.PositionInfo, newPosition: Player.PositionInfo, reason: Int) {
+            // Oynatıcının kendi küçük düzeltmeleri sarma sayılmaz
+            if (reason == Player.DISCONTINUITY_REASON_INTERNAL || reason == Player.DISCONTINUITY_REASON_SILENCE_SKIP) return
+            seeks++
+            seekAt = SystemClock.elapsedRealtime()
+        }
+
         override fun onEvents(player: Player, events: Player.Events) {
             refresh(events.containsAny(Player.EVENT_TIMELINE_CHANGED, Player.EVENT_SHUFFLE_MODE_ENABLED_CHANGED))
             if (events.contains(Player.EVENT_POSITION_DISCONTINUITY)) { tick(); _jumps.value++ }
@@ -92,6 +109,10 @@ class PlayerConnection(private val context: Context, private val scope: Coroutin
     @Volatile private var syncFactor = 1f
 
     private var progressLoop = false
+    private var seeks = 0
+    private var seekAt = 0L
+    private var staleSince = 0L
+    private var renewedAt = 0L
 
     /** Arayüz ekranda mı: değilse ilerleme yoklanmaz (arka planda boşuna uyandırma olmasın). */
     val uiVisible = MutableStateFlow(false)
@@ -100,21 +121,7 @@ class PlayerConnection(private val context: Context, private val scope: Coroutin
         if (controller != null || connecting) return
         connecting = true
         scope.launch {
-            runCatching {
-                val token = SessionToken(context, ComponentName(context, PlaybackService::class.java))
-                MediaController.Builder(context, token)
-                    // Servis kapanır/öldürülürse ölü controller'la kalma: bir sonraki komutta yeniden bağlan
-                    .setListener(object : MediaController.Listener {
-                        override fun onDisconnected(c: MediaController) {
-                            if (controller === c) {
-                                c.removeListener(listener)
-                                controller = null
-                                _state.update { it.copy(connected = false, isPlaying = false, isBuffering = false, playWhenReady = false) }
-                            }
-                        }
-                    })
-                    .buildAsync().await()
-            }.onSuccess { c ->
+            runCatching { newController() }.onSuccess { c ->
                 controller = c
                 c.addListener(listener)
                 refresh(queueChanged = true)
@@ -133,16 +140,69 @@ class PlayerConnection(private val context: Context, private val scope: Coroutin
             uiVisible.collectLatest { visible ->
                 while (visible) {
                     tick()
+                    renewIfStale()
                     delay(if (_state.value.isPlaying) 200 else 600)
                 }
             }
         }
     }
 
+    private suspend fun newController(): MediaController {
+        val token = SessionToken(context, ComponentName(context, PlaybackService::class.java))
+        return MediaController.Builder(context, token)
+            // Servis kapanır/öldürülürse ölü controller'la kalma: bir sonraki komutta yeniden bağlan
+            .setListener(object : MediaController.Listener {
+                override fun onDisconnected(c: MediaController) {
+                    if (controller === c) {
+                        c.removeListener(listener)
+                        controller = null
+                        _state.update { it.copy(connected = false, isPlaying = false, isBuffering = false, playWhenReady = false) }
+                    }
+                }
+            })
+            .buildAsync().await()
+    }
+
+    /**
+     * Çalan konum doğrudan oynatıcıdan okunur. Controller konumu kendi tahmin eder: birkaç saniyede bir düzelttiği
+     * için söz ileri geri oynayabiliyor, cevap bekleyen bir komut varken de olduğu yerde kalabiliyordu.
+     * Sarmadan hemen sonra oynatıcı henüz eski yerdedir: o ara controller'ın bildiği yeni yer gösterilir.
+     */
+    private fun positionOf(c: MediaController): Long {
+        val told = c.currentPosition
+        val real = PlaybackService.live?.takeIf { it.currentMediaItem?.mediaId == c.currentMediaItem?.mediaId }?.currentPosition ?: return told
+        return LivePosition.pick(told, real, SystemClock.elapsedRealtime() - seekAt)
+    }
+
+    /** Controller'ın bildiği şarkı ya da çalma durumu gerçekten uzun süre farklı kalırsa sessizce yeniden bağlanır. */
+    private fun renewIfStale() {
+        val c = controller ?: return
+        val p = PlaybackService.live ?: return
+        val now = SystemClock.elapsedRealtime()
+        if (p.isPlaying == c.isPlaying && p.currentMediaItem?.mediaId == c.currentMediaItem?.mediaId) { staleSince = 0; return }
+        if (staleSince == 0L) staleSince = now
+        if (now - staleSince < 3_000 || now - renewedAt < 30_000 || connecting) return
+        renewedAt = now
+        connecting = true
+        scope.launch {
+            runCatching { newController() }.onSuccess { fresh ->
+                // Önce yenisi bağlanır: eskisi bırakılınca servis kapanmasın
+                controller = fresh
+                c.removeListener(listener)
+                fresh.addListener(listener)
+                refresh(queueChanged = true)
+                c.release()
+            }
+            connecting = false
+        }
+    }
+
     private fun tick() {
         val c = controller ?: return
         _progress.value = Progress(
-            position = c.currentPosition.coerceAtLeast(0),
+            at = System.nanoTime() / 1_000_000,
+            seek = seeks,
+            position = positionOf(c).coerceAtLeast(0),
             duration = c.duration.takeIf { it > 0 } ?: ((_state.value.current?.durationSec ?: 0L).coerceAtLeast(0) * 1000L),
             buffered = c.bufferedPosition.coerceAtLeast(0),
         )
@@ -289,7 +349,7 @@ class PlayerConnection(private val context: Context, private val scope: Coroutin
     fun pause() = withController { it.pause() }
     fun resume() = withController { it.play() }
     /** Anlık çalma konumu (ms). Bağlı değilse 0. */
-    fun positionMs(): Long = controller?.currentPosition ?: 0L
+    fun positionMs(): Long = controller?.let(::positionOf) ?: 0L
 
     fun next() = withController { it.seekToNext() }
     fun previous() = withController { it.seekToPrevious() }
