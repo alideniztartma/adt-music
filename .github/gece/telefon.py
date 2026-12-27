@@ -266,7 +266,8 @@ AYAR = ['<string name="theme">light</string>', '<string name="corner_style">soft
 try:
     adb("root"); time.sleep(3); adb("wait-for-device")
     sh("settings put system screen_off_timeout 1800000"); sh("wm dismiss-keyguard"); sh("settings put global hide_error_dialogs 1"); time.sleep(45); sh("settings put secure show_ime_with_hard_keyboard 0")
-    HIZLI = os.path.exists(os.path.join(os.path.dirname(__file__), "hizli"))
+    BOLUM = os.environ.get("BOLUM", "")
+    HIZLI = BOLUM == "ek" or os.path.exists(os.path.join(os.path.dirname(__file__), "hizli"))
     if HIZLI:
         yaz(adb("install", "-r", YENI, timeout=240).strip()); sh(f"pm grant {PKG} android.permission.POST_NOTIFICATIONS")
         ac(); time.sleep(6); ayar_koy("adt_settings", AYAR); ayar_koy("adt_account", ['<boolean name="onboarded" value="true" />']); veri_koy(); indirme_koy()
@@ -290,7 +291,7 @@ try:
         for t in ("dark",):
             ayar_koy("adt_settings", [a.replace(">light<", f">{t}<") for a in AYAR]); gez("koyu"); oynatici("koyu"); cokme("koyu")
     _ek = next((x + ".py" for x in ("buyuk", "dayanik") if os.path.exists(os.path.join(os.path.dirname(__file__), x))), "ek.py")
-    exec(open(os.path.join(os.path.dirname(__file__), _ek)).read()) if os.path.exists(os.path.join(os.path.dirname(__file__), "ek.py")) else None
+    if BOLUM != "guncelleme": exec(open(os.path.join(os.path.dirname(__file__), _ek)).read()) if os.path.exists(os.path.join(os.path.dirname(__file__), "ek.py")) else None
 except Exception:
     yaz("BETİK HATASI", traceback.format_exc())
 rapor.close()
