@@ -167,6 +167,11 @@ class ScreenshotTest {
     @Test fun playerIpod() = player("ipod", "17-oynatici-ipod")
     @Test fun playerBrutal() = player("brutal", "18-oynatici-brutalist")
     @Test fun lyrics() { app.settings.playerStyle.set("minimal"); playing(); shot("19-sozler", openPlayer = true) { tap("Sözler") } }
+    @Test fun longTrack() {
+        app.settings.playerStyle.set("minimal"); playing()
+        app.player.showForTest(app.player.state.value, Progress(1_390_000, 3_482_000, 1_500_000))
+        shot("10b-uzun-kayit", openPlayer = true)
+    }
     @Test fun lyricsTools() {
         app.settings.playerStyle.set("minimal"); playing()
         shot("19b-soz-ayari", openPlayer = true) { tap("Sözler"); settle(); tap("Söz ayarı"); settle(); tap("Söz geç kalıyor"); settle() }

@@ -462,7 +462,7 @@ private fun MinimalProgress(
         color = c.ink,
         onDragChange = { dragPreview = it },
     )
-    Row(Modifier.fillMaxWidth()) {
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         val shown = dragPreview?.let { (it * progress.duration).toLong() } ?: progress.position
         Txt(formatMs(shown), AdtTheme.type.caption, color = c.muted)
         Spacer(Modifier.weight(1f))
@@ -478,6 +478,12 @@ private fun MinimalProgress(
                 AdtTheme.type.label, color = c.accent,
                 modifier = Modifier.press(label = "Hız ve ton") { ui.show(SheetSpec.Speed) },
             )
+        }
+        // Uzun kayıtta parmakla küçük sıçrama zor: iki küçük düğme
+        else if (com.alideniz.adtmusic.core.LongTracks.isLong(progress.duration / 1000)) {
+            IconBtn(AdtIcons.SkipBack10, "15 saniye geri", { app.player.seekBy(-15_000) }, tint = c.muted, size = 36.dp, iconSize = 18.dp)
+            Txt("15 sn", AdtTheme.type.caption, color = c.faint)
+            IconBtn(AdtIcons.SkipFwd10, "15 saniye ileri", { app.player.seekBy(15_000) }, tint = c.muted, size = 36.dp, iconSize = 18.dp)
         }
         Spacer(Modifier.weight(1f))
         Txt(formatMs(progress.duration), AdtTheme.type.caption, color = c.muted)

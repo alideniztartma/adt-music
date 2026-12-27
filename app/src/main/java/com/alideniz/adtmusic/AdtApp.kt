@@ -172,8 +172,10 @@ class AppContainer(val context: Context) {
     }
 
     /** Geri alınabilir işlemler için: "Sıradan çıkarıldı · GERİ AL". */
-    fun toastUndo(message: String, undo: () -> Unit) {
-        mainHandler.post { _messages.tryEmit(UiMessage(message, "Geri al", undo)) }
+    fun toastUndo(message: String, undo: () -> Unit) = toastAction(message, "Geri al", undo)
+
+    fun toastAction(message: String, label: String, action: () -> Unit) {
+        mainHandler.post { _messages.tryEmit(UiMessage(message, label, action)) }
     }
 
     val offlineLists = com.alideniz.adtmusic.playback.OfflineLists(settings, dao, downloads)

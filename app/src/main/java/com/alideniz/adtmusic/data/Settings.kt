@@ -111,6 +111,8 @@ class Settings(context: Context) {
     /** Güncelleme sonrası "bunları dene" kartında en son görülen sayı. */
     val seenNews = Pref("seen_news", 0)
     /** Kütüphanede başa tutturulan listelerin numaraları, virgülle. */
+    /** Uzun kayıtlarda kalınan yerler (bkz. LongTracks). */
+    val longPositions = Pref("long_positions", "")
     /** "Bir daha önerme" denen şarkılar (JSON). */
     val notWanted = Pref("not_wanted", "")
     val pinnedLists = Pref("pinned_lists", "")
