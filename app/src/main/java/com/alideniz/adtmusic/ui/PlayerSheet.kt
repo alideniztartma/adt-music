@@ -53,8 +53,8 @@ import kotlinx.coroutines.launch
  * Kapak da bu değere bağlıdır: mini oynatıcıdaki yerinden büyük oynatıcıdaki yerine akar ([mini] → [full]).
  */
 @Stable
-class PlayerSheetState {
-    val fraction = Animatable(0f)
+class PlayerSheetState(startOpen: Boolean = false) {
+    val fraction = Animatable(if (startOpen) 1f else 0f)
 
     /** Oynatıcının açılırken çıktığı yer (mini oynatıcının üst kenarı, piksel); ekran ölçülünce belirlenir. */
     var travel by mutableFloatStateOf(1f)

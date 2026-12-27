@@ -17,7 +17,7 @@ sh("settings put global always_finish_activities 1"); dokun("Ara", True, 2); sh(
 sh(f"am send-trim-memory {PKG} RUNNING_CRITICAL"); time.sleep(2); hal("az-bellek")
 # İlk kurulum, internet yok
 adb("uninstall", PKG); yaz(adb("install", "-r", YENI, timeout=240).strip()); ac(); time.sleep(8); hal("ilk-internetsiz"); yaz("ilk açılış:", ui(20))
-for m in ("Misafir", "Atla", "Hesapsız", "Şimdi değil", "Devam"):
+for m in ("MİSAFİR OLARAK DEVAM ET",):
     if bul(m): dokun(m, bekle=4); break
 hal("ilk-ana"); yaz("ana:", ui(25)); dokun("Kütüphane", True, 3); hal("ilk-kutuphane"); dokun("Ara", True, 3); hal("ilk-ara")
-ag(True); time.sleep(3); dokun("Ana sayfa", True, 8); hal("ilk-internet-geldi"); yaz("internet gelince:", ui(25))
+ag(True); time.sleep(3); dokun("ANA SAYFA", True, 8); hal("ilk-internet-geldi"); yaz("internet gelince:", ui(25))

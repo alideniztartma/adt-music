@@ -96,7 +96,7 @@ fun WelcomeOverlay(onChoice: (String?) -> Unit) {
     ) {
         Spacer(Modifier.weight(1f))
         Box(Modifier.size(64.dp).clip(AdtTheme.shape).background(c.accent), contentAlignment = Alignment.Center) {
-            AdtIcon(AdtIcons.Cassette, null, tint = c.onAccent, size = 34.dp)
+            AdtIcon(AdtIcons.Note, null, tint = c.onAccent, size = 34.dp)
         }
         Spacer(Modifier.height(22.dp))
         Txt("ADT Music'e\nhoş geldin.", AdtTheme.type.hero.copy(fontSize = 46.sp, lineHeight = 48.sp))

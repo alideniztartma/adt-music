@@ -335,12 +335,18 @@ private fun AdtRoot(
     val c = AdtTheme.colors
     val reduce = AdtTheme.reduceMotion
     val nav = rememberNavController()
-    val ui = remember(nav) {
-        AppUi(
-            navigateImpl = { route -> navigateTo(nav, route) },
-            backImpl = { nav.popBackStack() },
-        )
-    }
+    fun newUi(expanded: Boolean = false, lyrics: Boolean = false) = AppUi(
+        navigateImpl = { route -> navigateTo(nav, route) },
+        backImpl = { nav.popBackStack() },
+        startExpanded = expanded, startLyrics = lyrics,
+    )
+    // Telefon döndürülünce ya da tema değişince açık oynatıcı kapanmasın
+    val ui = androidx.compose.runtime.saveable.rememberSaveable(
+        saver = androidx.compose.runtime.saveable.listSaver(
+            save = { listOf(it.playerExpanded, it.lyricsMode) },
+            restore = { (expanded, lyrics) -> newUi(expanded && app.player.state.value.current != null, lyrics) },
+        ),
+    ) { newUi() }
     val playerFlow = app.player.state
     val songId by remember { playerFlow.map { it.current?.id }.distinctUntilChanged() }.collectAsState(playerFlow.value.current?.id)
     val isPlaying by remember { playerFlow.map { it.isPlaying }.distinctUntilChanged() }.collectAsState(playerFlow.value.isPlaying)

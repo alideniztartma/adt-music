@@ -70,14 +70,17 @@ sealed interface SheetSpec {
 class AppUi(
     private val navigateImpl: (String) -> Unit,
     private val backImpl: () -> Unit,
+    /** Ekran döndürülünce oynatıcı açık kalsın: yeni ekran bu hâlde başlar. */
+    startExpanded: Boolean = false,
+    startLyrics: Boolean = false,
 ) {
     var sheet by mutableStateOf<SheetSpec?>(null)
         private set
     /** Oynatıcı açık olsun mu (hedef). Ekrandaki yeri [player] içinde, parmağı izleyerek değişir. */
-    var playerExpanded by mutableStateOf(false)
-    var lyricsMode by mutableStateOf(false)
+    var playerExpanded by mutableStateOf(startExpanded)
+    var lyricsMode by mutableStateOf(startLyrics)
     /** Tam ekran oynatıcının açılma durumu ve kapağın yeri. */
-    val player = PlayerSheetState()
+    val player = PlayerSheetState(startExpanded)
 
     /** Etkin sekmeye yeniden basınca artar: o sekmenin listesi başa döner. */
     var scrollTop by mutableStateOf(0)

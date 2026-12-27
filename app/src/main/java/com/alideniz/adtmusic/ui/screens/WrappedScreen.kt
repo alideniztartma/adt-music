@@ -337,6 +337,17 @@ private fun StoryPlayer(w: WrappedData) {
     }
 
     LaunchedEffect(current) { elapsed = 0f }
+    // Saat ve pil simgeleri sayfanın rengine uysun: siyah sayfada siyah yazı kalmasın
+    val view = androidx.compose.ui.platform.LocalView.current
+    val bars = remember(view) {
+        (view.context as? android.app.Activity)?.window?.let { androidx.core.view.WindowCompat.getInsetsController(it, view) }
+    }
+    androidx.compose.runtime.DisposableEffect(bars) {
+        val before = bars?.isAppearanceLightStatusBars
+        onDispose { if (before != null) bars.isAppearanceLightStatusBars = before }
+    }
+    val darkText = pals[current % pals.size].fg == Ink
+    LaunchedEffect(bars, darkText) { bars?.isAppearanceLightStatusBars = darkText }
     // ---- hikâye saati: sayfa animasyonlarını da bu saat sürer, duraklatınca her şey donar
     LaunchedEffect(current, holding, moving, quizAnswer) {
         if (holding || moving) return@LaunchedEffect
