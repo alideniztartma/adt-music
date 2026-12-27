@@ -177,6 +177,17 @@ class ScreenshotTest {
         runBlocking { app.dao.saveLyrics(LyricsEntity(Samples.songs[0].id, null, null, now)) }
         shot("19c-soz-yok", openPlayer = true) { tap("Sözler"); settle(); tap("SÖZ ARA"); settle() }
     }
+    @Test fun downloadsFailed() {
+        val s = Samples.songs
+        app.downloads.showForTest(mapOf(
+            s[0].id to com.alideniz.adtmusic.playback.DlInfo(com.alideniz.adtmusic.playback.DlState.DONE, 1f),
+            s[1].id to com.alideniz.adtmusic.playback.DlInfo(com.alideniz.adtmusic.playback.DlState.DONE, 1f),
+            s[2].id to com.alideniz.adtmusic.playback.DlInfo(com.alideniz.adtmusic.playback.DlState.DOWNLOADING, 0.6f),
+            s[3].id to com.alideniz.adtmusic.playback.DlInfo(com.alideniz.adtmusic.playback.DlState.FAILED, 0f),
+            s[4].id to com.alideniz.adtmusic.playback.DlInfo(com.alideniz.adtmusic.playback.DlState.FAILED, 0f),
+        ))
+        shot("09b-inemeyen") { tap("Kütüphane"); settle(); tap("İndirilenler"); settle() }
+    }
     @Test fun notWanted() {
         val s = Samples.songs
         app.notWanted.add(s[1]); app.notWanted.add(s[4]); app.notWanted.add(s[1])

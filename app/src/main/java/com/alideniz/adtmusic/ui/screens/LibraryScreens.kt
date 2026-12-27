@@ -406,6 +406,7 @@ fun LikedScreen() {
 @Composable
 fun DownloadsScreen() {
     val app = LocalContext.current.container
+    val c = AdtTheme.colors
     val ui = LocalAppUi.current
     val states by app.downloads.states.collectAsState()
     val ids = remember(states) { states.keys.toList() }
@@ -418,17 +419,22 @@ fun DownloadsScreen() {
     }
     val done = states.count { it.value.state == DlState.DONE }
     val active = states.count { it.value.state == DlState.DOWNLOADING || it.value.state == DlState.QUEUED }
+    val failed = states.count { it.value.state == DlState.FAILED }
     SongListScreen(
         title = "İndirilenler",
         subtitle = buildString {
             append("$done şarkı · ${formatBytes(app.media.downloadCacheBytes())}")
             if (active > 0) append(" · $active indiriliyor")
+            if (failed > 0) append(" · $failed inemedi")
         },
         songs = songs,
         emptyTitle = "İndirme yok",
         emptyMessage = "Bir şarkının menüsünden \"İndir\"i seç; internetsiz de dinlersin.",
         emptyIcon = AdtIcons.Download,
         extra = {
+            if (failed > 0) IconBtn(AdtIcons.Refresh, "İnemeyenleri yeniden dene", {
+                if (app.network.online.value) { app.downloads.retryFailed(); app.toast("$failed şarkı yeniden deneniyor") } else app.toast("İnternet yok; bağlanınca yeniden dene")
+            }, tint = c.accent)
             IconBtn(AdtIcons.Trash, "Tümünü sil", {
                 ui.show(SheetSpec.Confirm("İndirmeler silinsin mi?", "İndirilen tüm şarkılar cihazdan silinecek.", "Tümünü sil") {
                     app.downloads.removeAll()

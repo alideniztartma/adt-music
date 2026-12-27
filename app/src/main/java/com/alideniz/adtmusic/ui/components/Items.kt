@@ -152,6 +152,11 @@ fun DownloadBadge(info: DlInfo?) {
             DownloadGlyph(info, Modifier.size(14.dp))
             Spacer(Modifier.width(6.dp))
         }
+        // İnemeyen şarkı sessizce kalmasın
+        DlState.FAILED -> {
+            AdtIcon(AdtIcons.Offline, "İnemedi", tint = AdtTheme.colors.accent, size = 14.dp)
+            Spacer(Modifier.width(6.dp))
+        }
         else -> Unit
     }
 }
