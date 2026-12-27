@@ -183,6 +183,15 @@ class ScreenshotTest {
     @Test @Config(sdk = [34], qualifiers = "w800dp-h1280dp-xhdpi")
     fun tabletSheet() { playing(); shot("t5-tablet-menu") { tap("Kütüphane"); settle(8); tap("Yolda"); settle(8); tap("Liste seçenekleri"); settle(8) } }
 
+    @Test @Config(sdk = [34], qualifiers = "w1280dp-h800dp-land-xhdpi")
+    fun tabletWidePlayer() = player("minimal", "t6-tablet-yan-oynatici")
+    @Test @Config(sdk = [34], qualifiers = "w1280dp-h800dp-land-xhdpi")
+    fun tabletWideLyrics() { app.settings.playerStyle.set("minimal"); playing(); shot("t7-tablet-yan-sozler", openPlayer = true) { tap("Sözler") } }
+    @Test @Config(sdk = [34], qualifiers = "w800dp-h1280dp-xhdpi")
+    fun tabletLyrics() { app.settings.playerStyle.set("minimal"); playing(); shot("t8-tablet-sozler", openPlayer = true) { tap("Sözler") } }
+    @Test @Config(sdk = [34], qualifiers = "w800dp-h1280dp-xhdpi")
+    fun tabletSearch() { playing(); shot("t9-tablet-ara") { tap("Ara") } }
+
     @Test fun karaoke() {
         app.settings.playerStyle.set("minimal"); playing()
         shot("96b-karaoke", openPlayer = true) { tap("Hız"); settle(); tap("Karaoke"); settle(8) }
