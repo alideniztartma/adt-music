@@ -515,7 +515,7 @@ private fun QuickGrid(hasHistory: Boolean) {
     val tiles = buildList<QuickTile> {
         if (likedIds.isNotEmpty()) add(QuickTile("Beğenilenler", null, AdtIcons.HeartFilled) { ui.navigate(Routes.LIKED) })
         if (hasDownloads) add(QuickTile("İndirilenler", null, AdtIcons.Download) { ui.navigate(Routes.DOWNLOADS) })
-        playlists.orEmpty().take(4).forEach { p -> add(QuickTile(p.playlist.name, p.cover, AdtIcons.Note) { ui.navigate(Routes.playlist(p.playlist.id)) }) }
+        playlists.orEmpty().take(4).forEach { p -> add(QuickTile(p.playlist.name, p.cover, AdtIcons.Note, onLong = { ui.show(SheetSpec.PlaylistMenu(p.playlist.id, fromLibrary = true)) }) { ui.navigate(Routes.playlist(p.playlist.id)) }) }
         // Boş kalan yerleri kişisel karışımlar doldurur (son çalınanlar zaten hemen altta)
         if (hasHistory) com.alideniz.adtmusic.data.Mixes.MIXES.take(3).forEach { m -> add(QuickTile(m.title, null, AdtIcons.Mix, m.color) { ui.navigate(Routes.mix(m.kind)) }) }
     }.take(6).let { it.take(it.size / 2 * 2) }
@@ -525,7 +525,7 @@ private fun QuickGrid(hasHistory: Boolean) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 pair.forEach { t ->
                     Row(
-                        Modifier.weight(1f).height(56.dp).clip(AdtTheme.shape).background(c.surface).press(label = t.title, onClick = t.onClick),
+                        Modifier.weight(1f).height(56.dp).clip(AdtTheme.shape).background(c.surface).press(label = t.title, onLongClick = t.onLong, onClick = t.onClick),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         if (t.cover != null) Cover(t.cover, Modifier.size(56.dp), shape = androidx.compose.ui.graphics.RectangleShape)
@@ -543,6 +543,8 @@ private class QuickTile(
     val cover: String?,
     val icon: androidx.compose.ui.graphics.vector.ImageVector,
     val color: androidx.compose.ui.graphics.Color? = null,
+    /** Basılı tutunca (yalnızca kendi listelerin): liste menüsü. */
+    val onLong: (() -> Unit)? = null,
     val onClick: () -> Unit,
 )
 
