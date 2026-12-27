@@ -180,6 +180,8 @@ fun ImportScreen() {
                         ?.primaryClip?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.coerceToText(context)?.toString().orEmpty()
                     if (clip.isBlank()) app.toast("Önce listenin bağlantısını kopyala") else { link = clip.trim(); start(clip) }
                 }, Modifier.fillMaxWidth(), icon = AdtIcons.Link, style = BtnStyle.ACCENT)
+                // Bitince öne çıkan düğme "Listeyi aç" olsun
+                st.listId != null && link == st.url -> Btn("Yenilerini getir", { start() }, Modifier.fillMaxWidth(), icon = AdtIcons.Refresh, style = BtnStyle.OUTLINE)
                 else -> Btn("Aktar", { start() }, Modifier.fillMaxWidth(), icon = AdtIcons.Import, style = BtnStyle.ACCENT)
             }
             if (st.running || st.total > 0) ImportProgress(st)
