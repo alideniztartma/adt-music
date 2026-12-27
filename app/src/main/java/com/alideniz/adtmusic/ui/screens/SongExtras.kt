@@ -16,12 +16,14 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -266,6 +268,11 @@ fun LyricCardContent(spec: SheetSpec.LyricCard, ui: AppUi) {
     var style by remember { mutableStateOf(CardStyle.COLOR) }
     val layer = rememberGraphicsLayer()
     val song = spec.song
+    // Seçilen satır aralığı: bir dizeden kıtaya kadar büyür
+    var from by remember { mutableIntStateOf(spec.index) }
+    var to by remember { mutableIntStateOf(spec.index) }
+    val text = spec.lines.subList(from, to + 1).joinToString("\n")
+    fun fits(line: String?) = line != null && to - from < 5 && text.length + line.length < 240
 
     val (bg, fg, mark) = when (style) {
         CardStyle.COLOR -> Triple(c.accent, c.onAccent, c.onAccent)
@@ -273,9 +280,10 @@ fun LyricCardContent(spec: SheetSpec.LyricCard, ui: AppUi) {
         CardStyle.LIGHT -> Triple(Color(0xFFF4F2EE), Color(0xFF111111), c.accent)
     }
     val size = when {
-        spec.line.length > 90 -> 24.sp
-        spec.line.length > 55 -> 30.sp
-        spec.line.length > 30 -> 36.sp
+        text.length > 170 || to - from > 3 -> 20.sp
+        text.length > 90 || to - from > 2 -> 24.sp
+        text.length > 55 || to - from > 1 -> 28.sp
+        text.length > 30 || to > from -> 34.sp
         else -> 44.sp
     }
 
@@ -302,10 +310,10 @@ fun LyricCardContent(spec: SheetSpec.LyricCard, ui: AppUi) {
             Spacer(Modifier.weight(1f))
             Txt("“", AdtTheme.type.hero.copy(fontSize = 72.sp, lineHeight = 60.sp), color = mark)
             Txt(
-                spec.line,
-                AdtTheme.type.hero.copy(fontSize = size, lineHeight = size * 1.08f, fontWeight = FontWeight.ExtraBold),
+                text,
+                AdtTheme.type.hero.copy(fontSize = size, lineHeight = size * if (to > from) 1.2f else 1.08f, fontWeight = FontWeight.ExtraBold),
                 color = fg,
-                maxLines = 6,
+                maxLines = if (to > from) 11 else 6,
             )
             Spacer(Modifier.weight(1f))
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -322,7 +330,15 @@ fun LyricCardContent(spec: SheetSpec.LyricCard, ui: AppUi) {
         }
     }
     Row(
-        Modifier.padding(horizontal = 24.dp, vertical = 14.dp),
+        Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 24.dp).padding(top = 14.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        if (fits(spec.lines.getOrNull(from - 1))) Chip("+ Üst satır", false, { from-- })
+        if (fits(spec.lines.getOrNull(to + 1))) Chip("+ Alt satır", false, { to++ })
+        if (to > from) Chip("Tek satır", false, { from = spec.index; to = spec.index })
+    }
+    Row(
+        Modifier.padding(horizontal = 24.dp, vertical = 10.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         CardStyle.entries.forEach { s -> Chip(s.label, s == style, { style = s }) }
@@ -336,7 +352,7 @@ fun LyricCardContent(spec: SheetSpec.LyricCard, ui: AppUi) {
                         val bmp = layer.toImageBitmap().asAndroidBitmap()
                         shareBitmap(
                             context, bmp, name = "adt-lyric",
-                            text = "“${spec.line}” — ${song.title}, ${song.artist}",
+                            text = "“$text” · ${song.title}, ${song.artist}",
                             title = "Söz kartını paylaş",
                         )
                     }.onFailure { app.toast("Görsel oluşturulamadı") }

@@ -134,7 +134,7 @@ fun SortPlaylistContent(spec: SheetSpec.SortPlaylist, ui: AppUi) {
             SortBy.MANUAL -> before.orEmpty()
             SortBy.TITLE -> songs.sortedWith(compareBy(collator) { it.title })
             SortBy.ARTIST -> songs.sortedWith(compareBy<com.alideniz.adtmusic.data.Song, String>(collator) { it.artist }.thenBy(collator) { it.title })
-            SortBy.REVERSE -> songs.reversed()
+            SortBy.REVERSE -> songs.asReversed().toList()
         }
     }
 

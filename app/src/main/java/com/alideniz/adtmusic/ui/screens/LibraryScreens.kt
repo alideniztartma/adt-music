@@ -144,6 +144,8 @@ fun LibraryScreen() {
                     if (playlists.isEmpty()) "ÇALMA LİSTELERİM" else "ÇALMA LİSTELERİM · ${playlists.size}",
                     AdtTheme.type.label, color = c.accent, modifier = Modifier.weight(1f),
                 )
+                TextLink("Aktar", { ui.navigate(Routes.IMPORT) })
+                Spacer(Modifier.width(18.dp))
                 TextLink("+ Yeni", { newPlaylist() })
             }
         }
@@ -153,10 +155,10 @@ fun LibraryScreen() {
             item {
                 MessageBlock(
                     "Henüz listen yok",
-                    "Kendi listelerini oluştur ya da bir albümü kaydet.",
+                    "Spotify ya da YouTube'daki listelerini getirebilir, yenisini + Yeni'den oluşturabilirsin.",
                     icon = AdtIcons.PlaylistAdd,
-                    action = "Liste oluştur",
-                    onAction = { newPlaylist() },
+                    action = "Listemi getir",
+                    onAction = { ui.navigate(Routes.IMPORT) },
                 )
             }
         } else {
