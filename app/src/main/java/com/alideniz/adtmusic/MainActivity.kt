@@ -488,8 +488,8 @@ private fun AdtRoot(
     val navBarInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     // Wrapped bir hikâye: ekranın tamamını kaplar (alt çubuk Paylaş düğmelerinin üstüne binmesin)
     val immersive = currentRoute == Routes.WRAPPED
-    // Yan tutulan telefonda yükseklik az: mini oynatıcı sekmelerin yanına, aynı satıra geçer
-    val oneRow = androidx.compose.ui.platform.LocalConfiguration.current.let { it.screenWidthDp > it.screenHeightDp && it.screenHeightDp < 500 }
+    // Yan tutulan telefonda yükseklik az, tablette genişlik bol: mini oynatıcı sekmelerin yanına, aynı satıra geçer
+    val oneRow = androidx.compose.ui.platform.LocalConfiguration.current.let { it.screenWidthDp > it.screenHeightDp && (it.screenHeightDp < 500 || it.screenWidthDp >= 900) }
     val miniSpace = if (oneRow) 0.dp else MINI_PLAYER_SPACE
     val bottomInset = if (immersive) navBarInset else navBarInset + 61.dp + if (hasSong) miniSpace else 0.dp
 

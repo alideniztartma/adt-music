@@ -521,7 +521,8 @@ private fun OfflineCard() {
 }
 
 /**
- * Hızlı erişim: beğenilenler, indirilenler, son listeler ve karışımlar. Çift sayıda, en çok altı kutu.
+ * Hızlı erişim: beğenilenler, indirilenler, son listeler ve karışımlar. En çok altı kutu;
+ * dar ekranda ikişer, yan tutulan telefonda ve tablette üçer. Son satır yarım kalmaz.
  */
 @Composable
 private fun QuickGrid(hasHistory: Boolean) {
@@ -532,16 +533,17 @@ private fun QuickGrid(hasHistory: Boolean) {
     val playlists by app.library.playlists.collectAsState()
     val downloads by app.downloads.states.collectAsState()
     val hasDownloads = remember(downloads) { downloads.any { it.value.state == com.alideniz.adtmusic.playback.DlState.DONE } }
+    val columns = if (androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp >= 700) 3 else 2
     val tiles = buildList<QuickTile> {
         if (likedIds.isNotEmpty()) add(QuickTile("Beğenilenler", null, AdtIcons.HeartFilled) { ui.navigate(Routes.LIKED) })
         if (hasDownloads) add(QuickTile("İndirilenler", null, AdtIcons.Download) { ui.navigate(Routes.DOWNLOADS) })
         playlists.orEmpty().take(4).forEach { p -> add(QuickTile(p.playlist.name, p.cover, AdtIcons.Note, onLong = { ui.show(SheetSpec.PlaylistMenu(p.playlist.id, fromLibrary = true)) }) { ui.navigate(Routes.playlist(p.playlist.id)) }) }
         // Boş kalan yerleri kişisel karışımlar doldurur (son çalınanlar zaten hemen altta)
         if (hasHistory) com.alideniz.adtmusic.data.Mixes.MIXES.take(3).forEach { m -> add(QuickTile(m.title, null, AdtIcons.Mix, m.color) { ui.navigate(Routes.mix(m.kind)) }) }
-    }.take(6).let { it.take(it.size / 2 * 2) }
+    }.take(6).let { it.take(it.size / columns * columns) }
     if (tiles.isEmpty()) return
     Column(Modifier.padding(horizontal = 20.dp).padding(bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        tiles.chunked(2).forEach { pair ->
+        tiles.chunked(columns).forEach { pair ->
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 pair.forEach { t ->
                     Row(
