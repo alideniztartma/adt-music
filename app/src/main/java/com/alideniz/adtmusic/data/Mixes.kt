@@ -47,7 +47,8 @@ class Mixes(private val dao: AdtDao, private val youtube: YouTubeRepository, pri
                 else -> emptyList()
             }
         }
-        if (songs.isNotEmpty()) cache[key] = songs
+        // İnternetsizken yarım kalan karışım bütün gün saklanmasın
+        if (songs.size >= 15) cache[key] = songs
         return notWanted.filter(songs)
     }
 
