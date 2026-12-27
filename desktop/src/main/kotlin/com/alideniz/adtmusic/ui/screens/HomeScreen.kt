@@ -1,5 +1,6 @@
 package com.alideniz.adtmusic.ui.screens
 
+import com.alideniz.adtmusic.ui.components.DeskList
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -14,7 +15,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -135,7 +135,7 @@ fun HomeScreen() {
     val likedIds by app.likedIds.collectAsState()
     val feed = vm.feed
 
-    LazyColumn(Modifier.fillMaxSize().statusBarsPadding()) {
+    DeskList(Modifier.statusBarsPadding()) {
         item {
             // Masaüstü: logo ve ayarlar kenar çubuğunda; burada yalnızca gizli mod etiketi ve yenile
             Row(

@@ -1,5 +1,7 @@
 package com.alideniz.adtmusic.ui.screens
 
+import com.alideniz.adtmusic.ui.components.DeskScrollColumn
+import com.alideniz.adtmusic.ui.components.DeskList
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -19,9 +21,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -180,7 +180,7 @@ private fun AuthForm(startMode: String) {
         }
     }
 
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+    DeskScrollColumn {
         ScreenHeader(
             if (signup) "Hesap aç" else "Giriş yap",
             if (signup) "Kütüphanen yedeklensin, arkadaşınla Mixtape yap" else "Kütüphanen ve Mixtape'lerin geri gelsin",
@@ -264,7 +264,7 @@ private fun ProfileView(user: FirebaseApi.Session) {
     val lastSync by app.account.lastSync.collectAsState()
     val displayName = user.name.ifBlank { "ADT dinleyicisi" }
 
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+    DeskScrollColumn {
         ScreenHeader("Hesabın", null, onBack = { ui.back() })
         Row(
             Modifier.fillMaxWidth().press(label = "Profili düzenle") { ui.navigate(Routes.PROFILE) }.padding(horizontal = 20.dp, vertical = 4.dp),
@@ -410,7 +410,7 @@ fun BlendsScreen() {
         join(p)
     }
 
-    LazyColumn(Modifier.fillMaxSize()) {
+    DeskList {
         item { ScreenHeader("Mixtape", "İkinizin zevkinden ortak bir liste. Sıralaması her gün değişir.", onBack = { ui.back() }) }
         when {
             !app.account.available -> item {
@@ -621,7 +621,7 @@ fun BlendScreen(code: String) {
             val myUid = user?.uid.orEmpty()
             if (!v.info.full) {
                 // Arkadaş henüz katılmadı
-                Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+                DeskScrollColumn {
                     ScreenHeader("Davet bekleniyor", "Arkadaşın linke dokununca liste oluşur", onBack = { ui.back() }) {
                         IconBtn(AdtIcons.Refresh, "Yenile", { reload++ })
                     }
@@ -663,7 +663,7 @@ fun BlendScreen(code: String) {
                 }
             }
             Box(Modifier.fillMaxSize()) {
-            LazyColumn(Modifier.fillMaxSize()) {
+            DeskList {
                 item {
                     ScreenHeader("Sen × ${v.friendName}", "${songs.size} şarkı · sıralama her gün değişir", onBack = { ui.back() }) {
                         IconBtn(AdtIcons.Refresh, "Yenile", { reload++ })

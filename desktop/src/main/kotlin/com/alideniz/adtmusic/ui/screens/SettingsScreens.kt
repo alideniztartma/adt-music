@@ -1,5 +1,6 @@
 package com.alideniz.adtmusic.ui.screens
 
+import com.alideniz.adtmusic.ui.components.DeskScrollColumn
 import com.alideniz.adtmusic.platform.Uri
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -80,7 +81,7 @@ fun EqualizerScreen() {
     val available by fx.available.collectAsState()
     val boostEq by app.settings.volumeBoost.flow.collectAsState()
 
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+    DeskScrollColumn {
         ScreenHeader("Ekolayzer", "Sesi kulağına göre ayarla", onBack = { ui.back() }) {
             Toggle(enabled, { fx.setEnabled(it) }, Modifier.padding(end = 12.dp))
         }
@@ -344,7 +345,7 @@ fun SettingsScreen() {
         }
     }
 
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+    DeskScrollColumn {
         ScreenHeader("Ayarlar", "Uygulamayı kendine göre ayarla", onBack = { ui.back() })
 
         // ------------------------------------------------------------ hesap
@@ -819,7 +820,7 @@ fun UpdateContent(ui: com.alideniz.adtmusic.ui.AppUi) {
                     Box(Modifier.fillMaxWidth(progress).height(6.dp).background(c.accent))
                 }
                 Spacer(Modifier.height(6.dp))
-                Txt("İndiriliyor… %${(progress * 100).toInt()}", AdtTheme.type.caption, color = c.muted)
+                Txt(if (progress < 1f) "İndiriliyor… %${(progress * 100).toInt()}" else "Kuruluyor, uygulama birazdan yeniden açılacak", AdtTheme.type.caption, color = c.muted)
             } else {
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     com.alideniz.adtmusic.ui.components.Btn("Sonra", { ui.dismiss() }, Modifier.weight(1f), style = com.alideniz.adtmusic.ui.components.BtnStyle.OUTLINE)

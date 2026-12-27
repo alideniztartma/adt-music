@@ -100,6 +100,9 @@ class Settings(context: Context) {
     /** Ses yükseltme, milibel (0..1000). */
     val volumeBoost = Pref("volume_boost", 0)
     val miniPlayerProgress = Pref("mini_player_progress", true)
+    /** Masaüstü küçük penceresinin yeri; -1: ekranın sağ altı. */
+    val miniWindowX = Pref("mini_window_x", -1)
+    val miniWindowY = Pref("mini_window_y", -1)
 
     // Rozetler, profil, bildirimler
     val unlockedBadges = Pref("unlocked_badges", "")
