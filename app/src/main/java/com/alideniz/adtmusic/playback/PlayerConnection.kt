@@ -233,7 +233,7 @@ class PlayerConnection(private val context: Context, private val scope: Coroutin
 
     private fun extendWithRadio(song: Song) {
         scope.launch {
-            val more = runCatching { context.container.youtube.radio(song.id) }.getOrDefault(emptyList())
+            val more = runCatching { context.container.run { notWanted.filter(youtube.radio(song.id)) } }.getOrDefault(emptyList())
             withController { c ->
                 if (c.currentMediaItem?.mediaId == song.id) {
                     val existing = (0 until c.mediaItemCount).map { c.getMediaItemAt(it).mediaId }.toSet()
@@ -297,6 +297,12 @@ class PlayerConnection(private val context: Context, private val scope: Coroutin
     fun seekBy(deltaMs: Long) = withController { it.seekTo((it.currentPosition + deltaMs).coerceAtLeast(0)) }
     fun skipTo(index: Int) = withController { if (index in 0 until it.mediaItemCount) { it.seekTo(index, 0); it.play() } }
     /** Sıradan çıkarır; yanlışlıkla olduysa "Geri al" ile aynı yerine döner. */
+    /** "Bir daha önerme": çalıyorsa sıradakine geçer, sırada bekliyorsa çıkarılır. */
+    fun dropUnwanted(id: String) = withController { c ->
+        if (c.currentMediaItem?.mediaId == id) { if (c.hasNextMediaItem()) c.seekToNextMediaItem() }
+        for (i in c.mediaItemCount - 1 downTo 0) if (i != c.currentMediaItemIndex && c.getMediaItemAt(i).mediaId == id) c.removeMediaItem(i)
+    }
+
     fun removeAt(index: Int) = withController { c ->
         if (index !in 0 until c.mediaItemCount) return@withController
         val item = c.getMediaItemAt(index)

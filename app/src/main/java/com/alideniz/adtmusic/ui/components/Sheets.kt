@@ -178,6 +178,7 @@ fun SheetHost(ui: AppUi) {
                     is SheetSpec.AddMoment -> com.alideniz.adtmusic.ui.screens.AddMomentContent(s, ui)
                     is SheetSpec.Capsule -> com.alideniz.adtmusic.ui.screens.CapsuleContent(s, ui)
                     is SheetSpec.LyricsTools -> com.alideniz.adtmusic.ui.screens.LyricsToolsContent(s, ui)
+                    SheetSpec.NotWanted -> com.alideniz.adtmusic.ui.screens.NotWantedContent(ui)
                     SheetSpec.News -> com.alideniz.adtmusic.ui.screens.NewsContent(ui)
                     SheetSpec.Update -> com.alideniz.adtmusic.ui.screens.UpdateContent(ui)
                     is SheetSpec.PlaylistMenu -> com.alideniz.adtmusic.ui.screens.PlaylistMenuContent(s, ui)
@@ -302,6 +303,14 @@ private fun SongOptionsContent(spec: SheetSpec.SongOptions, ui: AppUi) {
         }
         if (spec.queueIndex != null) {
             SheetItem(AdtIcons.Close, "Sıradan çıkar", { app.player.removeAt(spec.queueIndex); ui.dismiss() })
+        }
+        // Beğendiğin ya da kendi listendeki şarkı zaten senin seçimin: orada sorulmaz
+        if (!liked && spec.playlistId == null) {
+            if (app.notWanted.songs.collectAsState().value.none { it.id == song.id }) SheetItem(AdtIcons.NotWanted, "Bir daha önerme", {
+                app.notWanted.add(song); app.player.dropUnwanted(song.id)
+                app.toastUndo("Artık önerilmeyecek: ${song.title}") { app.notWanted.remove(song.id) }
+                ui.dismiss()
+            }) else SheetItem(AdtIcons.Plus, "Yeniden önerilebilsin", { app.notWanted.remove(song.id); app.toast("Yeniden önerilebilir"); ui.dismiss() })
         }
         SheetItem(AdtIcons.Info, "Şarkı hakkında", { ui.show(SheetSpec.SongInfo(song)) })
         SheetItem(AdtIcons.Comment, "Yorumlar", { ui.show(SheetSpec.Comments(song)) })

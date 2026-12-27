@@ -128,7 +128,8 @@ class AppContainer(val context: Context) {
     var youtube = YouTubeRepository(com.alideniz.adtmusic.data.FastResolver(settings), guard)
         @androidx.annotation.VisibleForTesting set
     val lyrics = LyricsRepository(http, dao)
-    val mixes = com.alideniz.adtmusic.data.Mixes(dao, youtube)
+    val notWanted = com.alideniz.adtmusic.data.NotWanted(settings, appScope)
+    val mixes = com.alideniz.adtmusic.data.Mixes(dao, youtube, notWanted)
     val homeCache = com.alideniz.adtmusic.data.HomeCache(java.io.File(context.filesDir, "home_feed.json"))
     val updater = com.alideniz.adtmusic.data.Updater(context, http, settings)
     val wiki = com.alideniz.adtmusic.data.Wiki(context, http)

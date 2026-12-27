@@ -37,6 +37,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.alideniz.adtmusic.AppContainer
 import com.alideniz.adtmusic.container
 import com.alideniz.adtmusic.data.HomeFeed
+import com.alideniz.adtmusic.data.without
 import com.alideniz.adtmusic.data.Mood
 import com.alideniz.adtmusic.ui.LocalAppUi
 import com.alideniz.adtmusic.ui.LocalBottomInset
@@ -184,7 +185,8 @@ fun HomeScreen() {
     val now by remember { app.player.state.map { it.current?.id to it.isPlaying }.distinctUntilChanged() }
         .collectAsState(app.player.state.value.let { it.current?.id to it.isPlaying })
     val likedIds by app.likedIds.collectAsState()
-    val feed = vm.feed
+    val unwanted by app.notWanted.songs.collectAsState()
+    val feed = remember(vm.feed, unwanted) { vm.feed?.without(unwanted.mapTo(HashSet()) { it.id }) }
     // Liste içeriği bu sabit değerlerden kurulur. Durumlar listenin içinde okunsaydı, ölçüm sürerken değişen
     // bir değer satır sayısını oynatıp uygulamayı çökertebilirdi (nadir IndexOutOfBounds).
     val recentShelf = if (showRecent) recent.orEmpty() else emptyList()

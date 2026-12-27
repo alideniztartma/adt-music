@@ -98,3 +98,11 @@ if dokun("Kütüphane", True, 2) and dokun("İndirilenler", bekle=2.5) and dokun
                 resim("ek-52-soz-secildi")
                 if dokun("Söz ayarı", bekle=2): resim("ek-53-soz-ayari"); dokun("Söz geç kalıyor", bekle=1); dokun("Söz geç kalıyor", bekle=1.5); resim("ek-54-kaydirildi")
 cokme("söz ayarı")
+# "Bir daha önerme": menüden seçilir, ayara yazılır, Ayarlar'da görünür
+sh(f"am force-stop {PKG}"); ac(); time.sleep(4)
+if dokun("Kütüphane", True, 2) and dokun("İndirilenler", bekle=2.5):
+    _s = [n for n in agac().iter("node") if (n.get("content-desc") or "") == "Seçenekler"]
+    if len(_s) > 2:
+        _b = list(map(int, re.findall(r"\d+", _s[2].get("bounds")))); sh(f"input tap {(_b[0] + _b[2]) // 2} {(_b[1] + _b[3]) // 2}"); time.sleep(1.5); resim("ek-60-menu")
+        dokun("Bir daha önerme", bekle=1.5); resim("ek-61-onerme"); yaz("istenmeyen:", sh(f"grep not_wanted {DATA}/shared_prefs/adt_settings.xml").strip()[:160])
+cokme("önerme")

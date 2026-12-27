@@ -8,6 +8,7 @@ import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
 import androidx.media3.common.Player
@@ -175,6 +176,19 @@ class ScreenshotTest {
         app.settings.playerStyle.set("minimal"); playing()
         runBlocking { app.dao.saveLyrics(LyricsEntity(Samples.songs[0].id, null, null, now)) }
         shot("19c-soz-yok", openPlayer = true) { tap("Sözler"); settle(); tap("Söz ara"); settle() }
+    }
+    @Test fun notWanted() {
+        val s = Samples.songs
+        app.notWanted.add(s[1]); app.notWanted.add(s[4]); app.notWanted.add(s[1])
+        assertEquals(listOf(s[1].id, s[4].id), app.notWanted.songs.value.map { it.id })
+        assertEquals(s.size - 2, app.notWanted.filter(s).size)
+        app.notWanted.remove(s[4].id); app.notWanted.add(s[2])
+        com.alideniz.adtmusic.ui.screens.SettingsSection.next = "calma"
+        shot("62b-onerilmeyen") {
+            tap("Ayarlar"); settle()
+            rule.onAllNodes(androidx.compose.ui.test.hasText("Önerilmeyen şarkılar")).onFirst().performScrollTo()
+            settle(); tap("Önerilmeyen şarkılar"); settle()
+        }
     }
     @Test fun lyricsChoices() {
         val r = app.lyrics.choices(

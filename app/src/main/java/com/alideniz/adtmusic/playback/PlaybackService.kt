@@ -507,7 +507,7 @@ class PlaybackService : MediaLibraryService() {
         val seed = player.currentMediaItem?.mediaId ?: return
         radioLoading = true
         scope.launch {
-            val found = runCatching { c.youtube.radio(seed) }.getOrDefault(emptyList())
+            val found = runCatching { c.notWanted.filter(c.youtube.radio(seed)) }.getOrDefault(emptyList())
             radioLoading = false
             // Yanıt gelene kadar sıra değişmiş olabilir: aynı şarkılar iki kez eklenmesin,
             // eski sıranın radyosu yeni sıraya karışmasın

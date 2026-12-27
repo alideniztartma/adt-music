@@ -59,6 +59,7 @@ object AdtIcons {
     val ChevronRight = stroke("right", "M9 5l7 7-7 7")
     val Send = stroke("send", "M21 3L10 14", "M21 3l-7 18-4-7-7-4z")
     val Reply = stroke("reply", "M9 14L4 9l5-5", "M4 9h10a6 6 0 0 1 6 6v4")
+    val NotWanted = stroke("notWanted", "M21 12a9 9 0 1 1-18 0a9 9 0 1 1 18 0z", "M5.6 5.6l12.8 12.8")
     val Search = stroke("search", "M18 11a7 7 0 1 1-14 0a7 7 0 1 1 14 0z", "M20 20l-4-4")
     val Mic = stroke("mic", "M12 3a3 3 0 0 1 3 3v5a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3z", "M5.5 11a6.5 6.5 0 0 0 13 0", "M12 17.5V21")
     val Home = stroke("home", "M3 10.5L12 3l9 7.5V21h-6v-6H9v6H3z")
