@@ -129,4 +129,18 @@ if dokun("Kütüphane", True, 2) and dokun("İndirilenler", bekle=2.5) and dokun
     if dokun("Hız", True, 1.5) and dokun("Karaoke", bekle=1):
         resim("ek-67-karaoke"); yaz("karaoke açık:", calma()); time.sleep(4); yaz("sürüyor:", calma()); dokun("Karaoke", bekle=1); geri(); resim("ek-68-karaoke-kapali"); yaz("kapalı:", calma())
 ag(True); cokme("karaoke")
+# Hızlı ayar düğmesi: uygulama kapalıyken bile son sırayı sürdürür; ikinci dokunuş durdurur
+ag(False); _T = f"{PKG}/.playback.PlayTile"; sh(f"am force-stop {PKG}"); sh("input keyevent 3"); sh(f"cmd statusbar add-tile {_T}"); time.sleep(2)
+sh("cmd statusbar expand-settings"); time.sleep(3); resim("ek-70-hizli-ayar"); sh(f"cmd statusbar click-tile {_T}"); time.sleep(7); resim("ek-71-hizli-calar"); yaz("düğmeyle:", calma())
+sh(f"cmd statusbar click-tile {_T}"); time.sleep(3); yaz("ikinci dokunuş:", calma()); sh("cmd statusbar collapse"); sh(f"cmd statusbar remove-tile {_T}"); time.sleep(1)
+yaz("arka plan izni hatası:", sh("logcat -d | grep -c ForegroundServiceStartNotAllowed").strip()); ag(True); cokme("hızlı ayar")
+ac(); time.sleep(3)
+if dokun("Ayarlar", bekle=2) and dokun("Görünüm", True, 2):
+    for _ in range(6):
+        if bul("Hızlı ayarlara düğme ekle"): break
+        sh("input swipe 500 1700 500 900 300"); time.sleep(1)
+    resim("ek-72-ayar-satirlari")
+    if dokun("Hızlı ayarlara düğme ekle", bekle=2.5): resim("ek-73-dugme-onayi"); geri()
+    if dokun("Ana ekrana widget ekle", bekle=2.5): resim("ek-74-widget-onayi"); geri()
+cokme("düğme ve widget onayı")
 exec(open(os.path.join(os.path.dirname(__file__), "yedek.py")).read())
