@@ -65,6 +65,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -757,7 +758,9 @@ fun LyricsPane(song: Song, progress: State<Progress>, modifier: Modifier = Modif
                     else -> SyncedLyrics(song, data, progress, textSize, animationOverride)
                 }
                 // Köşede iki küçük, soluk düğme: karaoke (vokali kıs) ve söz ayarı (kaymışsa ya da yanlışsa)
-                if (data != null) Row(Modifier.align(Alignment.BottomEnd).padding(bottom = 4.dp).clip(androidx.compose.foundation.shape.CircleShape).background(c.surface.copy(alpha = 0.85f))) {
+                // Kendi koyu zemini olan oynatıcıda (açık temada) düğmeler beyaz üstüne beyaz kalmasın
+                val corner = if (c.ink.luminance() > 0.5f && c.surface.luminance() > 0.5f) Color.Black.copy(alpha = 0.25f) else c.surface.copy(alpha = 0.85f)
+                if (data != null) Row(Modifier.align(Alignment.BottomEnd).padding(bottom = 4.dp).clip(androidx.compose.foundation.shape.CircleShape).background(corner)) {
                     val karaoke by app.karaoke.collectAsState()
                     IconBtn(AdtIcons.Mic, if (karaoke) "Karaokeyi kapat" else "Karaoke: vokali kıs", {
                         val on = !app.karaoke.value
@@ -872,9 +875,15 @@ private fun SyncedLyrics(song: Song, lyrics: Lyrics, progress: State<Progress>, 
                 .padding(vertical = linePad)
                 .graphicsLayer {
                     scaleX = scale; scaleY = scale; this.alpha = alpha
+                    // Harf harf: yükselen harf ve parıltısı satırın kenarında kesilmesin
+                    if (animation == "letters") compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.ModulateAlpha
                     transformOrigin = androidx.compose.ui.graphics.TransformOrigin(if (textAlign == TextAlign.Center) 0.5f else 0f, 0.5f)
                 }
-                .then(if (blur > 0.3.dp) Modifier.blur(blur) else Modifier)
+                .then(when {
+                    blur <= 0.3.dp -> Modifier
+                    animation == "letters" -> Modifier.blur(blur, androidx.compose.ui.draw.BlurredEdgeTreatment.Unbounded)
+                    else -> Modifier.blur(blur)
+                })
 
             val pastColor = if (animation == "fill" || animation == "word") c.faint else c.muted
             when {
