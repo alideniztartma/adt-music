@@ -82,6 +82,7 @@ import com.alideniz.adtmusic.data.computeWrapped
 import com.alideniz.adtmusic.data.formatDay
 import com.alideniz.adtmusic.data.formatDayLong
 import com.alideniz.adtmusic.data.wrappedSince
+import com.alideniz.adtmusic.data.wrappedUntil
 import com.alideniz.adtmusic.ui.LocalAppUi
 import com.alideniz.adtmusic.ui.components.Cover
 import com.alideniz.adtmusic.ui.components.IconBtn
@@ -190,7 +191,10 @@ private fun fmt(n: Long): String = "%,d".format(n).replace(',', '.')
 private fun fmt(n: Int): String = fmt(n.toLong())
 private fun countUp(v: Long, t: Float, start: Float, dur: Float = 1.6f): Long = (v * t.at(start, dur)).toLong()
 
-private fun phrase(p: WrappedPeriod) = when (p) {
+/** Ocakta gösterilen, biten yılın özeti mi? */
+private fun WrappedData.isLastYear() = period == WrappedPeriod.YEAR && title != "${java.util.Calendar.getInstance().get(java.util.Calendar.YEAR)}"
+
+private fun phrase(w: WrappedData) = if (w.isLastYear()) "Geçen yıl" else when (w.period) {
     WrappedPeriod.MONTH -> "Bu ay"
     WrappedPeriod.YEAR -> "Bu yıl"
     WrappedPeriod.ALL -> "Bugüne kadar"
@@ -215,10 +219,13 @@ fun WrappedScreen() {
         value = Load.Loading
         value = runCatching {
             withContext(Dispatchers.Default) {
-                val since = wrappedSince(period)
-                val liked = app.dao.allSongsOnce().count { (it.likedAt ?: -1L) >= since }
-                val moments = app.dao.momentsOnce().count { it.moment.createdAt >= since }
-                computeWrapped(app.dao.historySince(0), period, liked, moments)
+                val until = wrappedUntil(period)
+                val since = wrappedSince(period, until)
+                val liked = app.dao.allSongsOnce().count { (it.likedAt ?: -1L) in since..until }
+                val moments = app.dao.momentsOnce().count { it.moment.createdAt in since..until }
+                val rows = app.dao.historySince(0)
+                // Uygulamayı ocakta kurana biten yıl boş kalır: o zaman bu yılı göster
+                computeWrapped(rows, period, liked, moments, until) ?: computeWrapped(rows, period, liked, moments)
             }
         }.fold({ Load.Ok(it) }, { Load.Err(com.alideniz.adtmusic.util.friendlyError(it)) })
     }
@@ -266,15 +273,17 @@ fun WrappedScreen() {
                 Spacer(Modifier.width(10.dp))
                 WrappedPeriod.entries.forEach { p ->
                     val selected = p == period
+                    // Ocakta "yıl" biten yıldır: adıyla söyle
+                    val label = remember(p) { if (wrappedUntil(p) < System.currentTimeMillis() - 1000) "Geçen yıl" else p.label }
                     Box(
                         Modifier
                             .padding(end = 6.dp)
                             .clip(CircleShape)
                             .background(if (selected) Color.White else Color.Black.copy(alpha = 0.35f))
-                            .press(label = p.label) { period = p }
+                            .press(label = label) { period = p }
                             .padding(horizontal = 12.dp, vertical = 8.dp)
                     ) {
-                        Txt(p.label, AdtTheme.type.caption, color = if (selected) Ink else Color.White)
+                        Txt(label, AdtTheme.type.caption, color = if (selected) Ink else Color.White)
                     }
                 }
             }
@@ -645,7 +654,7 @@ private fun ColumnScope.IntroSlide(w: WrappedData, t: Float, fg: Color) {
         Spacer(Modifier.height(24.dp))
         val q = when (w.period) {
             WrappedPeriod.MONTH -> "Bu ay kulaklarından neler geçti? Hazırsan başlayalım."
-            WrappedPeriod.YEAR -> "Bu yıl kulaklarından neler geçti? Hazırsan başlayalım."
+            WrappedPeriod.YEAR -> "${phrase(w)} kulaklarından neler geçti? Hazırsan başlayalım."
             WrappedPeriod.ALL -> "İlk günden bugüne kulaklarından neler geçti? Hazırsan başlayalım."
         }
         Txt(q, AdtTheme.type.title, color = fg.copy(alpha = 0.85f), modifier = Modifier.enter(t, 1.4f))
@@ -661,7 +670,7 @@ private fun ColumnScope.IntroSlide(w: WrappedData, t: Float, fg: Color) {
 @Composable
 private fun ColumnScope.MinutesSlide(w: WrappedData, t: Float, fg: Color) {
     Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.Center) {
-        Txt("${phrase(w.period)} tam olarak", AdtTheme.type.title, color = fg, modifier = Modifier.enter(t, 0.2f))
+        Txt("${phrase(w)} tam olarak", AdtTheme.type.title, color = fg, modifier = Modifier.enter(t, 0.2f))
         val number = fmt(countUp(w.minutes, t, 0.6f, 2f))
         Txt(
             number, heroStyle(if (fmt(w.minutes).length > 6) 76 else 100), color = fg, maxLines = 1,
@@ -767,7 +776,7 @@ private fun ColumnScope.QuizSlide(
         Txt("KÜÇÜK BİR TEST", AdtTheme.type.label, color = fg.copy(alpha = 0.7f), modifier = Modifier.enter(t, 0.1f))
         Spacer(Modifier.height(8.dp))
         Txt(
-            "Sence ${phrase(w.period).lowercase()} en çok kimi dinledin?", AdtTheme.type.display.merge(big(38)),
+            "Sence ${phrase(w).lowercase()} en çok kimi dinledin?", AdtTheme.type.display.merge(big(38)),
             color = fg, modifier = Modifier.enter(t, 0.3f),
         )
         Spacer(Modifier.height(28.dp))
@@ -894,7 +903,7 @@ private fun ColumnScope.TopSongSlide(w: WrappedData, t: Float, fg: Color, pal: P
     val top = w.topSongs.first()
     val head = when (w.period) {
         WrappedPeriod.MONTH -> "Bu ayın şarkısı"
-        WrappedPeriod.YEAR -> "Bu yılın şarkısı"
+        WrappedPeriod.YEAR -> if (w.isLastYear()) "${w.title} yılının şarkısı" else "Bu yılın şarkısı"
         WrappedPeriod.ALL -> "Senin şarkın"
     }
     Txt(head, AdtTheme.type.title, color = fg, modifier = Modifier.enter(t, 0.1f))
@@ -982,7 +991,7 @@ private fun ColumnScope.ObsessionSlide(w: WrappedData, t: Float, fg: Color) {
 @Composable
 private fun ColumnScope.DiscoverySlide(w: WrappedData, t: Float, fg: Color) {
     Txt("Keşiflerin", heroStyle(56), color = fg, modifier = Modifier.enter(t, 0.1f))
-    Txt("${phrase(w.period)} ilk kez dinlediklerin", AdtTheme.type.title, color = fg.copy(alpha = 0.8f), modifier = Modifier.enter(t, 0.4f))
+    Txt("${phrase(w)} ilk kez dinlediklerin", AdtTheme.type.title, color = fg.copy(alpha = 0.8f), modifier = Modifier.enter(t, 0.4f))
     Spacer(Modifier.height(28.dp))
     Row(Modifier.fillMaxWidth()) {
         listOf(w.newArtists to "yeni sanatçı", w.newSongs to "yeni şarkı").forEachIndexed { i, (v, label) ->
