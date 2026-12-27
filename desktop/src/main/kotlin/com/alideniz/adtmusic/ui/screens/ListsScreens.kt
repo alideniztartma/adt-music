@@ -1,5 +1,6 @@
 package com.alideniz.adtmusic.ui.screens
 
+import com.alideniz.adtmusic.ui.components.DeskScrollColumn
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -15,9 +16,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -221,7 +220,7 @@ fun ImportScreen() {
         }
     }
 
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+    DeskScrollColumn {
         ScreenHeader("Liste aktar", "Spotify ya da YouTube listeni kütüphanene taşı", onBack = { ui.back() })
         Column(Modifier.padding(horizontal = 20.dp)) {
             TextInput(

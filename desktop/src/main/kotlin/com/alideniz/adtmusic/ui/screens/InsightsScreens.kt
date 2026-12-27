@@ -1,5 +1,6 @@
 package com.alideniz.adtmusic.ui.screens
 
+import com.alideniz.adtmusic.ui.components.DeskList
 import com.alideniz.adtmusic.platform.Context
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.toComposeImageBitmap
@@ -19,7 +20,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
@@ -141,7 +141,7 @@ fun BadgesScreen() {
         }
         app.checkBadges(announce = false)
     }
-    LazyColumn(Modifier.fillMaxSize()) {
+    DeskList {
         item { ScreenHeader("Rozetler", "Dinledikçe kazanılır", onBack = { ui.back() }) }
         val d = data
         if (d == null) {

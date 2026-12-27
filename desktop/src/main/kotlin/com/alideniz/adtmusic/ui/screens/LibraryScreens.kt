@@ -1,5 +1,6 @@
 package com.alideniz.adtmusic.ui.screens
 
+import com.alideniz.adtmusic.ui.components.DeskList
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -14,7 +15,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.runtime.Composable
@@ -84,7 +84,7 @@ fun LibraryScreen() {
         }
     )
 
-    LazyColumn(Modifier.fillMaxSize()) {
+    DeskList {
         item {
             Row(
                 Modifier.fillMaxWidth().statusBarsPadding().padding(start = 20.dp, end = 8.dp, top = 16.dp),
@@ -224,7 +224,7 @@ fun SongListScreen(
     }
     val shownSongs = remember(songs, shown) { shown.map { songs[it] } }
 
-    LazyColumn(Modifier.fillMaxSize()) {
+    DeskList {
         item {
             ScreenHeader(title, subtitle, onBack = { ui.back() })
             if (songs.isNotEmpty()) {
@@ -388,7 +388,7 @@ fun StatsScreen() {
     val topArtists by remember { app.dao.topArtists(8) }.collectAsState(initial = emptyList())
     val songs = remember(topSongs) { topSongs.map { it.toSong() } }
 
-    LazyColumn(Modifier.fillMaxSize()) {
+    DeskList {
         item {
             ScreenHeader("İstatistikler", "Tamamen cihazında hesaplanır", onBack = { ui.back() })
             Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -466,7 +466,7 @@ fun FollowingScreen() {
     val artists by remember { app.dao.followedArtists() }.collectAsState(initial = emptyList())
     val dateFormat = remember { SimpleDateFormat("d MMMM yyyy", Locale("tr")) }
 
-    LazyColumn(Modifier.fillMaxSize()) {
+    DeskList {
         item { ScreenHeader("Sanatçıların", "${artists.size} sanatçı takip ediyorsun", onBack = { ui.back() }) }
         if (artists.isEmpty()) {
             item {
