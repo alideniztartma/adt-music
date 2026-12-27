@@ -193,6 +193,9 @@ fun HomeScreen() {
     val weekly = vm.weekly?.takeIf { it.minutes > 0 }
     // Wrapped yılın sonunda öne çıkar; öbür aylarda Kütüphane'de durur
     val wrapped = (totalPlays ?: 0) >= 5 && wrappedSeason()
+    // Yılın son günlerinde, bir kez açılana kadar yukarıda
+    val seenWrapped by app.settings.seenWrapped.flow.collectAsState()
+    val wrappedFirst = wrapped && wrappedNew(seenWrapped)
     val loading = vm.loading
     val failed = vm.error != null
     val followedShelf = showFollowed
@@ -264,6 +267,11 @@ fun HomeScreen() {
             }
         }
 
+        if (wrappedFirst) item(key = "wrapped") {
+            Spacer(Modifier.height(20.dp))
+            WrappedBanner { ui.navigate(Routes.WRAPPED) }
+        }
+
         if (recentShelf.isNotEmpty()) {
             item(key = "tekrar") {
                 val songs = recentShelf
@@ -325,12 +333,13 @@ fun HomeScreen() {
             MixShelf()
         }
 
-        if (weekly != null || wrapped) {
+        val wrappedHere = wrapped && !wrappedFirst
+        if (weekly != null || wrappedHere) {
             item(key = "ozet") {
                 Spacer(Modifier.height(SHELF_GAP))
                 if (weekly != null) WeeklyCard(weekly) { ui.navigate(Routes.STATS) }
-                if (weekly != null && wrapped) Spacer(Modifier.height(12.dp))
-                if (wrapped) WrappedBanner { ui.navigate(Routes.WRAPPED) }
+                if (weekly != null && wrappedHere) Spacer(Modifier.height(12.dp))
+                if (wrappedHere) WrappedBanner { ui.navigate(Routes.WRAPPED) }
             }
         }
 
@@ -448,6 +457,17 @@ private val SHELF_GAP = 32.dp
 
 /** Aralık ve ocakta yılın özeti ana sayfada görünür. */
 private fun wrappedSeason(): Boolean = java.util.Calendar.getInstance().get(java.util.Calendar.MONTH).let { it == 11 || it == 0 }
+
+/** 20 Aralık'tan ocak sonuna kadar, o yılın özeti henüz açılmadıysa. Ocakta biten yıl sayılır. */
+internal fun wrappedNew(seen: Int, now: Long = System.currentTimeMillis()): Boolean {
+    val cal = java.util.Calendar.getInstance().apply { timeInMillis = now }
+    val month = cal.get(java.util.Calendar.MONTH)
+    if (month != 0 && !(month == 11 && cal.get(java.util.Calendar.DAY_OF_MONTH) >= 20)) return false
+    return seen < wrappedYear(now)
+}
+
+internal fun wrappedYear(now: Long = System.currentTimeMillis()): Int =
+    java.util.Calendar.getInstance().apply { timeInMillis = now }.let { it.get(java.util.Calendar.YEAR) - if (it.get(java.util.Calendar.MONTH) == 0) 1 else 0 }
 
 /** Etkin sekmeye yeniden dokununca liste yumuşakça başa döner. */
 @Composable

@@ -11,6 +11,7 @@ import com.alideniz.adtmusic.data.StatsPeriod
 import com.alideniz.adtmusic.data.computeStats
 import com.alideniz.adtmusic.data.computeWrapped
 import com.alideniz.adtmusic.data.wrappedUntil
+import com.alideniz.adtmusic.ui.screens.wrappedNew
 import com.alideniz.adtmusic.data.statsSince
 import com.alideniz.adtmusic.data.db.HistoryRow
 import com.alideniz.adtmusic.data.db.SongEntity
@@ -60,6 +61,17 @@ class WrappedTest {
         assertEquals(12, w.timeline.size)
         assertEquals(now, wrappedUntil(WrappedPeriod.YEAR, now)) // öbür aylarda içinde bulunulan yıl
         assertEquals(jan, wrappedUntil(WrappedPeriod.MONTH, jan))
+    }
+
+    @Test fun anaSayfadaBirKezOneCikar() {
+        fun day(y: Int, m: Int, d: Int) = Calendar.getInstance().apply { clear(); set(y, m, d, 12, 0) }.timeInMillis
+        assertEquals(false, wrappedNew(0, day(2026, Calendar.DECEMBER, 5)))
+        assertEquals(true, wrappedNew(0, day(2026, Calendar.DECEMBER, 27)))
+        assertEquals(false, wrappedNew(2026, day(2026, Calendar.DECEMBER, 28)))
+        assertEquals("ocakta aynı yıl yeniden çıkmaz", false, wrappedNew(2026, day(2027, Calendar.JANUARY, 2)))
+        assertEquals("aralıkta görmeyene ocakta da gösterilir", true, wrappedNew(2025, day(2027, Calendar.JANUARY, 2)))
+        assertEquals(true, wrappedNew(2026, day(2027, Calendar.DECEMBER, 25)))
+        assertEquals(false, wrappedNew(0, day(2027, Calendar.FEBRUARY, 1)))
     }
 
     @Test fun kisaDinlemelerGunlukToplamdaKaybolmaz() {

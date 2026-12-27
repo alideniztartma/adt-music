@@ -215,6 +215,8 @@ fun WrappedScreen() {
     val ui = LocalAppUi.current
     val c = AdtTheme.colors
     var period by remember { mutableStateOf(WrappedPeriod.YEAR) }
+    // Kart ana sayfadan sayfa kapanırken çekilsin: geçişte yerinden oynamasın
+    androidx.compose.runtime.DisposableEffect(Unit) { onDispose { app.settings.seenWrapped.set(wrappedYear()) } }
     val data by produceState<Load<WrappedData?>>(Load.Loading, period) {
         value = Load.Loading
         value = runCatching {

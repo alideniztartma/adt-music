@@ -110,6 +110,8 @@ class Settings(context: Context) {
     val offlineLists = Pref("offline_lists", "")
     /** Güncelleme sonrası "bunları dene" kartında en son görülen sayı. */
     val seenNews = Pref("seen_news", 0)
+    /** Wrapped'i en son hangi yıl için açtı: açana kadar yıl sonunda ana sayfanın başında durur. */
+    val seenWrapped = Pref("seen_wrapped", 0)
     /** Kütüphanede başa tutturulan listelerin numaraları, virgülle. */
     /** Uzun kayıtlarda kalınan yerler (bkz. LongTracks). */
     val longPositions = Pref("long_positions", "")
