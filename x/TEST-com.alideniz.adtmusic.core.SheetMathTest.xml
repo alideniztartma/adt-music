@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.alideniz.adtmusic.core.SheetMathTest" tests="6" skipped="0" failures="0" errors="0" timestamp="2026-12-28T21:22:54.864Z" hostname="runnervmee2he" time="0.001">
+  <properties/>
+  <testcase name="yavasHareketteGeldigiYeriKorur" classname="com.alideniz.adtmusic.core.SheetMathTest" time="0.001"/>
+  <testcase name="kaydirma esikten sonra agirlasir ve sola gitmez" classname="com.alideniz.adtmusic.core.SheetMathTest" time="0.0"/>
+  <testcase name="birakilanSatirDogruYereGirer" classname="com.alideniz.adtmusic.core.SheetMathTest" time="0.0"/>
+  <testcase name="panelAsagiCekilinceKapanir" classname="com.alideniz.adtmusic.core.SheetMathTest" time="0.0"/>
+  <testcase name="hizliHareketKonumuGecer" classname="com.alideniz.adtmusic.core.SheetMathTest" time="0.0"/>
+  <testcase name="kenardaKendiligindenKayar" classname="com.alideniz.adtmusic.core.SheetMathTest" time="0.0"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

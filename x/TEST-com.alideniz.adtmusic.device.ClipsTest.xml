@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.alideniz.adtmusic.device.ClipsTest" tests="4" skipped="0" failures="0" errors="0" timestamp="2026-12-28T21:22:59.544Z" hostname="runnervmee2he" time="0.154">
+  <properties/>
+  <testcase name="aramaYanitiOkunur" classname="com.alideniz.adtmusic.device.ClipsTest" time="0.044"/>
+  <testcase name="kapatilanKlipGeriGelmez" classname="com.alideniz.adtmusic.device.ClipsTest" time="0.039"/>
+  <testcase name="videoOlanSarkininKlibiKendisi" classname="com.alideniz.adtmusic.device.ClipsTest" time="0.031"/>
+  <testcase name="ceviriYanitiOkunur" classname="com.alideniz.adtmusic.device.ClipsTest" time="0.038"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>
