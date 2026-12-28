@@ -10,9 +10,8 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onFirst
-import androidx.compose.ui.test.onRoot
-import androidx.compose.ui.test.performTouchInput
-import androidx.compose.ui.test.swipeUp
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.test.core.app.ActivityScenario
@@ -112,29 +111,40 @@ class ArtistQualityScreenshotTest {
     )
 
     @Test fun artistControlsFitCompactPhone() = openArtist {
-        rule.onAllNodes(hasText("RADYO") and hasClickAction()).onFirst().assertIsDisplayed()
-        rule.onAllNodes(hasText("KARIŞTIR") and hasClickAction()).onFirst().assertIsDisplayed()
-        assertTrue(rule.onAllNodes(hasText("Alakasız eser")).fetchSemanticsNodes().isEmpty())
+        shot("quality-artist-header-320")
+        revealCatalog()
         shot("quality-artist-320")
+        val radio = rule.onAllNodes(hasText("RADYO") and hasClickAction()).onFirst()
+        val shuffle = rule.onAllNodes(hasText("KARIŞTIR") and hasClickAction()).onFirst()
+        radio.assertIsDisplayed()
+        shuffle.assertIsDisplayed()
+        val radioBounds = radio.fetchSemanticsNode().boundsInRoot
+        val shuffleBounds = shuffle.fetchSemanticsNode().boundsInRoot
+        assertTrue("Action buttons must not overlap on narrow phones", radioBounds.right <= shuffleBounds.left)
+        assertTrue("Both actions must have positive touch bounds", radioBounds.width > 0 && shuffleBounds.width > 0)
+        assertTrue(rule.onAllNodes(hasText("Alakasız eser")).fetchSemanticsNodes().isEmpty())
     }
 
-    private fun revealMessage() {
-        rule.onRoot().performTouchInput { swipeUp(startY = height * .72f, endY = height * .34f) }
-        settle(8)
+    private fun revealCatalog() {
+        // A single scroll action also works when the artist header is larger than the visible viewport.
+        rule.onNodeWithTag("artist-catalog-list").performScrollToIndex(1)
+        settle(12)
     }
 
     @Test fun artistEmptyHasNoInertControls() = openArtist(beforeTap = { emptyCatalog = true }) {
-        revealMessage()
+        shot("quality-artist-empty-header-320")
+        revealCatalog()
+        shot("quality-artist-empty-320")
         assertTrue(rule.onAllNodes(hasText("RADYO") and hasClickAction()).fetchSemanticsNodes().isEmpty())
         assertTrue(rule.onAllNodes(hasText("KARIŞTIR") and hasClickAction()).fetchSemanticsNodes().isEmpty())
         rule.onAllNodes(hasText("Şarkı bulunamadı")).onFirst().assertIsDisplayed()
-        shot("quality-artist-empty-320")
     }
 
     @Test fun artistFailureIsNotEmptyCatalog() = openArtist(beforeTap = { songsFailure = true }) {
-        revealMessage()
+        shot("quality-artist-retry-header-320")
+        revealCatalog()
+        shot("quality-artist-retry-320")
         rule.onAllNodes(hasText("Şarkılar yüklenemedi")).onFirst().assertIsDisplayed()
         assertTrue(rule.onAllNodes(hasText("RADYO") and hasClickAction()).fetchSemanticsNodes().isEmpty())
-        shot("quality-artist-retry-320")
     }
 }

@@ -48,6 +48,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import com.alideniz.adtmusic.container
 import com.alideniz.adtmusic.data.ArtistDetail
@@ -262,7 +263,7 @@ fun ArtistScreen(name: String, thumb: String?) {
 
     val listState = rememberLazyListState()
     Box(Modifier.fillMaxSize()) {
-    LazyColumn(Modifier.fillMaxSize(), state = listState) {
+    LazyColumn(Modifier.fillMaxSize().testTag("artist-catalog-list"), state = listState) {
         item {
             val art = (state as? Load.Ok<ArtistDetail>)?.data?.thumbnail ?: thumb
             val wikiImg = bio?.image
