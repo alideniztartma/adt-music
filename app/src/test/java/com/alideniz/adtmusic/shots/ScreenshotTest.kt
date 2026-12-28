@@ -13,6 +13,8 @@ import androidx.compose.ui.test.click
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToKey
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
@@ -252,6 +254,28 @@ class ScreenshotTest {
         shot("19b-soz-ayari", openPlayer = true) { tap("Sözler"); settle(); tap("Söz ayarı"); settle(); tap("Söz geç kalıyor"); settle() }
         assertEquals(250L, runBlocking { app.lyrics.offset(Samples.songs[0].id) })
     }
+    // Yabancı sözün altında Türkçesi (çeviri taklit: ağ yok)
+    private fun translated(name: String, animation: String = "letters") {
+        app.settings.playerStyle.set("minimal"); app.settings.lyricsTranslate.set(true); app.settings.lyricsAnimation.set(animation)
+        val lines = listOf("A night boat crossed my eyes" to "Bir gece vapuru gözlerimden geçti", "Its lights fell on the water" to "Işıkları suya düştü", "Did you turn and look" to "Dönüp baktın mı", "Tell me your name, night" to "Bana adını söyle gece", "Before the morning comes" to "Sabah olmadan önce")
+        app.translator = object : com.alideniz.adtmusic.data.LyricsTranslator(app.context, app.http) {
+            override suspend fun translate(songId: String, lines: List<String>): List<String?> = lines.map { l -> table[l] }
+            private val table = lines.toMap()
+        }
+        playing()
+        runBlocking { app.dao.saveLyrics(LyricsEntity(Samples.songs[0].id, lines.withIndex().joinToString("\n") { (i, l) -> "[01:%02d.00]%s".format(i * 7, l.first) }, null, now)) }
+        shot(name, openPlayer = true) { tap("Sözler"); settle() }
+    }
+    @Test fun lyricsTranslated() = translated("19m-soz-ceviri")
+    @Test fun lyricsTranslatedDark() { dark(); translated("19n-soz-ceviri-koyu", "word") }
+
+    @Test fun shareSongCard() {
+        app.settings.playerStyle.set("minimal"); playing()
+        shot("73b-sarki-karti", openPlayer = true) { tap("Seçenekler"); settle(8); rule.onAllNodes(androidx.compose.ui.test.hasText("Paylaş") and hasClickAction()).onFirst().performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick); settle(16) }
+    }
+    @Test fun homeMixes() { playing(); shot("01b-ana-karisimlar", after = 24) { settle(); rule.onAllNodes(androidx.compose.ui.test.hasScrollToKeyAction()).onFirst().performScrollToKey("karisim") } }
+    @Test fun settingsLiveCover() { app.settings.liveCover.set("back"); com.alideniz.adtmusic.ui.screens.SettingsSection.next = "oynatici"; shot("61b-ayarlar-hareketli-kapak") { tap("Ayarlar"); settle(); rule.onAllNodes(androidx.compose.ui.test.hasText("Arka planda")).onFirst().performScrollTo() } }
+
     @Test fun lyricsMissing() {
         app.settings.playerStyle.set("minimal"); playing()
         runBlocking { app.dao.saveLyrics(LyricsEntity(Samples.songs[0].id, null, null, now)) }
