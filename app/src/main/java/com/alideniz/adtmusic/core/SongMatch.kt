@@ -17,7 +17,7 @@ object SongMatch {
      * [fold] harfleri sadeleştirir (Türkçe büyük/küçük harf ve aksanlar).
      */
     fun score(want: Wanted, title: String, artist: String, durationSec: Long, fold: (String) -> String): Double {
-        val wt = words(Lrc.cleanTitle(want.title), fold)
+        val wt = words(Lrc.cleanTitle(want.title, want.artist), fold)
         val ct = words(title, fold)
         if (wt.isEmpty() || ct.isEmpty()) return 0.0
         val titleHit = wt.count { it in ct } / wt.size.toDouble()

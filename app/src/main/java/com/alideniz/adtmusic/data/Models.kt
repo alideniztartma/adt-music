@@ -67,6 +67,8 @@ data class ArtistDetail(
     val thumbnail: String?,
     val songs: List<Song>,
     val albums: List<CollectionRef>,
+    val songsUnavailable: Boolean = false,
+    val albumsUnavailable: Boolean = false,
 )
 
 @Immutable
