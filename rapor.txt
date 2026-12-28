@@ -1,0 +1,33 @@
+Performing Streamed Install
+Success
+şema (5,) ['id', 'title', 'artist', 'thumbnail', 'duration', 'artistUrl', 'likedAt', 'playCount', 'lastPlayedAt', 'totalPlayMs', 'addedAt']
+exo tabloları ['android_metadata', 'ExoPlayerVersions', 'ExoPlayerCacheIndex111dc5bcde64b9e8', 'ExoPlayerCacheFileMetadata111dc5bcde64b9e8', 'ExoPlayerCacheIndex2397ec571aa3ca9e', 'ExoPlayerDownloads', 'ExoPlayerCacheFileMetadata2397ec571aa3ca9e'] uid 2397ec571aa3ca9e
+klip boyları {}
+ffmpeg 0 
+önce müzik: [] çalan 1
+kaynaklar ['Geri', 'Şarkıyı tahmin et', '10 soru. Parça başlar, doğru şıkkı ne kadar çabuk bulursan o kadar puan.', 'Nereden sorayım?', 'Dinlediklerim', '72 şarkı', 'Beğendiklerim', '36 şarkı', 'İndirdiklerim', '12 şarkı', 'Yolda', '8 şarkı', 'Ders çalışırken', '8 şarkı', 'Gece', '8 şarkı', 'Spor', '8 şarkı', 'Eski favoriler', '8 şarkı', 'BAŞLA']
+müzik durdu mu: [] çalan 1
+soru 1 ['Geri', 'Şarkıyı tahmin et', '10 soru. Parça başlar, doğru şıkkı ne kadar çabuk bulursan o kadar puan.', 'Nereden sorayım?', 'Dinlediklerim', '72 şarkı', 'Beğendiklerim', '36 şarkı', 'İndirdiklerim', '12 şarkı', 'Yolda', '8 şarkı', 'Ders çalışırken', '8 şarkı']
+soru 2 ['Geri', 'Şarkıyı tahmin et', '10 soru. Parça başlar, doğru şıkkı ne kadar çabuk bulursan o kadar puan.', 'Nereden sorayım?', 'Dinlediklerim', '72 şarkı', 'Beğendiklerim', '36 şarkı', 'İndirdiklerim', '12 şarkı', 'Yolda', '8 şarkı', 'Ders çalışırken', '8 şarkı']
+soru 3 ['Geri', 'Şarkıyı tahmin et', '10 soru. Parça başlar, doğru şıkkı ne kadar çabuk bulursan o kadar puan.', 'Nereden sorayım?', 'Dinlediklerim', '72 şarkı', 'Beğendiklerim', '36 şarkı', 'İndirdiklerim', '12 şarkı', 'Yolda', '8 şarkı', 'Ders çalışırken', '8 şarkı']
+soru 4 ['Geri', 'Şarkıyı tahmin et', '10 soru. Parça başlar, doğru şıkkı ne kadar çabuk bulursan o kadar puan.', 'Nereden sorayım?', 'Dinlediklerim', '72 şarkı', 'Beğendiklerim', '36 şarkı', 'İndirdiklerim', '12 şarkı', 'Yolda', '8 şarkı', 'Ders çalışırken', '8 şarkı']
+arkadayken çalan 1
+soru 5 ['Geri', 'Şarkıyı tahmin et', '10 soru. Parça başlar, doğru şıkkı ne kadar çabuk bulursan o kadar puan.', 'Nereden sorayım?', 'Dinlediklerim', '72 şarkı', 'Beğendiklerim', '36 şarkı', 'İndirdiklerim', '12 şarkı', 'Yolda', '8 şarkı', 'Ders çalışırken', '8 şarkı']
+soru 6 ['Geri', 'Şarkıyı tahmin et', '10 soru. Parça başlar, doğru şıkkı ne kadar çabuk bulursan o kadar puan.', 'Nereden sorayım?', 'Dinlediklerim', '72 şarkı', 'Beğendiklerim', '36 şarkı', 'İndirdiklerim', '12 şarkı', 'Yolda', '8 şarkı', 'Ders çalışırken', '8 şarkı']
+soru 7 ['Geri', 'Şarkıyı tahmin et', '10 soru. Parça başlar, doğru şıkkı ne kadar çabuk bulursan o kadar puan.', 'Nereden sorayım?', 'Dinlediklerim', '72 şarkı', 'Beğendiklerim', '36 şarkı', 'İndirdiklerim', '12 şarkı', 'Yolda', '8 şarkı', 'Ders çalışırken', '8 şarkı']
+soru 8 ['Geri', 'Şarkıyı tahmin et', '10 soru. Parça başlar, doğru şıkkı ne kadar çabuk bulursan o kadar puan.', 'Nereden sorayım?', 'Dinlediklerim', '72 şarkı', 'Beğendiklerim', '36 şarkı', 'İndirdiklerim', '12 şarkı', 'Yolda', '8 şarkı', 'Ders çalışırken', '8 şarkı']
+soru 9 ['Geri', 'Şarkıyı tahmin et', '10 soru. Parça başlar, doğru şıkkı ne kadar çabuk bulursan o kadar puan.', 'Nereden sorayım?', 'Dinlediklerim', '72 şarkı', 'Beğendiklerim', '36 şarkı', 'İndirdiklerim', '12 şarkı', 'Yolda', '8 şarkı', 'Ders çalışırken', '8 şarkı']
+soru 10 ['Geri', 'Şarkıyı tahmin et', '10 soru. Parça başlar, doğru şıkkı ne kadar çabuk bulursan o kadar puan.', 'Nereden sorayım?', 'Dinlediklerim', '72 şarkı', 'Beğendiklerim', '36 şarkı', 'İndirdiklerim', '12 şarkı', 'Yolda', '8 şarkı', 'Ders çalışırken', '8 şarkı']
+sonuç ['Geri', 'Şarkıyı tahmin et', '10 soru. Parça başlar, doğru şıkkı ne kadar çabuk bulursan o kadar puan.', 'Nereden sorayım?', 'Dinlediklerim', '72 şarkı', 'Beğendiklerim', '36 şarkı', 'İndirdiklerim', '12 şarkı', 'Yolda', '8 şarkı', 'Ders çalışırken', '8 şarkı', 'Gece', '8 şarkı']
+çökme yok: oyun
+  BULUNAMADI: YENİDEN OYNA
+süre ['Geri', 'Şarkıyı tahmin et', '10 soru. Parça başlar, doğru şıkkı ne kadar çabuk bulursan o kadar puan.', 'Nereden sorayım?', 'Dinlediklerim', '72 şarkı', 'Beğendiklerim', '36 şarkı', 'İndirdiklerim', '12 şarkı', 'Yolda', '8 şarkı']
+çıkınca müzik: [] çalan 1
+çökme yok: oyundan çıkış
+  BULUNAMADI: Kütüphane
+  BULUNAMADI: Şarkıyı tahmin et
+internetsiz ['ADT Music', 'Calendar', 'Camera', 'Chrome', 'Clock', 'Contacts', 'Drive', 'Files', 'Gmail', 'Google', 'Maps', 'Messages', 'Phone', 'Photos']
+  BULUNAMADI: BAŞLA
+['ADT Music', 'Calendar', 'Camera', 'Chrome', 'Clock', 'Contacts', 'Drive', 'Files', 'Gmail', 'Google']
+yan ['ADT Music', 'Calendar', 'Camera', 'Chrome', 'Clock', 'Contacts', 'Drive', 'Files', 'Gmail', 'Google']
+çökme yok: oyun internetsiz ve yan
