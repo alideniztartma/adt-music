@@ -1,0 +1,4 @@
+Performing Streamed Install
+Success
+şema (5,) ['id', 'title', 'artist', 'thumbnail', 'duration', 'artistUrl', 'likedAt', 'playCount', 'lastPlayedAt', 'totalPlayMs', 'addedAt']
+exo tabloları ['android_metadata', 'ExoPlayerVersions', 'ExoPlayerCacheIndex5f8b6420eca56e45', 'ExoPlayerCacheFileMetadata5f8b6420eca56e45', 'ExoPlayerCacheIndex51a56c071f73e980', 'ExoPlayerDownloads', 'ExoPlayerCacheFileMetadata51a56c071f73e980'] uid 51a56c071f73e980
