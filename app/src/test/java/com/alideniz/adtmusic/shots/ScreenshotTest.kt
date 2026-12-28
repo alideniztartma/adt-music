@@ -424,10 +424,10 @@ class ScreenshotTest {
         shot("95z-wrapped-son") {
             tap("Kütüphane"); settle(8)
             rule.onNode(androidx.compose.ui.test.hasText("ADT Wrapped") and hasClickAction()).performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick); settle(14)
-            for (i in 1..20) {
+            for (i in 1..24) {
                 if (rule.onAllNodes(androidx.compose.ui.test.hasText("Baştan")).fetchSemanticsNodes().isNotEmpty()) break
-                // İlk dokunuş animasyonu bitirir, ikincisi sayfayı çevirir
-                rule.onRoot().performTouchInput { click(androidx.compose.ui.geometry.Offset(width * 0.93f, height * 0.6f)) }; settle(3)
+                // Orta dokunuş mevcut hikâyeyi tamamlar; sağ dokunuş bir sonraki hikâyeye geçer.
+                rule.onRoot().performTouchInput { click(androidx.compose.ui.geometry.Offset(width * 0.50f, height * 0.6f)) }; settle(3)
                 rule.onAllNodes(isRoot()).onFirst().captureRoboImage(
                     File("build/shots/95-wrapped-${"%02d".format(i)}.png").path,
                     roborazziOptions = RoborazziOptions(recordOptions = RoborazziOptions.RecordOptions(resizeScale = 0.5)),
@@ -437,8 +437,8 @@ class ScreenshotTest {
             settle(20)
         }
     }
-    @Test fun wrappedSmoothLegacyTap() {
-        shot("95-wrapped-smooth-legacy") {
+    @Test fun wrappedStoryControls() {
+        shot("95-wrapped-story-gesture") {
             tap("Kütüphane"); settle(8)
             rule.onNode(androidx.compose.ui.test.hasText("ADT Wrapped") and hasClickAction()).performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
             for (attempt in 1..18) {
@@ -450,24 +450,93 @@ class ScreenshotTest {
             fun elapsed() = card.fetchSemanticsNode().config.getOrNull(com.alideniz.adtmusic.ui.screens.WrappedRevealSecondsKey)!!
             fun page() = card.fetchSemanticsNode().config.getOrNull(com.alideniz.adtmusic.ui.screens.WrappedPageIndexKey)!!
             fun accelerating() = card.fetchSemanticsNode().config.getOrNull(com.alideniz.adtmusic.ui.screens.WrappedFastForwardKey)!!
-            fun forward() = card.performTouchInput {
-                click(androidx.compose.ui.geometry.Offset(width * .9f, height * .52f))
-            }
+            fun center() = card.performTouchInput { click(androidx.compose.ui.geometry.Offset(width * .5f, height * .52f)) }
+            fun right() = card.performTouchInput { click(androidx.compose.ui.geometry.Offset(width * .9f, height * .52f)) }
             check(page() == 0)
             val before = elapsed()
-            check(before < 3f) { "Açılış animasyonu erkenden bitmiş" }
-            forward()
+            check(before < 3f)
+            center()
             rule.mainClock.advanceTimeBy(80)
             val middle = elapsed()
-            check(accelerating() && middle > before && middle < 3f) { "Dokunma animasyonu aniden bitirdi veya ilerlemedi: $before -> $middle" }
-            forward() // accelerated tap should not skip to the next chapter
+            check(accelerating() && middle > before && middle < 3f) { "Orta dokunma aniden bitirdi: $before -> $middle" }
+            center()
             rule.mainClock.advanceTimeBy(300)
             settle(1)
-            check(page() == 0 && elapsed() >= 3f && !accelerating()) { "Hızlı dokunma sayfayı atladı" }
-            forward()
+            check(page() == 0 && elapsed() >= 3f && !accelerating()) { "Orta dokunma yanlış sayfaya geçti" }
+            right(); settle(5)
+            check(page() == 1)
+            val at = elapsed()
+            check(at < 5.2f) { "Yeni hikâye kendi başlangıcından başlamalı" }
+            right() // one edge tap while story is revealing: smooth finish then automatic next
+            rule.mainClock.advanceTimeBy(80)
+            check(page() == 1 && accelerating() && elapsed() > at && elapsed() < 5.2f)
+            right() // rapid repeated tap must not advance twice
             settle(8)
-            check(page() == 1) { "Animasyon tamamlandığında yeni sayfaya geçilemedi" }
+            check(page() == 2) { "Tek sağ dokunuş tam bir sayfa ilerletmeli" }
         }
+    }
+
+    @Test fun wrappedPersonalSurprisesAndSoulmate() {
+        val until = com.alideniz.adtmusic.data.wrappedUntil(com.alideniz.adtmusic.data.WrappedPeriod.YEAR, now)
+        val since = com.alideniz.adtmusic.data.wrappedSince(com.alideniz.adtmusic.data.WrappedPeriod.YEAR, until)
+        val day = 86_400_000L
+        val early = since + 4 * day
+        val late = until - 6 * day
+        val a = com.alideniz.adtmusic.data.Song("surprise-a", "İlk rota", "Deneme A", Samples.cover(0), 180)
+        val b = com.alideniz.adtmusic.data.Song("surprise-b", "Yeni rota", "Deneme B", Samples.cover(1), 180)
+        val c = com.alideniz.adtmusic.data.Song("surprise-c", "Geri gelen ses", "Deneme C", Samples.cover(2), 180)
+        runBlocking {
+            listOf(a, b, c).forEach { app.dao.ensureSong(it) }
+            repeat(40) { n -> app.dao.insertHistory(HistoryEntity(songId = a.id, playedAt = early + (n % 4) * day + n * 180_000L, listenedMs = 120_000)) }
+            repeat(48) { n -> app.dao.insertHistory(HistoryEntity(songId = b.id, playedAt = late + (n % 4) * day + n * 180_000L, listenedMs = 120_000)) }
+            listOf(early, late).forEach { date -> app.dao.insertHistory(HistoryEntity(songId = c.id, playedAt = date, listenedMs = 120_000)) }
+        }
+        app.listen.setLoved("demo-partner", true, "Örnek Kişi")
+        try {
+            shot("95-wrapped-soulmate-summary") {
+                tap("Kütüphane"); settle(8)
+                rule.onNode(androidx.compose.ui.test.hasText("ADT Wrapped") and hasClickAction()).performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick); settle(14)
+                val found = mutableSetOf<String>()
+                val labels = listOf("GERİ DÖNÜŞ", "KADRAJ DEĞİŞTİ", "KEŞİFTEN ALIŞKANLIĞA")
+                for (i in 1..25) {
+                    if (rule.onAllNodes(androidx.compose.ui.test.hasText("Baştan")).fetchSemanticsNodes().isNotEmpty()) break
+                    rule.onRoot().performTouchInput { click(androidx.compose.ui.geometry.Offset(width * .5f, height * .6f)) }; settle(4)
+                    for ((index, label) in labels.withIndex()) {
+                        if (rule.onAllNodes(androidx.compose.ui.test.hasText(label)).fetchSemanticsNodes().any { it.boundsInRoot.width > 0f }) {
+                            if (found.add(label)) rule.onAllNodes(isRoot()).onFirst().captureRoboImage(File("build/shots/95-wrapped-surprise-$index.png").path,
+                                roborazziOptions = RoborazziOptions(recordOptions = RoborazziOptions.RecordOptions(resizeScale = .6)))
+                        }
+                    }
+                    rule.onRoot().performTouchInput { click(androidx.compose.ui.geometry.Offset(width * .93f, height * .6f)) }; settle(8)
+                }
+                settle(20)
+                check(found.containsAll(labels)) { "Eksik sürpriz: ${labels - found}" }
+                check(rule.onAllNodes(androidx.compose.ui.test.hasText("RUH EŞİN")).fetchSemanticsNodes().isNotEmpty())
+                check(rule.onAllNodes(androidx.compose.ui.test.hasText("Örnek Kişi")).fetchSemanticsNodes().isNotEmpty())
+                // Verify the actual default export with the visible synthetic partner name.
+                rule.onAllNodes(isRoot()).onFirst().captureRoboImage(File("build/shots/95-wrapped-soulmate-visible.png").path,
+                    roborazziOptions = RoborazziOptions(recordOptions = RoborazziOptions.RecordOptions(resizeScale = .6)))
+                val cache = File(ApplicationProvider.getApplicationContext<AdtApp>().cacheDir, "shared")
+                val previous = cache.listFiles()?.map { it.name }?.toSet().orEmpty()
+                tap("Paylaş")
+                var bitmap: android.graphics.Bitmap? = null
+                repeat(18) {
+                    if (bitmap == null) {
+                        settle(2)
+                        val file = cache.listFiles()?.firstOrNull { it.name.startsWith("adt-wrapped-") && it.name !in previous }
+                        bitmap = file?.let { android.graphics.BitmapFactory.decodeFile(it.path) }
+                    }
+                }
+                val exported = checkNotNull(bitmap) { "Paylaşım görseli oluşturulmadı" }
+                check(exported.width == 1080 && exported.height == 1920) { "Paylaşım özeti beklenen 9:16 biçiminde değil" }
+                // The footer is near the bottom: a partially decoded PNG would be uniformly black here.
+                check((76..1000 step 7).map { exported.getPixel(it, 1825) }.distinct().size > 8) { "Paylaşım PNG'si eksik okunmuş" }
+                // Store the real sanitized result for visual inspection, without sending it anywhere.
+                java.io.FileOutputStream(File("build/shots/95-wrapped-soulmate-public-share.png")).use {
+                    exported.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it)
+                }
+            }
+        } finally { app.listen.setLoved("demo-partner", false) }
     }
     @Test fun speedSheet() { playing(); shot("96-hiz", openPlayer = true) { tap("Hız") } }
     @Test fun sleepSheet() { playing(); shot("97-uyku", openPlayer = true) { tap("Uyku") } }

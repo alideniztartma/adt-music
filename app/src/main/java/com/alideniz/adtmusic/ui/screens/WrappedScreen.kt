@@ -5,10 +5,6 @@ import android.content.Intent
 import android.graphics.Bitmap
 import androidx.compose.animation.core.Easing
 import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -37,6 +33,9 @@ import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -67,11 +66,16 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.layer.GraphicsLayer
 import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsPropertyKey
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
 import com.alideniz.adtmusic.ui.theme.LocalReduceMotion
 import kotlinx.coroutines.CancellationException
@@ -81,6 +85,9 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.FileProvider
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.findViewTreeLifecycleOwner
 import com.alideniz.adtmusic.container
 import com.alideniz.adtmusic.data.WrappedData
 import com.alideniz.adtmusic.data.WrappedPeriod
@@ -103,6 +110,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import java.io.File
 import java.io.FileOutputStream
 import kotlin.math.PI
@@ -132,6 +140,15 @@ internal fun acceleratedWrappedElapsed(from: Float, target: Float, fraction: Flo
 internal val WrappedRevealSecondsKey = SemanticsPropertyKey<Float>("WrappedRevealSeconds")
 internal val WrappedPageIndexKey = SemanticsPropertyKey<Int>("WrappedPageIndex")
 internal val WrappedFastForwardKey = SemanticsPropertyKey<Boolean>("WrappedFastForward")
+internal val WrappedHoldingKey = SemanticsPropertyKey<Boolean>("WrappedHolding")
+private const val PAGE_TRANSITION_MS = 280
+
+internal enum class WrappedGesture { PREVIOUS, REVEAL, NEXT }
+internal fun wrappedGesture(xFraction: Float): WrappedGesture = when {
+    xFraction < .30f -> WrappedGesture.PREVIOUS
+    xFraction > .70f -> WrappedGesture.NEXT
+    else -> WrappedGesture.REVEAL
+}
 
 /** [seconds]: sayfanın ekranda kalma süresi · [anim]: giriş animasyonlarının bittiği an. */
 private enum class Slide(val seconds: Float, val anim: Float) {
@@ -139,6 +156,7 @@ private enum class Slide(val seconds: Float, val anim: Float) {
     TOP_ARTIST(7f, 3.5f), TOP_ARTISTS(7f, 2.6f), TOP_SONG(8f, 3.8f), TOP_SONGS(7f, 2.4f),
     OBSESSION(6.5f, 3.7f), DISCOVERY(7f, 3.2f), FIRST_EVER(6.5f, 3.3f), CLOCK(8f, 4.0f),
     JOURNEY(7.5f, 3.6f), HABITS(7.5f, 2.8f), PERSONALITY(10f, 4.2f), SUMMARY(Float.MAX_VALUE, 2.0f),
+    ARTIST_SHIFT(7.5f, 3.0f), COMEBACK(7.5f, 3.4f), DISCOVERY_REPEAT(7f, 3.2f),
 }
 
 private fun slidesFor(w: WrappedData): List<Slide> = buildList {
@@ -146,12 +164,15 @@ private fun slidesFor(w: WrappedData): List<Slide> = buildList {
     if (w.quizOptions.size == 3) add(Slide.QUIZ)
     if (w.topArtists.isNotEmpty()) add(Slide.TOP_ARTIST)
     if (w.topArtists.size >= 2) add(Slide.TOP_ARTISTS)
+    if (w.artistShift != null) add(Slide.ARTIST_SHIFT)
     add(Slide.TOP_SONG)
     if (w.topSongs.size >= 2) add(Slide.TOP_SONGS)
     if (w.obsession != null) add(Slide.OBSESSION)
+    if (w.comeback != null) add(Slide.COMEBACK)
     if (w.period == WrappedPeriod.ALL) {
         if (w.firstEver != null) add(Slide.FIRST_EVER)
     } else if (w.newArtists > 0 || w.newSongs > 0) add(Slide.DISCOVERY)
+    if (w.discoveryRepeat != null) add(Slide.DISCOVERY_REPEAT)
     add(Slide.CLOCK)
     if (w.timeline.count { it.plays > 0 } >= 2) add(Slide.JOURNEY)
     add(Slide.HABITS); add(Slide.PERSONALITY); add(Slide.SUMMARY)
@@ -171,6 +192,19 @@ private fun palettes(): List<Pal> {
         Pal(Color(0xFFFF3D7F), Color(0xFFFFC21A), Color(0xFF7C3AED), Ink),
         Pal(Color(0xFF0E3B2E), Color(0xFFC6F432), Color(0xFF00D1A0), Cream),
     )
+}
+
+/** Adding stories must never change the old cards' colours or decoration parity. */
+private val SURPRISE_SLIDES = setOf(Slide.ARTIST_SHIFT, Slide.COMEBACK, Slide.DISCOVERY_REPEAT)
+private fun originalVisualIndex(slides: List<Slide>, index: Int): Int =
+    if (slides[index] in SURPRISE_SLIDES) 20 + slides[index].ordinal
+    else slides.take(index).count { it !in SURPRISE_SLIDES }
+
+private fun paletteFor(slides: List<Slide>, index: Int, original: List<Pal>): Pal = when (slides[index]) {
+    Slide.ARTIST_SHIFT -> Pal(Color(0xFF241B56), Color(0xFFE879F9), Color(0xFF2D5BFF), Cream)
+    Slide.COMEBACK -> Pal(Color(0xFF173F4A), Color(0xFF1B8E80), Color(0xFF2857C7), Cream)
+    Slide.DISCOVERY_REPEAT -> Pal(Color(0xFF643B21), Color(0xFFD27336), Color(0xFFDB638C), Cream)
+    else -> original[originalVisualIndex(slides, index) % original.size]
 }
 
 // ---------------------------------------------------------------- animasyon yardımcıları
@@ -275,8 +309,10 @@ fun WrappedScreen() {
                 } else key(w) {
                     // Açılış: kart gibi büyüyerek ve yuvarlak köşeleri açılarak gelir (çat diye değil)
                     val intro = remember { androidx.compose.animation.core.Animatable(0f) }
-                    LaunchedEffect(Unit) {
-                        intro.animateTo(1f, tween(560, easing = androidx.compose.animation.core.CubicBezierEasing(0.2f, 0f, 0f, 1f)))
+                    val reduceIntro = LocalReduceMotion.current || !android.animation.ValueAnimator.areAnimatorsEnabled()
+                    LaunchedEffect(reduceIntro) {
+                        if (reduceIntro) intro.snapTo(1f)
+                        else intro.animateTo(1f, tween(560, easing = androidx.compose.animation.core.CubicBezierEasing(0.2f, 0f, 0f, 1f)))
                     }
                     Box(
                         Modifier.fillMaxSize().graphicsLayer {
@@ -329,58 +365,88 @@ private fun StoryPlayer(w: WrappedData) {
     val pals = palettes()
     val pager = rememberPagerState { slides.size }
     val layers = remember { mutableStateMapOf<Int, GraphicsLayer>() }
-
-    var elapsed by remember { mutableFloatStateOf(0f) }
-    var acceleratedTarget by remember { mutableStateOf<Float?>(null) }
-    var navigating by remember { mutableStateOf(false) }
+    val loved by app.listen.loved.collectAsState()
+    val account by app.account.user.collectAsState()
+    val soulmateNames by produceState<List<String>>(emptyList(), loved, account?.uid) {
+        // Names are resolved only for explicitly selected friends and never from listening inference.
+        val selected = loved.sorted().take(3)
+        value = selected.mapNotNull { app.listen.lovedName(it) }
+        if (account != null) {
+            for (uid in selected) if (app.listen.lovedName(uid) == null) {
+                val profile = try { withTimeoutOrNull(1_500) { app.social.profile(uid) } }
+                    catch (cancel: CancellationException) { throw cancel }
+                    catch (_: Exception) { null }
+                profile?.display?.let { name -> app.listen.rememberLovedName(uid, name) }
+            }
+            value = selected.mapNotNull { app.listen.lovedName(it) }
+        }
+    }
     val reduceMotion = LocalReduceMotion.current || !android.animation.ValueAnimator.areAnimatorsEnabled()
+    // No frame from the previous story may be rendered using the new story's content/time.
+    // settledPage only changes when the swipe/transition actually finishes.
+    val current = pager.settledPage
+    val moving = pager.isScrollInProgress
+    var elapsed by remember(current) { mutableFloatStateOf(if (reduceMotion) slides[current].anim else 0f) }
+    var acceleratedTarget by remember(current) { mutableStateOf<Float?>(null) }
+    var advanceAfterReveal by remember(current) { mutableStateOf(false) }
+    var navigating by remember { mutableStateOf(false) }
     var holding by remember { mutableStateOf(false) }
     var quizAnswer by remember { mutableStateOf<String?>(null) }
     var quizAt by remember { mutableFloatStateOf(0f) }
     var sound by remember { mutableStateOf(false) }
     var listMade by remember(w) { mutableStateOf(false) }
-    // Wrapped'tan açılan müzik ekran kapanınca dursun
-    val soundNow by androidx.compose.runtime.rememberUpdatedState(sound)
-    androidx.compose.runtime.DisposableEffect(Unit) { onDispose { if (soundNow) app.player.pause() } }
+    val soundNow by rememberUpdatedState(sound)
+    DisposableEffect(Unit) { onDispose { if (soundNow) app.player.pause() } }
+    val lifecycleOwner = LocalView.current.findViewTreeLifecycleOwner()
+    var visible by remember(lifecycleOwner) { mutableStateOf(lifecycleOwner?.lifecycle?.currentState?.isAtLeast(Lifecycle.State.STARTED) != false) }
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, _ -> visible = lifecycleOwner?.lifecycle?.currentState?.isAtLeast(Lifecycle.State.STARTED) != false }
+        lifecycleOwner?.lifecycle?.addObserver(observer)
+        onDispose { lifecycleOwner?.lifecycle?.removeObserver(observer) }
+    }
 
-    val current = pager.currentPage
-    val moving = pager.isScrollInProgress
-
-    fun go(delta: Int) {
-        val now = pager.currentPage
-        if (navigating || pager.isScrollInProgress) return
-        // İlk dokunuş mevcut açılış animasyonunu hızlandırır. Hızlanma sürerken
-        // tekrar peş peşe dokunmak bir bölümü yanlışlıkla atlamamalı.
-        if (delta > 0) {
-            if (acceleratedTarget != null) return
-            val s = slides[now]
-            val animEnd = if (s == Slide.QUIZ && quizAnswer != null) quizAt + 1f else s.anim
-            if (elapsed < animEnd) {
-                if (reduceMotion) elapsed = animEnd
-                else acceleratedTarget = animEnd
-                return
-            }
+    fun navigate(target: Int) {
+        val next = target.coerceIn(0, slides.lastIndex)
+        if (navigating || pager.isScrollInProgress || next == current) return
+        acceleratedTarget = null
+        advanceAfterReveal = false
+        navigating = true
+        scope.launch {
+            try {
+                if (reduceMotion) pager.scrollToPage(next)
+                else pager.animateScrollToPage(next, animationSpec = tween(PAGE_TRANSITION_MS, easing = FastOutSlowInEasing))
+            } finally { navigating = false }
         }
-        val target = (now + delta).coerceIn(0, slides.lastIndex)
-        if (target == now) {
-            if (delta < 0) {
-                acceleratedTarget = null
-                elapsed = 0f
+    }
+
+    fun go(gesture: WrappedGesture) {
+        if (navigating || pager.isScrollInProgress) return
+        if (gesture == WrappedGesture.PREVIOUS) {
+            if (current > 0) navigate(current - 1) else {
+                acceleratedTarget = null; advanceAfterReveal = false
+                elapsed = if (reduceMotion) slides[current].anim else 0f
             }
             return
         }
-        acceleratedTarget = null
-        navigating = true
-        scope.launch {
-            try { pager.animateScrollToPage(target) }
-            finally { navigating = false }
-        }
+        // The middle tap finishes the remaining animation; the right tap means next story.
+        // On right, animate the current reveal first, then advance automatically in one gesture.
+        if (acceleratedTarget != null) return
+        val slide = slides[current]
+        val end = if (slide == Slide.QUIZ && quizAnswer != null) quizAt + 1f else slide.anim
+        val next = current < slides.lastIndex
+        if (elapsed < end) {
+            if (reduceMotion) {
+                elapsed = end
+                if (gesture == WrappedGesture.NEXT && next) navigate(current + 1)
+            } else {
+                advanceAfterReveal = gesture == WrappedGesture.NEXT && next
+                acceleratedTarget = end
+            }
+        } else if (gesture == WrappedGesture.NEXT && next) navigate(current + 1)
     }
+    val handleGesture by rememberUpdatedState<(WrappedGesture) -> Unit>({ go(it) })
+    val handleHold by rememberUpdatedState<(Boolean) -> Unit>({ holding = it })
 
-    LaunchedEffect(current) {
-        elapsed = 0f
-        acceleratedTarget = null
-    }
     // Saat ve pil simgeleri sayfanın rengine uysun: siyah sayfada siyah yazı kalmasın
     val view = androidx.compose.ui.platform.LocalView.current
     val bars = remember(view) {
@@ -390,11 +456,11 @@ private fun StoryPlayer(w: WrappedData) {
         val before = bars?.isAppearanceLightStatusBars
         onDispose { if (before != null) bars.isAppearanceLightStatusBars = before }
     }
-    val darkText = pals[current % pals.size].fg.luminance() < 0.5f
+    val darkText = paletteFor(slides, current, pals).fg.luminance() < 0.5f
     LaunchedEffect(bars, darkText) { bars?.isAppearanceLightStatusBars = darkText }
     // ---- hikâye saati: sayfa animasyonlarını da bu saat sürer, duraklatınca her şey donar
-    LaunchedEffect(current, holding, moving, quizAnswer, acceleratedTarget, reduceMotion) {
-        if (holding || moving) return@LaunchedEffect
+    LaunchedEffect(current, holding, moving, quizAnswer, acceleratedTarget, reduceMotion, visible) {
+        if (holding || moving || !visible) return@LaunchedEffect
         val target = acceleratedTarget
         if (target != null) {
             val from = elapsed
@@ -408,29 +474,25 @@ private fun StoryPlayer(w: WrappedData) {
                     if (fraction >= 1f) break
                 }
             }
+            val advance = advanceAfterReveal
             acceleratedTarget = null
+            advanceAfterReveal = false
+            if (advance) navigate(current + 1)
             return@LaunchedEffect
         }
         var last = withFrameNanos { it }
         while (isActive) {
             val now = withFrameNanos { it }
-            elapsed += (now - last) / 1_000_000_000f * WRAPPED_SPEED
+            elapsed += ((now - last) / 1_000_000_000f).coerceIn(0f, .25f) * WRAPPED_SPEED
             last = now
-            val s = slides[current]
-            val limit = if (s == Slide.QUIZ) (if (quizAnswer != null) quizAt + 3.5f else Float.MAX_VALUE) else s.seconds
+            val slide = slides[current]
+            val limit = if (slide == Slide.QUIZ) (if (quizAnswer != null) quizAt + 3.5f else Float.MAX_VALUE) else slide.seconds
             if (elapsed >= limit && current < slides.lastIndex) {
-                if (!navigating) {
-                    navigating = true
-                    scope.launch {
-                        try { pager.animateScrollToPage(current + 1) }
-                        finally { navigating = false }
-                    }
-                }
+                navigate(current + 1)
                 break
             }
-            // Son slaytta ya da cevap bekleyen quizde animasyonlar bitince saati durdur (boşuna her kare çizilmesin, pil)
-            if (current == slides.lastIndex && elapsed >= minOf(limit, s.anim + 1f)) break
-            if (s == Slide.QUIZ && quizAnswer == null && elapsed >= s.anim + 1f) break
+            if (current == slides.lastIndex && elapsed >= minOf(limit, slide.anim + 1f)) break
+            if (slide == Slide.QUIZ && quizAnswer == null && elapsed >= slide.anim + 1f) break
         }
     }
 
@@ -440,7 +502,8 @@ private fun StoryPlayer(w: WrappedData) {
             LaunchedEffect(layer) { layers[page] = layer }
             val t = when {
                 page == current -> elapsed
-                page < current -> 60f
+                reduceMotion -> slides[page].anim
+                page < current -> slides[page].anim + 1f
                 else -> 0f
             }
             Box(
@@ -450,23 +513,29 @@ private fun StoryPlayer(w: WrappedData) {
                         this[WrappedRevealSecondsKey] = elapsed
                         this[WrappedPageIndexKey] = page
                         this[WrappedFastForwardKey] = acceleratedTarget != null
+                        this[WrappedHoldingKey] = holding
+                        customActions = listOf(
+                            CustomAccessibilityAction("Önceki hikâye") { handleGesture(WrappedGesture.PREVIOUS); true },
+                            CustomAccessibilityAction("Animasyonu hızlandır") { handleGesture(WrappedGesture.REVEAL); true },
+                            CustomAccessibilityAction("Sonraki hikâye") { handleGesture(WrappedGesture.NEXT); true },
+                        )
                     } else Modifier)
                     .drawWithContent {
                         layer.record { this@drawWithContent.drawContent() }
                         drawLayer(layer)
                     }
-                    .pointerInput(Unit) {
+                    .pointerInput(page) {
                         detectTapGestures(
                             onPress = {
-                                holding = true
-                                try { tryAwaitRelease() } finally { holding = false }
+                                handleHold(true)
+                                try { tryAwaitRelease() } finally { handleHold(false) }
                             },
-                            onTap = { o -> go(if (o.x < size.width * 0.3f) -1 else 1) },
+                            onTap = { o -> handleGesture(wrappedGesture(o.x / size.width.coerceAtLeast(1))) },
                         )
                     }
             ) {
                 val slide = slides[page]
-                SlideFrame(w, pals[page % pals.size], page, t) { fg, pal ->
+                SlideFrame(w, paletteFor(slides, page, pals), originalVisualIndex(slides, page), t) { fg, pal ->
                     when (slide) {
                         Slide.INTRO -> IntroSlide(w, t, fg)
                         Slide.MINUTES -> MinutesSlide(w, t, fg)
@@ -479,19 +548,22 @@ private fun StoryPlayer(w: WrappedData) {
                         }
                         Slide.TOP_ARTIST -> TopArtistSlide(w, t, fg, pal)
                         Slide.TOP_ARTISTS -> TopArtistsSlide(w, t, fg, pal)
+                        Slide.ARTIST_SHIFT -> ArtistShiftSlide(w, t, fg, pal)
                         Slide.TOP_SONG -> TopSongSlide(w, t, fg, pal)
                         Slide.TOP_SONGS -> TopSongsSlide(w, t, fg)
                         Slide.OBSESSION -> ObsessionSlide(w, t, fg)
+                        Slide.COMEBACK -> ComebackSlide(w, t, fg, pal)
                         Slide.DISCOVERY -> DiscoverySlide(w, t, fg)
+                        Slide.DISCOVERY_REPEAT -> DiscoveryRepeatSlide(w, t, fg, pal)
                         Slide.FIRST_EVER -> FirstEverSlide(w, t, fg)
                         Slide.CLOCK -> ClockSlide(w, t, fg, pal)
                         Slide.JOURNEY -> JourneySlide(w, t, fg, pal)
                         Slide.HABITS -> HabitsSlide(w, t, fg, pal)
                         Slide.PERSONALITY -> PersonalitySlide(w, t, fg, pal)
-                        Slide.SUMMARY -> SummarySlide(w, t, fg)
+                        Slide.SUMMARY -> SummarySlide(w, t, fg, loved.size, soulmateNames)
                     }
                 }
-                if (slide == Slide.TOP_SONG) Confetti(t, 1.3f, pal = pals[page % pals.size])
+                if (slide == Slide.TOP_SONG && !reduceMotion) Confetti(t, 1.3f, pal = paletteFor(slides, page, pals))
             }
         }
 
@@ -548,10 +620,21 @@ private fun StoryPlayer(w: WrappedData) {
             horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
         ) {
             Pill("Paylaş", AdtIcons.Share, filled = true) {
-                val layer = layers[pager.currentPage] ?: return@Pill
+                if (moving || navigating) return@Pill
+                val layer = layers[current]
+                val palette = paletteFor(slides, current, pals)
+                // The public summary is rendered from listening data only, not from the screen
+                // containing a privately selected person's display name. No name enters this path.
+                val publicSummary = onSummary && (loved.isNotEmpty() || soulmateNames.isNotEmpty())
+                if (!publicSummary && layer == null) return@Pill
                 scope.launch {
-                    runCatching { shareBitmap(context, layer.toImageBitmap().asAndroidBitmap()) }
-                        .onFailure { app.toast("Görsel oluşturulamadı") }
+                    try {
+                        val output = if (publicSummary) withContext(Dispatchers.Default) {
+                            renderWrappedPublicSummary(context, w, palette.bg.toArgb(), palette.a.toArgb(), palette.b.toArgb(), palette.fg.toArgb())
+                        } else requireNotNull(layer).toImageBitmap().asAndroidBitmap()
+                        shareBitmap(context, output)
+                    } catch (cancel: CancellationException) { throw cancel }
+                    catch (_: Exception) { app.toast("Görsel oluşturulamadı") }
                 }
             }
             if (onSummary) {
@@ -574,7 +657,8 @@ private fun StoryPlayer(w: WrappedData) {
                 Pill("Baştan", AdtIcons.Refresh) {
                     quizAnswer = null
                     acceleratedTarget = null
-                    scope.launch { pager.scrollToPage(0) }
+                    advanceAfterReveal = false
+                    navigate(0)
                 }
             }
         }
@@ -636,8 +720,9 @@ private fun SlideFrame(
 /** Yavaşça dolaşan renk lekeleri ve dönen bir süs. */
 @Composable
 private fun Backdrop(pal: Pal, seed: Int, t: Float) {
-    val inf = rememberInfiniteTransition(label = "wrappedBg")
-    val k by inf.animateFloat(0f, 1f, infiniteRepeatable(tween(20_000, easing = LinearEasing)), label = "k")
+    // Foreground, background and progress use the same clock, so holding pauses everything.
+    val reduced = LocalReduceMotion.current || !android.animation.ValueAnimator.areAnimatorsEnabled()
+    val k = if (reduced) 0f else (t / 20f) % 1f
     val grow = t.at(0f, 1.4f)
     Canvas(Modifier.fillMaxSize()) {
         drawRect(pal.bg)
@@ -745,7 +830,7 @@ private fun ColumnScope.IntroSlide(w: WrappedData, t: Float, fg: Color) {
         Spacer(Modifier.height(18.dp))
         val pulse = 0.55f + 0.45f * sin(t * 4f).coerceAtLeast(0f)
         Txt(
-            "Dokun ya da bekle →", AdtTheme.type.bodyStrong, color = fg,
+            "Sağ: ilerle · Orta: hızlandır · Basılı tut: duraklat", AdtTheme.type.caption, color = fg,
             modifier = Modifier.enter(t, 2.2f).graphicsLayer { alpha *= pulse },
         )
     }
@@ -1054,6 +1139,113 @@ private fun ColumnScope.TopSongsSlide(w: WrappedData, t: Float, fg: Color) {
     }
 }
 
+/** A record sleeve returning along an animated timeline — only shown for a real gap. */
+@Composable
+private fun ColumnScope.ComebackSlide(w: WrappedData, t: Float, fg: Color, pal: Pal) {
+    val fact = w.comeback ?: return
+    Txt("GERİ DÖNÜŞ", AdtTheme.type.label, color = fg.copy(alpha = .8f), modifier = Modifier.enter(t, .1f))
+    Spacer(Modifier.height(8.dp))
+    Txt("Bir şarkı seni\nyeniden buldu.", heroStyle(42), color = fg, modifier = Modifier.enter(t, .3f))
+    Spacer(Modifier.height(12.dp))
+    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.enter(t, .65f)) {
+        Cover(fact.song.thumbnail, Modifier.size(88.dp).graphicsLayer { rotationZ = (1f - t.at(.65f, .8f, Back)) * -14f })
+        Spacer(Modifier.width(14.dp))
+        Column(Modifier.weight(1f)) {
+            Txt(fact.song.title, AdtTheme.type.headline, color = fg, maxLines = 2)
+            Txt(fact.song.artist, AdtTheme.type.caption, color = fg.copy(alpha = .8f), maxLines = 1)
+        }
+    }
+    Spacer(Modifier.height(20.dp))
+    Txt("${countUp(fact.gapDays.toLong(), t, 1f, 1.35f)} gün", heroStyle(64), color = fg,
+        modifier = Modifier.enter(t, .9f, from = .6f))
+    Txt("sonra tekrar dinledin.", AdtTheme.type.title, color = fg, modifier = Modifier.enter(t, 1.1f))
+    Spacer(Modifier.height(24.dp))
+    Canvas(Modifier.fillMaxWidth().height(28.dp)) {
+        val y = size.height / 2f
+        val x = 8.dp.toPx()
+        drawLine(fg.copy(alpha = .28f), Offset(x, y), Offset(size.width - x, y), 3.dp.toPx(), StrokeCap.Round)
+        val reveal = t.at(1.5f, 1.1f)
+        drawLine(pal.a, Offset(x, y), Offset(x + (size.width - 2 * x) * reveal, y), 4.dp.toPx(), StrokeCap.Round)
+        drawCircle(fg, 5.dp.toPx(), Offset(x, y))
+        drawCircle(fg, 7.dp.toPx() * t.at(2.4f, .5f, Back), Offset(size.width - x, y))
+    }
+    Row(Modifier.fillMaxWidth().enter(t, 1.9f), horizontalArrangement = Arrangement.SpaceBetween) {
+        Column { Txt("Son dinleme", AdtTheme.type.caption, color = fg.copy(alpha = .75f)); Txt(formatDay(fact.previousPlayedAt), AdtTheme.type.bodyStrong, color = fg) }
+        Column(horizontalAlignment = Alignment.End) { Txt("Dönüş", AdtTheme.type.caption, color = fg.copy(alpha = .75f)); Txt(formatDay(fact.returnedAt), AdtTheme.type.bodyStrong, color = fg) }
+    }
+}
+
+/** Two periods, two clear leaders; we don't imply genre or taste changes that aren't recorded. */
+@Composable
+private fun ColumnScope.ArtistShiftSlide(w: WrappedData, t: Float, fg: Color, pal: Pal) {
+    val fact = w.artistShift ?: return
+    Txt("KADRAJ DEĞİŞTİ", AdtTheme.type.label, color = fg.copy(alpha = .75f), modifier = Modifier.enter(t, .1f))
+    Spacer(Modifier.height(8.dp))
+    Txt("Favorin\ndeğişti.", heroStyle(52), color = fg, modifier = Modifier.enter(t, .25f))
+    Spacer(Modifier.height(22.dp))
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f).enter(t, .7f, dx = (-36).dp), horizontalAlignment = Alignment.Start) {
+            Txt("ÖNCE", AdtTheme.type.label, color = fg.copy(alpha = .7f))
+            Spacer(Modifier.height(8.dp))
+            Cover(fact.early.thumb, Modifier.size(86.dp), shape = CircleShape)
+            Spacer(Modifier.height(8.dp))
+            Txt(fact.early.name, AdtTheme.type.title, color = fg, maxLines = 2)
+            Txt("${fact.early.plays} çalma", AdtTheme.type.caption, color = fg.copy(alpha = .8f))
+        }
+        Canvas(Modifier.width(28.dp).height(28.dp)) {
+            val mid = size.height / 2f
+            val progress = t.at(1.0f, .8f)
+            drawLine(fg, Offset(0f, mid), Offset(size.width * .8f * progress, mid), 2.5.dp.toPx(), StrokeCap.Round)
+            if (progress > .9f) {
+                drawLine(fg, Offset(size.width * .5f, mid - size.height * .2f), Offset(size.width * .8f, mid), 2.5.dp.toPx(), StrokeCap.Round)
+                drawLine(fg, Offset(size.width * .8f, mid), Offset(size.width * .5f, mid + size.height * .2f), 2.5.dp.toPx(), StrokeCap.Round)
+            }
+        }
+        Column(Modifier.weight(1f).enter(t, 1.35f, dx = 36.dp), horizontalAlignment = Alignment.End) {
+            Txt("SONRA", AdtTheme.type.label, color = fg.copy(alpha = .7f))
+            Spacer(Modifier.height(8.dp))
+            Cover(fact.late.thumb, Modifier.size(86.dp), shape = CircleShape)
+            Spacer(Modifier.height(8.dp))
+            Txt(fact.late.name, AdtTheme.type.title, color = fg, maxLines = 2, align = TextAlign.End)
+            Txt("${fact.late.plays} çalma", AdtTheme.type.caption, color = fg.copy(alpha = .8f))
+        }
+    }
+    Spacer(Modifier.height(20.dp))
+    Txt("${formatDay(fact.splitAt)} öncesi ve sonrası", AdtTheme.type.bodyStrong, color = fg, modifier = Modifier.enter(t, 2.1f))
+    Txt("İki dönemde en çok dinlediğin sanatçı farklıydı.", AdtTheme.type.body, color = fg.copy(alpha = .85f), modifier = Modifier.enter(t, 2.4f))
+}
+
+@Composable
+private fun ColumnScope.DiscoveryRepeatSlide(w: WrappedData, t: Float, fg: Color, pal: Pal) {
+    val fact = w.discoveryRepeat ?: return
+    Txt("KEŞİFTEN ALIŞKANLIĞA", AdtTheme.type.label, color = fg.copy(alpha = .75f), modifier = Modifier.enter(t, .1f))
+    Spacer(Modifier.height(9.dp))
+    Txt("Bir kez keşfettin.\nSonra hep döndün.", heroStyle(38), color = fg, modifier = Modifier.enter(t, .3f))
+    Spacer(Modifier.height(16.dp))
+    Box(Modifier.fillMaxWidth().height(142.dp), contentAlignment = Alignment.Center) {
+        Canvas(Modifier.size(142.dp)) {
+            repeat(3) { i ->
+                drawCircle(fg.copy(alpha = .22f + i * .08f), radius = size.width * (.36f + i * .055f) * t.at(.55f + i * .11f, .8f), style = Stroke(2.dp.toPx()))
+            }
+        }
+        Cover(fact.artist.thumb, Modifier.size(108.dp).enter(t, .65f, from = .45f), shape = CircleShape)
+    }
+    Txt(fact.artist.name, AdtTheme.type.headline, color = fg, maxLines = 2, modifier = Modifier.enter(t, 1.3f))
+    Spacer(Modifier.height(8.dp))
+    Txt("${formatDay(fact.firstPlayedAt)} tarihinde ilk kaydın.", AdtTheme.type.body, color = fg.copy(alpha = .85f), modifier = Modifier.enter(t, 1.6f))
+    Spacer(Modifier.height(18.dp))
+    Row(Modifier.fillMaxWidth()) {
+        Column(Modifier.weight(1f).enter(t, 1.65f, from = .6f)) {
+            Txt(fmt(countUp(fact.activeDays.toLong(), t, 1.65f, 1f)), heroStyle(52), color = fg)
+            Txt("farklı gün", AdtTheme.type.bodyStrong, color = fg)
+        }
+        Column(Modifier.weight(1f).enter(t, 1.9f, from = .6f)) {
+            Txt(fmt(countUp(fact.artist.plays.toLong(), t, 1.9f, 1f)), heroStyle(52), color = fg)
+            Txt("dinleme", AdtTheme.type.bodyStrong, color = fg)
+        }
+    }
+}
+
 @Composable
 private fun ColumnScope.ObsessionSlide(w: WrappedData, t: Float, fg: Color) {
     val o = w.obsession ?: return
@@ -1341,11 +1533,27 @@ private fun ColumnScope.PersonalitySlide(w: WrappedData, t: Float, fg: Color, pa
 }
 
 @Composable
-private fun ColumnScope.SummarySlide(w: WrappedData, t: Float, fg: Color) {
-    Txt("ADT Wrapped", heroStyle(44), color = fg, modifier = Modifier.enter(t, 0.1f))
+private fun ColumnScope.SummarySlide(w: WrappedData, t: Float, fg: Color, lovedCount: Int = 0, lovedNames: List<String> = emptyList()) {
+    val compactLove = lovedCount > 0 && LocalConfiguration.current.screenHeightDp < 730
+    Txt("ADT Wrapped", heroStyle(if (compactLove) 36 else 44), color = fg, modifier = Modifier.enter(t, 0.1f))
     Txt(w.title, AdtTheme.type.headline, color = fg.copy(alpha = 0.75f), modifier = Modifier.enter(t, 0.2f))
-    Spacer(Modifier.height(16.dp))
-    w.topArtists.firstOrNull()?.let { a ->
+    if (lovedCount > 0) {
+        Spacer(Modifier.height(8.dp))
+        // Show the explicit local selection as a highlight at the top of the finale.
+        Row(Modifier.fillMaxWidth().testTag("wrapped-private-soulmate")
+            .clip(RoundedCornerShape(12.dp)).background(fg.copy(alpha = .09f))
+            .padding(horizontal = 10.dp, vertical = 7.dp).enter(t, .35f), verticalAlignment = Alignment.CenterVertically) {
+            AdtIcon(AdtIcons.HeartFilled, null, tint = fg, size = 24.dp)
+            Spacer(Modifier.width(10.dp))
+            Column(Modifier.weight(1f)) {
+                Txt(if (lovedCount == 1) "RUH EŞİN" else "RUH EŞLERİN", AdtTheme.type.label, color = fg.copy(alpha = .75f))
+                val display = lovedNames.distinct().joinToString(" · ").ifBlank { if (lovedCount == 1) "Sevgilim" else "Seçtiğin kişiler" }
+                Txt(display, AdtTheme.type.title, color = fg, maxLines = 2)
+            }
+        }
+    }
+    Spacer(Modifier.height(if (compactLove) 10.dp else 16.dp))
+    if (!compactLove) w.topArtists.firstOrNull()?.let { a ->
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.enter(t, 0.4f)) {
             Cover(a.thumb, Modifier.size(84.dp), shape = CircleShape)
             Spacer(Modifier.width(14.dp))
@@ -1355,7 +1563,7 @@ private fun ColumnScope.SummarySlide(w: WrappedData, t: Float, fg: Color) {
             }
         }
     }
-    Spacer(Modifier.height(18.dp))
+    Spacer(Modifier.height(if (compactLove) 8.dp else 18.dp))
     Row(Modifier.enter(t, 0.7f)) {
         Column(Modifier.weight(1f)) {
             Txt("EN ÇOK SANATÇI", AdtTheme.type.label, color = fg.copy(alpha = 0.6f))
@@ -1373,7 +1581,7 @@ private fun ColumnScope.SummarySlide(w: WrappedData, t: Float, fg: Color) {
             }
         }
     }
-    Spacer(Modifier.height(20.dp))
+    Spacer(Modifier.height(if (compactLove) 10.dp else 20.dp))
     Row(Modifier.enter(t, 1.0f)) {
         Column(Modifier.weight(1f)) {
             Txt(if (w.unknownDurationPlays > 0) "ÖLÇÜLEN DAKİKA" else "DAKİKA", AdtTheme.type.label, color = fg.copy(alpha = 0.6f))
@@ -1385,14 +1593,19 @@ private fun ColumnScope.SummarySlide(w: WrappedData, t: Float, fg: Color) {
         }
     }
     Spacer(Modifier.height(12.dp))
-    Row(Modifier.enter(t, 1.2f)) {
-        Column(Modifier.weight(1f)) {
-            Txt("ZİRVE SAAT", AdtTheme.type.label, color = fg.copy(alpha = 0.6f))
-            Txt("%02d:00".format(w.peakHour), AdtTheme.type.headline, color = fg)
-        }
-        Column(Modifier.weight(1f)) {
-            Txt("EN UZUN SERİ", AdtTheme.type.label, color = fg.copy(alpha = 0.6f))
-            Txt("${w.longestStreak} gün", AdtTheme.type.headline, color = fg)
+    if (compactLove) {
+        Txt("Zirve: ${"%02d:00".format(w.peakHour)} · En uzun seri: ${w.longestStreak} gün",
+            AdtTheme.type.caption, color = fg.copy(alpha = .8f), modifier = Modifier.enter(t, 1.2f))
+    } else {
+        Row(Modifier.enter(t, 1.2f)) {
+            Column(Modifier.weight(1f)) {
+                Txt("ZİRVE SAAT", AdtTheme.type.label, color = fg.copy(alpha = 0.6f))
+                Txt("%02d:00".format(w.peakHour), AdtTheme.type.headline, color = fg)
+            }
+            Column(Modifier.weight(1f)) {
+                Txt("EN UZUN SERİ", AdtTheme.type.label, color = fg.copy(alpha = 0.6f))
+                Txt("${w.longestStreak} gün", AdtTheme.type.headline, color = fg)
+            }
         }
     }
     Spacer(Modifier.height(12.dp))
@@ -1412,9 +1625,14 @@ suspend fun shareBitmap(
 ) {
     val file = withContext(Dispatchers.IO) {
         val dir = File(context.cacheDir, "shared").apply { mkdirs() }
-        val f = File(dir, "$name-${System.currentTimeMillis()}.png")
-        FileOutputStream(f).use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
-        f
+        // Publish only the fully closed PNG; a reader or share target can never see a partial encode.
+        val temp = File.createTempFile("sharing-", ".tmp", dir)
+        val f = File(dir, "$name-${System.currentTimeMillis()}-${temp.nameWithoutExtension}.png")
+        try {
+            FileOutputStream(temp).use { check(bitmap.compress(Bitmap.CompressFormat.PNG, 100, it)) }
+            check(temp.renameTo(f)) { "Paylaşım dosyası hazırlanamadı" }
+            f
+        } finally { temp.delete() }
     }
     val uri = FileProvider.getUriForFile(context, context.packageName + ".files", file)
     val intent = Intent(Intent.ACTION_SEND).apply {

@@ -645,7 +645,7 @@ fun FriendScreen(friendUid: String) {
                 IconBtn(
                     if (isLoved) AdtIcons.HeartFilled else AdtIcons.Heart, if (isLoved) "Sevgilim işaretini kaldır" else "Sevgilim olarak işaretle",
                     {
-                        app.listen.setLoved(friendUid, !isLoved)
+                        app.listen.setLoved(friendUid, !isLoved, name)
                         if (!isLoved && !reduceMotion) burstKey++
                     },
                     modifier = Modifier.onGloballyPositioned { heartOrigin = it.boundsInRoot().center },

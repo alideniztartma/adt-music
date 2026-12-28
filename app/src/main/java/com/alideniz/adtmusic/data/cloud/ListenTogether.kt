@@ -63,10 +63,23 @@ class ListenTogether(private val app: AppContainer) {
     /** "Sevgilim" diye işaretlenen arkadaşlar (uid). Sadece bu cihazda saklanır. */
     val loved: StateFlow<Set<String>> = _loved.asStateFlow()
 
-    fun setLoved(friendUid: String, on: Boolean) {
+    fun setLoved(friendUid: String, on: Boolean, displayName: String? = null) {
         val next = if (on) _loved.value + friendUid else _loved.value - friendUid
+        val edit = prefs.edit().putStringSet("loved", next)
+        if (on) displayName?.trim()?.takeIf { it.isNotBlank() && it != "@" }?.let { edit.putString("loved_name_$friendUid", it) }
+        else edit.remove("loved_name_$friendUid")
+        edit.apply()
         _loved.value = next
-        prefs.edit().putStringSet("loved", next).apply()
+    }
+
+    /** Wrapped, yalnızca kullanıcı tarafından işaretlenmiş kişilerin yerel adını kullanır. */
+    fun lovedName(friendUid: String): String? = if (friendUid in _loved.value)
+        prefs.getString("loved_name_$friendUid", null)?.takeIf { it.isNotBlank() } else null
+
+    fun rememberLovedName(friendUid: String, displayName: String) {
+        if (friendUid in _loved.value && displayName.isNotBlank() && displayName != "@") {
+            prefs.edit().putString("loved_name_$friendUid", displayName.trim()).apply()
+        }
     }
 
     /** Şu an sevgiliyle birlikte dinleniyor mu (Love teması kendiliğinden açılsın diye). */
