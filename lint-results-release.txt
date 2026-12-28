@@ -1,0 +1,476 @@
+/home/runner/work/adt-music/adt-music/app/src/main/java/com/alideniz/adtmusic/util/Photo.kt:8: Warning: Avoid using android.media.ExifInterface; use androidx.exifinterface.media.ExifInterface instead [ExifInterface]
+import android.media.ExifInterface
+       ~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+   Explanation for issues of type "ExifInterface":
+   The android.media.ExifInterface implementation has some known security bugs
+   in older versions of Android. There is a new implementation available of
+   this library in the support library, which is preferable.
+
+/home/runner/work/adt-music/adt-music/app/build.gradle.kts:15: Warning: Not targeting the latest versions of Android; compatibility modes apply. Consider testing and updating this version. Consult the android.os.Build.VERSION_CODES javadoc for details. [OldTargetApi]
+        targetSdk = 35
+        ~~~~~~~~~~~~~~
+
+   Explanation for issues of type "OldTargetApi":
+   When your application runs on a version of Android that is more recent than
+   your targetSdkVersion specifies that it has been tested with, various
+   compatibility modes kick in. This ensures that your application continues
+   to work, but it may look out of place. For example, if the targetSdkVersion
+   is less than 14, your app may get an option button in the UI.
+
+   To fix this issue, set the targetSdkVersion to the highest available value.
+   Then test your app to make sure everything works correctly. You may want to
+   consult the compatibility notes to see what changes apply to each version
+   you are adding support for:
+   https://developer.android.com/reference/android/os/Build.VERSION_CODES.html
+   as well as follow this guide:
+   https://developer.android.com/distribute/best-practices/develop/target-sdk.
+   html
+
+   https://developer.android.com/distribute/best-practices/develop/target-sdk.html
+
+/home/runner/work/adt-music/adt-music/app/src/main/AndroidManifest.xml:44: Warning: Attribute enableOnBackInvokedCallback is only used in API level 33 and higher (current min is 26) [UnusedAttribute]
+        android:enableOnBackInvokedCallback="true"
+        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/runner/work/adt-music/adt-music/app/src/main/AndroidManifest.xml:239: Warning: Attribute showWhenLocked is only used in API level 27 and higher (current min is 26) [UnusedAttribute]
+            android:showWhenLocked="true"
+            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/runner/work/adt-music/adt-music/app/src/main/AndroidManifest.xml:240: Warning: Attribute turnScreenOn is only used in API level 27 and higher (current min is 26) [UnusedAttribute]
+            android:turnScreenOn="true"
+            ~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/runner/work/adt-music/adt-music/app/src/main/res/xml/widget_info.xml:10: Warning: Attribute previewLayout is only used in API level 31 and higher (current min is 26) [UnusedAttribute]
+    android:previewLayout="@layout/widget_row"
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/runner/work/adt-music/adt-music/app/src/main/res/xml/widget_info.xml:12: Warning: Attribute targetCellWidth is only used in API level 31 and higher (current min is 26) [UnusedAttribute]
+    android:targetCellWidth="4"
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/runner/work/adt-music/adt-music/app/src/main/res/xml/widget_info.xml:13: Warning: Attribute targetCellHeight is only used in API level 31 and higher (current min is 26) [UnusedAttribute]
+    android:targetCellHeight="1"
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+   Explanation for issues of type "UnusedAttribute":
+   This check finds attributes set in XML files that were introduced in a
+   version newer than the oldest version targeted by your application (with
+   the minSdkVersion attribute).
+
+   This is not an error; the application will simply ignore the attribute.
+   However, if the attribute is important to the appearance or functionality
+   of your application, you should consider finding an alternative way to
+   achieve the same result with only available attributes, and then you can
+   optionally create a copy of the layout in a layout-vNN folder which will be
+   used on API NN or higher where you can take advantage of the newer
+   attribute.
+
+   Note: This check does not only apply to attributes. For example, some tags
+   can be unused too, such as the new <tag> element in layouts introduced in
+   API 21.
+
+/home/runner/work/adt-music/adt-music/app/src/main/java/com/alideniz/adtmusic/playback/PlaybackService.kt:796: Error: Must be one of: SessionResult.RESULT_SUCCESS, SessionError.INFO_CANCELLED, SessionError.ERROR_UNKNOWN, SessionError.ERROR_INVALID_STATE, SessionError.ERROR_BAD_VALUE, SessionError.ERROR_PERMISSION_DENIED, SessionError.ERROR_IO, SessionError.ERROR_SESSION_DISCONNECTED, SessionError.ERROR_NOT_SUPPORTED, SessionError.ERROR_SESSION_AUTHENTICATION_EXPIRED, SessionError.ERROR_SESSION_PREMIUM_ACCOUNT_REQUIRED, SessionError.ERROR_SESSION_CONCURRENT_STREAM_LIMIT, SessionError.ERROR_SESSION_PARENTAL_CONTROL_RESTRICTED, SessionError.ERROR_SESSION_NOT_AVAILABLE_IN_REGION, SessionError.ERROR_SESSION_SKIP_LIMIT_REACHED, SessionError.ERROR_SESSION_SETUP_REQUIRED [WrongConstant]
+            return Futures.immediateFuture(SessionResult(SessionResult.RESULT_ERROR_NOT_SUPPORTED))
+                                                         ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/runner/work/adt-music/adt-music/app/src/main/java/com/alideniz/adtmusic/playback/PlaybackService.kt:919: Error: Must be one of: LibraryResult.RESULT_SUCCESS, SessionError.INFO_CANCELLED, SessionError.ERROR_UNKNOWN, SessionError.ERROR_INVALID_STATE, SessionError.ERROR_BAD_VALUE, SessionError.ERROR_PERMISSION_DENIED, SessionError.ERROR_IO, SessionError.ERROR_SESSION_DISCONNECTED, SessionError.ERROR_NOT_SUPPORTED, SessionError.ERROR_SESSION_AUTHENTICATION_EXPIRED, SessionError.ERROR_SESSION_PREMIUM_ACCOUNT_REQUIRED, SessionError.ERROR_SESSION_CONCURRENT_STREAM_LIMIT, SessionError.ERROR_SESSION_PARENTAL_CONTROL_RESTRICTED, SessionError.ERROR_SESSION_NOT_AVAILABLE_IN_REGION, SessionError.ERROR_SESSION_SKIP_LIMIT_REACHED, SessionError.ERROR_SESSION_SETUP_REQUIRED [WrongConstant]
+            else LibraryResult.ofError<MediaItem>(LibraryResult.RESULT_ERROR_BAD_VALUE)
+                                                  ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+   Explanation for issues of type "WrongConstant":
+   Ensures that when parameter in a method only allows a specific set of
+   constants, calls obey those rules.
+
+/home/runner/work/adt-music/adt-music/app/src/main/AndroidManifest.xml:34: Warning: An activity in this app supports picture-in-picture and the targetSdkVersion is 31 or above; it is therefore strongly recommended to call both setAutoEnterEnabled(true) and setSourceRectHint(...) [PictureInPictureIssue]
+    <application
+     ~~~~~~~~~~~
+
+   Explanation for issues of type "PictureInPictureIssue":
+   Starting in Android 12, the recommended approach for enabling
+   picture-in-picture (PiP) has changed. If your app does not use the new
+   approach, your app's transition animations will be of poor quality compared
+   to other apps. The new approach requires calling setAutoEnterEnabled(true)
+   and setSourceRectHint(...).
+
+   https://developer.android.com/develop/ui/views/picture-in-picture#smoother-transition
+
+/home/runner/work/adt-music/adt-music/app/build.gradle.kts:99: Warning: A newer version of com.android.tools:desugar_jdk_libs_nio than 2.1.3 is available: 2.1.5 [GradleDependency]
+    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs_nio:2.1.3")
+                          ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/runner/work/adt-music/adt-music/app/build.gradle.kts:110: Warning: A newer version of androidx.core:core-ktx than 1.15.0 is available: 1.20.0 [GradleDependency]
+    implementation("androidx.core:core-ktx:1.15.0")
+                   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/runner/work/adt-music/adt-music/app/build.gradle.kts:111: Warning: A newer version of androidx.activity:activity-compose than 1.9.3 is available: 1.13.1 [GradleDependency]
+    implementation("androidx.activity:activity-compose:1.9.3")
+                   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/runner/work/adt-music/adt-music/app/build.gradle.kts:112: Warning: A newer version of androidx.lifecycle:lifecycle-runtime-compose than 2.8.7 is available: 2.11.1 [GradleDependency]
+    implementation("androidx.lifecycle:lifecycle-runtime-compose:2.8.7")
+                   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/runner/work/adt-music/adt-music/app/build.gradle.kts:113: Warning: A newer version of androidx.lifecycle:lifecycle-viewmodel-compose than 2.8.7 is available: 2.11.1 [GradleDependency]
+    implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.8.7")
+                   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/runner/work/adt-music/adt-music/app/build.gradle.kts:114: Warning: A newer version of androidx.lifecycle:lifecycle-service than 2.8.7 is available: 2.11.1 [GradleDependency]
+    implementation("androidx.lifecycle:lifecycle-service:2.8.7")
+                   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/runner/work/adt-music/adt-music/app/build.gradle.kts:115: Warning: A newer version of androidx.navigation:navigation-compose than 2.8.5 is available: 2.10.2 [GradleDependency]
+    implementation("androidx.navigation:navigation-compose:2.8.5")
+                   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/runner/work/adt-music/adt-music/app/build.gradle.kts:116: Warning: A newer version of androidx.palette:palette-ktx than 1.0.0 is available: 1.1.0 [GradleDependency]
+    implementation("androidx.palette:palette-ktx:1.0.0")
+                   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/runner/work/adt-music/adt-music/app/build.gradle.kts:118: Warning: A newer version of androidx.work:work-runtime-ktx than 2.10.0 is available: 2.12.0 [GradleDependency]
+    implementation("androidx.work:work-runtime-ktx:2.10.0")
+                   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/runner/work/adt-music/adt-music/app/build.gradle.kts:125: Warning: A newer version of androidx.media3:media3-exoplayer than 1.5.1 is available: 1.11.2 [GradleDependency]
+    implementation("androidx.media3:media3-exoplayer:$media3")
+                   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/runner/work/adt-music/adt-music/app/build.gradle.kts:126: Warning: A newer version of androidx.media3:media3-session than 1.5.1 is available: 1.11.2 [GradleDependency]
+    implementation("androidx.media3:media3-session:$media3")
+                   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/runner/work/adt-music/adt-music/app/build.gradle.kts:127: Warning: A newer version of androidx.media3:media3-datasource-okhttp than 1.5.1 is available: 1.11.2 [GradleDependency]
+    implementation("androidx.media3:media3-datasource-okhttp:$media3")
+                   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/runner/work/adt-music/adt-music/app/build.gradle.kts:128: Warning: A newer version of androidx.media3:media3-database than 1.5.1 is available: 1.11.2 [GradleDependency]
+    implementation("androidx.media3:media3-database:$media3")
+                   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/runner/work/adt-music/adt-music/app/build.gradle.kts:143: Warning: A newer version of androidx.test:core-ktx than 1.6.1 is available: 1.7.0 [GradleDependency]
+    testImplementation("androidx.test:core-ktx:1.6.1")
+                       ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/runner/work/adt-music/adt-music/app/build.gradle.kts:144: Warning: A newer version of androidx.test.ext:junit-ktx than 1.2.1 is available: 1.3.0 [GradleDependency]
+    testImplementation("androidx.test.ext:junit-ktx:1.2.1")
+                       ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/runner/work/adt-music/adt-music/app/build.gradle.kts:152: Warning: A newer version of androidx.room:room-runtime than 2.6.1 is available: 2.8.5 [GradleDependency]
+    implementation("androidx.room:room-runtime:$room")
+                   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/runner/work/adt-music/adt-music/app/build.gradle.kts:153: Warning: A newer version of androidx.room:room-ktx than 2.6.1 is available: 2.8.5 [GradleDependency]
+    implementation("androidx.room:room-ktx:$room")
+                   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/runner/work/adt-music/adt-music/app/build.gradle.kts:154: Warning: A newer version of androidx.room:room-compiler than 2.6.1 is available: 2.8.5 [GradleDependency]
+    ksp("androidx.room:room-compiler:$room")
+        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+   Explanation for issues of type "GradleDependency":
+   This detector looks for usages of libraries where the version you are using
+   is not the current stable release. Using older versions is fine, and there
+   are cases where you deliberately want to stick with an older version.
+   However, you may simply not be aware that a more recent version is
+   available, and that is what this lint check helps find.
+
+/home/runner/work/adt-music/adt-music/app/src/main/java/com/alideniz/adtmusic/playback/MediaItems.kt:22: Error: This declaration is opt-in and its usage should be marked with @androidx.media3.common.util.UnstableApi or @OptIn(markerClass = androidx.media3.common.util.UnstableApi.class) [UnsafeOptInUsageError from androidx.annotation.experimental]
+        .setCustomCacheKey(id)
+         ~~~~~~~~~~~~~~~~~
+/home/runner/work/adt-music/adt-music/app/src/main/java/com/alideniz/adtmusic/playback/MediaItems.kt:41: Error: This declaration is opt-in and its usage should be marked with @androidx.media3.common.util.UnstableApi or @OptIn(markerClass = androidx.media3.common.util.UnstableApi.class) [UnsafeOptInUsageError from androidx.annotation.experimental]
+        .setCustomCacheKey(mediaId)
+         ~~~~~~~~~~~~~~~~~
+
+   Explanation for issues of type "UnsafeOptInUsageError":
+   This API has been flagged as opt-in with error-level severity.
+
+   Any declaration annotated with this marker is considered part of an
+   unstable or
+   otherwise non-standard API surface and its call sites should accept the
+   opt-in
+   aspect of it by using the @OptIn annotation, using the marker annotation
+   --
+   effectively causing further propagation of the opt-in aspect -- or
+   configuring
+   the UnsafeOptInUsageError check's options for project-wide opt-in.
+
+   To configure project-wide opt-in, specify the opt-in option value in
+   lint.xml
+   as a comma-delimited list of opted-in annotations:
+
+   <lint>
+       <issue id="UnsafeOptInUsageError">
+           <option name="opt-in" value="com.foo.ExperimentalBarAnnotation" />
+       </issue>
+   </lint>
+
+   Vendor: Android Open Source Project
+   Identifier: androidx.annotation.experimental
+   Feedback: https://issuetracker.google.com/issues/new?component=459778
+
+/home/runner/work/adt-music/adt-music/app/src/main/java/com/alideniz/adtmusic/ui/components/Basics.kt:363: Warning: Modifier parameter should be the first optional parameter [ModifierParameter from androidx.compose.ui]
+fun SkeletonRows(count: Int = 8, modifier: Modifier = Modifier, round: Boolean = false) {
+                                 ~~~~~~~~
+
+   Explanation for issues of type "ModifierParameter":
+   The first (or only) Modifier parameter in a Composable function should
+   follow the following rules:
+   - Be named modifier
+   - Have a type of Modifier
+   - Either have no default value, or have a default value of Modifier
+   - If optional, be the first optional parameter in the parameter list
+
+   Vendor: Jetpack Compose
+   Identifier: androidx.compose.ui
+   Feedback: https://issuetracker.google.com/issues/new?component=612128
+
+/home/runner/work/adt-music/adt-music/app/src/main/java/com/alideniz/adtmusic/ui/screens/AccountScreens.kt:385: Error: produceState calls should assign value inside the producer lambda [ProduceStateDoesNotAssignValue from androidx.compose.runtime]
+    val state by produceState<Load<List<BlendInfo>>>(Load.Loading, user?.uid, reload) {
+                 ~~~~~~~~~~~~
+/home/runner/work/adt-music/adt-music/app/src/main/java/com/alideniz/adtmusic/ui/screens/AccountScreens.kt:586: Error: produceState calls should assign value inside the producer lambda [ProduceStateDoesNotAssignValue from androidx.compose.runtime]
+    val state by produceState<Load<BlendView>>(Load.Loading, code, reload, user?.uid) {
+                 ~~~~~~~~~~~~
+/home/runner/work/adt-music/adt-music/app/src/main/java/com/alideniz/adtmusic/ui/screens/AccountScreens.kt:645: Error: produceState calls should assign value inside the producer lambda [ProduceStateDoesNotAssignValue from androidx.compose.runtime]
+            val shared by produceState<List<com.alideniz.adtmusic.data.cloud.SharedItem>>(emptyList(), code, sharedReload) {
+                          ~~~~~~~~~~~~
+/home/runner/work/adt-music/adt-music/app/src/main/java/com/alideniz/adtmusic/ui/screens/AccountScreens.kt:650: Error: produceState calls should assign value inside the producer lambda [ProduceStateDoesNotAssignValue from androidx.compose.runtime]
+            val avatars by produceState<Map<String, String?>>(emptyMap(), v.info.members) {
+                           ~~~~~~~~~~~~
+/home/runner/work/adt-music/adt-music/app/src/main/java/com/alideniz/adtmusic/ui/screens/ApplePlayer.kt:160: Error: produceState calls should assign value inside the producer lambda [ProduceStateDoesNotAssignValue from androidx.compose.runtime]
+    val colors by produceState<IntArray?>(null, url) {
+                  ~~~~~~~~~~~~
+/home/runner/work/adt-music/adt-music/app/src/main/java/com/alideniz/adtmusic/ui/screens/ApplePlayer.kt:671: Error: produceState calls should assign value inside the producer lambda [ProduceStateDoesNotAssignValue from androidx.compose.runtime]
+    val lyrics by produceState<com.alideniz.adtmusic.data.Lyrics?>(null, song.id, version) {
+                  ~~~~~~~~~~~~
+/home/runner/work/adt-music/adt-music/app/src/main/java/com/alideniz/adtmusic/ui/screens/BioCard.kt:39: Error: produceState calls should assign value inside the producer lambda [ProduceStateDoesNotAssignValue from androidx.compose.runtime]
+    val bio by produceState<Bio?>(null, name) { value = app.wiki.artist(name) }
+               ~~~~~~~~~~~~
+/home/runner/work/adt-music/adt-music/app/src/main/java/com/alideniz/adtmusic/ui/screens/BioCard.kt:76: Error: produceState calls should assign value inside the producer lambda [ProduceStateDoesNotAssignValue from androidx.compose.runtime]
+    val bio by produceState<Bio?>(null, title, artist) {
+               ~~~~~~~~~~~~
+/home/runner/work/adt-music/adt-music/app/src/main/java/com/alideniz/adtmusic/ui/screens/ChatScreen.kt:229: Error: produceState calls should assign value inside the producer lambda [ProduceStateDoesNotAssignValue from androidx.compose.runtime]
+    val friend by produceState<Profile?>(null, friendUid) {
+                  ~~~~~~~~~~~~
+/home/runner/work/adt-music/adt-music/app/src/main/java/com/alideniz/adtmusic/ui/screens/CollectionScreens.kt:151: Error: produceState calls should assign value inside the producer lambda [ProduceStateDoesNotAssignValue from androidx.compose.runtime]
+    val state by produceState(app.youtube.collectionNow(url)?.let { Load.Ok(it) } ?: Load.Loading as Load<CollectionDetail>, url, reload) {
+                 ~~~~~~~~~~~~
+/home/runner/work/adt-music/adt-music/app/src/main/java/com/alideniz/adtmusic/ui/screens/CollectionScreens.kt:244: Error: produceState calls should assign value inside the producer lambda [ProduceStateDoesNotAssignValue from androidx.compose.runtime]
+    val state by produceState(app.youtube.artistNow(name)?.let { Load.Ok(it) } ?: Load.Loading as Load<ArtistDetail>, name, thumb, reload) {
+                 ~~~~~~~~~~~~
+/home/runner/work/adt-music/adt-music/app/src/main/java/com/alideniz/adtmusic/ui/screens/CollectionScreens.kt:259: Error: produceState calls should assign value inside the producer lambda [ProduceStateDoesNotAssignValue from androidx.compose.runtime]
+    val bio by produceState<com.alideniz.adtmusic.data.Bio?>(null, name) {
+               ~~~~~~~~~~~~
+/home/runner/work/adt-music/adt-music/app/src/main/java/com/alideniz/adtmusic/ui/screens/CollectionScreens.kt:391: Error: produceState calls should assign value inside the producer lambda [ProduceStateDoesNotAssignValue from androidx.compose.runtime]
+    val state by produceState(app.youtube.moodNow(query)?.let { Load.Ok(it) } ?: Load.Loading as Load<Pair<List<Song>, List<CollectionRef>>>, query, reload) {
+                 ~~~~~~~~~~~~
+/home/runner/work/adt-music/adt-music/app/src/main/java/com/alideniz/adtmusic/DeskClockActivity.kt:61: Error: produceState calls should assign value inside the producer lambda [ProduceStateDoesNotAssignValue from androidx.compose.runtime]
+            val lyrics by produceState<com.alideniz.adtmusic.data.Lyrics?>(null, song?.id, face) {
+                          ~~~~~~~~~~~~
+/home/runner/work/adt-music/adt-music/app/src/main/java/com/alideniz/adtmusic/DeskClockActivity.kt:66: Error: produceState calls should assign value inside the producer lambda [ProduceStateDoesNotAssignValue from androidx.compose.runtime]
+            val lines by produceState("" to "", lyrics) {
+                         ~~~~~~~~~~~~
+/home/runner/work/adt-music/adt-music/app/src/main/java/com/alideniz/adtmusic/ui/screens/ListsScreens.kt:100: Error: produceState calls should assign value inside the producer lambda [ProduceStateDoesNotAssignValue from androidx.compose.runtime]
+    val out by produceState(app.mixes.lastCovers, plays) {
+               ~~~~~~~~~~~~
+/home/runner/work/adt-music/adt-music/app/src/main/java/com/alideniz/adtmusic/ui/screens/ListsScreens.kt:147: Error: produceState calls should assign value inside the producer lambda [ProduceStateDoesNotAssignValue from androidx.compose.runtime]
+    val state by produceState<Load<List<Song>>>(Load.Loading, kind, reload) {
+                 ~~~~~~~~~~~~
+/home/runner/work/adt-music/adt-music/app/src/main/java/com/alideniz/adtmusic/ui/screens/LoveTogether.kt:178: Error: produceState calls should assign value inside the producer lambda [ProduceStateDoesNotAssignValue from androidx.compose.runtime]
+    val ours by produceState<Social.OurSong?>(null, pair, reload, isLoved) {
+                ~~~~~~~~~~~~
+/home/runner/work/adt-music/adt-music/app/src/main/java/com/alideniz/adtmusic/ui/screens/PlayerScreen.kt:746: Error: produceState calls should assign value inside the producer lambda [ProduceStateDoesNotAssignValue from androidx.compose.runtime]
+    val lyrics by produceState<Load<Lyrics?>>(Load.Loading, song.id, reload, version) {
+                  ~~~~~~~~~~~~
+/home/runner/work/adt-music/adt-music/app/src/main/java/com/alideniz/adtmusic/ui/screens/PlayerScreen.kt:992: Error: produceState calls should assign value inside the producer lambda [ProduceStateDoesNotAssignValue from androidx.compose.runtime]
+    val out by produceState(emptyList<String?>(), lyrics, on) {
+               ~~~~~~~~~~~~
+/home/runner/work/adt-music/adt-music/app/src/main/java/com/alideniz/adtmusic/ui/screens/SocialScreens.kt:169: Error: produceState calls should assign value inside the producer lambda [ProduceStateDoesNotAssignValue from androidx.compose.runtime]
+    val state by produceState<Load<List<FriendRow>>>(Load.Loading, reload, myUid) {
+                 ~~~~~~~~~~~~
+/home/runner/work/adt-music/adt-music/app/src/main/java/com/alideniz/adtmusic/ui/screens/SocialScreens.kt:188: Error: produceState calls should assign value inside the producer lambda [ProduceStateDoesNotAssignValue from androidx.compose.runtime]
+    val fresh by produceState<Map<String, Profile>>(emptyMap(), state) {
+                 ~~~~~~~~~~~~
+/home/runner/work/adt-music/adt-music/app/src/main/java/com/alideniz/adtmusic/ui/screens/SocialScreens.kt:424: Error: produceState calls should assign value inside the producer lambda [ProduceStateDoesNotAssignValue from androidx.compose.runtime]
+    val state by produceState<Load<FriendPage>>(Load.Loading, friendUid, reload) {
+                 ~~~~~~~~~~~~
+/home/runner/work/adt-music/adt-music/app/src/main/java/com/alideniz/adtmusic/ui/screens/SocialScreens.kt:750: Error: produceState calls should assign value inside the producer lambda [ProduceStateDoesNotAssignValue from androidx.compose.runtime]
+    val friends by produceState<List<FriendRow>?>(null, myUid) {
+                   ~~~~~~~~~~~~
+/home/runner/work/adt-music/adt-music/app/src/main/java/com/alideniz/adtmusic/ui/screens/SocialScreens.kt:859: Error: produceState calls should assign value inside the producer lambda [ProduceStateDoesNotAssignValue from androidx.compose.runtime]
+    val list by produceState<List<com.alideniz.adtmusic.data.cloud.SongComment>?>(null, song.id, reload) {
+                ~~~~~~~~~~~~
+/home/runner/work/adt-music/adt-music/app/src/main/java/com/alideniz/adtmusic/ui/screens/SongExtras.kt:110: Error: produceState calls should assign value inside the producer lambda [ProduceStateDoesNotAssignValue from androidx.compose.runtime]
+    val online by produceState<OnlineInfo?>(null, song.id) {
+                  ~~~~~~~~~~~~
+/home/runner/work/adt-music/adt-music/app/src/main/java/com/alideniz/adtmusic/ui/screens/SongExtras.kt:130: Error: produceState calls should assign value inside the producer lambda [ProduceStateDoesNotAssignValue from androidx.compose.runtime]
+    val personal by produceState<PersonalInfo?>(null, song.id) {
+                    ~~~~~~~~~~~~
+/home/runner/work/adt-music/adt-music/app/src/main/java/com/alideniz/adtmusic/ui/screens/StatsScreen.kt:78: Error: produceState calls should assign value inside the producer lambda [ProduceStateDoesNotAssignValue from androidx.compose.runtime]
+    val view by produceState<StatsView?>(null, period, plays) {
+                ~~~~~~~~~~~~
+/home/runner/work/adt-music/adt-music/app/src/main/java/com/alideniz/adtmusic/ui/screens/WakeSheet.kt:100: Error: produceState calls should assign value inside the producer lambda [ProduceStateDoesNotAssignValue from androidx.compose.runtime]
+    val choices by produceState(listOfNotNull(song), liked) {
+                   ~~~~~~~~~~~~
+/home/runner/work/adt-music/adt-music/app/src/main/java/com/alideniz/adtmusic/ui/screens/WrappedScreen.kt:268: Error: produceState calls should assign value inside the producer lambda [ProduceStateDoesNotAssignValue from androidx.compose.runtime]
+    val data by produceState<Load<WrappedData?>>(Load.Loading, period) {
+                ~~~~~~~~~~~~
+/home/runner/work/adt-music/adt-music/app/src/main/java/com/alideniz/adtmusic/ui/screens/WrappedScreen.kt:370: Error: produceState calls should assign value inside the producer lambda [ProduceStateDoesNotAssignValue from androidx.compose.runtime]
+    val soulmateNames by produceState<List<String>>(emptyList(), loved, account?.uid) {
+                         ~~~~~~~~~~~~
+
+   Explanation for issues of type "ProduceStateDoesNotAssignValue":
+   produceState returns an observable State using values assigned inside the
+   producer lambda. If the lambda never assigns (i.e value = foo), then the
+   State will never change. Make sure to assign a value when the source you
+   are producing values from changes / emits a new value. For sample usage see
+   the produceState documentation.
+
+   Vendor: Jetpack Compose
+   Identifier: androidx.compose.runtime
+   Feedback: https://issuetracker.google.com/issues/new?component=612128
+
+/home/runner/work/adt-music/adt-music/app/src/main/java/com/alideniz/adtmusic/ui/screens/CommentsSheet.kt:87: Error: StateFlow.value should not be called within composition [StateFlowValueCalledInComposition from androidx.compose.runtime]
+    val friendHas = app.social.nowComments.value?.let { it.first == song.id && it.second.isNotEmpty() } == true
+                                           ~~~~~
+/home/runner/work/adt-music/adt-music/app/src/main/java/com/alideniz/adtmusic/DeskClockActivity.kt:55: Error: StateFlow.value should not be called within composition [StateFlowValueCalledInComposition from androidx.compose.runtime]
+                .collectAsState(app.player.state.value.let { it.current to it.active })
+                                                 ~~~~~
+/home/runner/work/adt-music/adt-music/app/src/main/java/com/alideniz/adtmusic/ui/screens/HomeScreen.kt:197: Error: StateFlow.value should not be called within composition [StateFlowValueCalledInComposition from androidx.compose.runtime]
+        .collectAsState(app.player.state.value.let { it.current?.id to it.isPlaying })
+                                         ~~~~~
+/home/runner/work/adt-music/adt-music/app/src/main/java/com/alideniz/adtmusic/ui/screens/LibraryScreens.kt:333: Error: StateFlow.value should not be called within composition [StateFlowValueCalledInComposition from androidx.compose.runtime]
+        .collectAsState(app.player.state.value.let { it.current?.id to it.isPlaying })
+                                         ~~~~~
+/home/runner/work/adt-music/adt-music/app/src/main/java/com/alideniz/adtmusic/MainActivity.kt:151: Error: StateFlow.value should not be called within composition [StateFlowValueCalledInComposition from androidx.compose.runtime]
+                .collectAsState(container.player.state.value.current?.thumbnail)
+                                                       ~~~~~
+/home/runner/work/adt-music/adt-music/app/src/main/java/com/alideniz/adtmusic/MainActivity.kt:354: Error: StateFlow.value should not be called within composition [StateFlowValueCalledInComposition from androidx.compose.runtime]
+    val songId by remember { playerFlow.map { it.current?.id }.distinctUntilChanged() }.collectAsState(playerFlow.value.current?.id)
+                                                                                                                  ~~~~~
+/home/runner/work/adt-music/adt-music/app/src/main/java/com/alideniz/adtmusic/MainActivity.kt:355: Error: StateFlow.value should not be called within composition [StateFlowValueCalledInComposition from androidx.compose.runtime]
+    val isPlaying by remember { playerFlow.map { it.isPlaying }.distinctUntilChanged() }.collectAsState(playerFlow.value.isPlaying)
+                                                                                                                   ~~~~~
+/home/runner/work/adt-music/adt-music/app/src/main/java/com/alideniz/adtmusic/MainActivity.kt:685: Error: StateFlow.value should not be called within composition [StateFlowValueCalledInComposition from androidx.compose.runtime]
+            val coverUrl by remember { playerFlow.map { it.current?.thumbnail }.distinctUntilChanged() }.collectAsState(playerFlow.value.current?.thumbnail)
+                                                                                                                                   ~~~~~
+/home/runner/work/adt-music/adt-music/app/src/main/java/com/alideniz/adtmusic/MainActivity.kt:690: Error: StateFlow.value should not be called within composition [StateFlowValueCalledInComposition from androidx.compose.runtime]
+                    .collectAsState(app.player.progress.value.duration)
+                                                        ~~~~~
+/home/runner/work/adt-music/adt-music/app/src/main/java/com/alideniz/adtmusic/ui/screens/PlayerScreen.kt:1098: Error: StateFlow.value should not be called within composition [StateFlowValueCalledInComposition from androidx.compose.runtime]
+        .collectAsState(app.player.state.value.let { it.isPlaying to it.speed })
+                                         ~~~~~
+
+   Explanation for issues of type "StateFlowValueCalledInComposition":
+   Calling StateFlow.value within composition will not observe changes to the
+   StateFlow, so changes might not be reflected within the composition.
+   Instead you should use stateFlow.collectAsState() to observe changes to the
+   StateFlow, and recompose when it changes.
+
+   Vendor: Jetpack Compose
+   Identifier: androidx.compose.runtime
+   Feedback: https://issuetracker.google.com/issues/new?component=612128
+
+/home/runner/work/adt-music/adt-music/app/src/main/java/com/alideniz/adtmusic/ui/PlayerSheet.kt:115: Warning: Unnecessary use of Modifier.composed [UnnecessaryComposedModifier from androidx.compose.ui]
+fun Modifier.playerDrag(ui: AppUi, scope: CoroutineScope): Modifier = composed {
+                                                                      ~~~~~~~~
+
+   Explanation for issues of type "UnnecessaryComposedModifier":
+   Modifier.composed allows invoking @Composable functions when creating a
+   Modifier instance - for example, using remember to have instance-specific
+   state, allowing the same Modifier object to be safely used in multiple
+   places. Using Modifier.composed without calling any @Composable functions
+   inside is unnecessary, and since the Modifier is no longer skippable, this
+   can cause a lot of extra work inside the composed body, leading to worse
+   performance.
+
+   Vendor: Jetpack Compose
+   Identifier: androidx.compose.ui
+   Feedback: https://issuetracker.google.com/issues/new?component=612128
+
+/home/runner/work/adt-music/adt-music/app/src/main/java/com/alideniz/adtmusic/ui/screens/StylePlayers.kt:725: Error: BoxWithConstraints scope is not used [UnusedBoxWithConstraintsScope from androidx.compose.foundation]
+    ) {
+      ^
+
+   Explanation for issues of type "UnusedBoxWithConstraintsScope":
+   The content lambda in BoxWithConstraints has a scope which will include the
+   incoming constraints. If this scope is ignored, then the cost of
+   subcomposition is being wasted and this BoxWithConstraints should be
+   replaced with a Box.
+
+   Vendor: Jetpack Compose
+   Identifier: androidx.compose.foundation
+   Feedback: https://issuetracker.google.com/issues/new?component=612128
+
+/home/runner/work/adt-music/adt-music/app/src/main/AndroidManifest.xml:305: Warning: Exported service does not require permission [ExportedService]
+        <service
+         ~~~~~~~
+
+   Explanation for issues of type "ExportedService":
+   Exported services (services which either set exported=true or contain an
+   intent-filter and do not specify exported=false) should define a permission
+   that an entity must have in order to launch the service or bind to it.
+   Without this, any application can use this service.
+
+   https://goo.gle/ExportedService
+
+/home/runner/work/adt-music/adt-music/app/src/main/java/com/alideniz/adtmusic/data/Updater.kt:108: Warning: Unnecessary; SDK_INT is never < 26 [ObsoleteSdkInt]
+        Build.VERSION.SDK_INT < 26 || context.packageManager.canRequestPackageInstalls()
+        ~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/runner/work/adt-music/adt-music/app/src/main/res/mipmap-anydpi-v26: Warning: This folder configuration (v26) is unnecessary; minSdkVersion is 26. Merge all the resources in this folder into mipmap-anydpi. [ObsoleteSdkInt]
+
+   Explanation for issues of type "ObsoleteSdkInt":
+   This check flags version checks that are not necessary, because the
+   minSdkVersion (or surrounding known API level) is already at least as high
+   as the version checked for.
+
+   Similarly, it also looks for resources in -vNN folders, such as values-v14
+   where the version qualifier is less than or equal to the minSdkVersion,
+   where the contents should be merged into the best folder.
+
+/home/runner/work/adt-music/adt-music/app/src/main/java/com/alideniz/adtmusic/ui/AppUi.kt:99: Information: Prefer mutableIntStateOf instead of mutableStateOf [AutoboxingStateCreation from androidx.compose.runtime]
+    var scrollTop by mutableStateOf(0)
+                     ~~~~~~~~~~~~~~
+/home/runner/work/adt-music/adt-music/app/src/main/java/com/alideniz/adtmusic/ui/screens/CommentsSheet.kt:107: Information: Prefer mutableIntStateOf instead of mutableStateOf [AutoboxingStateCreation from androidx.compose.runtime]
+    var total by remember(song.id) { mutableStateOf(-1) }
+                                     ~~~~~~~~~~~~~~
+/home/runner/work/adt-music/adt-music/app/src/main/java/com/alideniz/adtmusic/ui/screens/CommentsSheet.kt:108: Information: Prefer mutableIntStateOf instead of mutableStateOf [AutoboxingStateCreation from androidx.compose.runtime]
+    var reload by remember { mutableStateOf(0) }
+                             ~~~~~~~~~~~~~~
+/home/runner/work/adt-music/adt-music/app/src/main/java/com/alideniz/adtmusic/ui/components/Items.kt:321: Information: Prefer mutableLongStateOf instead of mutableStateOf [AutoboxingStateCreation from androidx.compose.runtime]
+    var pendingAt by remember { mutableStateOf(0L) }
+                                ~~~~~~~~~~~~~~
+/home/runner/work/adt-music/adt-music/app/src/main/java/com/alideniz/adtmusic/MainActivity.kt:869: Information: Prefer mutableIntStateOf instead of mutableStateOf [AutoboxingStateCreation from androidx.compose.runtime]
+    var fps by remember { mutableStateOf(0) }
+                          ~~~~~~~~~~~~~~
+/home/runner/work/adt-music/adt-music/app/src/main/java/com/alideniz/adtmusic/MainActivity.kt:870: Information: Prefer mutableFloatStateOf instead of mutableStateOf [AutoboxingStateCreation from androidx.compose.runtime]
+    var hz by remember { mutableStateOf(0f) }
+                         ~~~~~~~~~~~~~~
+/home/runner/work/adt-music/adt-music/app/src/main/java/com/alideniz/adtmusic/ui/screens/MomentsScreen.kt:120: Information: Prefer mutableIntStateOf instead of mutableStateOf [AutoboxingStateCreation from androidx.compose.runtime]
+    var capsule by remember { mutableStateOf(0) } // ay
+                              ~~~~~~~~~~~~~~
+/home/runner/work/adt-music/adt-music/app/src/main/java/com/alideniz/adtmusic/ui/screens/MomentsScreen.kt:277: Information: Prefer mutableIntStateOf instead of mutableStateOf [AutoboxingStateCreation from androidx.compose.runtime]
+    var tab by remember { mutableStateOf(0) }
+                          ~~~~~~~~~~~~~~
+/home/runner/work/adt-music/adt-music/app/src/main/java/com/alideniz/adtmusic/ui/screens/PlayerKit.kt:505: Information: Prefer mutableIntStateOf instead of mutableStateOf [AutoboxingStateCreation from androidx.compose.runtime]
+    var lastIndex by remember { mutableStateOf(index) }
+                                ~~~~~~~~~~~~~~
+/home/runner/work/adt-music/adt-music/app/src/main/java/com/alideniz/adtmusic/ui/screens/SettingsScreens.kt:152: Information: Prefer mutableIntStateOf instead of mutableStateOf [AutoboxingStateCreation from androidx.compose.runtime]
+    var dragging by remember { mutableStateOf(-1) }
+                               ~~~~~~~~~~~~~~
+/home/runner/work/adt-music/adt-music/app/src/main/java/com/alideniz/adtmusic/ui/screens/SocialScreens.kt:397: Information: Prefer mutableLongStateOf instead of mutableStateOf [AutoboxingStateCreation from androidx.compose.runtime]
+    var dismissedInvite by remember { mutableStateOf(0L) }
+                                      ~~~~~~~~~~~~~~
+
+   Explanation for issues of type "AutoboxingStateCreation":
+   Calling mutableStateOf<T>() when T is either backed by a primitive type on
+   the JVM or is a value class results in a state implementation that requires
+   all state values to be boxed. This usually causes an additional allocation
+   for each state write, and adds some additional work to auto-unbox values
+   when reading the value of the state. Instead, prefer to use a specialized
+   primitive state implementation for Int, Long, Float, and Double when the
+   state does not need to track null values and does not override the default
+   SnapshotMutationPolicy. See mutableIntStateOf(), mutableLongStateOf(),
+   mutableFloatStateOf(), and mutableDoubleStateOf() for more information.
+
+   Vendor: Jetpack Compose
+   Identifier: androidx.compose.runtime
+   Feedback: https://issuetracker.google.com/issues/new?component=612128
+
+/home/runner/work/adt-music/adt-music/app/src/main/res/layout/widget_square.xml:31: Warning: Nested weights are bad for performance [NestedWeights]
+            <FrameLayout android:layout_width="0dp" android:layout_height="1dp" android:layout_weight="1" />
+                                                                                ~~~~~~~~~~~~~~~~~~~~~~~~~
+
+   Explanation for issues of type "NestedWeights":
+   Layout weights require a widget to be measured twice. When a LinearLayout
+   with non-zero weights is nested inside another LinearLayout with non-zero
+   weights, then the number of measurements increase exponentially.
+
+/home/runner/work/adt-music/adt-music/app/src/main/res/layout/widget_square.xml:31: Warning: This FrameLayout view is unnecessary (no children, no background, no id, no style) [UselessLeaf]
+            <FrameLayout android:layout_width="0dp" android:layout_height="1dp" android:layout_weight="1" />
+             ~~~~~~~~~~~
+/home/runner/work/adt-music/adt-music/app/src/main/res/layout/widget_wide.xml:69: Warning: This FrameLayout view is unnecessary (no children, no background, no id, no style) [UselessLeaf]
+                <FrameLayout android:layout_width="0dp" android:layout_height="1dp" android:layout_weight="1" />
+                 ~~~~~~~~~~~
+
+   Explanation for issues of type "UselessLeaf":
+   A layout that has no children or no background can often be removed (since
+   it is invisible) for a flatter and more efficient layout hierarchy.
+
+46 errors, 35 warnings

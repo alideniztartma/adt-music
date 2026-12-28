@@ -1,0 +1,1478 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<issues format="6" by="lint 8.7.3">
+
+    <issue
+        id="ExifInterface"
+        severity="Warning"
+        message="Avoid using `android.media.ExifInterface`; use `androidx.exifinterface.media.ExifInterface` instead"
+        category="Correctness"
+        priority="6"
+        summary="Using `android.media.ExifInterface`"
+        explanation="The `android.media.ExifInterface` implementation has some known security bugs in older versions of Android. There is a new implementation available of this library in the support library, which is preferable."
+        errorLine1="import android.media.ExifInterface"
+        errorLine2="       ~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="/home/runner/work/adt-music/adt-music/app/src/main/java/com/alideniz/adtmusic/util/Photo.kt"
+            line="8"
+            column="8"/>
+    </issue>
+
+    <issue
+        id="OldTargetApi"
+        severity="Warning"
+        message="Not targeting the latest versions of Android; compatibility modes apply. Consider testing and updating this version. Consult the `android.os.Build.VERSION_CODES` javadoc for details."
+        category="Correctness"
+        priority="6"
+        summary="Target SDK attribute is not targeting latest version"
+        explanation="When your application runs on a version of Android that is more recent than your `targetSdkVersion` specifies that it has been tested with, various compatibility modes kick in. This ensures that your application continues to work, but it may look out of place. For example, if the `targetSdkVersion` is less than 14, your app may get an option button in the UI.&#xA;&#xA;To fix this issue, set the `targetSdkVersion` to the highest available value. Then test your app to make sure everything works correctly. You may want to consult the compatibility notes to see what changes apply to each version you are adding support for: https://developer.android.com/reference/android/os/Build.VERSION_CODES.html as well as follow this guide:&#xA;https://developer.android.com/distribute/best-practices/develop/target-sdk.html"
+        url="https://developer.android.com/distribute/best-practices/develop/target-sdk.html"
+        urls="https://developer.android.com/distribute/best-practices/develop/target-sdk.html,https://developer.android.com/reference/android/os/Build.VERSION_CODES.html"
+        errorLine1="        targetSdk = 35"
+        errorLine2="        ~~~~~~~~~~~~~~">
+        <location
+            file="/home/runner/work/adt-music/adt-music/app/build.gradle.kts"
+            line="15"
+            column="9"/>
+    </issue>
+
+    <issue
+        id="UnusedAttribute"
+        severity="Warning"
+        message="Attribute `enableOnBackInvokedCallback` is only used in API level 33 and higher (current min is 26)"
+        category="Correctness"
+        priority="6"
+        summary="Attribute unused on older versions"
+        explanation="This check finds attributes set in XML files that were introduced in a version newer than the oldest version targeted by your application (with the `minSdkVersion` attribute).&#xA;&#xA;This is not an error; the application will simply ignore the attribute. However, if the attribute is important to the appearance or functionality of your application, you should consider finding an alternative way to achieve the same result with only available attributes, and then you can optionally create a copy of the layout in a layout-vNN folder which will be used on API NN or higher where you can take advantage of the newer attribute.&#xA;&#xA;Note: This check does not only apply to attributes. For example, some tags can be unused too, such as the new `&lt;tag>` element in layouts introduced in API 21."
+        errorLine1="        android:enableOnBackInvokedCallback=&quot;true&quot;"
+        errorLine2="        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="/home/runner/work/adt-music/adt-music/app/src/main/AndroidManifest.xml"
+            line="44"
+            column="9"/>
+    </issue>
+
+    <issue
+        id="UnusedAttribute"
+        severity="Warning"
+        message="Attribute `showWhenLocked` is only used in API level 27 and higher (current min is 26)"
+        category="Correctness"
+        priority="6"
+        summary="Attribute unused on older versions"
+        explanation="This check finds attributes set in XML files that were introduced in a version newer than the oldest version targeted by your application (with the `minSdkVersion` attribute).&#xA;&#xA;This is not an error; the application will simply ignore the attribute. However, if the attribute is important to the appearance or functionality of your application, you should consider finding an alternative way to achieve the same result with only available attributes, and then you can optionally create a copy of the layout in a layout-vNN folder which will be used on API NN or higher where you can take advantage of the newer attribute.&#xA;&#xA;Note: This check does not only apply to attributes. For example, some tags can be unused too, such as the new `&lt;tag>` element in layouts introduced in API 21."
+        errorLine1="            android:showWhenLocked=&quot;true&quot;"
+        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="/home/runner/work/adt-music/adt-music/app/src/main/AndroidManifest.xml"
+            line="239"
+            column="13"/>
+    </issue>
+
+    <issue
+        id="UnusedAttribute"
+        severity="Warning"
+        message="Attribute `turnScreenOn` is only used in API level 27 and higher (current min is 26)"
+        category="Correctness"
+        priority="6"
+        summary="Attribute unused on older versions"
+        explanation="This check finds attributes set in XML files that were introduced in a version newer than the oldest version targeted by your application (with the `minSdkVersion` attribute).&#xA;&#xA;This is not an error; the application will simply ignore the attribute. However, if the attribute is important to the appearance or functionality of your application, you should consider finding an alternative way to achieve the same result with only available attributes, and then you can optionally create a copy of the layout in a layout-vNN folder which will be used on API NN or higher where you can take advantage of the newer attribute.&#xA;&#xA;Note: This check does not only apply to attributes. For example, some tags can be unused too, such as the new `&lt;tag>` element in layouts introduced in API 21."
+        errorLine1="            android:turnScreenOn=&quot;true&quot;"
+        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="/home/runner/work/adt-music/adt-music/app/src/main/AndroidManifest.xml"
+            line="240"
+            column="13"/>
+    </issue>
+
+    <issue
+        id="UnusedAttribute"
+        severity="Warning"
+        message="Attribute `previewLayout` is only used in API level 31 and higher (current min is 26)"
+        category="Correctness"
+        priority="6"
+        summary="Attribute unused on older versions"
+        explanation="This check finds attributes set in XML files that were introduced in a version newer than the oldest version targeted by your application (with the `minSdkVersion` attribute).&#xA;&#xA;This is not an error; the application will simply ignore the attribute. However, if the attribute is important to the appearance or functionality of your application, you should consider finding an alternative way to achieve the same result with only available attributes, and then you can optionally create a copy of the layout in a layout-vNN folder which will be used on API NN or higher where you can take advantage of the newer attribute.&#xA;&#xA;Note: This check does not only apply to attributes. For example, some tags can be unused too, such as the new `&lt;tag>` element in layouts introduced in API 21."
+        errorLine1="    android:previewLayout=&quot;@layout/widget_row&quot;"
+        errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="/home/runner/work/adt-music/adt-music/app/src/main/res/xml/widget_info.xml"
+            line="10"
+            column="5"/>
+    </issue>
+
+    <issue
+        id="UnusedAttribute"
+        severity="Warning"
+        message="Attribute `targetCellWidth` is only used in API level 31 and higher (current min is 26)"
+        category="Correctness"
+        priority="6"
+        summary="Attribute unused on older versions"
+        explanation="This check finds attributes set in XML files that were introduced in a version newer than the oldest version targeted by your application (with the `minSdkVersion` attribute).&#xA;&#xA;This is not an error; the application will simply ignore the attribute. However, if the attribute is important to the appearance or functionality of your application, you should consider finding an alternative way to achieve the same result with only available attributes, and then you can optionally create a copy of the layout in a layout-vNN folder which will be used on API NN or higher where you can take advantage of the newer attribute.&#xA;&#xA;Note: This check does not only apply to attributes. For example, some tags can be unused too, such as the new `&lt;tag>` element in layouts introduced in API 21."
+        errorLine1="    android:targetCellWidth=&quot;4&quot;"
+        errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="/home/runner/work/adt-music/adt-music/app/src/main/res/xml/widget_info.xml"
+            line="12"
+            column="5"/>
+    </issue>
+
+    <issue
+        id="UnusedAttribute"
+        severity="Warning"
+        message="Attribute `targetCellHeight` is only used in API level 31 and higher (current min is 26)"
+        category="Correctness"
+        priority="6"
+        summary="Attribute unused on older versions"
+        explanation="This check finds attributes set in XML files that were introduced in a version newer than the oldest version targeted by your application (with the `minSdkVersion` attribute).&#xA;&#xA;This is not an error; the application will simply ignore the attribute. However, if the attribute is important to the appearance or functionality of your application, you should consider finding an alternative way to achieve the same result with only available attributes, and then you can optionally create a copy of the layout in a layout-vNN folder which will be used on API NN or higher where you can take advantage of the newer attribute.&#xA;&#xA;Note: This check does not only apply to attributes. For example, some tags can be unused too, such as the new `&lt;tag>` element in layouts introduced in API 21."
+        errorLine1="    android:targetCellHeight=&quot;1&quot;"
+        errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="/home/runner/work/adt-music/adt-music/app/src/main/res/xml/widget_info.xml"
+            line="13"
+            column="5"/>
+    </issue>
+
+    <issue
+        id="WrongConstant"
+        severity="Error"
+        message="Must be one of: SessionResult.RESULT_SUCCESS, SessionError.INFO_CANCELLED, SessionError.ERROR_UNKNOWN, SessionError.ERROR_INVALID_STATE, SessionError.ERROR_BAD_VALUE, SessionError.ERROR_PERMISSION_DENIED, SessionError.ERROR_IO, SessionError.ERROR_SESSION_DISCONNECTED, SessionError.ERROR_NOT_SUPPORTED, SessionError.ERROR_SESSION_AUTHENTICATION_EXPIRED, SessionError.ERROR_SESSION_PREMIUM_ACCOUNT_REQUIRED, SessionError.ERROR_SESSION_CONCURRENT_STREAM_LIMIT, SessionError.ERROR_SESSION_PARENTAL_CONTROL_RESTRICTED, SessionError.ERROR_SESSION_NOT_AVAILABLE_IN_REGION, SessionError.ERROR_SESSION_SKIP_LIMIT_REACHED, SessionError.ERROR_SESSION_SETUP_REQUIRED"
+        category="Correctness"
+        priority="6"
+        summary="Incorrect constant"
+        explanation="Ensures that when parameter in a method only allows a specific set of constants, calls obey those rules."
+        errorLine1="            return Futures.immediateFuture(SessionResult(SessionResult.RESULT_ERROR_NOT_SUPPORTED))"
+        errorLine2="                                                         ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="/home/runner/work/adt-music/adt-music/app/src/main/java/com/alideniz/adtmusic/playback/PlaybackService.kt"
+            line="796"
+            column="58"/>
+    </issue>
+
+    <issue
+        id="WrongConstant"
+        severity="Error"
+        message="Must be one of: LibraryResult.RESULT_SUCCESS, SessionError.INFO_CANCELLED, SessionError.ERROR_UNKNOWN, SessionError.ERROR_INVALID_STATE, SessionError.ERROR_BAD_VALUE, SessionError.ERROR_PERMISSION_DENIED, SessionError.ERROR_IO, SessionError.ERROR_SESSION_DISCONNECTED, SessionError.ERROR_NOT_SUPPORTED, SessionError.ERROR_SESSION_AUTHENTICATION_EXPIRED, SessionError.ERROR_SESSION_PREMIUM_ACCOUNT_REQUIRED, SessionError.ERROR_SESSION_CONCURRENT_STREAM_LIMIT, SessionError.ERROR_SESSION_PARENTAL_CONTROL_RESTRICTED, SessionError.ERROR_SESSION_NOT_AVAILABLE_IN_REGION, SessionError.ERROR_SESSION_SKIP_LIMIT_REACHED, SessionError.ERROR_SESSION_SETUP_REQUIRED"
+        category="Correctness"
+        priority="6"
+        summary="Incorrect constant"
+        explanation="Ensures that when parameter in a method only allows a specific set of constants, calls obey those rules."
+        errorLine1="            else LibraryResult.ofError&lt;MediaItem>(LibraryResult.RESULT_ERROR_BAD_VALUE)"
+        errorLine2="                                                  ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="/home/runner/work/adt-music/adt-music/app/src/main/java/com/alideniz/adtmusic/playback/PlaybackService.kt"
+            line="919"
+            column="51"/>
+    </issue>
+
+    <issue
+        id="PictureInPictureIssue"
+        severity="Warning"
+        message="An activity in this app supports picture-in-picture and the targetSdkVersion is 31 or above; it is therefore strongly recommended to call both `setAutoEnterEnabled(true)` and `setSourceRectHint(...)`"
+        category="Correctness"
+        priority="5"
+        summary="Picture In Picture best practices not followed"
+        explanation="Starting in Android 12, the recommended approach for enabling picture-in-picture (PiP) has changed. If your app does not use the new approach, your app&apos;s transition animations will be of poor quality compared to other apps. The new approach requires calling `setAutoEnterEnabled(true)` and `setSourceRectHint(...)`."
+        url="https://developer.android.com/develop/ui/views/picture-in-picture#smoother-transition"
+        urls="https://developer.android.com/develop/ui/views/picture-in-picture#smoother-transition"
+        errorLine1="    &lt;application"
+        errorLine2="     ~~~~~~~~~~~">
+        <location
+            file="/home/runner/work/adt-music/adt-music/app/src/main/AndroidManifest.xml"
+            line="34"
+            column="6"/>
+    </issue>
+
+    <issue
+        id="GradleDependency"
+        severity="Warning"
+        message="A newer version of com.android.tools:desugar_jdk_libs_nio than 2.1.3 is available: 2.1.5"
+        category="Correctness"
+        priority="4"
+        summary="Obsolete Gradle Dependency"
+        explanation="This detector looks for usages of libraries where the version you are using is not the current stable release. Using older versions is fine, and there are cases where you deliberately want to stick with an older version. However, you may simply not be aware that a more recent version is available, and that is what this lint check helps find."
+        errorLine1="    coreLibraryDesugaring(&quot;com.android.tools:desugar_jdk_libs_nio:2.1.3&quot;)"
+        errorLine2="                          ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="/home/runner/work/adt-music/adt-music/app/build.gradle.kts"
+            line="99"
+            column="27"/>
+    </issue>
+
+    <issue
+        id="GradleDependency"
+        severity="Warning"
+        message="A newer version of androidx.core:core-ktx than 1.15.0 is available: 1.20.0"
+        category="Correctness"
+        priority="4"
+        summary="Obsolete Gradle Dependency"
+        explanation="This detector looks for usages of libraries where the version you are using is not the current stable release. Using older versions is fine, and there are cases where you deliberately want to stick with an older version. However, you may simply not be aware that a more recent version is available, and that is what this lint check helps find."
+        errorLine1="    implementation(&quot;androidx.core:core-ktx:1.15.0&quot;)"
+        errorLine2="                   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="/home/runner/work/adt-music/adt-music/app/build.gradle.kts"
+            line="110"
+            column="20"/>
+    </issue>
+
+    <issue
+        id="GradleDependency"
+        severity="Warning"
+        message="A newer version of androidx.activity:activity-compose than 1.9.3 is available: 1.13.1"
+        category="Correctness"
+        priority="4"
+        summary="Obsolete Gradle Dependency"
+        explanation="This detector looks for usages of libraries where the version you are using is not the current stable release. Using older versions is fine, and there are cases where you deliberately want to stick with an older version. However, you may simply not be aware that a more recent version is available, and that is what this lint check helps find."
+        errorLine1="    implementation(&quot;androidx.activity:activity-compose:1.9.3&quot;)"
+        errorLine2="                   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="/home/runner/work/adt-music/adt-music/app/build.gradle.kts"
+            line="111"
+            column="20"/>
+    </issue>
+
+    <issue
+        id="GradleDependency"
+        severity="Warning"
+        message="A newer version of androidx.lifecycle:lifecycle-runtime-compose than 2.8.7 is available: 2.11.1"
+        category="Correctness"
+        priority="4"
+        summary="Obsolete Gradle Dependency"
+        explanation="This detector looks for usages of libraries where the version you are using is not the current stable release. Using older versions is fine, and there are cases where you deliberately want to stick with an older version. However, you may simply not be aware that a more recent version is available, and that is what this lint check helps find."
+        errorLine1="    implementation(&quot;androidx.lifecycle:lifecycle-runtime-compose:2.8.7&quot;)"
+        errorLine2="                   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="/home/runner/work/adt-music/adt-music/app/build.gradle.kts"
+            line="112"
+            column="20"/>
+    </issue>
+
+    <issue
+        id="GradleDependency"
+        severity="Warning"
+        message="A newer version of androidx.lifecycle:lifecycle-viewmodel-compose than 2.8.7 is available: 2.11.1"
+        category="Correctness"
+        priority="4"
+        summary="Obsolete Gradle Dependency"
+        explanation="This detector looks for usages of libraries where the version you are using is not the current stable release. Using older versions is fine, and there are cases where you deliberately want to stick with an older version. However, you may simply not be aware that a more recent version is available, and that is what this lint check helps find."
+        errorLine1="    implementation(&quot;androidx.lifecycle:lifecycle-viewmodel-compose:2.8.7&quot;)"
+        errorLine2="                   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="/home/runner/work/adt-music/adt-music/app/build.gradle.kts"
+            line="113"
+            column="20"/>
+    </issue>
+
+    <issue
+        id="GradleDependency"
+        severity="Warning"
+        message="A newer version of androidx.lifecycle:lifecycle-service than 2.8.7 is available: 2.11.1"
+        category="Correctness"
+        priority="4"
+        summary="Obsolete Gradle Dependency"
+        explanation="This detector looks for usages of libraries where the version you are using is not the current stable release. Using older versions is fine, and there are cases where you deliberately want to stick with an older version. However, you may simply not be aware that a more recent version is available, and that is what this lint check helps find."
+        errorLine1="    implementation(&quot;androidx.lifecycle:lifecycle-service:2.8.7&quot;)"
+        errorLine2="                   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="/home/runner/work/adt-music/adt-music/app/build.gradle.kts"
+            line="114"
+            column="20"/>
+    </issue>
+
+    <issue
+        id="GradleDependency"
+        severity="Warning"
+        message="A newer version of androidx.navigation:navigation-compose than 2.8.5 is available: 2.10.2"
+        category="Correctness"
+        priority="4"
+        summary="Obsolete Gradle Dependency"
+        explanation="This detector looks for usages of libraries where the version you are using is not the current stable release. Using older versions is fine, and there are cases where you deliberately want to stick with an older version. However, you may simply not be aware that a more recent version is available, and that is what this lint check helps find."
+        errorLine1="    implementation(&quot;androidx.navigation:navigation-compose:2.8.5&quot;)"
+        errorLine2="                   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="/home/runner/work/adt-music/adt-music/app/build.gradle.kts"
+            line="115"
+            column="20"/>
+    </issue>
+
+    <issue
+        id="GradleDependency"
+        severity="Warning"
+        message="A newer version of androidx.palette:palette-ktx than 1.0.0 is available: 1.1.0"
+        category="Correctness"
+        priority="4"
+        summary="Obsolete Gradle Dependency"
+        explanation="This detector looks for usages of libraries where the version you are using is not the current stable release. Using older versions is fine, and there are cases where you deliberately want to stick with an older version. However, you may simply not be aware that a more recent version is available, and that is what this lint check helps find."
+        errorLine1="    implementation(&quot;androidx.palette:palette-ktx:1.0.0&quot;)"
+        errorLine2="                   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="/home/runner/work/adt-music/adt-music/app/build.gradle.kts"
+            line="116"
+            column="20"/>
+    </issue>
+
+    <issue
+        id="GradleDependency"
+        severity="Warning"
+        message="A newer version of androidx.work:work-runtime-ktx than 2.10.0 is available: 2.12.0"
+        category="Correctness"
+        priority="4"
+        summary="Obsolete Gradle Dependency"
+        explanation="This detector looks for usages of libraries where the version you are using is not the current stable release. Using older versions is fine, and there are cases where you deliberately want to stick with an older version. However, you may simply not be aware that a more recent version is available, and that is what this lint check helps find."
+        errorLine1="    implementation(&quot;androidx.work:work-runtime-ktx:2.10.0&quot;)"
+        errorLine2="                   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="/home/runner/work/adt-music/adt-music/app/build.gradle.kts"
+            line="118"
+            column="20"/>
+    </issue>
+
+    <issue
+        id="GradleDependency"
+        severity="Warning"
+        message="A newer version of androidx.media3:media3-exoplayer than 1.5.1 is available: 1.11.2"
+        category="Correctness"
+        priority="4"
+        summary="Obsolete Gradle Dependency"
+        explanation="This detector looks for usages of libraries where the version you are using is not the current stable release. Using older versions is fine, and there are cases where you deliberately want to stick with an older version. However, you may simply not be aware that a more recent version is available, and that is what this lint check helps find."
+        errorLine1="    implementation(&quot;androidx.media3:media3-exoplayer:$media3&quot;)"
+        errorLine2="                   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="/home/runner/work/adt-music/adt-music/app/build.gradle.kts"
+            line="125"
+            column="20"/>
+    </issue>
+
+    <issue
+        id="GradleDependency"
+        severity="Warning"
+        message="A newer version of androidx.media3:media3-session than 1.5.1 is available: 1.11.2"
+        category="Correctness"
+        priority="4"
+        summary="Obsolete Gradle Dependency"
+        explanation="This detector looks for usages of libraries where the version you are using is not the current stable release. Using older versions is fine, and there are cases where you deliberately want to stick with an older version. However, you may simply not be aware that a more recent version is available, and that is what this lint check helps find."
+        errorLine1="    implementation(&quot;androidx.media3:media3-session:$media3&quot;)"
+        errorLine2="                   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="/home/runner/work/adt-music/adt-music/app/build.gradle.kts"
+            line="126"
+            column="20"/>
+    </issue>
+
+    <issue
+        id="GradleDependency"
+        severity="Warning"
+        message="A newer version of androidx.media3:media3-datasource-okhttp than 1.5.1 is available: 1.11.2"
+        category="Correctness"
+        priority="4"
+        summary="Obsolete Gradle Dependency"
+        explanation="This detector looks for usages of libraries where the version you are using is not the current stable release. Using older versions is fine, and there are cases where you deliberately want to stick with an older version. However, you may simply not be aware that a more recent version is available, and that is what this lint check helps find."
+        errorLine1="    implementation(&quot;androidx.media3:media3-datasource-okhttp:$media3&quot;)"
+        errorLine2="                   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="/home/runner/work/adt-music/adt-music/app/build.gradle.kts"
+            line="127"
+            column="20"/>
+    </issue>
+
+    <issue
+        id="GradleDependency"
+        severity="Warning"
+        message="A newer version of androidx.media3:media3-database than 1.5.1 is available: 1.11.2"
+        category="Correctness"
+        priority="4"
+        summary="Obsolete Gradle Dependency"
+        explanation="This detector looks for usages of libraries where the version you are using is not the current stable release. Using older versions is fine, and there are cases where you deliberately want to stick with an older version. However, you may simply not be aware that a more recent version is available, and that is what this lint check helps find."
+        errorLine1="    implementation(&quot;androidx.media3:media3-database:$media3&quot;)"
+        errorLine2="                   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="/home/runner/work/adt-music/adt-music/app/build.gradle.kts"
+            line="128"
+            column="20"/>
+    </issue>
+
+    <issue
+        id="GradleDependency"
+        severity="Warning"
+        message="A newer version of androidx.test:core-ktx than 1.6.1 is available: 1.7.0"
+        category="Correctness"
+        priority="4"
+        summary="Obsolete Gradle Dependency"
+        explanation="This detector looks for usages of libraries where the version you are using is not the current stable release. Using older versions is fine, and there are cases where you deliberately want to stick with an older version. However, you may simply not be aware that a more recent version is available, and that is what this lint check helps find."
+        errorLine1="    testImplementation(&quot;androidx.test:core-ktx:1.6.1&quot;)"
+        errorLine2="                       ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="/home/runner/work/adt-music/adt-music/app/build.gradle.kts"
+            line="143"
+            column="24"/>
+    </issue>
+
+    <issue
+        id="GradleDependency"
+        severity="Warning"
+        message="A newer version of androidx.test.ext:junit-ktx than 1.2.1 is available: 1.3.0"
+        category="Correctness"
+        priority="4"
+        summary="Obsolete Gradle Dependency"
+        explanation="This detector looks for usages of libraries where the version you are using is not the current stable release. Using older versions is fine, and there are cases where you deliberately want to stick with an older version. However, you may simply not be aware that a more recent version is available, and that is what this lint check helps find."
+        errorLine1="    testImplementation(&quot;androidx.test.ext:junit-ktx:1.2.1&quot;)"
+        errorLine2="                       ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="/home/runner/work/adt-music/adt-music/app/build.gradle.kts"
+            line="144"
+            column="24"/>
+    </issue>
+
+    <issue
+        id="GradleDependency"
+        severity="Warning"
+        message="A newer version of androidx.room:room-runtime than 2.6.1 is available: 2.8.5"
+        category="Correctness"
+        priority="4"
+        summary="Obsolete Gradle Dependency"
+        explanation="This detector looks for usages of libraries where the version you are using is not the current stable release. Using older versions is fine, and there are cases where you deliberately want to stick with an older version. However, you may simply not be aware that a more recent version is available, and that is what this lint check helps find."
+        errorLine1="    implementation(&quot;androidx.room:room-runtime:$room&quot;)"
+        errorLine2="                   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="/home/runner/work/adt-music/adt-music/app/build.gradle.kts"
+            line="152"
+            column="20"/>
+    </issue>
+
+    <issue
+        id="GradleDependency"
+        severity="Warning"
+        message="A newer version of androidx.room:room-ktx than 2.6.1 is available: 2.8.5"
+        category="Correctness"
+        priority="4"
+        summary="Obsolete Gradle Dependency"
+        explanation="This detector looks for usages of libraries where the version you are using is not the current stable release. Using older versions is fine, and there are cases where you deliberately want to stick with an older version. However, you may simply not be aware that a more recent version is available, and that is what this lint check helps find."
+        errorLine1="    implementation(&quot;androidx.room:room-ktx:$room&quot;)"
+        errorLine2="                   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="/home/runner/work/adt-music/adt-music/app/build.gradle.kts"
+            line="153"
+            column="20"/>
+    </issue>
+
+    <issue
+        id="GradleDependency"
+        severity="Warning"
+        message="A newer version of androidx.room:room-compiler than 2.6.1 is available: 2.8.5"
+        category="Correctness"
+        priority="4"
+        summary="Obsolete Gradle Dependency"
+        explanation="This detector looks for usages of libraries where the version you are using is not the current stable release. Using older versions is fine, and there are cases where you deliberately want to stick with an older version. However, you may simply not be aware that a more recent version is available, and that is what this lint check helps find."
+        errorLine1="    ksp(&quot;androidx.room:room-compiler:$room&quot;)"
+        errorLine2="        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="/home/runner/work/adt-music/adt-music/app/build.gradle.kts"
+            line="154"
+            column="9"/>
+    </issue>
+
+    <issue
+        id="UnsafeOptInUsageError"
+        severity="Error"
+        message="This declaration is opt-in and its usage should be marked with `@androidx.media3.common.util.UnstableApi` or `@OptIn(markerClass = androidx.media3.common.util.UnstableApi.class)`"
+        category="Correctness"
+        priority="4"
+        summary="Unsafe opt-in usage intended to be error-level severity"
+        explanation="This API has been flagged as opt-in with error-level severity.&#xA;&#xA;Any declaration annotated with this marker is considered part of an unstable or&#xA;otherwise non-standard API surface and its call sites should accept the opt-in&#xA;aspect of it by using the `@OptIn` annotation, using the marker annotation --&#xA;effectively causing further propagation of the opt-in aspect -- or configuring&#xA;the `UnsafeOptInUsageError` check&apos;s options for project-wide opt-in.&#xA;&#xA;To configure project-wide opt-in, specify the `opt-in` option value in `lint.xml`&#xA;as a comma-delimited list of opted-in annotations:&#xA;&#xA;```&#xA;&lt;lint>&#xA;    &lt;issue id=&quot;UnsafeOptInUsageError&quot;>&#xA;        &lt;option name=&quot;opt-in&quot; value=&quot;com.foo.ExperimentalBarAnnotation&quot; />&#xA;    &lt;/issue>&#xA;&lt;/lint>&#xA;```"
+        errorLine1="        .setCustomCacheKey(id)"
+        errorLine2="         ~~~~~~~~~~~~~~~~~">
+        <location
+            file="/home/runner/work/adt-music/adt-music/app/src/main/java/com/alideniz/adtmusic/playback/MediaItems.kt"
+            line="22"
+            column="10"/>
+    </issue>
+
+    <issue
+        id="UnsafeOptInUsageError"
+        severity="Error"
+        message="This declaration is opt-in and its usage should be marked with `@androidx.media3.common.util.UnstableApi` or `@OptIn(markerClass = androidx.media3.common.util.UnstableApi.class)`"
+        category="Correctness"
+        priority="4"
+        summary="Unsafe opt-in usage intended to be error-level severity"
+        explanation="This API has been flagged as opt-in with error-level severity.&#xA;&#xA;Any declaration annotated with this marker is considered part of an unstable or&#xA;otherwise non-standard API surface and its call sites should accept the opt-in&#xA;aspect of it by using the `@OptIn` annotation, using the marker annotation --&#xA;effectively causing further propagation of the opt-in aspect -- or configuring&#xA;the `UnsafeOptInUsageError` check&apos;s options for project-wide opt-in.&#xA;&#xA;To configure project-wide opt-in, specify the `opt-in` option value in `lint.xml`&#xA;as a comma-delimited list of opted-in annotations:&#xA;&#xA;```&#xA;&lt;lint>&#xA;    &lt;issue id=&quot;UnsafeOptInUsageError&quot;>&#xA;        &lt;option name=&quot;opt-in&quot; value=&quot;com.foo.ExperimentalBarAnnotation&quot; />&#xA;    &lt;/issue>&#xA;&lt;/lint>&#xA;```"
+        errorLine1="        .setCustomCacheKey(mediaId)"
+        errorLine2="         ~~~~~~~~~~~~~~~~~">
+        <location
+            file="/home/runner/work/adt-music/adt-music/app/src/main/java/com/alideniz/adtmusic/playback/MediaItems.kt"
+            line="41"
+            column="10"/>
+    </issue>
+
+    <issue
+        id="ModifierParameter"
+        severity="Warning"
+        message="Modifier parameter should be the first optional parameter"
+        category="Correctness"
+        priority="3"
+        summary="Guidelines for Modifier parameters in a Composable function"
+        explanation="The first (or only) Modifier parameter in a Composable function should follow the following rules:&#xA;- Be named `modifier`&#xA;- Have a type of `Modifier`&#xA;- Either have no default value, or have a default value of `Modifier`&#xA;- If optional, be the first optional parameter in the parameter list"
+        errorLine1="fun SkeletonRows(count: Int = 8, modifier: Modifier = Modifier, round: Boolean = false) {"
+        errorLine2="                                 ~~~~~~~~">
+        <location
+            file="/home/runner/work/adt-music/adt-music/app/src/main/java/com/alideniz/adtmusic/ui/components/Basics.kt"
+            line="363"
+            column="34"/>
+    </issue>
+
+    <issue
+        id="ProduceStateDoesNotAssignValue"
+        severity="Error"
+        message="produceState calls should assign `value` inside the producer lambda"
+        category="Correctness"
+        priority="3"
+        summary="produceState calls should assign `value` inside the producer lambda"
+        explanation="produceState returns an observable State using values assigned inside the producer lambda. If the lambda never assigns (i.e `value = foo`), then the State will never change. Make sure to assign a value when the source you are producing values from changes / emits a new value. For sample usage see the produceState documentation."
+        errorLine1="    val state by produceState&lt;Load&lt;List&lt;BlendInfo>>>(Load.Loading, user?.uid, reload) {"
+        errorLine2="                 ~~~~~~~~~~~~">
+        <location
+            file="/home/runner/work/adt-music/adt-music/app/src/main/java/com/alideniz/adtmusic/ui/screens/AccountScreens.kt"
+            line="385"
+            column="18"/>
+    </issue>
+
+    <issue
+        id="ProduceStateDoesNotAssignValue"
+        severity="Error"
+        message="produceState calls should assign `value` inside the producer lambda"
+        category="Correctness"
+        priority="3"
+        summary="produceState calls should assign `value` inside the producer lambda"
+        explanation="produceState returns an observable State using values assigned inside the producer lambda. If the lambda never assigns (i.e `value = foo`), then the State will never change. Make sure to assign a value when the source you are producing values from changes / emits a new value. For sample usage see the produceState documentation."
+        errorLine1="    val state by produceState&lt;Load&lt;BlendView>>(Load.Loading, code, reload, user?.uid) {"
+        errorLine2="                 ~~~~~~~~~~~~">
+        <location
+            file="/home/runner/work/adt-music/adt-music/app/src/main/java/com/alideniz/adtmusic/ui/screens/AccountScreens.kt"
+            line="586"
+            column="18"/>
+    </issue>
+
+    <issue
+        id="ProduceStateDoesNotAssignValue"
+        severity="Error"
+        message="produceState calls should assign `value` inside the producer lambda"
+        category="Correctness"
+        priority="3"
+        summary="produceState calls should assign `value` inside the producer lambda"
+        explanation="produceState returns an observable State using values assigned inside the producer lambda. If the lambda never assigns (i.e `value = foo`), then the State will never change. Make sure to assign a value when the source you are producing values from changes / emits a new value. For sample usage see the produceState documentation."
+        errorLine1="            val shared by produceState&lt;List&lt;com.alideniz.adtmusic.data.cloud.SharedItem>>(emptyList(), code, sharedReload) {"
+        errorLine2="                          ~~~~~~~~~~~~">
+        <location
+            file="/home/runner/work/adt-music/adt-music/app/src/main/java/com/alideniz/adtmusic/ui/screens/AccountScreens.kt"
+            line="645"
+            column="27"/>
+    </issue>
+
+    <issue
+        id="ProduceStateDoesNotAssignValue"
+        severity="Error"
+        message="produceState calls should assign `value` inside the producer lambda"
+        category="Correctness"
+        priority="3"
+        summary="produceState calls should assign `value` inside the producer lambda"
+        explanation="produceState returns an observable State using values assigned inside the producer lambda. If the lambda never assigns (i.e `value = foo`), then the State will never change. Make sure to assign a value when the source you are producing values from changes / emits a new value. For sample usage see the produceState documentation."
+        errorLine1="            val avatars by produceState&lt;Map&lt;String, String?>>(emptyMap(), v.info.members) {"
+        errorLine2="                           ~~~~~~~~~~~~">
+        <location
+            file="/home/runner/work/adt-music/adt-music/app/src/main/java/com/alideniz/adtmusic/ui/screens/AccountScreens.kt"
+            line="650"
+            column="28"/>
+    </issue>
+
+    <issue
+        id="ProduceStateDoesNotAssignValue"
+        severity="Error"
+        message="produceState calls should assign `value` inside the producer lambda"
+        category="Correctness"
+        priority="3"
+        summary="produceState calls should assign `value` inside the producer lambda"
+        explanation="produceState returns an observable State using values assigned inside the producer lambda. If the lambda never assigns (i.e `value = foo`), then the State will never change. Make sure to assign a value when the source you are producing values from changes / emits a new value. For sample usage see the produceState documentation."
+        errorLine1="    val colors by produceState&lt;IntArray?>(null, url) {"
+        errorLine2="                  ~~~~~~~~~~~~">
+        <location
+            file="/home/runner/work/adt-music/adt-music/app/src/main/java/com/alideniz/adtmusic/ui/screens/ApplePlayer.kt"
+            line="160"
+            column="19"/>
+    </issue>
+
+    <issue
+        id="ProduceStateDoesNotAssignValue"
+        severity="Error"
+        message="produceState calls should assign `value` inside the producer lambda"
+        category="Correctness"
+        priority="3"
+        summary="produceState calls should assign `value` inside the producer lambda"
+        explanation="produceState returns an observable State using values assigned inside the producer lambda. If the lambda never assigns (i.e `value = foo`), then the State will never change. Make sure to assign a value when the source you are producing values from changes / emits a new value. For sample usage see the produceState documentation."
+        errorLine1="    val lyrics by produceState&lt;com.alideniz.adtmusic.data.Lyrics?>(null, song.id, version) {"
+        errorLine2="                  ~~~~~~~~~~~~">
+        <location
+            file="/home/runner/work/adt-music/adt-music/app/src/main/java/com/alideniz/adtmusic/ui/screens/ApplePlayer.kt"
+            line="671"
+            column="19"/>
+    </issue>
+
+    <issue
+        id="ProduceStateDoesNotAssignValue"
+        severity="Error"
+        message="produceState calls should assign `value` inside the producer lambda"
+        category="Correctness"
+        priority="3"
+        summary="produceState calls should assign `value` inside the producer lambda"
+        explanation="produceState returns an observable State using values assigned inside the producer lambda. If the lambda never assigns (i.e `value = foo`), then the State will never change. Make sure to assign a value when the source you are producing values from changes / emits a new value. For sample usage see the produceState documentation."
+        errorLine1="    val bio by produceState&lt;Bio?>(null, name) { value = app.wiki.artist(name) }"
+        errorLine2="               ~~~~~~~~~~~~">
+        <location
+            file="/home/runner/work/adt-music/adt-music/app/src/main/java/com/alideniz/adtmusic/ui/screens/BioCard.kt"
+            line="39"
+            column="16"/>
+    </issue>
+
+    <issue
+        id="ProduceStateDoesNotAssignValue"
+        severity="Error"
+        message="produceState calls should assign `value` inside the producer lambda"
+        category="Correctness"
+        priority="3"
+        summary="produceState calls should assign `value` inside the producer lambda"
+        explanation="produceState returns an observable State using values assigned inside the producer lambda. If the lambda never assigns (i.e `value = foo`), then the State will never change. Make sure to assign a value when the source you are producing values from changes / emits a new value. For sample usage see the produceState documentation."
+        errorLine1="    val bio by produceState&lt;Bio?>(null, title, artist) {"
+        errorLine2="               ~~~~~~~~~~~~">
+        <location
+            file="/home/runner/work/adt-music/adt-music/app/src/main/java/com/alideniz/adtmusic/ui/screens/BioCard.kt"
+            line="76"
+            column="16"/>
+    </issue>
+
+    <issue
+        id="ProduceStateDoesNotAssignValue"
+        severity="Error"
+        message="produceState calls should assign `value` inside the producer lambda"
+        category="Correctness"
+        priority="3"
+        summary="produceState calls should assign `value` inside the producer lambda"
+        explanation="produceState returns an observable State using values assigned inside the producer lambda. If the lambda never assigns (i.e `value = foo`), then the State will never change. Make sure to assign a value when the source you are producing values from changes / emits a new value. For sample usage see the produceState documentation."
+        errorLine1="    val friend by produceState&lt;Profile?>(null, friendUid) {"
+        errorLine2="                  ~~~~~~~~~~~~">
+        <location
+            file="/home/runner/work/adt-music/adt-music/app/src/main/java/com/alideniz/adtmusic/ui/screens/ChatScreen.kt"
+            line="229"
+            column="19"/>
+    </issue>
+
+    <issue
+        id="ProduceStateDoesNotAssignValue"
+        severity="Error"
+        message="produceState calls should assign `value` inside the producer lambda"
+        category="Correctness"
+        priority="3"
+        summary="produceState calls should assign `value` inside the producer lambda"
+        explanation="produceState returns an observable State using values assigned inside the producer lambda. If the lambda never assigns (i.e `value = foo`), then the State will never change. Make sure to assign a value when the source you are producing values from changes / emits a new value. For sample usage see the produceState documentation."
+        errorLine1="    val state by produceState(app.youtube.collectionNow(url)?.let { Load.Ok(it) } ?: Load.Loading as Load&lt;CollectionDetail>, url, reload) {"
+        errorLine2="                 ~~~~~~~~~~~~">
+        <location
+            file="/home/runner/work/adt-music/adt-music/app/src/main/java/com/alideniz/adtmusic/ui/screens/CollectionScreens.kt"
+            line="151"
+            column="18"/>
+    </issue>
+
+    <issue
+        id="ProduceStateDoesNotAssignValue"
+        severity="Error"
+        message="produceState calls should assign `value` inside the producer lambda"
+        category="Correctness"
+        priority="3"
+        summary="produceState calls should assign `value` inside the producer lambda"
+        explanation="produceState returns an observable State using values assigned inside the producer lambda. If the lambda never assigns (i.e `value = foo`), then the State will never change. Make sure to assign a value when the source you are producing values from changes / emits a new value. For sample usage see the produceState documentation."
+        errorLine1="    val state by produceState(app.youtube.artistNow(name)?.let { Load.Ok(it) } ?: Load.Loading as Load&lt;ArtistDetail>, name, thumb, reload) {"
+        errorLine2="                 ~~~~~~~~~~~~">
+        <location
+            file="/home/runner/work/adt-music/adt-music/app/src/main/java/com/alideniz/adtmusic/ui/screens/CollectionScreens.kt"
+            line="244"
+            column="18"/>
+    </issue>
+
+    <issue
+        id="ProduceStateDoesNotAssignValue"
+        severity="Error"
+        message="produceState calls should assign `value` inside the producer lambda"
+        category="Correctness"
+        priority="3"
+        summary="produceState calls should assign `value` inside the producer lambda"
+        explanation="produceState returns an observable State using values assigned inside the producer lambda. If the lambda never assigns (i.e `value = foo`), then the State will never change. Make sure to assign a value when the source you are producing values from changes / emits a new value. For sample usage see the produceState documentation."
+        errorLine1="    val bio by produceState&lt;com.alideniz.adtmusic.data.Bio?>(null, name) {"
+        errorLine2="               ~~~~~~~~~~~~">
+        <location
+            file="/home/runner/work/adt-music/adt-music/app/src/main/java/com/alideniz/adtmusic/ui/screens/CollectionScreens.kt"
+            line="259"
+            column="16"/>
+    </issue>
+
+    <issue
+        id="ProduceStateDoesNotAssignValue"
+        severity="Error"
+        message="produceState calls should assign `value` inside the producer lambda"
+        category="Correctness"
+        priority="3"
+        summary="produceState calls should assign `value` inside the producer lambda"
+        explanation="produceState returns an observable State using values assigned inside the producer lambda. If the lambda never assigns (i.e `value = foo`), then the State will never change. Make sure to assign a value when the source you are producing values from changes / emits a new value. For sample usage see the produceState documentation."
+        errorLine1="    val state by produceState(app.youtube.moodNow(query)?.let { Load.Ok(it) } ?: Load.Loading as Load&lt;Pair&lt;List&lt;Song>, List&lt;CollectionRef>>>, query, reload) {"
+        errorLine2="                 ~~~~~~~~~~~~">
+        <location
+            file="/home/runner/work/adt-music/adt-music/app/src/main/java/com/alideniz/adtmusic/ui/screens/CollectionScreens.kt"
+            line="391"
+            column="18"/>
+    </issue>
+
+    <issue
+        id="ProduceStateDoesNotAssignValue"
+        severity="Error"
+        message="produceState calls should assign `value` inside the producer lambda"
+        category="Correctness"
+        priority="3"
+        summary="produceState calls should assign `value` inside the producer lambda"
+        explanation="produceState returns an observable State using values assigned inside the producer lambda. If the lambda never assigns (i.e `value = foo`), then the State will never change. Make sure to assign a value when the source you are producing values from changes / emits a new value. For sample usage see the produceState documentation."
+        errorLine1="            val lyrics by produceState&lt;com.alideniz.adtmusic.data.Lyrics?>(null, song?.id, face) {"
+        errorLine2="                          ~~~~~~~~~~~~">
+        <location
+            file="/home/runner/work/adt-music/adt-music/app/src/main/java/com/alideniz/adtmusic/DeskClockActivity.kt"
+            line="61"
+            column="27"/>
+    </issue>
+
+    <issue
+        id="ProduceStateDoesNotAssignValue"
+        severity="Error"
+        message="produceState calls should assign `value` inside the producer lambda"
+        category="Correctness"
+        priority="3"
+        summary="produceState calls should assign `value` inside the producer lambda"
+        explanation="produceState returns an observable State using values assigned inside the producer lambda. If the lambda never assigns (i.e `value = foo`), then the State will never change. Make sure to assign a value when the source you are producing values from changes / emits a new value. For sample usage see the produceState documentation."
+        errorLine1="            val lines by produceState(&quot;&quot; to &quot;&quot;, lyrics) {"
+        errorLine2="                         ~~~~~~~~~~~~">
+        <location
+            file="/home/runner/work/adt-music/adt-music/app/src/main/java/com/alideniz/adtmusic/DeskClockActivity.kt"
+            line="66"
+            column="26"/>
+    </issue>
+
+    <issue
+        id="ProduceStateDoesNotAssignValue"
+        severity="Error"
+        message="produceState calls should assign `value` inside the producer lambda"
+        category="Correctness"
+        priority="3"
+        summary="produceState calls should assign `value` inside the producer lambda"
+        explanation="produceState returns an observable State using values assigned inside the producer lambda. If the lambda never assigns (i.e `value = foo`), then the State will never change. Make sure to assign a value when the source you are producing values from changes / emits a new value. For sample usage see the produceState documentation."
+        errorLine1="    val out by produceState(app.mixes.lastCovers, plays) {"
+        errorLine2="               ~~~~~~~~~~~~">
+        <location
+            file="/home/runner/work/adt-music/adt-music/app/src/main/java/com/alideniz/adtmusic/ui/screens/ListsScreens.kt"
+            line="100"
+            column="16"/>
+    </issue>
+
+    <issue
+        id="ProduceStateDoesNotAssignValue"
+        severity="Error"
+        message="produceState calls should assign `value` inside the producer lambda"
+        category="Correctness"
+        priority="3"
+        summary="produceState calls should assign `value` inside the producer lambda"
+        explanation="produceState returns an observable State using values assigned inside the producer lambda. If the lambda never assigns (i.e `value = foo`), then the State will never change. Make sure to assign a value when the source you are producing values from changes / emits a new value. For sample usage see the produceState documentation."
+        errorLine1="    val state by produceState&lt;Load&lt;List&lt;Song>>>(Load.Loading, kind, reload) {"
+        errorLine2="                 ~~~~~~~~~~~~">
+        <location
+            file="/home/runner/work/adt-music/adt-music/app/src/main/java/com/alideniz/adtmusic/ui/screens/ListsScreens.kt"
+            line="147"
+            column="18"/>
+    </issue>
+
+    <issue
+        id="ProduceStateDoesNotAssignValue"
+        severity="Error"
+        message="produceState calls should assign `value` inside the producer lambda"
+        category="Correctness"
+        priority="3"
+        summary="produceState calls should assign `value` inside the producer lambda"
+        explanation="produceState returns an observable State using values assigned inside the producer lambda. If the lambda never assigns (i.e `value = foo`), then the State will never change. Make sure to assign a value when the source you are producing values from changes / emits a new value. For sample usage see the produceState documentation."
+        errorLine1="    val ours by produceState&lt;Social.OurSong?>(null, pair, reload, isLoved) {"
+        errorLine2="                ~~~~~~~~~~~~">
+        <location
+            file="/home/runner/work/adt-music/adt-music/app/src/main/java/com/alideniz/adtmusic/ui/screens/LoveTogether.kt"
+            line="178"
+            column="17"/>
+    </issue>
+
+    <issue
+        id="ProduceStateDoesNotAssignValue"
+        severity="Error"
+        message="produceState calls should assign `value` inside the producer lambda"
+        category="Correctness"
+        priority="3"
+        summary="produceState calls should assign `value` inside the producer lambda"
+        explanation="produceState returns an observable State using values assigned inside the producer lambda. If the lambda never assigns (i.e `value = foo`), then the State will never change. Make sure to assign a value when the source you are producing values from changes / emits a new value. For sample usage see the produceState documentation."
+        errorLine1="    val lyrics by produceState&lt;Load&lt;Lyrics?>>(Load.Loading, song.id, reload, version) {"
+        errorLine2="                  ~~~~~~~~~~~~">
+        <location
+            file="/home/runner/work/adt-music/adt-music/app/src/main/java/com/alideniz/adtmusic/ui/screens/PlayerScreen.kt"
+            line="746"
+            column="19"/>
+    </issue>
+
+    <issue
+        id="ProduceStateDoesNotAssignValue"
+        severity="Error"
+        message="produceState calls should assign `value` inside the producer lambda"
+        category="Correctness"
+        priority="3"
+        summary="produceState calls should assign `value` inside the producer lambda"
+        explanation="produceState returns an observable State using values assigned inside the producer lambda. If the lambda never assigns (i.e `value = foo`), then the State will never change. Make sure to assign a value when the source you are producing values from changes / emits a new value. For sample usage see the produceState documentation."
+        errorLine1="    val out by produceState(emptyList&lt;String?>(), lyrics, on) {"
+        errorLine2="               ~~~~~~~~~~~~">
+        <location
+            file="/home/runner/work/adt-music/adt-music/app/src/main/java/com/alideniz/adtmusic/ui/screens/PlayerScreen.kt"
+            line="992"
+            column="16"/>
+    </issue>
+
+    <issue
+        id="ProduceStateDoesNotAssignValue"
+        severity="Error"
+        message="produceState calls should assign `value` inside the producer lambda"
+        category="Correctness"
+        priority="3"
+        summary="produceState calls should assign `value` inside the producer lambda"
+        explanation="produceState returns an observable State using values assigned inside the producer lambda. If the lambda never assigns (i.e `value = foo`), then the State will never change. Make sure to assign a value when the source you are producing values from changes / emits a new value. For sample usage see the produceState documentation."
+        errorLine1="    val state by produceState&lt;Load&lt;List&lt;FriendRow>>>(Load.Loading, reload, myUid) {"
+        errorLine2="                 ~~~~~~~~~~~~">
+        <location
+            file="/home/runner/work/adt-music/adt-music/app/src/main/java/com/alideniz/adtmusic/ui/screens/SocialScreens.kt"
+            line="169"
+            column="18"/>
+    </issue>
+
+    <issue
+        id="ProduceStateDoesNotAssignValue"
+        severity="Error"
+        message="produceState calls should assign `value` inside the producer lambda"
+        category="Correctness"
+        priority="3"
+        summary="produceState calls should assign `value` inside the producer lambda"
+        explanation="produceState returns an observable State using values assigned inside the producer lambda. If the lambda never assigns (i.e `value = foo`), then the State will never change. Make sure to assign a value when the source you are producing values from changes / emits a new value. For sample usage see the produceState documentation."
+        errorLine1="    val fresh by produceState&lt;Map&lt;String, Profile>>(emptyMap(), state) {"
+        errorLine2="                 ~~~~~~~~~~~~">
+        <location
+            file="/home/runner/work/adt-music/adt-music/app/src/main/java/com/alideniz/adtmusic/ui/screens/SocialScreens.kt"
+            line="188"
+            column="18"/>
+    </issue>
+
+    <issue
+        id="ProduceStateDoesNotAssignValue"
+        severity="Error"
+        message="produceState calls should assign `value` inside the producer lambda"
+        category="Correctness"
+        priority="3"
+        summary="produceState calls should assign `value` inside the producer lambda"
+        explanation="produceState returns an observable State using values assigned inside the producer lambda. If the lambda never assigns (i.e `value = foo`), then the State will never change. Make sure to assign a value when the source you are producing values from changes / emits a new value. For sample usage see the produceState documentation."
+        errorLine1="    val state by produceState&lt;Load&lt;FriendPage>>(Load.Loading, friendUid, reload) {"
+        errorLine2="                 ~~~~~~~~~~~~">
+        <location
+            file="/home/runner/work/adt-music/adt-music/app/src/main/java/com/alideniz/adtmusic/ui/screens/SocialScreens.kt"
+            line="424"
+            column="18"/>
+    </issue>
+
+    <issue
+        id="ProduceStateDoesNotAssignValue"
+        severity="Error"
+        message="produceState calls should assign `value` inside the producer lambda"
+        category="Correctness"
+        priority="3"
+        summary="produceState calls should assign `value` inside the producer lambda"
+        explanation="produceState returns an observable State using values assigned inside the producer lambda. If the lambda never assigns (i.e `value = foo`), then the State will never change. Make sure to assign a value when the source you are producing values from changes / emits a new value. For sample usage see the produceState documentation."
+        errorLine1="    val friends by produceState&lt;List&lt;FriendRow>?>(null, myUid) {"
+        errorLine2="                   ~~~~~~~~~~~~">
+        <location
+            file="/home/runner/work/adt-music/adt-music/app/src/main/java/com/alideniz/adtmusic/ui/screens/SocialScreens.kt"
+            line="750"
+            column="20"/>
+    </issue>
+
+    <issue
+        id="ProduceStateDoesNotAssignValue"
+        severity="Error"
+        message="produceState calls should assign `value` inside the producer lambda"
+        category="Correctness"
+        priority="3"
+        summary="produceState calls should assign `value` inside the producer lambda"
+        explanation="produceState returns an observable State using values assigned inside the producer lambda. If the lambda never assigns (i.e `value = foo`), then the State will never change. Make sure to assign a value when the source you are producing values from changes / emits a new value. For sample usage see the produceState documentation."
+        errorLine1="    val list by produceState&lt;List&lt;com.alideniz.adtmusic.data.cloud.SongComment>?>(null, song.id, reload) {"
+        errorLine2="                ~~~~~~~~~~~~">
+        <location
+            file="/home/runner/work/adt-music/adt-music/app/src/main/java/com/alideniz/adtmusic/ui/screens/SocialScreens.kt"
+            line="859"
+            column="17"/>
+    </issue>
+
+    <issue
+        id="ProduceStateDoesNotAssignValue"
+        severity="Error"
+        message="produceState calls should assign `value` inside the producer lambda"
+        category="Correctness"
+        priority="3"
+        summary="produceState calls should assign `value` inside the producer lambda"
+        explanation="produceState returns an observable State using values assigned inside the producer lambda. If the lambda never assigns (i.e `value = foo`), then the State will never change. Make sure to assign a value when the source you are producing values from changes / emits a new value. For sample usage see the produceState documentation."
+        errorLine1="    val online by produceState&lt;OnlineInfo?>(null, song.id) {"
+        errorLine2="                  ~~~~~~~~~~~~">
+        <location
+            file="/home/runner/work/adt-music/adt-music/app/src/main/java/com/alideniz/adtmusic/ui/screens/SongExtras.kt"
+            line="110"
+            column="19"/>
+    </issue>
+
+    <issue
+        id="ProduceStateDoesNotAssignValue"
+        severity="Error"
+        message="produceState calls should assign `value` inside the producer lambda"
+        category="Correctness"
+        priority="3"
+        summary="produceState calls should assign `value` inside the producer lambda"
+        explanation="produceState returns an observable State using values assigned inside the producer lambda. If the lambda never assigns (i.e `value = foo`), then the State will never change. Make sure to assign a value when the source you are producing values from changes / emits a new value. For sample usage see the produceState documentation."
+        errorLine1="    val personal by produceState&lt;PersonalInfo?>(null, song.id) {"
+        errorLine2="                    ~~~~~~~~~~~~">
+        <location
+            file="/home/runner/work/adt-music/adt-music/app/src/main/java/com/alideniz/adtmusic/ui/screens/SongExtras.kt"
+            line="130"
+            column="21"/>
+    </issue>
+
+    <issue
+        id="ProduceStateDoesNotAssignValue"
+        severity="Error"
+        message="produceState calls should assign `value` inside the producer lambda"
+        category="Correctness"
+        priority="3"
+        summary="produceState calls should assign `value` inside the producer lambda"
+        explanation="produceState returns an observable State using values assigned inside the producer lambda. If the lambda never assigns (i.e `value = foo`), then the State will never change. Make sure to assign a value when the source you are producing values from changes / emits a new value. For sample usage see the produceState documentation."
+        errorLine1="    val view by produceState&lt;StatsView?>(null, period, plays) {"
+        errorLine2="                ~~~~~~~~~~~~">
+        <location
+            file="/home/runner/work/adt-music/adt-music/app/src/main/java/com/alideniz/adtmusic/ui/screens/StatsScreen.kt"
+            line="78"
+            column="17"/>
+    </issue>
+
+    <issue
+        id="ProduceStateDoesNotAssignValue"
+        severity="Error"
+        message="produceState calls should assign `value` inside the producer lambda"
+        category="Correctness"
+        priority="3"
+        summary="produceState calls should assign `value` inside the producer lambda"
+        explanation="produceState returns an observable State using values assigned inside the producer lambda. If the lambda never assigns (i.e `value = foo`), then the State will never change. Make sure to assign a value when the source you are producing values from changes / emits a new value. For sample usage see the produceState documentation."
+        errorLine1="    val choices by produceState(listOfNotNull(song), liked) {"
+        errorLine2="                   ~~~~~~~~~~~~">
+        <location
+            file="/home/runner/work/adt-music/adt-music/app/src/main/java/com/alideniz/adtmusic/ui/screens/WakeSheet.kt"
+            line="100"
+            column="20"/>
+    </issue>
+
+    <issue
+        id="ProduceStateDoesNotAssignValue"
+        severity="Error"
+        message="produceState calls should assign `value` inside the producer lambda"
+        category="Correctness"
+        priority="3"
+        summary="produceState calls should assign `value` inside the producer lambda"
+        explanation="produceState returns an observable State using values assigned inside the producer lambda. If the lambda never assigns (i.e `value = foo`), then the State will never change. Make sure to assign a value when the source you are producing values from changes / emits a new value. For sample usage see the produceState documentation."
+        errorLine1="    val data by produceState&lt;Load&lt;WrappedData?>>(Load.Loading, period) {"
+        errorLine2="                ~~~~~~~~~~~~">
+        <location
+            file="/home/runner/work/adt-music/adt-music/app/src/main/java/com/alideniz/adtmusic/ui/screens/WrappedScreen.kt"
+            line="268"
+            column="17"/>
+    </issue>
+
+    <issue
+        id="ProduceStateDoesNotAssignValue"
+        severity="Error"
+        message="produceState calls should assign `value` inside the producer lambda"
+        category="Correctness"
+        priority="3"
+        summary="produceState calls should assign `value` inside the producer lambda"
+        explanation="produceState returns an observable State using values assigned inside the producer lambda. If the lambda never assigns (i.e `value = foo`), then the State will never change. Make sure to assign a value when the source you are producing values from changes / emits a new value. For sample usage see the produceState documentation."
+        errorLine1="    val soulmateNames by produceState&lt;List&lt;String>>(emptyList(), loved, account?.uid) {"
+        errorLine2="                         ~~~~~~~~~~~~">
+        <location
+            file="/home/runner/work/adt-music/adt-music/app/src/main/java/com/alideniz/adtmusic/ui/screens/WrappedScreen.kt"
+            line="370"
+            column="26"/>
+    </issue>
+
+    <issue
+        id="StateFlowValueCalledInComposition"
+        severity="Error"
+        message="StateFlow.value should not be called within composition"
+        category="Correctness"
+        priority="3"
+        summary="StateFlow.value should not be called within composition"
+        explanation="Calling StateFlow.value within composition will not observe changes to the StateFlow, so changes might not be reflected within the composition. Instead you should use stateFlow.collectAsState() to observe changes to the StateFlow, and recompose when it changes."
+        errorLine1="    val friendHas = app.social.nowComments.value?.let { it.first == song.id &amp;&amp; it.second.isNotEmpty() } == true"
+        errorLine2="                                           ~~~~~">
+        <location
+            file="/home/runner/work/adt-music/adt-music/app/src/main/java/com/alideniz/adtmusic/ui/screens/CommentsSheet.kt"
+            line="87"
+            column="44"/>
+    </issue>
+
+    <issue
+        id="StateFlowValueCalledInComposition"
+        severity="Error"
+        message="StateFlow.value should not be called within composition"
+        category="Correctness"
+        priority="3"
+        summary="StateFlow.value should not be called within composition"
+        explanation="Calling StateFlow.value within composition will not observe changes to the StateFlow, so changes might not be reflected within the composition. Instead you should use stateFlow.collectAsState() to observe changes to the StateFlow, and recompose when it changes."
+        errorLine1="                .collectAsState(app.player.state.value.let { it.current to it.active })"
+        errorLine2="                                                 ~~~~~">
+        <location
+            file="/home/runner/work/adt-music/adt-music/app/src/main/java/com/alideniz/adtmusic/DeskClockActivity.kt"
+            line="55"
+            column="50"/>
+    </issue>
+
+    <issue
+        id="StateFlowValueCalledInComposition"
+        severity="Error"
+        message="StateFlow.value should not be called within composition"
+        category="Correctness"
+        priority="3"
+        summary="StateFlow.value should not be called within composition"
+        explanation="Calling StateFlow.value within composition will not observe changes to the StateFlow, so changes might not be reflected within the composition. Instead you should use stateFlow.collectAsState() to observe changes to the StateFlow, and recompose when it changes."
+        errorLine1="        .collectAsState(app.player.state.value.let { it.current?.id to it.isPlaying })"
+        errorLine2="                                         ~~~~~">
+        <location
+            file="/home/runner/work/adt-music/adt-music/app/src/main/java/com/alideniz/adtmusic/ui/screens/HomeScreen.kt"
+            line="197"
+            column="42"/>
+    </issue>
+
+    <issue
+        id="StateFlowValueCalledInComposition"
+        severity="Error"
+        message="StateFlow.value should not be called within composition"
+        category="Correctness"
+        priority="3"
+        summary="StateFlow.value should not be called within composition"
+        explanation="Calling StateFlow.value within composition will not observe changes to the StateFlow, so changes might not be reflected within the composition. Instead you should use stateFlow.collectAsState() to observe changes to the StateFlow, and recompose when it changes."
+        errorLine1="        .collectAsState(app.player.state.value.let { it.current?.id to it.isPlaying })"
+        errorLine2="                                         ~~~~~">
+        <location
+            file="/home/runner/work/adt-music/adt-music/app/src/main/java/com/alideniz/adtmusic/ui/screens/LibraryScreens.kt"
+            line="333"
+            column="42"/>
+    </issue>
+
+    <issue
+        id="StateFlowValueCalledInComposition"
+        severity="Error"
+        message="StateFlow.value should not be called within composition"
+        category="Correctness"
+        priority="3"
+        summary="StateFlow.value should not be called within composition"
+        explanation="Calling StateFlow.value within composition will not observe changes to the StateFlow, so changes might not be reflected within the composition. Instead you should use stateFlow.collectAsState() to observe changes to the StateFlow, and recompose when it changes."
+        errorLine1="                .collectAsState(container.player.state.value.current?.thumbnail)"
+        errorLine2="                                                       ~~~~~">
+        <location
+            file="/home/runner/work/adt-music/adt-music/app/src/main/java/com/alideniz/adtmusic/MainActivity.kt"
+            line="151"
+            column="56"/>
+    </issue>
+
+    <issue
+        id="StateFlowValueCalledInComposition"
+        severity="Error"
+        message="StateFlow.value should not be called within composition"
+        category="Correctness"
+        priority="3"
+        summary="StateFlow.value should not be called within composition"
+        explanation="Calling StateFlow.value within composition will not observe changes to the StateFlow, so changes might not be reflected within the composition. Instead you should use stateFlow.collectAsState() to observe changes to the StateFlow, and recompose when it changes."
+        errorLine1="    val songId by remember { playerFlow.map { it.current?.id }.distinctUntilChanged() }.collectAsState(playerFlow.value.current?.id)"
+        errorLine2="                                                                                                                  ~~~~~">
+        <location
+            file="/home/runner/work/adt-music/adt-music/app/src/main/java/com/alideniz/adtmusic/MainActivity.kt"
+            line="354"
+            column="115"/>
+    </issue>
+
+    <issue
+        id="StateFlowValueCalledInComposition"
+        severity="Error"
+        message="StateFlow.value should not be called within composition"
+        category="Correctness"
+        priority="3"
+        summary="StateFlow.value should not be called within composition"
+        explanation="Calling StateFlow.value within composition will not observe changes to the StateFlow, so changes might not be reflected within the composition. Instead you should use stateFlow.collectAsState() to observe changes to the StateFlow, and recompose when it changes."
+        errorLine1="    val isPlaying by remember { playerFlow.map { it.isPlaying }.distinctUntilChanged() }.collectAsState(playerFlow.value.isPlaying)"
+        errorLine2="                                                                                                                   ~~~~~">
+        <location
+            file="/home/runner/work/adt-music/adt-music/app/src/main/java/com/alideniz/adtmusic/MainActivity.kt"
+            line="355"
+            column="116"/>
+    </issue>
+
+    <issue
+        id="StateFlowValueCalledInComposition"
+        severity="Error"
+        message="StateFlow.value should not be called within composition"
+        category="Correctness"
+        priority="3"
+        summary="StateFlow.value should not be called within composition"
+        explanation="Calling StateFlow.value within composition will not observe changes to the StateFlow, so changes might not be reflected within the composition. Instead you should use stateFlow.collectAsState() to observe changes to the StateFlow, and recompose when it changes."
+        errorLine1="            val coverUrl by remember { playerFlow.map { it.current?.thumbnail }.distinctUntilChanged() }.collectAsState(playerFlow.value.current?.thumbnail)"
+        errorLine2="                                                                                                                                   ~~~~~">
+        <location
+            file="/home/runner/work/adt-music/adt-music/app/src/main/java/com/alideniz/adtmusic/MainActivity.kt"
+            line="685"
+            column="132"/>
+    </issue>
+
+    <issue
+        id="StateFlowValueCalledInComposition"
+        severity="Error"
+        message="StateFlow.value should not be called within composition"
+        category="Correctness"
+        priority="3"
+        summary="StateFlow.value should not be called within composition"
+        explanation="Calling StateFlow.value within composition will not observe changes to the StateFlow, so changes might not be reflected within the composition. Instead you should use stateFlow.collectAsState() to observe changes to the StateFlow, and recompose when it changes."
+        errorLine1="                    .collectAsState(app.player.progress.value.duration)"
+        errorLine2="                                                        ~~~~~">
+        <location
+            file="/home/runner/work/adt-music/adt-music/app/src/main/java/com/alideniz/adtmusic/MainActivity.kt"
+            line="690"
+            column="57"/>
+    </issue>
+
+    <issue
+        id="StateFlowValueCalledInComposition"
+        severity="Error"
+        message="StateFlow.value should not be called within composition"
+        category="Correctness"
+        priority="3"
+        summary="StateFlow.value should not be called within composition"
+        explanation="Calling StateFlow.value within composition will not observe changes to the StateFlow, so changes might not be reflected within the composition. Instead you should use stateFlow.collectAsState() to observe changes to the StateFlow, and recompose when it changes."
+        errorLine1="        .collectAsState(app.player.state.value.let { it.isPlaying to it.speed })"
+        errorLine2="                                         ~~~~~">
+        <location
+            file="/home/runner/work/adt-music/adt-music/app/src/main/java/com/alideniz/adtmusic/ui/screens/PlayerScreen.kt"
+            line="1098"
+            column="42"/>
+    </issue>
+
+    <issue
+        id="UnnecessaryComposedModifier"
+        severity="Warning"
+        message="Unnecessary use of Modifier.composed"
+        category="Correctness"
+        priority="3"
+        summary="Modifier.composed should only be used for modifiers that invoke @Composable functions"
+        explanation="`Modifier.composed` allows invoking @Composable functions when creating a `Modifier` instance - for example, using `remember` to have instance-specific state, allowing the same `Modifier` object to be safely used in multiple places. Using `Modifier.composed` without calling any @Composable functions inside is unnecessary, and since the Modifier is no longer skippable, this can cause a lot of extra work inside the composed body, leading to worse performance."
+        errorLine1="fun Modifier.playerDrag(ui: AppUi, scope: CoroutineScope): Modifier = composed {"
+        errorLine2="                                                                      ~~~~~~~~">
+        <location
+            file="/home/runner/work/adt-music/adt-music/app/src/main/java/com/alideniz/adtmusic/ui/PlayerSheet.kt"
+            line="115"
+            column="71"/>
+    </issue>
+
+    <issue
+        id="UnusedBoxWithConstraintsScope"
+        severity="Error"
+        message="BoxWithConstraints scope is not used"
+        category="Correctness"
+        priority="3"
+        summary="BoxWithConstraints content should use the constraints provided via BoxWithConstraintsScope"
+        explanation="The `content` lambda in BoxWithConstraints has a scope which will include the incoming constraints. If this scope is ignored, then the cost of subcomposition is being wasted and this BoxWithConstraints should be replaced with a Box."
+        errorLine1="    ) {"
+        errorLine2="      ^">
+        <location
+            file="/home/runner/work/adt-music/adt-music/app/src/main/java/com/alideniz/adtmusic/ui/screens/StylePlayers.kt"
+            line="725"
+            column="7"/>
+    </issue>
+
+    <issue
+        id="ExportedService"
+        severity="Warning"
+        message="Exported service does not require permission"
+        category="Security"
+        priority="5"
+        summary="Exported service does not require permission"
+        explanation="Exported services (services which either set `exported=true` or contain an intent-filter and do not specify `exported=false`) should define a permission that an entity must have in order to launch the service or bind to it. Without this, any application can use this service."
+        url="https://goo.gle/ExportedService"
+        urls="https://goo.gle/ExportedService"
+        errorLine1="        &lt;service"
+        errorLine2="         ~~~~~~~">
+        <location
+            file="/home/runner/work/adt-music/adt-music/app/src/main/AndroidManifest.xml"
+            line="305"
+            column="10"/>
+    </issue>
+
+    <issue
+        id="ObsoleteSdkInt"
+        severity="Warning"
+        message="Unnecessary; SDK_INT is never &lt; 26"
+        category="Performance"
+        priority="6"
+        summary="Obsolete SDK_INT Version Check"
+        explanation="This check flags version checks that are not necessary, because the `minSdkVersion` (or surrounding known API level) is already at least as high as the version checked for.&#xA;&#xA;Similarly, it also looks for resources in `-vNN` folders, such as `values-v14` where the version qualifier is less than or equal to the `minSdkVersion`, where the contents should be merged into the best folder."
+        errorLine1="        Build.VERSION.SDK_INT &lt; 26 || context.packageManager.canRequestPackageInstalls()"
+        errorLine2="        ~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="/home/runner/work/adt-music/adt-music/app/src/main/java/com/alideniz/adtmusic/data/Updater.kt"
+            line="108"
+            column="9"/>
+    </issue>
+
+    <issue
+        id="ObsoleteSdkInt"
+        severity="Warning"
+        message="This folder configuration (`v26`) is unnecessary; `minSdkVersion` is 26. Merge all the resources in this folder into `mipmap-anydpi`."
+        category="Performance"
+        priority="6"
+        summary="Obsolete SDK_INT Version Check"
+        explanation="This check flags version checks that are not necessary, because the `minSdkVersion` (or surrounding known API level) is already at least as high as the version checked for.&#xA;&#xA;Similarly, it also looks for resources in `-vNN` folders, such as `values-v14` where the version qualifier is less than or equal to the `minSdkVersion`, where the contents should be merged into the best folder.">
+        <location
+            file="/home/runner/work/adt-music/adt-music/app/src/main/res/mipmap-anydpi-v26"/>
+    </issue>
+
+    <issue
+        id="AutoboxingStateCreation"
+        severity="Information"
+        message="Prefer `mutableIntStateOf` instead of `mutableStateOf`"
+        category="Performance"
+        priority="3"
+        summary="`State&lt;T>` will autobox values assigned to this state. Use a specialized state type instead."
+        explanation="Calling `mutableStateOf&lt;T>()` when `T` is either backed by a primitive type on the JVM or is a value class results in a state implementation that requires all state values to be boxed. This usually causes an additional allocation for each state write, and adds some additional work to auto-unbox values when reading the value of the state. Instead, prefer to use a specialized primitive state implementation for `Int`, `Long`, `Float`, and `Double` when the state does not need to track null values and does not override the default `SnapshotMutationPolicy`. See `mutableIntStateOf()`, `mutableLongStateOf()`, `mutableFloatStateOf()`, and `mutableDoubleStateOf()` for more information."
+        errorLine1="    var scrollTop by mutableStateOf(0)"
+        errorLine2="                     ~~~~~~~~~~~~~~">
+        <location
+            file="/home/runner/work/adt-music/adt-music/app/src/main/java/com/alideniz/adtmusic/ui/AppUi.kt"
+            line="99"
+            column="22"/>
+    </issue>
+
+    <issue
+        id="AutoboxingStateCreation"
+        severity="Information"
+        message="Prefer `mutableIntStateOf` instead of `mutableStateOf`"
+        category="Performance"
+        priority="3"
+        summary="`State&lt;T>` will autobox values assigned to this state. Use a specialized state type instead."
+        explanation="Calling `mutableStateOf&lt;T>()` when `T` is either backed by a primitive type on the JVM or is a value class results in a state implementation that requires all state values to be boxed. This usually causes an additional allocation for each state write, and adds some additional work to auto-unbox values when reading the value of the state. Instead, prefer to use a specialized primitive state implementation for `Int`, `Long`, `Float`, and `Double` when the state does not need to track null values and does not override the default `SnapshotMutationPolicy`. See `mutableIntStateOf()`, `mutableLongStateOf()`, `mutableFloatStateOf()`, and `mutableDoubleStateOf()` for more information."
+        errorLine1="    var total by remember(song.id) { mutableStateOf(-1) }"
+        errorLine2="                                     ~~~~~~~~~~~~~~">
+        <location
+            file="/home/runner/work/adt-music/adt-music/app/src/main/java/com/alideniz/adtmusic/ui/screens/CommentsSheet.kt"
+            line="107"
+            column="38"/>
+    </issue>
+
+    <issue
+        id="AutoboxingStateCreation"
+        severity="Information"
+        message="Prefer `mutableIntStateOf` instead of `mutableStateOf`"
+        category="Performance"
+        priority="3"
+        summary="`State&lt;T>` will autobox values assigned to this state. Use a specialized state type instead."
+        explanation="Calling `mutableStateOf&lt;T>()` when `T` is either backed by a primitive type on the JVM or is a value class results in a state implementation that requires all state values to be boxed. This usually causes an additional allocation for each state write, and adds some additional work to auto-unbox values when reading the value of the state. Instead, prefer to use a specialized primitive state implementation for `Int`, `Long`, `Float`, and `Double` when the state does not need to track null values and does not override the default `SnapshotMutationPolicy`. See `mutableIntStateOf()`, `mutableLongStateOf()`, `mutableFloatStateOf()`, and `mutableDoubleStateOf()` for more information."
+        errorLine1="    var reload by remember { mutableStateOf(0) }"
+        errorLine2="                             ~~~~~~~~~~~~~~">
+        <location
+            file="/home/runner/work/adt-music/adt-music/app/src/main/java/com/alideniz/adtmusic/ui/screens/CommentsSheet.kt"
+            line="108"
+            column="30"/>
+    </issue>
+
+    <issue
+        id="AutoboxingStateCreation"
+        severity="Information"
+        message="Prefer `mutableLongStateOf` instead of `mutableStateOf`"
+        category="Performance"
+        priority="3"
+        summary="`State&lt;T>` will autobox values assigned to this state. Use a specialized state type instead."
+        explanation="Calling `mutableStateOf&lt;T>()` when `T` is either backed by a primitive type on the JVM or is a value class results in a state implementation that requires all state values to be boxed. This usually causes an additional allocation for each state write, and adds some additional work to auto-unbox values when reading the value of the state. Instead, prefer to use a specialized primitive state implementation for `Int`, `Long`, `Float`, and `Double` when the state does not need to track null values and does not override the default `SnapshotMutationPolicy`. See `mutableIntStateOf()`, `mutableLongStateOf()`, `mutableFloatStateOf()`, and `mutableDoubleStateOf()` for more information."
+        errorLine1="    var pendingAt by remember { mutableStateOf(0L) }"
+        errorLine2="                                ~~~~~~~~~~~~~~">
+        <location
+            file="/home/runner/work/adt-music/adt-music/app/src/main/java/com/alideniz/adtmusic/ui/components/Items.kt"
+            line="321"
+            column="33"/>
+    </issue>
+
+    <issue
+        id="AutoboxingStateCreation"
+        severity="Information"
+        message="Prefer `mutableIntStateOf` instead of `mutableStateOf`"
+        category="Performance"
+        priority="3"
+        summary="`State&lt;T>` will autobox values assigned to this state. Use a specialized state type instead."
+        explanation="Calling `mutableStateOf&lt;T>()` when `T` is either backed by a primitive type on the JVM or is a value class results in a state implementation that requires all state values to be boxed. This usually causes an additional allocation for each state write, and adds some additional work to auto-unbox values when reading the value of the state. Instead, prefer to use a specialized primitive state implementation for `Int`, `Long`, `Float`, and `Double` when the state does not need to track null values and does not override the default `SnapshotMutationPolicy`. See `mutableIntStateOf()`, `mutableLongStateOf()`, `mutableFloatStateOf()`, and `mutableDoubleStateOf()` for more information."
+        errorLine1="    var fps by remember { mutableStateOf(0) }"
+        errorLine2="                          ~~~~~~~~~~~~~~">
+        <location
+            file="/home/runner/work/adt-music/adt-music/app/src/main/java/com/alideniz/adtmusic/MainActivity.kt"
+            line="869"
+            column="27"/>
+    </issue>
+
+    <issue
+        id="AutoboxingStateCreation"
+        severity="Information"
+        message="Prefer `mutableFloatStateOf` instead of `mutableStateOf`"
+        category="Performance"
+        priority="3"
+        summary="`State&lt;T>` will autobox values assigned to this state. Use a specialized state type instead."
+        explanation="Calling `mutableStateOf&lt;T>()` when `T` is either backed by a primitive type on the JVM or is a value class results in a state implementation that requires all state values to be boxed. This usually causes an additional allocation for each state write, and adds some additional work to auto-unbox values when reading the value of the state. Instead, prefer to use a specialized primitive state implementation for `Int`, `Long`, `Float`, and `Double` when the state does not need to track null values and does not override the default `SnapshotMutationPolicy`. See `mutableIntStateOf()`, `mutableLongStateOf()`, `mutableFloatStateOf()`, and `mutableDoubleStateOf()` for more information."
+        errorLine1="    var hz by remember { mutableStateOf(0f) }"
+        errorLine2="                         ~~~~~~~~~~~~~~">
+        <location
+            file="/home/runner/work/adt-music/adt-music/app/src/main/java/com/alideniz/adtmusic/MainActivity.kt"
+            line="870"
+            column="26"/>
+    </issue>
+
+    <issue
+        id="AutoboxingStateCreation"
+        severity="Information"
+        message="Prefer `mutableIntStateOf` instead of `mutableStateOf`"
+        category="Performance"
+        priority="3"
+        summary="`State&lt;T>` will autobox values assigned to this state. Use a specialized state type instead."
+        explanation="Calling `mutableStateOf&lt;T>()` when `T` is either backed by a primitive type on the JVM or is a value class results in a state implementation that requires all state values to be boxed. This usually causes an additional allocation for each state write, and adds some additional work to auto-unbox values when reading the value of the state. Instead, prefer to use a specialized primitive state implementation for `Int`, `Long`, `Float`, and `Double` when the state does not need to track null values and does not override the default `SnapshotMutationPolicy`. See `mutableIntStateOf()`, `mutableLongStateOf()`, `mutableFloatStateOf()`, and `mutableDoubleStateOf()` for more information."
+        errorLine1="    var capsule by remember { mutableStateOf(0) } // ay"
+        errorLine2="                              ~~~~~~~~~~~~~~">
+        <location
+            file="/home/runner/work/adt-music/adt-music/app/src/main/java/com/alideniz/adtmusic/ui/screens/MomentsScreen.kt"
+            line="120"
+            column="31"/>
+    </issue>
+
+    <issue
+        id="AutoboxingStateCreation"
+        severity="Information"
+        message="Prefer `mutableIntStateOf` instead of `mutableStateOf`"
+        category="Performance"
+        priority="3"
+        summary="`State&lt;T>` will autobox values assigned to this state. Use a specialized state type instead."
+        explanation="Calling `mutableStateOf&lt;T>()` when `T` is either backed by a primitive type on the JVM or is a value class results in a state implementation that requires all state values to be boxed. This usually causes an additional allocation for each state write, and adds some additional work to auto-unbox values when reading the value of the state. Instead, prefer to use a specialized primitive state implementation for `Int`, `Long`, `Float`, and `Double` when the state does not need to track null values and does not override the default `SnapshotMutationPolicy`. See `mutableIntStateOf()`, `mutableLongStateOf()`, `mutableFloatStateOf()`, and `mutableDoubleStateOf()` for more information."
+        errorLine1="    var tab by remember { mutableStateOf(0) }"
+        errorLine2="                          ~~~~~~~~~~~~~~">
+        <location
+            file="/home/runner/work/adt-music/adt-music/app/src/main/java/com/alideniz/adtmusic/ui/screens/MomentsScreen.kt"
+            line="277"
+            column="27"/>
+    </issue>
+
+    <issue
+        id="AutoboxingStateCreation"
+        severity="Information"
+        message="Prefer `mutableIntStateOf` instead of `mutableStateOf`"
+        category="Performance"
+        priority="3"
+        summary="`State&lt;T>` will autobox values assigned to this state. Use a specialized state type instead."
+        explanation="Calling `mutableStateOf&lt;T>()` when `T` is either backed by a primitive type on the JVM or is a value class results in a state implementation that requires all state values to be boxed. This usually causes an additional allocation for each state write, and adds some additional work to auto-unbox values when reading the value of the state. Instead, prefer to use a specialized primitive state implementation for `Int`, `Long`, `Float`, and `Double` when the state does not need to track null values and does not override the default `SnapshotMutationPolicy`. See `mutableIntStateOf()`, `mutableLongStateOf()`, `mutableFloatStateOf()`, and `mutableDoubleStateOf()` for more information."
+        errorLine1="    var lastIndex by remember { mutableStateOf(index) }"
+        errorLine2="                                ~~~~~~~~~~~~~~">
+        <location
+            file="/home/runner/work/adt-music/adt-music/app/src/main/java/com/alideniz/adtmusic/ui/screens/PlayerKit.kt"
+            line="505"
+            column="33"/>
+    </issue>
+
+    <issue
+        id="AutoboxingStateCreation"
+        severity="Information"
+        message="Prefer `mutableIntStateOf` instead of `mutableStateOf`"
+        category="Performance"
+        priority="3"
+        summary="`State&lt;T>` will autobox values assigned to this state. Use a specialized state type instead."
+        explanation="Calling `mutableStateOf&lt;T>()` when `T` is either backed by a primitive type on the JVM or is a value class results in a state implementation that requires all state values to be boxed. This usually causes an additional allocation for each state write, and adds some additional work to auto-unbox values when reading the value of the state. Instead, prefer to use a specialized primitive state implementation for `Int`, `Long`, `Float`, and `Double` when the state does not need to track null values and does not override the default `SnapshotMutationPolicy`. See `mutableIntStateOf()`, `mutableLongStateOf()`, `mutableFloatStateOf()`, and `mutableDoubleStateOf()` for more information."
+        errorLine1="    var dragging by remember { mutableStateOf(-1) }"
+        errorLine2="                               ~~~~~~~~~~~~~~">
+        <location
+            file="/home/runner/work/adt-music/adt-music/app/src/main/java/com/alideniz/adtmusic/ui/screens/SettingsScreens.kt"
+            line="152"
+            column="32"/>
+    </issue>
+
+    <issue
+        id="AutoboxingStateCreation"
+        severity="Information"
+        message="Prefer `mutableLongStateOf` instead of `mutableStateOf`"
+        category="Performance"
+        priority="3"
+        summary="`State&lt;T>` will autobox values assigned to this state. Use a specialized state type instead."
+        explanation="Calling `mutableStateOf&lt;T>()` when `T` is either backed by a primitive type on the JVM or is a value class results in a state implementation that requires all state values to be boxed. This usually causes an additional allocation for each state write, and adds some additional work to auto-unbox values when reading the value of the state. Instead, prefer to use a specialized primitive state implementation for `Int`, `Long`, `Float`, and `Double` when the state does not need to track null values and does not override the default `SnapshotMutationPolicy`. See `mutableIntStateOf()`, `mutableLongStateOf()`, `mutableFloatStateOf()`, and `mutableDoubleStateOf()` for more information."
+        errorLine1="    var dismissedInvite by remember { mutableStateOf(0L) }"
+        errorLine2="                                      ~~~~~~~~~~~~~~">
+        <location
+            file="/home/runner/work/adt-music/adt-music/app/src/main/java/com/alideniz/adtmusic/ui/screens/SocialScreens.kt"
+            line="397"
+            column="39"/>
+    </issue>
+
+    <issue
+        id="NestedWeights"
+        severity="Warning"
+        message="Nested weights are bad for performance"
+        category="Performance"
+        priority="3"
+        summary="Nested layout weights"
+        explanation="Layout weights require a widget to be measured twice. When a `LinearLayout` with non-zero weights is nested inside another `LinearLayout` with non-zero weights, then the number of measurements increase exponentially."
+        errorLine1="            &lt;FrameLayout android:layout_width=&quot;0dp&quot; android:layout_height=&quot;1dp&quot; android:layout_weight=&quot;1&quot; />"
+        errorLine2="                                                                                ~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="/home/runner/work/adt-music/adt-music/app/src/main/res/layout/widget_square.xml"
+            line="31"
+            column="81"/>
+    </issue>
+
+    <issue
+        id="UselessLeaf"
+        severity="Warning"
+        message="This `FrameLayout` view is unnecessary (no children, no `background`, no `id`, no `style`)"
+        category="Performance"
+        priority="2"
+        summary="Unnecessary leaf layout"
+        explanation="A layout that has no children or no background can often be removed (since it is invisible) for a flatter and more efficient layout hierarchy."
+        errorLine1="            &lt;FrameLayout android:layout_width=&quot;0dp&quot; android:layout_height=&quot;1dp&quot; android:layout_weight=&quot;1&quot; />"
+        errorLine2="             ~~~~~~~~~~~">
+        <location
+            file="/home/runner/work/adt-music/adt-music/app/src/main/res/layout/widget_square.xml"
+            line="31"
+            column="14"/>
+    </issue>
+
+    <issue
+        id="UselessLeaf"
+        severity="Warning"
+        message="This `FrameLayout` view is unnecessary (no children, no `background`, no `id`, no `style`)"
+        category="Performance"
+        priority="2"
+        summary="Unnecessary leaf layout"
+        explanation="A layout that has no children or no background can often be removed (since it is invisible) for a flatter and more efficient layout hierarchy."
+        errorLine1="                &lt;FrameLayout android:layout_width=&quot;0dp&quot; android:layout_height=&quot;1dp&quot; android:layout_weight=&quot;1&quot; />"
+        errorLine2="                 ~~~~~~~~~~~">
+        <location
+            file="/home/runner/work/adt-music/adt-music/app/src/main/res/layout/widget_wide.xml"
+            line="69"
+            column="18"/>
+    </issue>
+
+</issues>
