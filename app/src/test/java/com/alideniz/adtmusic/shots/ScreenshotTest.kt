@@ -595,4 +595,20 @@ class ScreenshotTest {
         tap("Kütüphane"); settle(8); tap("Beğenilenler"); settle(12); tap("Seçenekler"); settle(8)
         tap("Birden çok seç"); settle(8); tap("Dolunay"); settle(4)
     }
+
+    private val wake get() = Samples.songs[0].let { com.alideniz.adtmusic.core.WakePlan(true, 7, 0, setOf(1, 2, 3, 4, 5), it.id, it.title, it.artist, it.thumbnail, it.durationSec) }
+    @Test fun wakeSheet() { playing(); shot("90-uyan-panel", shortcut = "wake", after = 24) }
+    @Test fun wakeSheetSaved() { dark(); app.wake.set(wake); playing(); shot("90b-uyan-panel-kurulu", shortcut = "wake", after = 24) }
+    private fun ringing(name: String, r: com.alideniz.adtmusic.playback.WakeService.Ringing) {
+        com.alideniz.adtmusic.playback.WakeService.showForTest(r)
+        rule.mainClock.autoAdvance = false
+        try {
+            ActivityScenario.launch(com.alideniz.adtmusic.WakeActivity::class.java).use {
+                settle(20)
+                rule.onAllNodes(isRoot()).onFirst().captureRoboImage(File("build/shots/$name.png").path, roborazziOptions = RoborazziOptions(recordOptions = RoborazziOptions.RecordOptions(resizeScale = 0.6)))
+            }
+        } finally { com.alideniz.adtmusic.playback.WakeService.showForTest(null) }
+    }
+    @Test fun wakeRinging() = ringing("91-uyan-caliyor", com.alideniz.adtmusic.playback.WakeService.Ringing(wake))
+    @Test fun wakeFallback() = ringing("91b-uyan-yedek", com.alideniz.adtmusic.playback.WakeService.Ringing(wake, fallback = true))
 }

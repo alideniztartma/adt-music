@@ -21,6 +21,8 @@ sealed interface SheetSpec {
     ) : SheetSpec
     data class AddToPlaylist(val songs: List<Song>, val onDone: () -> Unit = {}) : SheetSpec
     data object SleepTimer : SheetSpec
+    /** Şarkıyla uyan; [song] verilirse alarmın şarkısı o olur. */
+    data class Wake(val song: Song? = null) : SheetSpec
     data object Speed : SheetSpec
     data object Queue : SheetSpec
     data class AddMoment(val song: Song, val positionMs: Long) : SheetSpec

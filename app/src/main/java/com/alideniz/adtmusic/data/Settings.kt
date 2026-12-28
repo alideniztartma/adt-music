@@ -78,6 +78,7 @@ class Settings(context: Context) {
             "bt_auto_play", "instant_always", "offline_lists", "pinned_lists", "seen_news", "seen_wrapped",
             "watcher_cursor", "artist_urls", "artist_last_seen", "last_weekly_notice", "last_update_check",
             "last_queue", "last_index", "last_position", "last_shuffle", "last_repeat", "last_order",
+            "wake_alarm", "wake_at",
         )
     }
 
@@ -275,4 +276,8 @@ class Settings(context: Context) {
     val lastRepeat = Pref("last_repeat", 0)
     /** Karıştırma açıkken çalma düzeni (virgülle ayrılmış yerler). */
     val lastOrder = Pref("last_order", "")
+
+    /** "Şarkıyla uyan" alarmı (JSON) ve kurulduğu an. Bu telefona özgüdür. */
+    val wakeAlarm = Pref("wake_alarm", "")
+    val wakeAt = Pref("wake_at", 0L)
 }

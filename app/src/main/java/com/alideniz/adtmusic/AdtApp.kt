@@ -151,6 +151,8 @@ class AppContainer(val context: Context) {
     /** Başka bir ekrandan aramaya gönderilen sorgu (ör. etiketler). */
     val pendingSearch = kotlinx.coroutines.flow.MutableStateFlow<String?>(null)
     val sleepTimer = SleepTimer(appScope)
+    /** Seçilen şarkıyla çalan alarm. */
+    val wake = com.alideniz.adtmusic.playback.WakeAlarm(context, settings)
     val player = PlayerConnection(context, appScope)
 
     private val _messages = MutableSharedFlow<UiMessage>(extraBufferCapacity = 8)

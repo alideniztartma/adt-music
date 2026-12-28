@@ -90,6 +90,8 @@ object AdtIcons {
     val Queue = stroke("queue", "M4 6h16", "M4 12h16", "M4 18h10")
     val Equalizer = stroke("eq", "M4 21v-7", "M4 10V3", "M12 21v-9", "M12 8V3", "M20 21v-5", "M20 12V3", "M1 14h6", "M9 8h6", "M17 16h6")
     val Moon = stroke("moon", "M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z")
+    /** Çalar saat. */
+    val Alarm = stroke("alarm", "M12 5a8 8 0 1 1 0 16a8 8 0 1 1 0-16z", "M12 9v4l2.5 2", "M5 3L2 6", "M19 3l3 3")
     val Share = stroke("share", "M4 12v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7", "M16 6l-4-4-4 4", "M12 2v13")
     val Plus = stroke("plus", "M12 5v14", "M5 12h14")
     val Close = stroke("close", "M6 6l12 12", "M18 6L6 18")

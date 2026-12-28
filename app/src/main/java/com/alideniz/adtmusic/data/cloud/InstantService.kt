@@ -112,7 +112,11 @@ class InstantService : Service() {
 class BootReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         when (intent.action) {
-            Intent.ACTION_BOOT_COMPLETED, Intent.ACTION_MY_PACKAGE_REPLACED -> InstantService.sync(context)
+            Intent.ACTION_BOOT_COMPLETED, Intent.ACTION_MY_PACKAGE_REPLACED -> {
+                // Telefon kapanınca ya da uygulama güncellenince alarmlar silinir: geri kur
+                runCatching { context.container.wake.afterBoot() }
+                InstantService.sync(context)
+            }
         }
     }
 }

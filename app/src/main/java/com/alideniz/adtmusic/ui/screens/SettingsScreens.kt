@@ -748,6 +748,12 @@ fun SettingsScreen() {
                         else -> "Kalan ${formatMs(r ?: 0L)}"
                     },
                 ) { ui.show(SheetSpec.SleepTimer) }
+                Line()
+                val wake by app.wake.plan.collectAsState()
+                NavRow(
+                    "Şarkıyla uyan",
+                    wake?.takeIf { it.on }?.let { "${it.clock} · ${com.alideniz.adtmusic.core.WakePlan.daysText(it.days)}" } ?: "Kapalı",
+                ) { ui.show(SheetSpec.Wake()) }
             }
 
         }
@@ -984,6 +990,7 @@ internal val SETTINGS_INDEX = listOf(
     "calma" to "Hız ve ton",
     "calma" to "Ekolayzer",
     "calma" to "Uyku zamanlayıcısı",
+    "calma" to "Şarkıyla uyan",
     "depolama" to "Akıllı önbellek",
     "depolama" to "Önbelleği temizle",
     "depolama" to "Yalnızca Wi-Fi ile indir",

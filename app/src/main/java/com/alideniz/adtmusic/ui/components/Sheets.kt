@@ -171,6 +171,7 @@ fun SheetHost(ui: AppUi) {
                     is SheetSpec.SongOptions -> SongOptionsContent(s, ui)
                     is SheetSpec.AddToPlaylist -> AddToPlaylistContent(s, ui)
                     SheetSpec.SleepTimer -> SleepTimerContent(ui)
+                    is SheetSpec.Wake -> com.alideniz.adtmusic.ui.screens.WakeContent(s, ui)
                     SheetSpec.Speed -> SpeedContent(ui)
                     SheetSpec.Queue -> QueueContent(ui)
                     is SheetSpec.Input -> InputContent(s, ui)
@@ -328,6 +329,7 @@ private fun SongOptionsContent(spec: SheetSpec.SongOptions, ui: AppUi) {
                 else app.toast(if (app.network.online.value) "Bu şarkının resmî klibini bulamadım" else "Klip için internet gerekli")
             }
         })
+        SheetItem(AdtIcons.Alarm, "Bununla uyan", { ui.show(SheetSpec.Wake(song)) })
         SheetItem(AdtIcons.Info, "Şarkı hakkında", { ui.show(SheetSpec.SongInfo(song)) })
         SheetItem(AdtIcons.Comment, "Yorumlar", { ui.show(SheetSpec.Comments(song)) })
         SheetItem(AdtIcons.Share, "Paylaş", { ui.show(SheetSpec.ShareSong(song)) })
@@ -424,6 +426,9 @@ private fun SleepTimerContent(ui: AppUi) {
         if (remaining != SleepTimer.END_OF_SONG) SheetItem(AdtIcons.Plus, "10 dakika uzat", { app.sleepTimer.extend(10) })
         SheetItem(AdtIcons.Close, "Zamanlayıcıyı kapat", { app.sleepTimer.cancel(); ui.dismiss() }, tint = c.accent)
     }
+    // Uykuya dalarken akla gelen ikinci şey: sabah kaçta
+    Spacer(Modifier.height(8.dp))
+    SheetItem(AdtIcons.Alarm, "Şarkıyla uyan", { ui.show(SheetSpec.Wake()) })
     Spacer(Modifier.height(8.dp))
 }
 

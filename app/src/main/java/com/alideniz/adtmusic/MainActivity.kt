@@ -389,6 +389,7 @@ private fun AdtRoot(
             }
             "daily" -> ui.navigate(Routes.mix("daily"))
             "weekly" -> ui.navigate(Routes.STATS)
+            "wake" -> ui.show(com.alideniz.adtmusic.ui.SheetSpec.Wake())
             "friends" -> ui.navigate(Routes.FRIENDS)
             else -> when {
                 sc.startsWith("playlist:") -> app.appScope.launch {
