@@ -142,23 +142,53 @@ object Lrc {
             t = when {
                 SUFFIX.containsMatchIn(right) -> left
                 // "Şarkı - Sanatçı" biçimi
-                artist.isNotBlank() && same(right, artist) -> left
-                // "Sanatçı - Şarkı" biçimindeki video başlığı
-                else -> right
+                artist.isNotBlank() && CatalogIdentity.overlappingArtists(right, artist) -> left
+                // "Sanatçı - Şarkı" yalnızca sanatçı gerçekten sol taraftaysa.
+                artist.isNotBlank() && CatalogIdentity.overlappingArtists(left, artist) -> cleanTitle(right, artist)
+                // Tire şarkının gerçek adının bir parçası da olabilir.
+                else -> t
             }
         }
         return t.replace(FEAT, "").trim().ifBlank { title.trim() }
     }
 
-    fun cleanArtist(artist: String): String =
-        artist.removeSuffix(" - Topic").replace("VEVO", "").split(",", "&", " x ").first().trim()
+    fun cleanArtist(artist: String): String = CatalogIdentity.channelName(artist)
 
-    private fun same(a: String, b: String): Boolean {
-        fun n(s: String) = s.lowercase().filter { it.isLetterOrDigit() }
-        val x = n(a)
-        val y = n(b)
-        return x.isNotEmpty() && y.isNotEmpty() && (x == y || x.contains(y) || y.contains(x))
+    /** Otomatik seçim için hem şarkı adı hem sanatçı tutmalı; yalnızca süre yeterli değil. */
+    fun metadataMatches(title: String, artist: String, candidateTitle: String, candidateArtist: String): Boolean =
+        CatalogIdentity.sameName(cleanTitle(title, artist), cleanTitle(candidateTitle, candidateArtist)) &&
+            CatalogIdentity.overlappingArtists(artist, candidateArtist)
+
+    private val VERSION_GROUPS = listOf(
+        "live" to setOf("live", "canli"),
+        "acoustic" to setOf("acoustic", "akustik"),
+        "remaster" to setOf("remaster", "remastered"),
+        "radio" to setOf("radioedit", "singleedit"),
+        "extended" to setOf("extended"),
+        "instrumental" to setOf("instrumental"),
+        "karaoke" to setOf("karaoke"),
+        "remix" to setOf("remix"),
+        "cover" to setOf("cover"),
+        "slowed" to setOf("slowed"),
+        "spedup" to setOf("spedup", "nightcore"),
+        "8d" to setOf("8d"),
+    )
+    private val versionBrackets = Regex("[(\\[]([^)]*?)[)\\]]")
+
+    private fun versionTags(title: String): Set<String> {
+        val fragments = versionBrackets.findAll(title).map { it.groupValues[1] }.toList() +
+            title.substringAfter(" - ", "").takeIf { SUFFIX.containsMatchIn(it) }.orEmpty()
+        return VERSION_GROUPS.filter { (_, terms) ->
+            fragments.any { fragment ->
+                val words = fragment.split(Regex("[^\\p{L}\\p{N}]+")).filter { it.isNotBlank() }.map(CatalogIdentity::key)
+                val tags = words.toSet() + words.zipWithNext { a, b -> a + b }
+                terms.any { it in tags }
+            }
+        }.map { it.first }.toSet()
     }
+
+    /** Canlı/stüdyo gibi farklı kayıtların yakın süreli olması bile eşit zamanlama garantisi değildir. */
+    fun sameRecordingVersion(a: String, b: String): Boolean = versionTags(a) == versionTags(b)
 
     // ------------------------------------------------------------ arama sonucundan seçim
 
@@ -173,7 +203,7 @@ object Lrc {
             if (!c.hasSynced && !c.hasPlain) return@mapIndexedNotNull null
             val known = songSec > 0 && c.durationSec > 0
             val diff = if (known) kotlin.math.abs(c.durationSec - songSec) else 5.0
-            val syncOk = c.hasSynced && diff <= SYNC_TOLERANCE_SEC
+            val syncOk = c.hasSynced && known && diff <= SYNC_TOLERANCE_SEC
             if (!syncOk && !c.hasPlain) return@mapIndexedNotNull null
             Triple(i, syncOk, diff + if (syncOk) 0.0 else 1000.0)
         }
