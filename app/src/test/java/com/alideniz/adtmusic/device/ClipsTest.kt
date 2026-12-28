@@ -55,4 +55,15 @@ class ClipsTest {
         assertEquals("Gece vapuru\nkalkıyor", text)
         assertEquals("en", from)
     }
+
+    /** Pil azken (şarjda değilse) hareketli kapak hiç başlamaz. */
+    @Suppress("DEPRECATION")
+    @Test fun dusukPildeOynamaz() {
+        val c = ApplicationProvider.getApplicationContext<Context>()
+        fun pil(yuzde: Int, sarj: Int) = c.sendStickyBroadcast(android.content.Intent(android.content.Intent.ACTION_BATTERY_CHANGED)
+            .putExtra(android.os.BatteryManager.EXTRA_LEVEL, yuzde).putExtra(android.os.BatteryManager.EXTRA_SCALE, 100).putExtra(android.os.BatteryManager.EXTRA_PLUGGED, sarj))
+        pil(9, 0); org.junit.Assert.assertFalse(com.alideniz.adtmusic.ui.screens.batteryAllowsClips(c))
+        pil(9, 1); assertTrue(com.alideniz.adtmusic.ui.screens.batteryAllowsClips(c))
+        pil(60, 0); assertTrue(com.alideniz.adtmusic.ui.screens.batteryAllowsClips(c))
+    }
 }
