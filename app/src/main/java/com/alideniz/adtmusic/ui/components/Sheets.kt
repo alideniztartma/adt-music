@@ -78,7 +78,6 @@ import com.alideniz.adtmusic.ui.icons.AdtIcon
 import com.alideniz.adtmusic.ui.icons.AdtIcons
 import com.alideniz.adtmusic.ui.theme.AdtTheme
 import com.alideniz.adtmusic.util.formatMs
-import com.alideniz.adtmusic.util.shareSong
 import kotlinx.coroutines.launch
 
 @Composable
@@ -188,6 +187,7 @@ fun SheetHost(ui: AppUi) {
                     is SheetSpec.PlaylistCover -> com.alideniz.adtmusic.ui.screens.PlaylistCoverContent(s, ui)
                     is SheetSpec.Comments -> com.alideniz.adtmusic.ui.screens.CommentsContent(s, ui)
                     is SheetSpec.SongInfo -> com.alideniz.adtmusic.ui.screens.SongInfoContent(s, ui)
+                    is SheetSpec.ShareSong -> com.alideniz.adtmusic.ui.screens.ShareSongContent(s, ui)
                     is SheetSpec.LyricCard -> com.alideniz.adtmusic.ui.screens.LyricCardContent(s, ui)
                     is SheetSpec.Recommend -> com.alideniz.adtmusic.ui.screens.RecommendContent(s, ui)
                     null -> Unit
@@ -330,7 +330,7 @@ private fun SongOptionsContent(spec: SheetSpec.SongOptions, ui: AppUi) {
         })
         SheetItem(AdtIcons.Info, "Şarkı hakkında", { ui.show(SheetSpec.SongInfo(song)) })
         SheetItem(AdtIcons.Comment, "Yorumlar", { ui.show(SheetSpec.Comments(song)) })
-        SheetItem(AdtIcons.Share, "Paylaş", { shareSong(context, song); ui.dismiss() })
+        SheetItem(AdtIcons.Share, "Paylaş", { ui.show(SheetSpec.ShareSong(song)) })
         if (app.account.available) SheetItem(AdtIcons.Following, "Arkadaşına öner", { ui.show(SheetSpec.Recommend(song)) })
     }
 }

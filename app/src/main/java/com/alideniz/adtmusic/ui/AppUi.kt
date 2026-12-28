@@ -54,6 +54,8 @@ sealed interface SheetSpec {
         }
     }
     data class Recommend(val song: Song) : SheetSpec
+    /** Hikâyelik görsel ya da bağlantı. */
+    data class ShareSong(val song: Song) : SheetSpec
     data class Input(
         val title: String,
         val initial: String,

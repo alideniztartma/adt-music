@@ -52,6 +52,24 @@ class Mixes(private val dao: AdtDao, private val youtube: YouTubeRepository, pri
         return notWanted.filter(songs)
     }
 
+    /** Son hesaplanan kart kapakları: sayfa açılınca boş kart görünmesin. */
+    @Volatile var lastCovers: Map<String, List<String>> = emptyMap()
+        private set
+
+    /** Her karışım ve akıllı liste için birkaç kapak. İnternete çıkmaz, yalnız telefondaki geçmişe bakar. */
+    suspend fun covers(): Map<String, List<String>> = withContext(Dispatchers.Default) {
+        fun List<Song>.art() = notWanted.filter(this).mapNotNull { it.thumbnail }.distinct().take(3)
+        val rnd = Random(daySeed())
+        val out = HashMap<String, List<String>>()
+        out["daily"] = topRecent(30, 8).shuffled(rnd).art()
+        out["throwback"] = throwback().art()
+        out["liked"] = dao.likedSongsOnce().map { it.toSong() }.shuffled(rnd).art()
+        // Keşif hiç dinlenmemiş şarkılardır: bugün hazırlandıysa kapağı da bellidir
+        out["discover"] = cache["discover-${dayKey()}-$salt"].orEmpty().art()
+        SMART.forEach { d -> out[d.kind] = smart(d.kind).art() }
+        out.also { lastCovers = it }
+    }
+
     private suspend fun radiosOf(seeds: List<Song>, each: Int): List<Song> = coroutineScope {
         seeds.map { s -> async { runCatching { youtube.radio(s.id) }.getOrDefault(emptyList()).take(each) } }
             .awaitAll()
