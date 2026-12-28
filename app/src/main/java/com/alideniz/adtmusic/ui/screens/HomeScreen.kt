@@ -560,6 +560,7 @@ private fun QuickGrid(hasHistory: Boolean) {
     }.take(6)
     if (tiles.isEmpty()) return
     BoxWithConstraints(Modifier.padding(horizontal = 20.dp).padding(bottom = 16.dp).fillMaxWidth()) {
+        val gridWidth = maxWidth
         val density = LocalDensity.current
         val measurer = rememberTextMeasurer()
         val regular = AdtTheme.type.bodyStrong
@@ -578,7 +579,7 @@ private fun QuickGrid(hasHistory: Boolean) {
             Txt("HIZLI ERİŞİM", AdtTheme.type.label, color = c.muted)
             tiles.chunked(columns).forEach { pair ->
                 val slots = if (pair.size == 1) 1 else columns
-                val tileWidth = (maxWidth - 8.dp * (slots - 1)) / slots
+                val tileWidth = (gridWidth - 8.dp * (slots - 1)) / slots
                 val tight = tileWidth < standardWidth
                 val artSize = if (tight) 42.dp else 56.dp
                 val horizontal = if (tight) 7.dp else 10.dp
