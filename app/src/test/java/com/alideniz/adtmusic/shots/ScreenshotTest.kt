@@ -529,6 +529,8 @@ class ScreenshotTest {
                 }
                 val exported = checkNotNull(bitmap) { "Paylaşım görseli oluşturulmadı" }
                 check(exported.width == 1080 && exported.height == 1920) { "Paylaşım özeti beklenen 9:16 biçiminde değil" }
+                // The footer is near the bottom: a partially decoded PNG would be uniformly black here.
+                check((76..1000 step 7).map { exported.getPixel(it, 1825) }.distinct().size > 8) { "Paylaşım PNG'si eksik okunmuş" }
                 // Store the real sanitized result for visual inspection, without sending it anywhere.
                 java.io.FileOutputStream(File("build/shots/95-wrapped-soulmate-public-share.png")).use {
                     exported.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it)

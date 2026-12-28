@@ -1625,9 +1625,14 @@ suspend fun shareBitmap(
 ) {
     val file = withContext(Dispatchers.IO) {
         val dir = File(context.cacheDir, "shared").apply { mkdirs() }
-        val f = File(dir, "$name-${System.currentTimeMillis()}.png")
-        FileOutputStream(f).use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
-        f
+        // Publish only the fully closed PNG; a reader or share target can never see a partial encode.
+        val temp = File.createTempFile("sharing-", ".tmp", dir)
+        val f = File(dir, "$name-${System.currentTimeMillis()}-${temp.nameWithoutExtension}.png")
+        try {
+            FileOutputStream(temp).use { check(bitmap.compress(Bitmap.CompressFormat.PNG, 100, it)) }
+            check(temp.renameTo(f)) { "Paylaşım dosyası hazırlanamadı" }
+            f
+        } finally { temp.delete() }
     }
     val uri = FileProvider.getUriForFile(context, context.packageName + ".files", file)
     val intent = Intent(Intent.ACTION_SEND).apply {
