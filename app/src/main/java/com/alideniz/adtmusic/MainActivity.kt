@@ -365,6 +365,8 @@ private fun AdtRoot(
     var startupDone by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(Unit) {
         if (startupDone) return@LaunchedEffect
+        // Uygulama zorla durdurulduysa Android alarmı da siler: ilk açılışta geri kurulur
+        runCatching { app.wake.afterBoot() }
         // Karşılama ekranı açılacaksa bildirim izni onun üstüne çıkmasın; seçim yapılınca sorulur
         val welcomeComing = app.account.available && !app.account.onboarded && !app.account.signedIn
         if (!welcomeComing && Build.VERSION.SDK_INT >= 33 &&
