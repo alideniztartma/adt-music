@@ -219,22 +219,31 @@ class SearchViewModel(private val app: AppContainer) : ViewModel() {
             val albumJob = if (f == null) async { app.youtube.searchCollections(q, SearchFilter.ALBUMS) } else null
             runCatching { app.youtube.search(q, f ?: SearchFilter.SONGS) }
                 .onSuccess {
-                    // Şarkılar gelmişken ekran boş beklemesin: en üstteki sanatçı için az beklenir, albümler sonradan yerine oturur
-                    val artist = withTimeoutOrNull(900) { artistJob?.await() }?.firstNotNullOfOrNull { a -> (a as? SearchItem.ArtistItem)?.ref }
                     if (gen != generation) return@onSuccess
-                    // Yalnızca gerçekten aranan sanatçıysa göster (şarkı adı aramasında alakasız biri çıkmasın)
-                    val wanted = queryWords(q)
-                    val firstArtist = it.items.firstNotNullOfOrNull { a -> (a as? SearchItem.SongItem)?.song?.artist }.orEmpty()
-                    topArtist = artist?.takeIf { a ->
-                        val name = queryWords(a.name)
-                        name.any { w -> w in wanted } || (name.isNotEmpty() && queryWords(firstArtist).containsAll(name))
-                    }
+                    // Şarkılar hazırsa sanatçı/albüm servisleri yüzünden ekran beklemez.
                     results = it.items
                     cursor = it.cursor
                     correction = it.correction
-                    loading = false
-                    val found = withTimeoutOrNull(8_000) { albumJob?.await() }.orEmpty()
-                    if (gen == generation) albums = found.distinctBy { a -> a.url }.take(10)
+                    if (results.isNotEmpty() || f != null) loading = false
+                    kotlinx.coroutines.coroutineScope {
+                        launch {
+                            val artist = withTimeoutOrNull(1_800) { artistJob?.await() }?.firstNotNullOfOrNull { a -> (a as? SearchItem.ArtistItem)?.ref }
+                            if (gen != generation) return@launch
+                            val wanted = queryWords(q)
+                            val firstArtist = it.items.firstNotNullOfOrNull { a -> (a as? SearchItem.SongItem)?.song?.artist }.orEmpty()
+                            topArtist = artist?.takeIf { a ->
+                                val name = queryWords(a.name)
+                                name.any { w -> w in wanted } || (name.isNotEmpty() && queryWords(firstArtist).containsAll(name))
+                            }
+                            if (topArtist != null) loading = false
+                        }
+                        launch {
+                            val found = withTimeoutOrNull(8_000) { albumJob?.await() }.orEmpty()
+                            if (gen != generation) return@launch
+                            albums = found.distinctBy { a -> a.url }.take(10)
+                            if (albums.isNotEmpty()) loading = false
+                        }
+                    }
                 }
                 .onFailure {
                     // İptal edilen eski arama yeni aramanın üstüne hata yazmasın
@@ -459,7 +468,7 @@ fun SearchScreen() {
                             )
                         }
                     }
-                    vm.results.isEmpty() -> item {
+                    vm.results.isEmpty() && vm.topArtist == null && vm.albums.isEmpty() -> item {
                         MessageBlock("Sonuç yok", "“${vm.submitted}” için ${(vm.filter ?: SearchFilter.SONGS).label.lowercase(java.util.Locale("tr"))} bulunamadı. Başka bir filtre dene.")
                     }
                     else -> {
@@ -470,14 +479,7 @@ fun SearchScreen() {
                         itemsIndexed(vm.results, key = { i, item -> "r-$i-${item.hashCode()}" }) { i, item ->
                             Column {
                             if (i == ALBUMS_AFTER && vm.albums.isNotEmpty()) {
-                                Spacer(Modifier.height(18.dp))
-                                com.alideniz.adtmusic.ui.components.SectionTitle("Albümler")
-                                Spacer(Modifier.height(12.dp))
-                                LazyRow(contentPadding = PaddingValues(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                                    items(vm.albums, key = { it.url }) { ref ->
-                                        com.alideniz.adtmusic.ui.components.CollectionCard(ref, { ui.navigate(Routes.collection(ref.url, ref.kind)) })
-                                    }
-                                }
+                                SearchAlbums(vm.albums) { ref -> ui.navigate(Routes.collection(ref.url, ref.kind)) }
                                 Spacer(Modifier.height(20.dp))
                                 com.alideniz.adtmusic.ui.components.SectionTitle("Diğer şarkılar")
                                 Spacer(Modifier.height(8.dp))
@@ -507,6 +509,9 @@ fun SearchScreen() {
                                 }
                             }
                             }
+                        }
+                        if (vm.albums.isNotEmpty() && vm.results.size <= ALBUMS_AFTER) item(key = "albums-tail") {
+                            SearchAlbums(vm.albums) { ref -> ui.navigate(Routes.collection(ref.url, ref.kind)) }
                         }
                         if (vm.loadingMore) item { SkeletonRows(2) }
                     }
@@ -567,6 +572,18 @@ fun SearchScreen() {
 
 /** "Tümü" sonuçlarında albüm rafı bu kadar şarkıdan sonra gelir. */
 private const val ALBUMS_AFTER = 5
+
+@Composable
+private fun SearchAlbums(albums: List<com.alideniz.adtmusic.data.CollectionRef>, onClick: (com.alideniz.adtmusic.data.CollectionRef) -> Unit) {
+    Spacer(Modifier.height(18.dp))
+    com.alideniz.adtmusic.ui.components.SectionTitle("Albümler")
+    Spacer(Modifier.height(12.dp))
+    LazyRow(contentPadding = PaddingValues(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+        items(albums, key = { it.url }) { ref ->
+            com.alideniz.adtmusic.ui.components.CollectionCard(ref, { onClick(ref) })
+        }
+    }
+}
 
 /** Türler, renk kadar her birinin farklı ses deseninden de tanınır. */
 @Composable

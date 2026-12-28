@@ -604,9 +604,9 @@ fun WrappedBanner(onClick: () -> Unit) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {
-            Txt("ADT WRAPPED / ${wrappedYear()}", AdtTheme.type.label, color = lime)
+            Txt("${wrappedYear()} / SESİNİN İZİ", AdtTheme.type.label, color = lime)
             Spacer(Modifier.height(9.dp))
-            Txt("Sesinin izi.", AdtTheme.type.headline.copy(fontSize = 30.sp, lineHeight = 32.sp), color = paper)
+            Txt("ADT Wrapped", AdtTheme.type.headline.copy(fontSize = 30.sp, lineHeight = 32.sp), color = paper)
             Spacer(Modifier.height(6.dp))
             Txt("En çok dinlediklerin, unutmadığın anlar.", AdtTheme.type.caption, color = paper.copy(alpha = 0.8f), maxLines = 2)
             Spacer(Modifier.height(12.dp))

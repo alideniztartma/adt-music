@@ -33,7 +33,7 @@ class SearchStateTest {
         app.settings.saveSearchHistory.set(false)
         app.youtube = object : YouTubeRepository() {
             override suspend fun search(query: String, filter: SearchFilter): SearchPage {
-                delay(if (query == "eski") 500 else 10)
+                delay(if (query == "eski" || filter != SearchFilter.SONGS) 500 else 10)
                 return SearchPage(if (filter == SearchFilter.SONGS)
                     listOf(SearchItem.SongItem(Song(query, query, "Örnek", null))) else emptyList(), null, null)
             }
@@ -51,11 +51,15 @@ class SearchStateTest {
             assertFalse(vm.loading)
             assertTrue(vm.results.isEmpty())
             vm.submit("yeni", ui)
-            advanceTimeBy(600)
+            advanceTimeBy(20)
             runCurrent()
+            // A slow artist/album lookup must not delay the song results.
+            assertFalse(vm.loading)
             assertEquals("yeni", vm.submitted)
             assertEquals(listOf("yeni"), vm.results.map { (it as SearchItem.SongItem).song.id })
             assertFalse(vm.loading)
+            advanceTimeBy(600)
+            runCurrent()
             vm.onQueryChange("")
             assertTrue(vm.results.isEmpty())
             assertNull(vm.filter)
