@@ -6,6 +6,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.util.Calendar
 import java.util.concurrent.ConcurrentHashMap
@@ -55,9 +56,20 @@ class Mixes(private val dao: AdtDao, private val youtube: YouTubeRepository, pri
     /** Son hesaplanan kart kapakları: sayfa açılınca boş kart görünmesin. */
     @Volatile var lastCovers: Map<String, List<String>> = emptyMap()
         private set
+    private var coversFor = ""
+    private val coversLock = kotlinx.coroutines.sync.Mutex()
 
-    /** Her karışım ve akıllı liste için birkaç kapak. İnternete çıkmaz, yalnız telefondaki geçmişe bakar. */
-    suspend fun covers(): Map<String, List<String>> = withContext(Dispatchers.Default) {
+    /**
+     * Her karışım ve akıllı liste için birkaç kapak. İnternete çıkmaz, yalnız telefondaki geçmişe bakar.
+     * Ana sayfada iki yer birden ister: aynı [plays] (toplam dinleme) için bir kez hesaplanır.
+     */
+    suspend fun covers(plays: Int): Map<String, List<String>> = coversLock.withLock {
+        val key = "$plays-${dayKey()}-$salt-${cache.containsKey("discover-${dayKey()}-$salt")}"
+        if (key != coversFor) { lastCovers = pickCovers(); coversFor = key }
+        lastCovers
+    }
+
+    private suspend fun pickCovers(): Map<String, List<String>> = withContext(Dispatchers.Default) {
         fun List<Song>.art() = notWanted.filter(this).mapNotNull { it.thumbnail }.distinct().take(3)
         val rnd = Random(daySeed())
         val out = HashMap<String, List<String>>()
@@ -67,7 +79,7 @@ class Mixes(private val dao: AdtDao, private val youtube: YouTubeRepository, pri
         // Keşif hiç dinlenmemiş şarkılardır: bugün hazırlandıysa kapağı da bellidir
         out["discover"] = cache["discover-${dayKey()}-$salt"].orEmpty().art()
         SMART.forEach { d -> out[d.kind] = smart(d.kind).art() }
-        out.also { lastCovers = it }
+        out
     }
 
     private suspend fun radiosOf(seeds: List<Song>, each: Int): List<Song> = coroutineScope {

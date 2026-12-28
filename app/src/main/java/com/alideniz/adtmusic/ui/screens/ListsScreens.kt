@@ -98,7 +98,8 @@ internal fun rememberMixCovers(): Map<String, List<String>> {
     val app = LocalContext.current.container
     val plays by app.library.totalPlays.collectAsState()
     val out by produceState(app.mixes.lastCovers, plays) {
-        if (plays != null) runCatching { app.mixes.covers() }.onSuccess { value = it }
+        val n = plays ?: return@produceState
+        try { value = app.mixes.covers(n) } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) { /* kart kapaksız kalır */ }
     }
     return out
 }

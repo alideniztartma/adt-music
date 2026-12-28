@@ -130,7 +130,7 @@ private fun StoryCard(song: Song, look: ShareLook) {
         Column(Modifier.fillMaxSize().padding(horizontal = 34.dp, vertical = 58.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Txt("ŞU AN DİNLİYORUM", AdtTheme.type.label.copy(fontSize = 13.sp), color = ink.copy(alpha = 0.75f))
             Spacer(Modifier.weight(1f))
-            LargeCover(song.thumbnail, Modifier.fillMaxWidth().aspectRatio(1f).shadow(24.dp, RoundedCornerShape(20.dp)), shape = RoundedCornerShape(20.dp))
+            LargeCover(song.thumbnail, Modifier.fillMaxWidth().aspectRatio(1f).shadow(24.dp, RoundedCornerShape(20.dp)), shape = RoundedCornerShape(20.dp), pixels = 900)
             Spacer(Modifier.height(28.dp))
             val big = when { song.title.length > 40 -> 24.sp; song.title.length > 20 -> 29.sp; else -> 36.sp }
             Txt(
