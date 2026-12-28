@@ -457,11 +457,11 @@ class ScreenshotTest {
             settle(20)
             tap("Tüm zamanlar")
             settle(20)
-            check(rule.onAllNodes(androidx.compose.ui.test.hasText("Sesinin\nizi.")).fetchSemanticsNodes().isNotEmpty())
+            check(rule.onAllNodes(androidx.compose.ui.test.hasText("ADT\nWrapped")).fetchSemanticsNodes().isNotEmpty())
             // In manual mode an idle user must not skip chapters.
             rule.mainClock.advanceTimeBy(20_000)
             settle(4)
-            check(rule.onAllNodes(androidx.compose.ui.test.hasText("Sesinin\nizi.")).fetchSemanticsNodes().isNotEmpty())
+            check(rule.onAllNodes(androidx.compose.ui.test.hasText("ADT\nWrapped")).fetchSemanticsNodes().isNotEmpty())
             rule.onAllNodes(isRoot()).onFirst().captureRoboImage(File("build/shots/95-compact-intro.png").path)
             for (i in 1..20) {
                 if (rule.onAllNodes(androidx.compose.ui.test.hasText("Baştan")).fetchSemanticsNodes().isNotEmpty()) break

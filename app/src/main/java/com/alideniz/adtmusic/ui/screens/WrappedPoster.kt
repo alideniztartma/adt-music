@@ -68,8 +68,9 @@ internal fun wrappedPoster(context: Context, w: WrappedData): Bitmap {
 
     line("ADT / WRAPPED", 76f, 108f, 700f, 44f, lime, true)
     line(w.title.uppercase(Locale.forLanguageTag("tr-TR")), 76f, 176f, 928f, 39f, muted, true)
-    line("Sesinin", 68f, 340f, 940f, 156f, paper, true, 106f)
-    line("izi.", 68f, 485f, 940f, 156f, lime, true, 106f)
+    line("ADT", 68f, 330f, 940f, 152f, paper, true, 106f)
+    line("Wrapped", 68f, 475f, 940f, 150f, lime, true, 92f)
+    line("SESİNİN İZİ", 76f, 533f, 928f, 34f, muted, true)
 
     // Real hourly history makes every listener's central print different.
     val cx = 540f

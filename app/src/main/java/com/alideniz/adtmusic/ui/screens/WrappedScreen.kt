@@ -513,7 +513,8 @@ private fun SectionTitle(title: String, pal: Palette) { Txt(title, hero(37), col
 @Composable
 private fun ColumnScope.CoverChapter(w: WrappedData, pal: Palette) {
     Txt(w.title, AdtTheme.type.label, color = pal.accent)
-    Txt("Sesinin\nizi.", hero(64), color = pal.fg)
+    Txt("ADT\nWrapped", hero(59), color = pal.fg)
+    Txt("Sesinin izi.", AdtTheme.type.headline, color = pal.accent)
     SignalArt(w.hourPlays, pal.accent, Modifier.fillMaxWidth().height(194.dp))
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Metric(fmt(w.plays), "dinleme", pal, Modifier.weight(1f))
@@ -529,7 +530,20 @@ private fun TimeChapter(w: WrappedData, pal: Palette) {
     val value = if (w.measuredMs == 0L && w.unknownDurationPlays > 0) "—" else if (w.minutes == 0L) "<1" else fmt(w.minutes)
     Txt(value, hero(if (value.length > 6) 66 else 86), color = pal.accent)
     Txt("DAKİKA  /  ÖLÇÜLEN SÜRE", AdtTheme.type.label, color = pal.secondary)
-    SignalArt(w.hourPlays, pal.accent, Modifier.fillMaxWidth().height(132.dp))
+    Canvas(Modifier.fillMaxWidth().height(120.dp)) {
+        val n = 24
+        val max = (w.hourPlays.maxOrNull() ?: 1).coerceAtLeast(1)
+        val step = size.width / n
+        w.hourPlays.forEachIndexed { index, plays ->
+            val h = (plays.toFloat() / max * size.height * .88f).coerceAtLeast(3.dp.toPx())
+            val x = (index + .5f) * step
+            drawLine(pal.accent.copy(alpha = if (plays > 0) .95f else .2f),
+                Offset(x, (size.height - h) / 2), Offset(x, (size.height + h) / 2),
+                cap = StrokeCap.Round, strokeWidth = (step * .52f).coerceAtLeast(1f))
+        }
+        drawLine(pal.fg.copy(alpha = .17f), Offset(0f, size.height / 2),
+            Offset(size.width, size.height / 2), 1.dp.toPx())
+    }
     if (w.measuredMs > 0) Copy("Bu, ${durationLabel(w)} müzik demek. Kısa dinlemeler de süreye dahil.", pal)
     if (w.unknownDurationPlays > 0) Copy("${fmt(w.unknownDurationPlays)} eski kaydın süresi bilinmiyor; tahmini süre eklemedik.", pal)
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -696,8 +710,32 @@ private fun ClockChapter(w: WrappedData, pal: Palette) {
     SectionTitle("Ritmini yakaladık.", pal)
     Txt(hourLabel(w.peakHour), hero(62), color = pal.accent)
     Copy("En çok dinleme kaydı bu saat diliminde başladı.", pal)
-    Box(Modifier.fillMaxWidth().height(122.dp), contentAlignment = Alignment.Center) {
-        SignalArt(w.hourPlays, pal.accent, Modifier.fillMaxSize())
+    Box(Modifier.fillMaxWidth().height(154.dp), contentAlignment = Alignment.Center) {
+        Canvas(Modifier.fillMaxHeight().aspectRatio(1f).semantics {
+            contentDescription = w.hourPlays.mapIndexed { h, count -> "${hourLabel(h)} · $count dinleme" }.joinToString(", ")
+        }) {
+            val r = size.minDimension / 2
+            val center = Offset(size.width / 2, size.height / 2)
+            val max = (w.hourPlays.maxOrNull() ?: 1).coerceAtLeast(1)
+            drawCircle(pal.fg.copy(alpha = .17f), r * .54f, center, style = Stroke(1.dp.toPx()))
+            w.hourPlays.forEachIndexed { h, count ->
+                val angle = (h * 2 * PI / 24 - PI / 2).toFloat()
+                fun point(radius: Float) = Offset(center.x + radius * cos(angle), center.y + radius * sin(angle))
+                val outer = r * (.61f + .35f * count / max)
+                drawLine(
+                    if (h == w.peakHour) pal.accent else pal.fg.copy(alpha = if (count > 0) .65f else .18f),
+                    point(r * .6f), point(outer), strokeWidth = 4.dp.toPx(), cap = StrokeCap.Round,
+                )
+            }
+            val a = (w.peakHour * 2 * PI / 24 - PI / 2).toFloat()
+            drawLine(pal.accent, center, Offset(center.x + r * .48f * cos(a), center.y + r * .48f * sin(a)),
+                strokeWidth = 2.dp.toPx(), cap = StrokeCap.Round)
+            drawCircle(pal.accent, 4.dp.toPx(), center)
+        }
+        Txt("00", AdtTheme.type.caption, Modifier.align(Alignment.TopCenter), color = pal.secondary)
+        Txt("12", AdtTheme.type.caption, Modifier.align(Alignment.BottomCenter), color = pal.secondary)
+        Txt("18", AdtTheme.type.caption, Modifier.align(Alignment.CenterStart).padding(start = 20.dp), color = pal.secondary)
+        Txt("06", AdtTheme.type.caption, Modifier.align(Alignment.CenterEnd).padding(end = 20.dp), color = pal.secondary)
     }
     val max = (w.weekdayPlays.maxOrNull() ?: 1).coerceAtLeast(1)
     Row(Modifier.fillMaxWidth().height(70.dp), horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.Bottom) {
