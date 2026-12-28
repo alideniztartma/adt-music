@@ -329,8 +329,16 @@ class PlaybackService : MediaLibraryService() {
             crossfade.onPlayWhenReady(playWhenReady)
         }
 
+        override fun onPlaybackSuppressionReasonChanged(playbackSuppressionReason: Int) {
+            if (playbackSuppressionReason != Player.PLAYBACK_SUPPRESSION_REASON_NONE) crossfade.reset()
+        }
+
         override fun onPositionDiscontinuity(oldPosition: Player.PositionInfo, newPosition: Player.PositionInfo, reason: Int) {
-            if (reason == Player.DISCONTINUITY_REASON_SEEK) lastPositionSave = 0
+            if (reason == Player.DISCONTINUITY_REASON_SEEK) {
+                lastPositionSave = 0
+                // Geri/ileri sarma aynı parçadaysa eski konumun sesi ikinci oynatıcıda kalmasın.
+                if (oldPosition.mediaItemIndex == newPosition.mediaItemIndex) crossfade.onSeek()
+            }
             // Uzun kayıttan başka şarkıya geçildi: kalınan yer kaybolmasın
             val left = oldPosition.mediaItem
             if (left != null && left.mediaId != newPosition.mediaItem?.mediaId) rememberLongTrack(left, oldPosition.positionMs)

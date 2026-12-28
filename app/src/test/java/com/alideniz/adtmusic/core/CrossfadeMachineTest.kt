@@ -23,9 +23,10 @@ class CrossfadeMachineTest {
         tailStartup: Long = 90,
         val tailLoads: Boolean = true,
         startPos: Double = 170_000.0,
+        mainStartup: Long = 60,
     ) : CrossfadeMachine.Host {
         var now = 0L
-        val main = Deck(60).apply { loaded = true; wantPlay = true; silentUntil = 0; pos = startPos }
+        val main = Deck(mainStartup).apply { loaded = true; wantPlay = true; silentUntil = 0; pos = startPos }
         val tail = Deck(tailStartup)
         var track = 1
         var mainVol = 1f
@@ -130,5 +131,56 @@ class CrossfadeMachineTest {
         // 12 sn geçiş, 180 sn'lik şarkıda olur; geçişin iki katından kısa şarkıda olmaz
         val short = Sim(fadeMs = 90_000)
         short.run(9_000); assertEquals(1f, short.mainVol, 0f)
+    }
+
+    @Test fun gecisOrtasindaAyniSarkidaSarincaEskiSesSusar() {
+        val s = Sim()
+        s.run(7_000)
+        assertEquals(CrossfadeMachine.Phase.FADING, s.machine.phase)
+        s.main.pos = 60_000.0
+        s.machine.onSeek()
+        assertEquals(CrossfadeMachine.Phase.IDLE, s.machine.phase)
+        assertEquals(1f, s.mainVol, 0f)
+        assertEquals(0f, s.tailVol, 0f)
+        assertTrue(!s.tail.loaded)
+    }
+
+    @Test fun asilOynaticiYuklenirkenIkinciOynaticiBaslamaz() {
+        val s = Sim()
+        s.run(5_000)
+        assertEquals(CrossfadeMachine.Phase.LOADED, s.machine.phase)
+        s.main.silentUntil = s.now + 3_000
+        s.run(1_000)
+        assertEquals(CrossfadeMachine.Phase.IDLE, s.machine.phase)
+        assertTrue(!s.tail.loaded)
+        assertEquals(1, s.track)
+    }
+
+    @Test fun uzunTamponSonundaSesHizlicaDoner() {
+        val s = Sim(mainStartup = 7_000)
+        var firstPlaying = -1L
+        var volumeAfterHalfSecond = 0f
+        s.run(25_000) {
+            if (it.track == 2 && it.main.playing(it.now)) {
+                if (firstPlaying < 0) firstPlaying = it.now
+                if (it.now - firstPlaying == 500L) volumeAfterHalfSecond = it.mainVol
+            }
+        }
+        assertEquals(2, s.track)
+        assertTrue("tampon sonrası ses: $volumeAfterHalfSecond", volumeAfterHalfSecond > 0.95f)
+        assertEquals(1f, s.mainVol, 0f)
+        assertEquals(CrossfadeMachine.Phase.IDLE, s.machine.phase)
+    }
+
+    @Test fun duraklatincaGecisSaatiIlerlemiyor() {
+        val s = Sim()
+        s.run(7_000)
+        assertEquals(CrossfadeMachine.Phase.FADING, s.machine.phase)
+        val before = s.mainVol to s.tailVol
+        s.machine.pauseClock()
+        s.now += 20_000
+        s.machine.tick(s.now)
+        assertEquals(before.first, s.mainVol, 0.001f)
+        assertEquals(before.second, s.tailVol, 0.001f)
     }
 }
