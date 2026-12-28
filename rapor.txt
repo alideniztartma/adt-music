@@ -1,0 +1,22 @@
+Performing Streamed Install
+Success
+şema (5,) ['id', 'title', 'artist', 'thumbnail', 'duration', 'artistUrl', 'likedAt', 'playCount', 'lastPlayedAt', 'totalPlayMs', 'addedAt']
+exo tabloları ['android_metadata', 'ExoPlayerVersions', 'ExoPlayerCacheIndex77558c60f1eac8b4', 'ExoPlayerDownloads', 'ExoPlayerCacheFileMetadata77558c60f1eac8b4', 'ExoPlayerCacheIndex4d492a499dcdf33d', 'ExoPlayerCacheFileMetadata4d492a499dcdf33d'] uid 77558c60f1eac8b4
+klip boyları {}
+ffmpeg 0 
+müzik ('PLAYING(3)', '3067')
+ekran ['Viewing full screen', 'To exit, swipe down from the top.', 'Got it']
+  BULUNAMADI: Duraklat
+  BULUNAMADI: Oynat
+düğme: ('PLAYING(3)', '9274') ('PLAYING(3)', '12271') ('PLAYING(3)', '15270')
+söz ['Viewing full screen', 'To exit, swipe down from the top.', 'Got it']
+işlemci (yan, kapak): (1.2, 0.0) kare/6 sn: 0
+cihaz saati Mon Dec 28 23:42:01 +01 2026
+gece parlaklık [('', '0.03')]
+dokununca []
+  BULUNAMADI: Masa saatini kapat
+kapanınca ActivityRecord{f954a58 u0 com.alideniz.adtmusic/.DeskClockActivity t9}
+çökme yok: masa saati
+arka planda işlemci (1.0, 0.0)
+çökme yok: masa saati arka plan
+çökme yok: geçmiş
