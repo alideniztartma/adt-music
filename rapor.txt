@@ -1,0 +1,25 @@
+Performing Streamed Install
+Success
+şema (5,) ['id', 'title', 'artist', 'thumbnail', 'duration', 'artistUrl', 'likedAt', 'playCount', 'lastPlayedAt', 'totalPlayMs', 'addedAt']
+exo tabloları ['android_metadata', 'ExoPlayerVersions', 'ExoPlayerCacheIndex5b1d465c3bfd22fe', 'ExoPlayerDownloads', 'ExoPlayerCacheFileMetadata5b1d465c3bfd22fe', 'ExoPlayerCacheIndex3b3216f3a5d7649c', 'ExoPlayerCacheFileMetadata3b3216f3a5d7649c'] uid 3b3216f3a5d7649c
+ffmpeg 0 
+ffmpeg 0 
+klip boyları {'klipsabit11.mp4': 171130, 'klipnormal1.mp4': 12041618}
+ffmpeg 0 
+18.6 7 [(10.2, 0, 127), (10.7, 4088, 4216), (11.0, 4216, 4344), (11.1, 4344, 4472), (11.1, 4472, 4600), (14.6, 4600, 4728), (17.4, 4728, 4856)]
+23.6 0 []
+28.6 0 []
+33.6 0 []
+38.6 0 []
+43.6 0 []
+sıkıştırılmış dosyada anahtar kareler 53
+packet,61.720000,3480240,K__
+packet,66.680000,3767042,K__
+packet,71.640000,4037470,K__
+packet,74.200000,4187814,K__
+packet,79.160000,4470622,K__
+packet,81.840000,4621333,K__
+packet,86.800000,4908337,K__
+packet,91.760000,5185174,K__
+packet,94.480000,5339488,K__
+
