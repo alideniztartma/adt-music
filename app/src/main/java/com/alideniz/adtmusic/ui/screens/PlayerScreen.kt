@@ -706,6 +706,12 @@ private fun PlayerVisualizer(playing: Boolean) {
 /** Senkron sözler: çalan satır kayan bir dolguyla vurgulanır, satıra dokununca oraya atlar. */
 @Composable
 fun LyricsPane(song: Song, progress: State<Progress>, modifier: Modifier = Modifier, animationOverride: String? = null) {
+    // Yeni şarkıda eskisinin satırı bir kare bile görünmesin; aynı şarkının zaman ayarı korunur.
+    androidx.compose.runtime.key(song.id) { LyricsPaneForSong(song, progress, modifier, animationOverride) }
+}
+
+@Composable
+private fun LyricsPaneForSong(song: Song, progress: State<Progress>, modifier: Modifier, animationOverride: String?) {
     val app = LocalContext.current.container
     val ui = LocalAppUi.current
     val c = AdtTheme.colors
@@ -721,8 +727,13 @@ fun LyricsPane(song: Song, progress: State<Progress>, modifier: Modifier = Modif
         // Zamanı kaydırınca sayfa bir an boşalmasın: yalnızca başka şarkıda ya da yeniden denemede beklet
         if (shownFor[0] != "${song.id}#$reload") value = Load.Loading
         shownFor[0] = "${song.id}#$reload"
-        value = runCatching { app.lyrics.lyricsFor(song) }
-            .fold({ Load.Ok(it) }, { Load.Err(com.alideniz.adtmusic.util.friendlyError(it)) })
+        value = try {
+            Load.Ok(app.lyrics.lyricsFor(song))
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Load.Err(com.alideniz.adtmusic.util.friendlyError(e))
+        }
     }
 
     Box(modifier.fillMaxWidth()) {
@@ -807,19 +818,24 @@ private fun SyncedLyrics(song: Song, lyrics: Lyrics, progress: State<Progress>, 
     val density = LocalDensity.current
     var userScrolling by remember { mutableStateOf(false) }
     val dragged by listState.interactionSource.collectIsDraggedAsState()
+    val moving = listState.isScrollInProgress
+    val reduceMotion = AdtTheme.reduceMotion
 
-    LaunchedEffect(dragged) {
+    LaunchedEffect(dragged, moving, userScrolling) {
         if (dragged) userScrolling = true
-        else {
-            kotlinx.coroutines.delay(2500)
+        else if (userScrolling && !moving) {
+            // Parmak kalktıktan sonra başlayan kayma da bitsin.
+            kotlinx.coroutines.delay(3200)
             userScrolling = false
         }
     }
-    LaunchedEffect(currentIndex, userScrolling) {
+    LaunchedEffect(currentIndex, userScrolling, reduceMotion) {
         if (currentIndex >= 0 && !userScrolling) {
             val anchor = with(density) { 120.dp.roundToPx() }
             val visible = listState.layoutInfo.visibleItemsInfo.firstOrNull { it.index == currentIndex }
-            if (visible != null) {
+            if (reduceMotion) {
+                listState.scrollToItem(currentIndex, -anchor)
+            } else if (visible != null) {
                 // Görünüyorsa yaylı kaydırma: Apple Music'teki gibi yumuşak "yerine oturma"
                 val delta = (visible.offset - anchor).toFloat()
                 listState.animateScrollBy(delta, spring(dampingRatio = 0.86f, stiffness = 140f))
@@ -829,6 +845,7 @@ private fun SyncedLyrics(song: Song, lyrics: Lyrics, progress: State<Progress>, 
         }
     }
 
+    Box(Modifier.fillMaxSize()) {
     LazyColumn(
         state = listState,
         contentPadding = PaddingValues(top = 120.dp, bottom = 240.dp),
@@ -862,7 +879,7 @@ private fun SyncedLyrics(song: Song, lyrics: Lyrics, progress: State<Progress>, 
                 "glow" -> if (isCurrent) 1f else 0.35f
                 "apple", "letters" -> if (isCurrent) 1f else if (i < currentIndex) 0.3f else (0.5f - distance * 0.04f).coerceAtLeast(0.28f)
                 else -> 1f
-            }.let { if (userScrolling && !isCurrent) maxOf(it, 0.6f) else it }
+            }.let { if (userScrolling && !isCurrent) maxOf(it, 0.88f) else it }
             val scale by animateFloatAsState(targetScale, spring(dampingRatio = 0.7f, stiffness = 220f), label = "lyScale")
             val alpha by animateFloatAsState(targetAlpha, tween(420), label = "lyAlpha")
             // Parmakla gezerken bütün satırlar okunur olsun
@@ -908,6 +925,20 @@ private fun SyncedLyrics(song: Song, lyrics: Lyrics, progress: State<Progress>, 
                 isCurrent -> Txt(text, baseStyle, modifier = modifier, color = c.ink)
                 animation == "apple" -> Txt(text, baseStyle, modifier = modifier, color = c.ink)
                 else -> Txt(text, baseStyle, modifier = modifier, color = if (i < currentIndex) pastColor else c.muted)
+            }
+        }
+    }
+        if (userScrolling && currentIndex >= 0) {
+            Row(
+                Modifier.align(Alignment.TopCenter).padding(top = 8.dp)
+                    .clip(androidx.compose.foundation.shape.CircleShape).background(c.surface)
+                    .press(label = "Çalan söze dön") { userScrolling = false }
+                    .padding(horizontal = 16.dp, vertical = 12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                AdtIcon(AdtIcons.Lyrics, null, tint = c.accent, size = 16.dp)
+                Spacer(Modifier.width(8.dp))
+                Txt("Çalan söze dön", AdtTheme.type.bodyStrong, color = c.ink)
             }
         }
     }
@@ -1008,14 +1039,14 @@ private fun rememberSmoothPosition(progress: State<Progress>): LongState {
     LaunchedEffect(playing) {
         val (run, speed) = playing
         if (!run) {
-            snapshotFlow { progress.value }.collect { out.longValue = clock.rest(it.position, it.seek) }
+            snapshotFlow { progress.value }.collect { out.longValue = clock.rest(it.position, it.seek).coerceIn(0, it.duration.takeIf { d -> d > 0 } ?: Long.MAX_VALUE) }
             return@LaunchedEffect
         }
         while (true) {
             val frame = withFrameMillis { it }
             val p = progress.value
             val age = if (p.at == 0L) 0L else System.nanoTime() / 1_000_000 - p.at
-            out.longValue = clock.frame(frame, p.position, age, speed, p.seek)
+            out.longValue = clock.frame(frame, p.position, age, speed, p.seek).coerceIn(0, p.duration.takeIf { it > 0 } ?: Long.MAX_VALUE)
         }
     }
     return out

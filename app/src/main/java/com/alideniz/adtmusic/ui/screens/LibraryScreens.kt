@@ -44,6 +44,7 @@ import com.alideniz.adtmusic.ui.components.DownloadButton
 import com.alideniz.adtmusic.ui.components.IconBtn
 import com.alideniz.adtmusic.ui.components.ListFilterField
 import com.alideniz.adtmusic.ui.components.matchesQuery
+import com.alideniz.adtmusic.ui.components.matchesTextQuery
 import com.alideniz.adtmusic.ui.components.queryWords
 import com.alideniz.adtmusic.ui.components.Line
 import com.alideniz.adtmusic.ui.components.MessageBlock
@@ -87,6 +88,14 @@ fun LibraryScreen() {
     ScrollTopEffect(listState)
     val incognito by app.settings.pauseHistory.flow.collectAsState()
     var allPlaylists by rememberSaveable { mutableStateOf(false) }
+    var playlistQuery by rememberSaveable { mutableStateOf("") }
+    val words = remember(playlistQuery) { queryWords(playlistQuery) }
+    val matching = remember(playlists, words) {
+        playlists.filter { p ->
+            matchesTextQuery("${p.playlist.name} ${p.playlist.description}", words)
+        }
+    }
+    val filtering = words.isNotEmpty()
 
     fun newPlaylist() = ui.show(
         SheetSpec.Input("Yeni çalma listesi", "", "Oluştur") { name ->
@@ -163,8 +172,17 @@ fun LibraryScreen() {
                 )
             }
         } else {
+            if (playlists.size > PLAYLIST_PREVIEW || filtering) item {
+                ListFilterField(playlistQuery, { playlistQuery = it }, Modifier.padding(horizontal = 16.dp, vertical = 5.dp), "Listelerimde ara")
+            }
+            if (filtering && matching.isNotEmpty()) item {
+                Txt("${matching.size} eşleşen liste", AdtTheme.type.caption, Modifier.padding(horizontal = 24.dp, vertical = 4.dp), color = c.muted)
+            }
+            if (matching.isEmpty()) item {
+                Txt("Bu adla liste bulunamadı.", AdtTheme.type.body, Modifier.padding(horizontal = 24.dp, vertical = 16.dp), color = c.muted)
+            }
             item {
-                val shown = if (allPlaylists) playlists else playlists.take(PLAYLIST_PREVIEW)
+                val shown = if (allPlaylists || filtering) matching else matching.take(PLAYLIST_PREVIEW)
                 Column(Modifier.padding(horizontal = 16.dp).fillMaxWidth().clip(premiumShape(18.dp)).background(c.surface)) {
                     shown.forEachIndexed { i, p ->
                         Row(
@@ -190,7 +208,7 @@ fun LibraryScreen() {
                         }
                         if (i < shown.lastIndex) Box(Modifier.padding(start = 78.dp).fillMaxWidth().height(1.dp).background(c.line))
                     }
-                    if (playlists.size > PLAYLIST_PREVIEW) {
+                    if (!filtering && playlists.size > PLAYLIST_PREVIEW) {
                         Box(Modifier.fillMaxWidth().height(1.dp).background(c.line))
                         Row(
                             Modifier.fillMaxWidth().press(label = if (allPlaylists) "Daha az göster" else "Tümünü gör") { allPlaylists = !allPlaylists }
