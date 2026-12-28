@@ -926,7 +926,7 @@ private val SETTINGS_SECTIONS = listOf(
     SettingsCategory("oynatici", "Oynatıcı", "Stil, arka plan, kapak, görselleştirici", AdtIcons.Play),
     SettingsCategory("sozler", "Sözler", "Animasyon, yazı, hizalama", AdtIcons.Lyrics),
     SettingsCategory("animasyon", "Animasyon ve akıcılık", "Kare hızı, geçişler, efektler, titreşim", AdtIcons.Speed),
-    SettingsCategory("calma", "Çalma ve ses", "Kalite, geçiş, ekolayzer, uyku zamanlayıcı", AdtIcons.Equalizer),
+    SettingsCategory("calma", "Çalma ve ses", "Kalite, geçiş, ekolayzer, uyku ve alarm", AdtIcons.Equalizer),
     SettingsCategory("depolama", "İndirme ve depolama", "Önbellek, indirilenler, Wi-Fi", AdtIcons.Download),
     SettingsCategory("kutuphane", "Kütüphane ve yedek", "İstatistik, rozetler, liste aktar, yedekle", AdtIcons.Library),
     SettingsCategory("bildirimler", "Bildirimler", "Yeni çıkanlar, haftalık özet, davetler", AdtIcons.Comment),
