@@ -88,6 +88,51 @@ class WrappedTest {
         assertNotNull(computeWrapped(listOf(row("a", "B", at(20, 1), -1)), WrappedPeriod.ALL, now = now))
     }
 
+    @Test fun eskiKayitlaraSureUydurulmaz() {
+        val w = computeWrapped(listOf(
+            row("old", "Biri", at(18, 21), -1), row("new", "Biri", at(20, 20), 32_000),
+        ), WrappedPeriod.MONTH, now = now)!!
+        assertEquals(32_000L, w.measuredMs)
+        assertEquals(0L, w.minutes)
+        assertEquals(1, w.unknownDurationPlays)
+        assertEquals(2, w.calendarActive.count { it })
+        assertEquals(0L, w.weekdayMinutes.sum())
+        assertEquals(2, w.weekdayPlays.sum())
+        assertEquals(0L, w.longestSession)
+    }
+
+    @Test fun tumZamanlardaTakvimSonYiliSeriTumGecmisiKapsar() {
+        val ancient = at(1, 12) - 430L * 86_400_000L
+        val rows = listOf(
+            row("a", "A", ancient, 120_000),
+            row("a", "A", ancient + 86_400_000L, 120_000),
+            row("a", "A", ancient + 2 * 86_400_000L, 120_000),
+            row("b", "B", at(20, 10), 60_000),
+        )
+        val w = computeWrapped(rows, WrappedPeriod.ALL, now = now)!!
+        assertEquals(7L, w.minutes)
+        assertEquals(365, w.totalDays)
+        assertEquals(1, w.activeDays)
+        assertEquals(4, w.periodActiveDays)
+        assertEquals(1, w.calendarActive.count { it })
+        assertEquals(3, w.longestStreak)
+        assertEquals("a", w.firstEver!!.first.id)
+    }
+
+    @Test fun zamanDilimiGunBaslangiciYazSaatiGecisindeYerelGunleUyusur() {
+        val old = java.util.TimeZone.getDefault()
+        try {
+            java.util.TimeZone.setDefault(java.util.TimeZone.getTimeZone("Europe/London"))
+            val date = Calendar.getInstance().apply { clear(); set(2026, Calendar.MARCH, 29, 12, 0) }
+            val start = com.alideniz.adtmusic.data.dayStartMs(com.alideniz.adtmusic.data.epochDay(date.timeInMillis))
+            val zero = Calendar.getInstance().apply { timeInMillis = start }
+            assertEquals(29, zero.get(Calendar.DAY_OF_MONTH))
+            assertEquals(0, zero.get(Calendar.HOUR_OF_DAY))
+        } finally {
+            java.util.TimeZone.setDefault(old)
+        }
+    }
+
     @Test fun seri() {
         val day = 86_400_000L
         val t = System.currentTimeMillis()

@@ -423,17 +423,54 @@ class ScreenshotTest {
         shot("95z-wrapped-son") {
             tap("Kütüphane"); settle(8)
             rule.onNode(androidx.compose.ui.test.hasText("ADT Wrapped") and hasClickAction()).performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick); settle(14)
+            tap("Tüm zamanlar"); settle(15)
             for (i in 1..20) {
-                if (rule.onAllNodes(androidx.compose.ui.test.hasText("Baştan")).fetchSemanticsNodes().isNotEmpty()) break
-                // İlk dokunuş animasyonu bitirir, ikincisi sayfayı çevirir
-                rule.onRoot().performTouchInput { click(androidx.compose.ui.geometry.Offset(width * 0.93f, height * 0.6f)) }; settle(3)
                 rule.onAllNodes(isRoot()).onFirst().captureRoboImage(
                     File("build/shots/95-wrapped-${"%02d".format(i)}.png").path,
                     roborazziOptions = RoborazziOptions(recordOptions = RoborazziOptions.RecordOptions(resizeScale = 0.5)),
                 )
-                rule.onRoot().performTouchInput { click(androidx.compose.ui.geometry.Offset(width * 0.93f, height * 0.6f)) }; settle(8)
+                if (rule.onAllNodes(androidx.compose.ui.test.hasText("Baştan")).fetchSemanticsNodes().isNotEmpty()) break
+                tap("İleri")
+                settle(8)
+            }
+            check(rule.onAllNodes(androidx.compose.ui.test.hasText("Baştan")).fetchSemanticsNodes().isNotEmpty()) {
+                "Wrapped özet sayfasına ulaşılamadı"
             }
             settle(20)
+            val recap = runBlocking {
+                com.alideniz.adtmusic.data.computeWrapped(app.dao.historySince(0), com.alideniz.adtmusic.data.WrappedPeriod.ALL)
+            }!!
+            val poster = com.alideniz.adtmusic.ui.screens.wrappedPoster(ApplicationProvider.getApplicationContext<AdtApp>(), recap)
+            assertEquals(1080, poster.width)
+            assertEquals(1920, poster.height)
+            File("build/shots/95-wrapped-poster.png").outputStream().use { stream ->
+                check(poster.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, stream))
+            }
+        }
+    }
+    @Test
+    @Config(sdk = [34], qualifiers = "w320dp-h640dp-xhdpi")
+    fun wrappedCompact() {
+        shot("95-compact-summary") {
+            tap("Kütüphane"); settle(8)
+            rule.onNode(androidx.compose.ui.test.hasText("ADT Wrapped") and hasClickAction()).performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+            settle(20)
+            tap("Tüm zamanlar")
+            settle(20)
+            check(rule.onAllNodes(androidx.compose.ui.test.hasText("Sesinin\nizi.")).fetchSemanticsNodes().isNotEmpty())
+            // In manual mode an idle user must not skip chapters.
+            rule.mainClock.advanceTimeBy(20_000)
+            settle(4)
+            check(rule.onAllNodes(androidx.compose.ui.test.hasText("Sesinin\nizi.")).fetchSemanticsNodes().isNotEmpty())
+            rule.onAllNodes(isRoot()).onFirst().captureRoboImage(File("build/shots/95-compact-intro.png").path)
+            for (i in 1..20) {
+                if (rule.onAllNodes(androidx.compose.ui.test.hasText("Baştan")).fetchSemanticsNodes().isNotEmpty()) break
+                tap("İleri"); settle(8)
+            }
+            check(rule.onAllNodes(androidx.compose.ui.test.hasText("Baştan")).fetchSemanticsNodes().isNotEmpty())
+            tap("Önceki bölüm"); settle(8)
+            tap("İleri"); settle(8)
+            check(rule.onAllNodes(androidx.compose.ui.test.hasText("Baştan")).fetchSemanticsNodes().isNotEmpty())
         }
     }
     @Test fun speedSheet() { playing(); shot("96-hiz", openPlayer = true) { tap("Hız") } }

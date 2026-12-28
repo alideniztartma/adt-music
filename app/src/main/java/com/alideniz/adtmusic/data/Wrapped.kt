@@ -34,15 +34,21 @@ data class WrappedData(
     val period: WrappedPeriod,
     val title: String,
     val minutes: Long,
+    /** Ölçülen gerçek süre; eski kayıtlar hariç. */
+    val measuredMs: Long,
+    val unknownDurationPlays: Int,
     val plays: Int,
     val distinctSongs: Int,
     val distinctArtists: Int,
     // ---- takvim
     val activeDays: Int,
+    val periodActiveDays: Int,
     val totalDays: Int,
     val longestStreak: Int,
     /** Dönemin ilk gününden bugüne her gün için dinlenen dakika. */
     val calendar: List<Long>,
+    /** Takvimde en az bir geçerli dinleme olan gün (süre bilinmese de). */
+    val calendarActive: List<Boolean>,
     /** Takvimin ilk gününün haftadaki yeri (0 = Pazartesi). */
     val calendarOffset: Int,
     val bigDay: Pair<Long, Long>?,
@@ -62,6 +68,7 @@ data class WrappedData(
     // ---- saat ve günler
     val hourPlays: List<Int>,
     val weekdayMinutes: List<Long>,
+    val weekdayPlays: List<Int>,
     val peakHour: Int,
     val favoriteDay: String,
     // ---- yolculuk
@@ -88,8 +95,13 @@ internal fun epochDay(ms: Long): Long = (ms + TimeZone.getDefault().getOffset(ms
 
 /** Bir epoch gününün yerel gece yarısı (ms). */
 fun dayStartMs(epochDay: Long): Long {
-    val guess = epochDay * DAY
-    return guess - TimeZone.getDefault().getOffset(guess)
+    // Önce UTC'de takvim tarihini bul: DST geçişinde UTC gece yarısının
+    // ofseti yerel gece yarısının ofsetiyle aynı olmayabilir.
+    val utc = Calendar.getInstance(TimeZone.getTimeZone("UTC")).apply { timeInMillis = epochDay * DAY }
+    return Calendar.getInstance().apply {
+        clear()
+        set(utc.get(Calendar.YEAR), utc.get(Calendar.MONTH), utc.get(Calendar.DAY_OF_MONTH))
+    }.timeInMillis
 }
 
 fun formatDay(ms: Long): String {
@@ -151,14 +163,15 @@ fun computeWrapped(
     if (rows.isEmpty()) return null
 
     val cal = Calendar.getInstance()
-    val minutes = inPeriod.sumOf { it.ms() } / 60_000L
+    val measuredMs = inPeriod.sumOf { it.ms() }
+    val minutes = measuredMs / 60_000L
     val songOf = HashMap<String, Song>()
     rows.forEach { songOf.getOrPut(it.song.id) { it.song.toSong() } }
 
     // ---------------------------------------------------------------- sıralamalar
     val bySong = rows.groupBy { it.song.id }
     val topSongs = bySong.map { (id, l) -> RankedSong(songOf.getValue(id), l.size, l.sumOf { it.ms() } / 60_000L) }
-        .sortedWith(compareByDescending<RankedSong> { it.plays }.thenByDescending { it.minutes })
+        .sortedWith(compareByDescending<RankedSong> { it.plays }.thenByDescending { it.minutes }.thenBy { it.song.id })
         .take(30)
     val byArtist = rows.filter { it.song.artist.isNotBlank() }.groupBy { it.song.artist }
     val artistsRanked = byArtist.map { (name, l) ->
@@ -169,7 +182,7 @@ fun computeWrapped(
             songs = l.map { it.song.id }.distinct().size,
             thumb = l.firstNotNullOfOrNull { it.song.thumbnail },
         )
-    }.sortedWith(compareByDescending<RankedArtist> { it.plays }.thenByDescending { it.minutes })
+    }.sortedWith(compareByDescending<RankedArtist> { it.plays }.thenByDescending { it.minutes }.thenBy { it.name })
     val topArtists = artistsRanked.take(5)
     val topArtistShare = topArtists.firstOrNull()?.let { (it.plays * 100f / rows.size).toInt() } ?: 0
     val topSongFirstPlay = topSongs.firstOrNull()?.let { t -> rows.first { it.song.id == t.song.id }.playedAt } ?: now
@@ -184,7 +197,7 @@ fun computeWrapped(
 
     // ---------------------------------------------------------------- takvim
     val firstDay = if (period == WrappedPeriod.ALL) {
-        maxOf(epochDay(all.minOf { it.playedAt }), epochDay(now) - 364)
+        maxOf(epochDay(rows.first().playedAt), epochDay(now) - 364)
     } else epochDay(since)
     val lastDay = epochDay(now)
     val totalDays = (lastDay - firstDay + 1).toInt().coerceAtLeast(1)
@@ -227,13 +240,16 @@ fun computeWrapped(
     // ---------------------------------------------------------------- saat ve gün
     val hours = IntArray(24)
     val weekday = LongArray(7)
+    val weekdayPlays = IntArray(7)
     rows.forEach {
         cal.timeInMillis = it.playedAt
         hours[cal.get(Calendar.HOUR_OF_DAY)]++
-        weekday[(cal.get(Calendar.DAY_OF_WEEK) + 5) % 7] += maxOf(it.ms(), 60_000L)
+        val day = (cal.get(Calendar.DAY_OF_WEEK) + 5) % 7
+        weekday[day] += it.ms()
+        weekdayPlays[day]++
     }
     val peakHour = hours.indices.maxByOrNull { hours[it] } ?: 20
-    val favoriteDay = DAYS_MON[weekday.indices.maxByOrNull { weekday[it] } ?: 4]
+    val favoriteDay = DAYS_MON[weekdayPlays.indices.maxByOrNull { weekdayPlays[it] } ?: 4]
 
     // ---------------------------------------------------------------- yolculuk
     val buckets: List<Triple<String, String, (Long) -> Boolean>>
@@ -294,7 +310,7 @@ fun computeWrapped(
     var sessionEnd = Long.MIN_VALUE
     val gap = 15 * 60_000L
     rows.forEach { r ->
-        val len = if (r.listenedMs >= 0) r.listenedMs else r.song.duration * 1000L
+        val len = r.ms() // bilinmeyen süreyi şarkının tam süresiyle doldurma
         if (r.playedAt > sessionEnd + gap) {
             sessions++
             sessionStart = r.playedAt
@@ -318,13 +334,17 @@ fun computeWrapped(
             WrappedPeriod.ALL -> "Tüm zamanlar"
         },
         minutes = minutes,
+        measuredMs = measuredMs,
+        unknownDurationPlays = rows.count { it.listenedMs < 0 },
         plays = rows.size,
         distinctSongs = bySong.size,
         distinctArtists = byArtist.size,
         activeDays = playedDays.count { it in firstDay..lastDay },
+        periodActiveDays = playedDays.size,
         totalDays = totalDays,
         longestStreak = longest,
         calendar = perDay.toList(),
+        calendarActive = List(totalDays) { firstDay + it in playedDays },
         calendarOffset = calendarOffset,
         bigDay = bigDay,
         topSongs = topSongs.take(5),
@@ -339,6 +359,7 @@ fun computeWrapped(
         firstEver = firstEver,
         hourPlays = hours.toList(),
         weekdayMinutes = weekday.map { it / 60_000L },
+        weekdayPlays = weekdayPlays.toList(),
         peakHour = peakHour,
         favoriteDay = favoriteDay,
         timeline = timeline,
