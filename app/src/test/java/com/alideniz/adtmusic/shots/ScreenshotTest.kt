@@ -631,14 +631,14 @@ class ScreenshotTest {
     private fun option(n: Int) { rule.onAllNodes(androidx.compose.ui.test.hasAnyAncestor(androidx.compose.ui.test.hasTestTag("options")) and hasClickAction())[n].performClick(); settle(12) }
     @Test fun guessSetup() { app.settings.guessBest.set(6480); guess("100-tahmin-basla") }
     @Test fun guessSetupDark() { dark(); guess("100b-tahmin-basla-koyu") }
-    @Test fun guessListen() = guess("101-tahmin-dinle") { tap("Başla"); settle(4); time(3_500) }
-    @Test fun guessAnswered() = guess("102-tahmin-yanit") { tap("Başla"); settle(4); time(1_500); option(0) }
-    @Test fun guessAnsweredDark() { dark(); guess("102b-tahmin-yanit-koyu") { tap("Başla"); settle(4); time(1_500); option(2) } }
+    @Test fun guessListen() = guess("101-tahmin-dinle") { tap("BAŞLA"); settle(4); time(3_500) }
+    @Test fun guessAnswered() = guess("102-tahmin-yanit") { tap("BAŞLA"); settle(4); time(1_500); option(0) }
+    @Test fun guessAnsweredDark() { dark(); guess("102b-tahmin-yanit-koyu") { tap("BAŞLA"); settle(4); time(1_500); option(2) } }
     @Test fun guessResult() = guess("103-tahmin-sonuc") {
-        tap("Başla"); settle(4)
+        tap("BAŞLA"); settle(4)
         repeat(9) { time(1_200); option(it % 4); option(0) } // ikinci dokunuş sıradakine geçer
         time(2_000); tap("Oyunu bitir"); settle(16)
     }
-    @Test @Config(sdk = [34], qualifiers = "w320dp-h568dp-xhdpi") fun guessSmall() { app.settings.fontScale.set(1.2f); guess("104-tahmin-kucuk") { tap("Başla"); settle(4); time(3_000) } }
-    @Test @Config(sdk = [34], qualifiers = "w852dp-h393dp-land-xhdpi") fun guessWide() = guess("105-tahmin-yan") { tap("Başla"); settle(4); time(3_000) }
+    @Test @Config(sdk = [34], qualifiers = "w320dp-h568dp-xhdpi") fun guessSmall() { app.settings.fontScale.set(1.2f); guess("104-tahmin-kucuk") { tap("BAŞLA"); settle(4); time(3_000) } }
+    @Test @Config(sdk = [34], qualifiers = "w852dp-h393dp-land-xhdpi") fun guessWide() = guess("105-tahmin-yan") { tap("BAŞLA"); settle(4); time(3_000) }
 }
