@@ -69,6 +69,7 @@ import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -371,10 +372,10 @@ private fun PlayerControls(state: PlayerUiState, compact: Boolean) {
         val navSize = if (tight) 48.dp else 60.dp
         val playSize = (if (tight) 64.dp else 78.dp).coerceAtMost((maxWidth - 96.dp - navSize * 2).coerceAtLeast(48.dp))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-            ModeButton(AdtIcons.Shuffle, "Karıştır", state.shuffle) { app.player.toggleShuffle() }
-            IconBtn(AdtIcons.Previous, "Önceki", { app.player.previous() }, size = navSize, iconSize = if (tight) 26.dp else 32.dp)
+            ModeButton(AdtIcons.Shuffle, "Karıştır", state.shuffle, "player-shuffle") { app.player.toggleShuffle() }
+            IconBtn(AdtIcons.Previous, "Önceki", { app.player.previous() }, size = navSize, iconSize = if (tight) 26.dp else 32.dp, modifier = Modifier.testTag("player-previous"))
             Box(
-                Modifier.size(playSize)
+                Modifier.size(playSize).testTag("player-play")
                     .clip(if (AdtTheme.corner <= 0.dp) AdtTheme.shape else androidx.compose.foundation.shape.RoundedCornerShape(playSize * 0.34f))
                     .background(c.accent)
                     .press(label = if (state.active) "Duraklat" else "Çal") { app.player.togglePlay() },
@@ -383,10 +384,11 @@ private fun PlayerControls(state: PlayerUiState, compact: Boolean) {
             IconBtn(
                 AdtIcons.Next, "Sonraki", { app.player.next() }, size = navSize, iconSize = if (tight) 26.dp else 32.dp,
                 enabled = state.hasNext || state.repeatMode != Player.REPEAT_MODE_OFF,
+                modifier = Modifier.testTag("player-next"),
             )
             ModeButton(
                 if (state.repeatMode == Player.REPEAT_MODE_ONE) AdtIcons.RepeatOne else AdtIcons.Repeat, "Tekrarla",
-                state.repeatMode != Player.REPEAT_MODE_OFF,
+                state.repeatMode != Player.REPEAT_MODE_OFF, "player-repeat",
             ) { app.player.cycleRepeat() }
         }
     }
@@ -394,10 +396,10 @@ private fun PlayerControls(state: PlayerUiState, compact: Boolean) {
 
 /** Açıkken altında nokta duran küçük düğme. */
 @Composable
-private fun ModeButton(icon: androidx.compose.ui.graphics.vector.ImageVector, desc: String, on: Boolean, onClick: () -> Unit) {
+private fun ModeButton(icon: androidx.compose.ui.graphics.vector.ImageVector, desc: String, on: Boolean, tag: String, onClick: () -> Unit) {
     val c = AdtTheme.colors
     Box(contentAlignment = Alignment.BottomCenter) {
-        IconBtn(icon, desc, onClick, tint = if (on) c.accent else c.ink, size = 48.dp, iconSize = 22.dp)
+        IconBtn(icon, desc, onClick, tint = if (on) c.accent else c.ink, size = 48.dp, iconSize = 22.dp, modifier = Modifier.testTag(tag))
         Box(Modifier.padding(bottom = 4.dp).size(4.dp).clip(androidx.compose.foundation.shape.CircleShape).background(if (on) c.accent else Color.Transparent))
     }
 }

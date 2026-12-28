@@ -4,7 +4,7 @@ import android.content.ComponentName
 import android.content.Intent
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasClickAction
-import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
@@ -63,11 +63,11 @@ class UiQualityScreenshotTest {
                 shadowOf(android.os.Looper.getMainLooper()).idle()
                 Thread.sleep(35)
             }
-            checks()
             rule.onAllNodes(isRoot()).onFirst().captureRoboImage(
                 File("build/shots/$name.png").path,
                 roborazziOptions = RoborazziOptions(recordOptions = RoborazziOptions.RecordOptions(resizeScale = 0.75)),
             )
+            checks()
         }
     }
 
@@ -87,14 +87,16 @@ class UiQualityScreenshotTest {
             Progress(80_000, 212_000, 140_000),
         )
         launch("quality-player-320", openPlayer = true) {
-            val bounds = listOf("Karıştır", "Önceki", "Çal", "Sonraki", "Tekrarla").map { caption ->
-                val control = rule.onAllNodes(hasContentDescription(caption) and hasClickAction()).onFirst()
+            val bounds = listOf("player-shuffle", "player-previous", "player-play", "player-next", "player-repeat").map { tag ->
+                // The expanded and mini player share labels; locate the full-player touch targets exactly.
+                val control = rule.onNode(hasTestTag(tag) and hasClickAction(), useUnmergedTree = true)
                 control.assertIsDisplayed()
                 control.fetchSemanticsNode().boundsInRoot
             }
-            // xhdpi: every separate button remains at least 48dp wide and none overlaps its neighbour.
-            assertTrue(bounds.all { it.width >= 95f })
-            assertTrue(bounds.zipWithNext().all { (a, b) -> a.right <= b.left + 1f })
+            // Every target remains at least 48dp wide, at the actual test-device density.
+            val minimum = 48f * ctx.resources.displayMetrics.density - 1f
+            assertTrue("Minimum $minimum px: $bounds", bounds.all { it.width >= minimum })
+            assertTrue("Overlapping controls: $bounds", bounds.zipWithNext().all { (a, b) -> a.right <= b.left + 1f })
         }
     }
 
