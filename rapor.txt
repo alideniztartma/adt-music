@@ -1,0 +1,24 @@
+Performing Streamed Install
+Success
+şema (5,) ['id', 'title', 'artist', 'thumbnail', 'duration', 'artistUrl', 'likedAt', 'playCount', 'lastPlayedAt', 'totalPlayMs', 'addedAt']
+exo tabloları ['android_metadata', 'ExoPlayerVersions', 'ExoPlayerCacheIndexc6cbd2616234d51', 'ExoPlayerDownloads', 'ExoPlayerCacheFileMetadatac6cbd2616234d51', 'ExoPlayerCacheIndex622055f8f4d4d5a5', 'ExoPlayerCacheFileMetadata622055f8f4d4d5a5'] uid c6cbd2616234d51
+ffmpeg 0 
+ffmpeg 0 
+klip boyları {'klipsabit11.mp4': 171130, 'klipnormal1.mp4': 12007056}
+ffmpeg 0 
+[off] işlemci % (uygulama, çözücü): (61.0, 0.0) kare/6 sn: 103 çalma ('PLAYING(3)', '27306') inen {}
+[off] iki döngü sonra inen {}
+çökme yok: klip off
+[cover] işlemci % (uygulama, çözücü): (69.5, 0.0) kare/6 sn: 92 çalma ('PLAYING(3)', '27495') inen {'klipnormal1.mp4': [13, 1703936]}
+[cover] iki döngü sonra inen {'klipnormal1.mp4': [13, 1703936]}
+[cover] duraklatınca kare/4 sn: 6 işlemci (5.7, 0.0)
+[cover] sözlerde klip: False
+[cover] arka planda işlemci: (0.8, 0.0)
+çökme yok: klip cover
+[back] işlemci % (uygulama, çözücü): (69.5, 0.0) kare/6 sn: 74 çalma ('PLAYING(3)', '27505') inen {'klipnormal1.mp4': [26, 3407872]}
+[back] iki döngü sonra inen {'klipnormal1.mp4': [27, 3538944]}
+[back] duraklatınca kare/4 sn: 6 işlemci (7.5, 0.0)
+[back] sözlerde klip: False
+[back] arka planda işlemci: (0.5, 0.0)
+çökme yok: klip back
+günlük: ['--------- beginning of main', '12-28 21:35:49.271  7202  7202 I ADTKLIP : bant 0.1388889 hareket [5.2152777, 10.045139, 14.083333, 10.223958]']
