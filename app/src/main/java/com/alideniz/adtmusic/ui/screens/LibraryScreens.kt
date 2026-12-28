@@ -27,6 +27,8 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
@@ -146,8 +148,10 @@ fun LibraryScreen() {
                     LibraryTile(AdtIcons.Moment, "Anıların", momentCount?.toString().orEmpty(), Modifier.weight(1f)) { ui.navigate(Routes.MOMENTS) }
                 }
             }
+            // Hikâye yıl boyunca ulaşılabilir; uzun listelerin altında kaybolmasın.
+            LibraryWrappedEntry { ui.navigate(Routes.WRAPPED) }
             Row(
-                Modifier.fillMaxWidth().padding(start = 28.dp, end = 20.dp, top = 26.dp, bottom = 8.dp),
+                Modifier.fillMaxWidth().padding(start = 24.dp, end = 16.dp, top = 24.dp, bottom = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Txt(
@@ -181,49 +185,49 @@ fun LibraryScreen() {
             if (matching.isEmpty()) item {
                 Txt("Bu adla liste bulunamadı.", AdtTheme.type.body, Modifier.padding(horizontal = 24.dp, vertical = 16.dp), color = c.muted)
             }
-            item {
-                val shown = if (allPlaylists || filtering) matching else matching.take(PLAYLIST_PREVIEW)
-                Column(Modifier.padding(horizontal = 16.dp).fillMaxWidth().clip(premiumShape(18.dp)).background(c.surface)) {
-                    shown.forEachIndexed { i, p ->
-                        Row(
-                            Modifier
-                                .fillMaxWidth()
-                                .pressRow(label = p.playlist.name, onLongClick = { ui.show(SheetSpec.PlaylistMenu(p.playlist.id, fromLibrary = true)) }) { ui.navigate(Routes.playlist(p.playlist.id)) }
-                                .padding(horizontal = 12.dp, vertical = 10.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            val art = Modifier.size(52.dp)
-                            if (p.cover != null) Cover(p.cover, art, shape = premiumShape(10.dp)) else MosaicCover(emptyList(), art, premiumShape(10.dp))
-                            Spacer(Modifier.width(14.dp))
-                            Column(Modifier.weight(1f)) {
-                                Txt(p.playlist.name, AdtTheme.type.bodyStrong, maxLines = 1)
-                                Txt(
-                                    listOfNotNull("${p.songCount} şarkı", p.playlist.description.lineSequence().firstOrNull()?.takeIf { it.isNotBlank() })
-                                        .joinToString(" · "),
-                                    AdtTheme.type.caption, color = c.muted, maxLines = 1,
-                                )
-                            }
-                            if (p.playlist.id in pinned) { AdtIcon(AdtIcons.Pin, "Başa tutturuldu", tint = c.accent, size = 16.dp); Spacer(Modifier.width(6.dp)) }
-                            AdtIcon(AdtIcons.ChevronRight, null, tint = c.faint, size = 18.dp)
+            val shown = if (allPlaylists || filtering) matching else matching.take(PLAYLIST_PREVIEW)
+            val hasMoreRow = !filtering && playlists.size > PLAYLIST_PREVIEW
+            // Büyük kütüphanelerde yalnızca ekrandaki listeler kurulur; her satır kendi sabit kimliğine sahip.
+            itemsIndexed(shown, key = { _, p -> "playlist-${p.playlist.id}" }) { i, p ->
+                val corner = premiumShape(18.dp)
+                val shape = RoundedCornerShape(
+                    topStart = if (i == 0) corner.topStart else androidx.compose.foundation.shape.ZeroCornerSize,
+                    topEnd = if (i == 0) corner.topEnd else androidx.compose.foundation.shape.ZeroCornerSize,
+                    bottomStart = if (i == shown.lastIndex && !hasMoreRow) corner.bottomStart else androidx.compose.foundation.shape.ZeroCornerSize,
+                    bottomEnd = if (i == shown.lastIndex && !hasMoreRow) corner.bottomEnd else androidx.compose.foundation.shape.ZeroCornerSize,
+                )
+                Column(Modifier.padding(horizontal = 16.dp).fillMaxWidth().clip(shape).background(c.surface)) {
+                    Row(Modifier.fillMaxWidth()
+                        .pressRow(label = p.playlist.name, onLongClick = { ui.show(SheetSpec.PlaylistMenu(p.playlist.id, fromLibrary = true)) }) { ui.navigate(Routes.playlist(p.playlist.id)) }
+                        .padding(horizontal = 12.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        val art = Modifier.size(52.dp)
+                        if (p.cover != null) Cover(p.cover, art, shape = premiumShape(10.dp)) else MosaicCover(emptyList(), art, premiumShape(10.dp))
+                        Spacer(Modifier.width(14.dp))
+                        Column(Modifier.weight(1f)) {
+                            Txt(p.playlist.name, AdtTheme.type.bodyStrong, maxLines = 2)
+                            Txt(listOfNotNull("${p.songCount} şarkı", p.playlist.description.lineSequence().firstOrNull()?.takeIf { it.isNotBlank() })
+                                .joinToString(" · "), AdtTheme.type.caption, color = c.muted, maxLines = 1)
                         }
-                        if (i < shown.lastIndex) Box(Modifier.padding(start = 78.dp).fillMaxWidth().height(1.dp).background(c.line))
+                        if (p.playlist.id in pinned) { AdtIcon(AdtIcons.Pin, "Başa tutturuldu", tint = c.accent, size = 16.dp); Spacer(Modifier.width(6.dp)) }
+                        AdtIcon(AdtIcons.ChevronRight, null, tint = c.faint, size = 18.dp)
                     }
-                    if (!filtering && playlists.size > PLAYLIST_PREVIEW) {
-                        Box(Modifier.fillMaxWidth().height(1.dp).background(c.line))
-                        Row(
-                            Modifier.fillMaxWidth().press(label = if (allPlaylists) "Daha az göster" else "Tümünü gör") { allPlaylists = !allPlaylists }
-                                .padding(horizontal = 16.dp, vertical = 13.dp),
-                            horizontalArrangement = Arrangement.Center,
-                        ) {
-                            Txt(
-                                if (allPlaylists) "Daha az göster" else "Tümünü gör (${playlists.size})",
-                                AdtTheme.type.bodyStrong, color = c.accent,
-                            )
-                        }
-                    }
+                    if (i < shown.lastIndex || hasMoreRow) Box(Modifier.padding(start = 78.dp).fillMaxWidth().height(1.dp).background(c.line))
+                }
+            }
+            if (hasMoreRow) item(key = "more-lists") {
+                Row(
+                    Modifier.padding(horizontal = 16.dp).fillMaxWidth().clip(RoundedCornerShape(bottomStart = AdtTheme.corner, bottomEnd = AdtTheme.corner))
+                        .background(c.surface).press(label = if (allPlaylists) "Daha az göster" else "Tümünü gör") { allPlaylists = !allPlaylists }
+                        .padding(horizontal = 16.dp, vertical = 13.dp),
+                    horizontalArrangement = Arrangement.Center,
+                ) {
+                    Txt(if (allPlaylists) "Daha az göster" else "Tümünü gör (${playlists.size})", AdtTheme.type.bodyStrong, color = c.accent)
                 }
             }
         }
+
         item {
             LibraryCluster(
                 "SOSYAL",
@@ -236,13 +240,34 @@ fun LibraryScreen() {
                 "SENİN İÇİN",
                 listOf(
                     LibraryEntry(AdtIcons.Following, "Takip ettiğin sanatçılar", "Yeni çıkanlardan haberin olur", followed.size.toString()) { ui.navigate(Routes.FOLLOWING) },
-                    LibraryEntry(AdtIcons.Wrapped, "ADT Wrapped", "Dinleme yılın, tek tek") { ui.navigate(Routes.WRAPPED) },
                 ),
             )
             Spacer(Modifier.height(28.dp))
             SmartShelf()
         }
         item { Spacer(Modifier.height(LocalBottomInset.current + 24.dp)) }
+    }
+}
+
+/** Özet, kullanıcı hiç dinlememiş olsa bile keşfedilebilir. */
+@Composable
+private fun LibraryWrappedEntry(onClick: () -> Unit) {
+    val lime = Color(0xFFDCFA79)
+    val paper = Color(0xFFF8F4EC)
+    Row(Modifier.padding(horizontal = 16.dp).padding(top = 14.dp).fillMaxWidth()
+        .clip(premiumShape(18.dp)).background(Color(0xFF111322))
+        .press(label = "ADT Wrapped", onClick = onClick).padding(14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(Modifier.size(42.dp).clip(premiumShape(10.dp)).background(lime), contentAlignment = Alignment.Center) {
+            AdtIcon(AdtIcons.Wrapped, null, tint = Color(0xFF111322), size = 24.dp)
+        }
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f)) {
+            Txt("ADT Wrapped", AdtTheme.type.title, color = paper)
+            Txt("Sesinin izi · Dinleme hikâyen", AdtTheme.type.caption, color = paper.copy(alpha = 0.78f), maxLines = 2)
+        }
+        AdtIcon(AdtIcons.ChevronRight, null, tint = lime, size = 22.dp)
     }
 }
 
