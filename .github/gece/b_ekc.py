@@ -1,0 +1,6 @@
+sh("dumpsys battery set level 80; dumpsys battery set ac 1")
+sh("svc data disable"); time.sleep(2)
+oynat("Gece Vapuru", ayarlar("cover")); time.sleep(3)
+for i in range(6): time.sleep(5); yaz(round(time.time() % 1000, 1), len(ARALIK), ARALIK[-14:]); ARALIK.clear()
+yaz("sıkıştırılmış dosyada anahtar kareler", subprocess.run(["ffprobe", "-v", "error", "-select_streams", "v", "-show_entries", "packet=pts_time,pos,flags", "-of", "csv", f"{KOK}/klipnormal1.mp4"], capture_output=True, text=True).stdout.count("K"))
+yaz(subprocess.run(f"ffprobe -v error -select_streams v -show_entries packet=pts_time,pos,flags -of csv {KOK}/klipnormal1.mp4 | grep K | awk -F, '$2>60 && $2<95'", shell=True, capture_output=True, text=True).stdout)
