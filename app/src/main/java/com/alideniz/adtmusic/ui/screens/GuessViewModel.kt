@@ -119,6 +119,8 @@ class GuessViewModel(private val app: AppContainer) : ViewModel() {
         val source = sources?.firstOrNull { it.key == selected } ?: return
         val rounds = GuessGame.rounds(source.songs.map { it.track() }, Random.Default, asked)
         if (rounds.isEmpty()) return
+        // Birlikte dinlerken müzik iki telefonda birden yürür: oyunun sesiyle karışmasın
+        if (app.listen.session.value != null) { app.toast("Önce birlikte dinlemeyi bitir, sonra oynayalım"); return }
         if (app.player.state.value.active) { resumeMusic = true; app.player.pause() }
         songs = source.songs.associateBy { it.id }
         answers.clear(); queue.clear(); queue += rounds
