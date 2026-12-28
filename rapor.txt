@@ -1,0 +1,42 @@
+Performing Streamed Install
+Success
+şema (5,) ['id', 'title', 'artist', 'thumbnail', 'duration', 'artistUrl', 'likedAt', 'playCount', 'lastPlayedAt', 'totalPlayMs', 'addedAt']
+exo tabloları ['android_metadata', 'ExoPlayerVersions', 'ExoPlayerCacheIndex30f7f912da19d720', 'ExoPlayerDownloads', 'ExoPlayerCacheFileMetadata30f7f912da19d720', 'ExoPlayerCacheIndex5e8a35d3b10abea5', 'ExoPlayerCacheFileMetadata5e8a35d3b10abea5'] uid 30f7f912da19d720
+klip boyları {}
+ffmpeg 0 
+alarm sesi açık mı: - STREAM_ALARM:
+   Muted: false
+   Muted Internally: false
+   Min: 1
+Failed to write while dumping service audio: Broken pipe
+
+  BULUNAMADI: Alarmı kur
+KURULDU: [] yok
+çökme yok: alarm kurma
+sonraki alarm: null ['Next alarm clock information:']
+süreç: 6194 ekran: ['mWakefulness=Asleep']
+SAAT 07:00: Tue Dec 29 07:00:06 UTC 2026 servis False üstte yok ses [] ekran: ['mWakefulness=Asleep']
+alarm bir kez miydi: yok []
+çökme yok: alarm çalma
+  BULUNAMADI: 10 dk ertele
+ERTELE: servis False [] yok
+ERTELENEN ÇALDI: False yok
+  BULUNAMADI: Kapat
+KAPAT: servis False [] ses []
+çökme yok: ertele ve kapat
+  BULUNAMADI: Alarmı kur
+GÜNLÜ: yok []
+KULLANIRKEN: False ActivityRecord{f4c1eed u0 com.google.android.apps.nexuslauncher/.NexusLauncherActivity t7} yok
+  BULUNAMADI: Kapat
+bildirimden kapat: False yarına kuruldu mu: []
+çökme yok: bildirimli alarm
+  BULUNAMADI: Dinlemeye devam et
+DEVAM: servis False çalma ('PAUSED(2)', '5264') yok
+çökme yok: devam et
+durdurunca: []
+AÇILIŞTAN SONRA: []
+çökme yok: açılış
+yedek kuruldu: ['tag=*walarm*:com.alideniz.adtmusic.WAKE_RING', 'tag=*walarm*:com.alideniz.adtmusic.WAKE_RING']
+YEDEK SES: True ['AudioPlaybackConfiguration piid:135 deviceId:2 type:android.media.MediaPlayer u/pid:10192/7647 state:started attr:AudioAttributes: usage=USAGE_ALARM content=CONTENT_TYPE_'] topResumedActivity=ActivityRecord{6599aae u0 com.alideniz.adtmusic/.WakeActivity t11}
+kapandı: True
+çökme yok: yedek ses
