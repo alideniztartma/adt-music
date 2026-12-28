@@ -122,11 +122,11 @@ class WrappedTest {
     @Test fun zamanDilimiGunBaslangiciYazSaatiGecisindeYerelGunleUyusur() {
         val old = java.util.TimeZone.getDefault()
         try {
-            java.util.TimeZone.setDefault(java.util.TimeZone.getTimeZone("Europe/London"))
-            val date = Calendar.getInstance().apply { clear(); set(2026, Calendar.MARCH, 29, 12, 0) }
+            java.util.TimeZone.setDefault(java.util.TimeZone.getTimeZone("Australia/Sydney"))
+            val date = Calendar.getInstance().apply { clear(); set(2026, Calendar.OCTOBER, 4, 12, 0) }
             val start = com.alideniz.adtmusic.data.dayStartMs(com.alideniz.adtmusic.data.epochDay(date.timeInMillis))
             val zero = Calendar.getInstance().apply { timeInMillis = start }
-            assertEquals(29, zero.get(Calendar.DAY_OF_MONTH))
+            assertEquals(4, zero.get(Calendar.DAY_OF_MONTH))
             assertEquals(0, zero.get(Calendar.HOUR_OF_DAY))
         } finally {
             java.util.TimeZone.setDefault(old)

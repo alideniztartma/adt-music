@@ -443,6 +443,11 @@ class ScreenshotTest {
             val poster = com.alideniz.adtmusic.ui.screens.wrappedPoster(ApplicationProvider.getApplicationContext<AdtApp>(), recap)
             assertEquals(1080, poster.width)
             assertEquals(1920, poster.height)
+            // The synthetic long title must not cross the right safe margin.
+            val paper = android.graphics.Color.rgb(248, 244, 236)
+            for (y in 1300 until 1600 step 2) for (x in 1020 until 1080 step 2) {
+                check(poster.getPixel(x, y) != paper) { "Paylaşım görselinde sağ kenar taşması" }
+            }
             File("build/shots/95-wrapped-poster.png").outputStream().use { stream ->
                 check(poster.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, stream))
             }

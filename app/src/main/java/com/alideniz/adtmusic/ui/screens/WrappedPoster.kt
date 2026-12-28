@@ -10,7 +10,7 @@ import android.graphics.RectF
 import android.graphics.Shader
 import android.graphics.Typeface
 import android.text.TextPaint
-import android.text.TextUtils
+import android.graphics.Rect
 import androidx.core.content.res.ResourcesCompat
 import com.alideniz.adtmusic.R
 import com.alideniz.adtmusic.data.WrappedData
@@ -41,10 +41,31 @@ internal fun wrappedPoster(context: Context, w: WrappedData): Bitmap {
         text.color = color
         text.typeface = if (heavy) bold else regular
         text.textSize = size
-        val measured = text.measureText(value)
-        if (measured > width) text.textSize = (size * width / measured).coerceAtLeast(min)
-        val visible = TextUtils.ellipsize(value.replace('\n', ' '), text, width, TextUtils.TruncateAt.END)
-        canvas.drawText(visible.toString(), x, y, text)
+        val plain = value.replace(Regex("[\\r\\n]+"), " ").trim()
+        val bounds = Rect()
+        // Check advances and actual glyph bounds, with a conservative character
+        // budget for font substitution on some Android devices.
+        fun extent(s: String): Float {
+            text.getTextBounds(s, 0, s.length, bounds)
+            return maxOf(text.measureText(s), bounds.right.toFloat(),
+                s.codePointCount(0, s.length) * text.textSize * .60f)
+        }
+        val safeWidth = (width - 14f).coerceAtLeast(1f)
+        val initial = extent(plain)
+        if (initial > safeWidth) text.textSize = (size * safeWidth / initial).coerceAtLeast(min)
+        var visible = plain
+        if (extent(plain) > safeWidth) {
+            var end = plain.length
+            do {
+                end = plain.offsetByCodePoints(end, -1)
+                visible = plain.substring(0, end).trimEnd() + "…"
+            } while (end > 0 && extent(visible) > safeWidth)
+        }
+        // No glyph may paint outside its column.
+        canvas.save()
+        canvas.clipRect(x, y + text.ascent() - 6f, x + width, y + text.descent() + 6f)
+        canvas.drawText(visible, x, y, text)
+        canvas.restore()
     }
     fun box(left: Float, top: Float, right: Float, bottom: Float) {
         shape.style = Paint.Style.FILL

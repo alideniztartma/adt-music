@@ -351,7 +351,7 @@ private fun StoryPlayer(w: WrappedData, modifier: Modifier = Modifier) {
         ) { index ->
             val page = pages[index]
             val pal = page.palette()
-            Box(
+            BoxWithConstraints(
                 Modifier.fillMaxSize().graphicsLayer {
                     if (!reduceMotion) {
                         val distance = kotlin.math.abs((pager.currentPage - index) + pager.currentPageOffsetFraction).coerceIn(0f, 1f)
@@ -362,33 +362,45 @@ private fun StoryPlayer(w: WrappedData, modifier: Modifier = Modifier) {
                     .border(1.dp, pal.fg.copy(alpha = .13f), CardShape),
             ) {
                 Backdrop(pal, index)
+                val compact = maxHeight < 540.dp
+                val inset = if (compact) 14.dp else 22.dp
                 Column(
-                    Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp),
-                    verticalArrangement = Arrangement.spacedBy(13.dp),
+                    Modifier.fillMaxSize().verticalScroll(rememberScrollState()).heightIn(min = maxHeight).padding(inset),
+                    verticalArrangement = Arrangement.SpaceBetween,
                 ) {
+                  Column(verticalArrangement = Arrangement.spacedBy(if (compact) 8.dp else 15.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Txt(page.label, AdtTheme.type.label, Modifier.weight(1f), color = pal.accent)
                         Txt("%02d / %02d".format(Locale.ROOT, index + 1, pages.size), AdtTheme.type.caption, color = pal.secondary)
                     }
                     when (page) {
-                        Chapter.COVER -> CoverChapter(w, pal)
+                        Chapter.COVER -> CoverChapter(w, pal, compact)
                         Chapter.TIME -> TimeChapter(w, pal)
-                        Chapter.DAYS -> DaysChapter(w, pal)
-                        Chapter.ARTIST -> ArtistChapter(w, pal)
+                        Chapter.DAYS -> DaysChapter(w, pal, compact)
+                        Chapter.ARTIST -> ArtistChapter(w, pal, compact)
                         Chapter.TRACKS -> TracksChapter(w, pal)
                         Chapter.QUIZ -> QuizChapter(w, pal, picked) { picked = it }
                         Chapter.DISCOVERY -> DiscoveryChapter(w, pal)
                         Chapter.REPEAT -> RepeatChapter(w, pal)
-                        Chapter.CLOCK -> ClockChapter(w, pal)
+                        Chapter.CLOCK -> ClockChapter(w, pal, compact)
                         Chapter.JOURNEY -> JourneyChapter(w, pal)
                         Chapter.HABITS -> HabitsChapter(w, pal)
                         Chapter.SIGNATURE -> SignatureChapter(w, pal)
                         Chapter.SUMMARY -> SummaryChapter(
-                            w, pal, saving, saved, sharing,
+                            w, pal, saving, saved, sharing, compact,
                             onShare = { share() }, onSave = { savePlaylist() },
                             onPlay = { auto = false; app.player.play(w.playlistSongs); app.toast("Wrapped listen çalıyor") },
                         )
                     }
+                  }
+                  if (!compact) {
+                      Row(Modifier.fillMaxWidth().padding(top = 15.dp), verticalAlignment = Alignment.CenterVertically) {
+                          Box(Modifier.size(7.dp).clip(CircleShape).background(pal.accent))
+                          Spacer(Modifier.width(7.dp))
+                          Txt("SESİNİN İZİ", AdtTheme.type.label, color = pal.secondary, modifier = Modifier.weight(1f))
+                          Txt(w.title, AdtTheme.type.caption, color = pal.secondary, maxLines = 1)
+                      }
+                  }
                 }
             }
         }
@@ -415,6 +427,7 @@ private fun StoryPlayer(w: WrappedData, modifier: Modifier = Modifier) {
 private fun RecapIcon(icon: ImageVector, label: String, enabled: Boolean = true, onClick: () -> Unit) {
     Box(
         Modifier.size(48.dp).clip(RoundedCornerShape(15.dp)).background(Color.White.copy(alpha = .07f))
+            .semantics { contentDescription = label }
             .press(enabled = enabled, label = label, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
@@ -511,16 +524,16 @@ private fun Metric(value: String, label: String, pal: Palette, modifier: Modifie
 private fun SectionTitle(title: String, pal: Palette) { Txt(title, hero(37), color = pal.fg) }
 
 @Composable
-private fun ColumnScope.CoverChapter(w: WrappedData, pal: Palette) {
+private fun ColumnScope.CoverChapter(w: WrappedData, pal: Palette, compact: Boolean) {
     Txt(w.title, AdtTheme.type.label, color = pal.accent)
-    Txt("ADT\nWrapped", hero(59), color = pal.fg)
-    Txt("Sesinin izi.", AdtTheme.type.headline, color = pal.accent)
-    SignalArt(w.hourPlays, pal.accent, Modifier.fillMaxWidth().height(194.dp))
+    Txt("ADT\nWrapped", hero(if (compact) 43 else 59), color = pal.fg)
+    Txt("Sesinin izi.", if (compact) AdtTheme.type.title else AdtTheme.type.headline, color = pal.accent)
+    SignalArt(w.hourPlays, pal.accent, Modifier.fillMaxWidth().height(if (compact) 100.dp else 222.dp))
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Metric(fmt(w.plays), "dinleme", pal, Modifier.weight(1f))
         Metric(fmt(w.distinctSongs), "farklı şarkı", pal, Modifier.weight(1f))
     }
-    Copy("Müzik takviminde bıraktığın izlere yakından bak. Her sayı ADT Music'teki kayıtlarından geliyor.", pal)
+    Copy(if (compact) "Gerçek ADT kayıtların, sana özel." else "Müzik takviminde bıraktığın izlere yakından bak. Her sayı ADT Music'teki kayıtlarından geliyor.", pal)
     Txt("Kaydır ya da İleri'ye dokun", AdtTheme.type.caption, color = pal.accent)
 }
 
@@ -553,7 +566,7 @@ private fun TimeChapter(w: WrappedData, pal: Palette) {
 }
 
 @Composable
-private fun DaysChapter(w: WrappedData, pal: Palette) {
+private fun DaysChapter(w: WrappedData, pal: Palette, compact: Boolean) {
     SectionTitle("Her nokta bir iz.", pal)
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Metric("${fmt(w.activeDays)} / ${fmt(w.totalDays)}", "müzikli gün", pal, Modifier.weight(1f))
@@ -562,25 +575,43 @@ private fun DaysChapter(w: WrappedData, pal: Palette) {
     val perDay = w.calendar
     val weeks = (w.calendarOffset + perDay.size + 6) / 7
     val description = "${w.activeDays} müzikli gün, ${w.totalDays} takvim günü; ${w.longestStreak} gün seri"
+    val shortCalendar = weeks <= 12
+    if (shortCalendar) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
+            listOf("Pt", "Sa", "Ça", "Pe", "Cu", "Ct", "Pz").forEach { day ->
+                Txt(day, AdtTheme.type.caption, color = pal.secondary)
+            }
+        }
+    }
     Canvas(
-        Modifier.fillMaxWidth().height(if (weeks > 20) 170.dp else 124.dp).semantics { contentDescription = description },
+        Modifier.fillMaxWidth().height(
+            if (shortCalendar) (if (compact) (weeks * 22).coerceIn(60, 130) else (weeks * 32).coerceIn(100, 240)).dp
+            else if (compact) 126.dp else 176.dp,
+        ).semantics { contentDescription = description },
     ) {
-        // For a whole year use two 26-week rows. Month view remains as a single strip.
-        val columns = minOf(weeks, 27).coerceAtLeast(1)
-        val sections = (weeks + columns - 1) / columns
-        val gap = 2.dp.toPx()
-        val cell = minOf((size.width - (columns - 1) * gap) / columns, (size.height - (sections - 1) * 7.dp.toPx() - sections * 6 * gap) / (sections * 7))
-            .coerceAtLeast(1f)
+        val gap = if (shortCalendar) 5.dp.toPx() else 2.dp.toPx()
+        val columns = if (shortCalendar) 7 else minOf(weeks, 27).coerceAtLeast(1)
+        val sections = if (shortCalendar) 1 else (weeks + columns - 1) / columns
+        val rows = if (shortCalendar) weeks else sections * 7
+        val bandGap = if (shortCalendar) 0f else 7.dp.toPx()
+        val cellW = (size.width - (columns - 1) * gap) / columns
+        val cellH = (size.height - (rows - 1) * gap - (sections - 1) * bandGap) / rows
+        val tileW = if (shortCalendar) cellW else minOf(cellW, cellH)
+        val tileH = if (shortCalendar) minOf(cellH, tileW) else tileW
+        val left = (size.width - (columns * tileW + (columns - 1) * gap)) / 2
         val max = (perDay.maxOrNull() ?: 1L).coerceAtLeast(1L)
         for (day in perDay.indices) {
             val slot = day + w.calendarOffset
             val week = slot / 7
-            val x = (week % columns) * (cell + gap)
-            val y = (week / columns) * (7 * (cell + gap) + 7.dp.toPx()) + (slot % 7) * (cell + gap)
+            val col = if (shortCalendar) slot % 7 else week % columns
+            val row = if (shortCalendar) week else (week / columns) * 7 + slot % 7
+            val x = left + col * (tileW + gap)
+            val y = row * (tileH + gap) + if (shortCalendar) 0f else (week / columns) * bandGap
             val active = w.calendarActive[day]
             val shade = if (!active && perDay[day] == 0L) pal.fg.copy(alpha = .12f)
                 else pal.accent.copy(alpha = .34f + .66f * perDay[day].toFloat() / max)
-            drawRoundRect(shade, Offset(x, y), Size(cell, cell), androidx.compose.ui.geometry.CornerRadius(2.dp.toPx()))
+            drawRoundRect(shade, Offset(x, y), Size(tileW, tileH),
+                androidx.compose.ui.geometry.CornerRadius(if (shortCalendar) 5.dp.toPx() else 2.dp.toPx()))
         }
     }
     Copy(if (w.period == WrappedPeriod.ALL) "Takvim son 365 günü; seri tüm kayıtlı geçmişi kapsar." else "Açık renk daha çok ölçülen süreyi gösterir.", pal)
@@ -592,12 +623,12 @@ private fun DaysChapter(w: WrappedData, pal: Palette) {
 }
 
 @Composable
-private fun ArtistChapter(w: WrappedData, pal: Palette) {
+private fun ArtistChapter(w: WrappedData, pal: Palette, compact: Boolean) {
     val a = w.topArtists.first()
-    Txt("01", hero(85), color = Night.copy(alpha = .21f))
-    Txt(a.name, hero(43), color = pal.fg, maxLines = 3)
+    Txt("01", hero(if (compact) 48 else 72), color = Night.copy(alpha = .21f))
+    Txt(a.name, hero(if (compact) 35 else 43), color = pal.fg, maxLines = 3)
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        Cover(a.thumb, Modifier.size(88.dp), shape = CircleShape)
+        Cover(a.thumb, Modifier.size(if (compact) 76.dp else 142.dp), shape = CircleShape)
         Column(Modifier.weight(1f)) {
             Txt("%${w.topArtistShare}", hero(44), color = pal.fg)
             Copy("dinlemelerinin payı", pal)
@@ -605,7 +636,7 @@ private fun ArtistChapter(w: WrappedData, pal: Palette) {
     }
     Copy("${fmt(a.plays)} dinleme · ${fmt(a.songs)} farklı şarkı. Kayıtlarında en çok yer alan sanatçı.", pal)
     w.topArtists.drop(1).take(4).forEachIndexed { index, artist ->
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(Modifier.fillMaxWidth().heightIn(min = if (compact) 24.dp else 38.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Txt("%02d".format(Locale.ROOT, index + 2), AdtTheme.type.label, color = pal.secondary)
             Txt(artist.name, AdtTheme.type.bodyStrong, Modifier.weight(1f), color = pal.fg, maxLines = 1)
             Txt(fmt(artist.plays), AdtTheme.type.caption, color = pal.secondary)
@@ -706,11 +737,11 @@ private fun RepeatChapter(w: WrappedData, pal: Palette) {
 }
 
 @Composable
-private fun ClockChapter(w: WrappedData, pal: Palette) {
+private fun ClockChapter(w: WrappedData, pal: Palette, compact: Boolean) {
     SectionTitle("Ritmini yakaladık.", pal)
     Txt(hourLabel(w.peakHour), hero(62), color = pal.accent)
     Copy("En çok dinleme kaydı bu saat diliminde başladı.", pal)
-    Box(Modifier.fillMaxWidth().height(154.dp), contentAlignment = Alignment.Center) {
+    Box(Modifier.fillMaxWidth().height(if (compact) 118.dp else 221.dp), contentAlignment = Alignment.Center) {
         Canvas(Modifier.fillMaxHeight().aspectRatio(1f).semantics {
             contentDescription = w.hourPlays.mapIndexed { h, count -> "${hourLabel(h)} · $count dinleme" }.joinToString(", ")
         }) {
@@ -816,19 +847,19 @@ private fun SignatureChapter(w: WrappedData, pal: Palette) {
 
 @Composable
 private fun SummaryChapter(
-    w: WrappedData, pal: Palette, saving: Boolean, saved: Boolean, sharing: Boolean,
+    w: WrappedData, pal: Palette, saving: Boolean, saved: Boolean, sharing: Boolean, compact: Boolean,
     onShare: () -> Unit, onSave: () -> Unit, onPlay: () -> Unit,
 ) {
     Txt("${w.title} / SESİNİN İZİ", AdtTheme.type.label, color = pal.accent)
-    SectionTitle("İşte senin özetin.", pal)
+    Txt("İşte senin özetin.", hero(if (compact) 30 else 37), color = pal.fg)
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
         Metric(durationLabel(w), "ölçülen müzik", pal, Modifier.weight(1f))
         Metric(fmt(w.plays), "dinleme", pal, Modifier.weight(1f))
     }
     Txt("01  /  ŞARKI", AdtTheme.type.label, color = pal.accent)
-    Txt(w.topSongs.first().song.title, AdtTheme.type.headline, color = pal.fg, maxLines = 3)
+    Txt(w.topSongs.first().song.title, if (compact) AdtTheme.type.title else AdtTheme.type.headline, color = pal.fg, maxLines = 2)
     Txt("01  /  SANATÇI", AdtTheme.type.label, color = pal.accent)
-    Txt(artistLabel(w), AdtTheme.type.headline, color = pal.fg, maxLines = 3)
+    Txt(artistLabel(w), if (compact) AdtTheme.type.title else AdtTheme.type.headline, color = pal.fg, maxLines = 2)
     if (hasSignature(w)) Txt(w.personality.name, AdtTheme.type.title, color = pal.accent)
     RecapButton(if (sharing) "Hazırlanıyor…" else "Özeti paylaş · 9:16", AdtIcons.Share, Modifier.fillMaxWidth(), !sharing, onClick = onShare)
     RecapButton(if (saved) "Liste hazır" else if (saving) "Kaydediliyor…" else "Listeye kaydet",
