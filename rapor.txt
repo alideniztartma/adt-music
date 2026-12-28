@@ -1,0 +1,19 @@
+Performing Streamed Install
+Success
+şema (5,) ['id', 'title', 'artist', 'thumbnail', 'duration', 'artistUrl', 'likedAt', 'playCount', 'lastPlayedAt', 'totalPlayMs', 'addedAt']
+exo tabloları ['android_metadata', 'ExoPlayerVersions', 'ExoPlayerCacheIndex47d74de0df2deddc', 'ExoPlayerDownloads', 'ExoPlayerCacheFileMetadata47d74de0df2deddc', 'ExoPlayerCacheIndex241bbfabd7870cb3', 'ExoPlayerCacheFileMetadata241bbfabd7870cb3'] uid 241bbfabd7870cb3
+ffmpeg 0 
+ffmpeg 0 
+klip boyları {'klipsabit11.mp4': 171130, 'klipnormal1.mp4': 12015515}
+ffmpeg 0 
+sabit klip kaydı: cat: /data/data/com.alideniz.adtmusic/shared_prefs/adt_clips.xml: No such file or directory
+
+  BULUNAMADI: Bu şarkıda hareketli kapağı kapat
+çökme yok: stiller
+düşük pilde istek {}
+çökme yok: koyu
+GERÇEK: --------- beginning of main
+12-28 21:36:40.564  8811  8854 I ADTKLIP : gerçek arama: Nalan
+cat: /data/data/com.alideniz.adtmusic/shared_prefs/adt_clips.xml: No such file or directory
+
+çökme yok: gerçek klip
