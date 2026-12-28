@@ -138,7 +138,7 @@ class Settings(context: Context) {
     /** "tint", "plain" veya "blur" */
     val playerBackground = Pref("player_background", "tint")
     /** "word", "apple", "letters" (harf harf), "fill", "glow", "focus" */
-    val lyricsAnimation = Pref("lyrics_animation", "word")
+    val lyricsAnimation = Pref("lyrics_animation", "letters")
     /** "start" veya "center" */
     val lyricsAlign = Pref("lyrics_align", "start")
     val keepScreenOnLyrics = Pref("keep_screen_on_lyrics", true)

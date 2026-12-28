@@ -21,6 +21,28 @@ object PlayOrder {
         return (rest.take(pos + 1) + inserted.filter { it in order } + rest.drop(pos + 1)).toIntArray()
     }
 
+    /** Var olan bir öğeyi çoğaltmadan sıradaki yap; çalan öğeyi oynatma. */
+    fun existingNext(order: IntArray, current: Int, item: Int): IntArray {
+        if (current == item || current !in order || item !in order) return order
+        return placeNext(order, current, item, 1)
+    }
+
+    /** Karıştırılmayan sırada moveMediaItem için hedef fiziksel indeks. */
+    fun nextIndex(current: Int, item: Int, size: Int): Int? {
+        if (current !in 0 until size || item !in 0 until size || item == current) return null
+        return if (item < current) current else current + 1
+    }
+
+    /** Önce çıkarılan yerlerden sonra geri kalan sıranın yeniden numaralanmış hali. */
+    fun afterRemoving(order: IntArray, indices: Collection<Int>): IntArray {
+        val descending = indices.distinct().sortedDescending()
+        return descending.fold(order) { result, i -> removed(result, i, i + 1) }
+    }
+
+    /** Geri al, bu arada kullanıcının yeni eklediği veya taşıdığı öğeleri asla silmesin. */
+    fun <T> canUndo(expected: List<T>, actual: List<T>, expectedOrder: IntArray, actualOrder: IntArray): Boolean =
+        expected == actual && expectedOrder.contentEquals(actualOrder)
+
     /** Karıştırma düzeni: çalan şarkı başta, kalanlar rastgele. Böylece listenin tamamı çalınır. */
     fun shuffledFrom(size: Int, current: Int, random: Random = Random.Default): IntArray {
         val rest = (0 until size).filter { it != current }.shuffled(random)

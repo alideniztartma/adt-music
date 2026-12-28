@@ -56,7 +56,9 @@ internal fun LetterLine(
 ) {
     val color = AdtTheme.colors.ink
     // Uygulamadaki "Animasyonları azalt" ya da telefonun kendi ayarı: harfler yerinde durur, yalnızca parlar
-    val systemStill = remember { !ValueAnimator.areAnimatorsEnabled() }
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val systemStill = remember { !ValueAnimator.areAnimatorsEnabled() ||
+        context.getSystemService(android.os.PowerManager::class.java)?.isPowerSaveMode == true }
     val still = AdtTheme.reduceMotion || systemStill
     val active by animateFloatAsState(if (current) 1f else 0f, tween(420), label = "lyLetters")
     val clock by rememberUpdatedState(atMs)

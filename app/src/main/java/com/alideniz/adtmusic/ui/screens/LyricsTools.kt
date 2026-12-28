@@ -49,13 +49,13 @@ internal val LYRIC_ANIMATIONS = listOf(
 internal val LYRIC_SIZES = listOf(22 to "Küçük", 26 to "Orta", 32 to "Büyük", 38 to "Dev")
 
 /** Bir dokunuş sözleri bu kadar kaydırır. */
-private const val STEP_MS = 500L
+private const val STEP_MS = 250L
 
 /** "0,5 sn öne alındı" gibi kısa anlatım. */
 internal fun shiftText(ms: Long): String {
     if (ms == 0L) return "Zamanı değiştirilmedi"
     val a = kotlin.math.abs(ms)
-    val sec = if (a % 1000 == 0L) "${a / 1000}" else String.format(java.util.Locale("tr"), "%.1f", a / 1000.0)
+    val sec = java.text.DecimalFormat("0.##", java.text.DecimalFormatSymbols(java.util.Locale("tr"))).format(a / 1000.0)
     return "$sec sn ${if (ms > 0) "öne alındı" else "geri alındı"}"
 }
 
@@ -67,13 +67,13 @@ fun LyricsToolsContent(spec: SheetSpec.LyricsTools, ui: AppUi) {
     val song = spec.song
     val scope = rememberCoroutineScope()
     val version by app.lyrics.version.collectAsState()
-    var offset by remember { mutableStateOf<Long?>(null) }
-    LaunchedEffect(version) { offset = app.lyrics.offset(song.id) }
+    var offset by remember(song.id) { mutableStateOf<Long?>(null) }
+    LaunchedEffect(song.id, version) { offset = app.lyrics.offset(song.id) }
 
-    var query by remember { mutableStateOf("${Lrc.cleanArtist(song.artist)} ${Lrc.cleanTitle(song.title, song.artist)}".trim()) }
-    var asked by remember { mutableIntStateOf(0) }
-    var results by remember { mutableStateOf<Load<List<LyricsRepository.Choice>>?>(null) }
-    LaunchedEffect(asked) {
+    var query by remember(song.id) { mutableStateOf("${Lrc.cleanArtist(song.artist)} ${Lrc.cleanTitle(song.title, song.artist)}".trim()) }
+    var asked by remember(song.id) { mutableIntStateOf(0) }
+    var results by remember(song.id) { mutableStateOf<Load<List<LyricsRepository.Choice>>?>(null) }
+    LaunchedEffect(song.id, asked) {
         if (asked == 0 || query.isBlank()) return@LaunchedEffect
         results = Load.Loading
         results = try {
@@ -100,25 +100,19 @@ fun LyricsToolsContent(spec: SheetSpec.LyricsTools, ui: AppUi) {
                 Spacer(Modifier.height(8.dp))
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                ShiftTile("−0,5 sn", "Söz önden gidiyor", Modifier.weight(1f)) { scope.launch { app.lyrics.shift(song.id, -STEP_MS) } }
-                ShiftTile("+0,5 sn", "Söz geç kalıyor", Modifier.weight(1f)) { scope.launch { app.lyrics.shift(song.id, STEP_MS) } }
+                ShiftTile("−0,25 sn", "Söz önden gidiyor", Modifier.weight(1f)) { scope.launch { app.lyrics.shift(song.id, -STEP_MS) } }
+                ShiftTile("+0,25 sn", "Söz geç kalıyor", Modifier.weight(1f)) { scope.launch { app.lyrics.shift(song.id, STEP_MS) } }
             }
             Row(Modifier.fillMaxWidth().padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                 Txt(shiftText(ms), AdtTheme.type.caption, Modifier.weight(1f).padding(vertical = 12.dp), color = c.muted)
                 if (ms != 0L) Txt(
                     "SIFIRLA", AdtTheme.type.label, color = c.accent,
-                    modifier = Modifier.press(label = "Sıfırla") { scope.launch { app.lyrics.shift(song.id, -ms) } }.padding(vertical = 12.dp, horizontal = 4.dp),
+                    modifier = Modifier.press(label = "Sıfırla") { scope.launch { app.lyrics.resetOffset(song.id) } }.padding(vertical = 12.dp, horizontal = 4.dp),
                 )
             }
             Spacer(Modifier.height(4.dp))
-            // Görünüm de buradan değişir: Ayarlar'a gidip dönmek gerekmesin
-            val chosen by app.settings.lyricsAnimation.flow.collectAsState()
-            val size by app.settings.lyricsTextSize.flow.collectAsState()
-            // Apple görünümlü oynatıcının kendi söz animasyonu var; orada yalnızca "Harf harf" onun yerine geçer
-            val apple = app.settings.playerStyle.flow.collectAsState().value == "apple"
-            Pick(if (apple) LYRIC_ANIMATIONS.take(2) else LYRIC_ANIMATIONS, if (apple && chosen != "letters") "apple" else chosen, "Animasyon") { app.settings.lyricsAnimation.set(it) }
-            Pick(LYRIC_SIZES, size, "Yazı boyutu") { app.settings.lyricsTextSize.set(it) }
         }
+        if (offset != null) LyricsAppearance(app)
 
         Txt(if (offset == null) "Şarkıcı ve şarkı adıyla ara" else "Sözler yanlış mı? Başkasını seç", AdtTheme.type.bodyStrong)
         Spacer(Modifier.height(10.dp))
@@ -156,8 +150,21 @@ fun LyricsToolsContent(spec: SheetSpec.LyricsTools, ui: AppUi) {
                     }
                 }
         }
+        Spacer(Modifier.height(20.dp))
+        if (offset == null) LyricsAppearance(app)
         Spacer(Modifier.height(16.dp))
     }
+}
+
+@Composable
+private fun LyricsAppearance(app: com.alideniz.adtmusic.AppContainer) {
+    // Görünüm, senkron olmayan sözlerde de erişilebilir.
+    val chosen by app.settings.lyricsAnimation.flow.collectAsState()
+    val size by app.settings.lyricsTextSize.flow.collectAsState()
+    val apple = app.settings.playerStyle.flow.collectAsState().value == "apple"
+    Pick(if (apple) LYRIC_ANIMATIONS.take(2) else LYRIC_ANIMATIONS, if (apple && chosen != "letters") "apple" else chosen, "Animasyon") { app.settings.lyricsAnimation.set(it) }
+    Pick(LYRIC_SIZES, size, "Yazı boyutu") { app.settings.lyricsTextSize.set(it) }
+
 }
 
 @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)

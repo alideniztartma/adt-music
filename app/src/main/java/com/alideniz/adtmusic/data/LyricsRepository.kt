@@ -5,6 +5,9 @@ import com.alideniz.adtmusic.data.db.AdtDao
 import com.alideniz.adtmusic.data.db.LyricsEntity
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.Call
 import okhttp3.Request
@@ -25,7 +28,8 @@ class LyricsRepository(
 
     /** Söz yoksa null. Bağlantı sorununda hata atar. */
     suspend fun lyricsFor(song: Song): Lyrics? = withContext(Dispatchers.IO) {
-        dao.lyrics(song.id)?.let { cached ->
+        val initial = dao.lyrics(song.id)
+        initial?.let { cached ->
             // "Söz bulunamadı" sonucu 7 gün sonra yeniden denensin (sonradan eklenmiş olabilir)
             val emptyAndOld = cached.synced == null && cached.plain == null &&
                 System.currentTimeMillis() - cached.fetchedAt > 7 * 86_400_000L
@@ -33,15 +37,20 @@ class LyricsRepository(
         }
         // Ağ / sunucu hatası fırlatılır: "söz yok" diye kaydedilmez, arayüz de "bulunamadı" demez
         val fetched = fetch(song)
-        dao.saveLyrics(
-            LyricsEntity(
-                songId = song.id,
-                synced = fetched?.first,
-                plain = fetched?.second,
-                fetchedAt = System.currentTimeMillis(),
+        edits.withLock {
+            // İstek sürerken kullanıcı başka bir sözü seçtiyse o seçimi ezme.
+            val latest = dao.lyrics(song.id)
+            if (latest != null && latest != initial) return@withLock latest.toLyrics()
+            dao.saveLyrics(
+                LyricsEntity(
+                    songId = song.id,
+                    synced = fetched?.first,
+                    plain = fetched?.second,
+                    fetchedAt = System.currentTimeMillis(),
+                )
             )
-        )
-        fetched?.let { (synced, plain) -> build(synced, plain) }
+            fetched?.let { (synced, plain) -> build(synced, plain) }
+        }
     }
 
     // ------------------------------------------------------------ elle düzeltme
@@ -50,19 +59,31 @@ class LyricsRepository(
     /** Sözler elle değişince artar: açık ekranlar yeniden okur. */
     val version: kotlinx.coroutines.flow.StateFlow<Int> = _version
 
-    private fun changed() { _version.value++ }
+    private fun changed() { _version.update { it + 1 } }
+    private val edits = Mutex()
 
     /** Bu şarkının sözleri kaç ms öne alınmış; senkron söz yoksa null. */
     suspend fun offset(songId: String): Long? = withContext(Dispatchers.IO) { dao.lyrics(songId)?.synced?.let(Lrc::offsetOf) }
 
     /** Sözleri [ms] kadar öne (artı) ya da geriye (eksi) alır; yeni toplam kaydırmayı döndürür. */
-    suspend fun shift(songId: String, ms: Long): Long? = withContext(Dispatchers.IO) {
-        val e = dao.lyrics(songId) ?: return@withContext null
-        val synced = e.synced ?: return@withContext null
-        val next = (Lrc.offsetOf(synced) + ms).coerceIn(-15_000L, 15_000L)
-        dao.saveLyrics(e.copy(synced = Lrc.withOffset(synced, next)))
-        next
-    }.also { changed() }
+    suspend fun shift(songId: String, ms: Long): Long? = editOffset(songId) { it + ms }
+
+    /** Sıfırla, ekranda gördüğün eski değere değil en son kaydedilene göre çalışır. */
+    suspend fun resetOffset(songId: String): Long? = editOffset(songId) { 0L }
+
+    private suspend fun editOffset(songId: String, change: (Long) -> Long): Long? = edits.withLock {
+        withContext(Dispatchers.IO) {
+            val e = dao.lyrics(songId) ?: return@withContext null
+            val synced = e.synced ?: return@withContext null
+            val old = Lrc.offsetOf(synced)
+            val next = change(old).coerceIn(-15_000L, 15_000L)
+            if (next != old) {
+                dao.saveLyrics(e.copy(synced = Lrc.withOffset(synced, next)))
+                changed()
+            }
+            next
+        }
+    }
 
     data class Choice(val title: String, val artist: String, val durationSec: Long, val synced: String?, val plain: String?)
 
@@ -87,9 +108,12 @@ class LyricsRepository(
         }
     }
 
-    suspend fun choose(songId: String, choice: Choice) = withContext(Dispatchers.IO) {
-        dao.saveLyrics(LyricsEntity(songId, choice.synced, choice.plain, System.currentTimeMillis()))
-    }.also { changed() }
+    suspend fun choose(songId: String, choice: Choice) = edits.withLock {
+        withContext(Dispatchers.IO) {
+            dao.saveLyrics(LyricsEntity(songId, choice.synced, choice.plain, System.currentTimeMillis()))
+            changed()
+        }
+    }
 
     private fun LyricsEntity.toLyrics(): Lyrics? = build(synced, plain)
 

@@ -60,4 +60,25 @@ class PlayOrderTest {
         assertArrayEquals(w, PlayOrder.decode(PlayOrder.encode(w)))
         assertArrayEquals(intArrayOf(), PlayOrder.decode(""))
     }
+
+    @Test fun varOlanSarkiyiCogaltmadanSiradakiYap() {
+        val order = intArrayOf(3, 0, 2, 1)
+        assertArrayEquals(intArrayOf(3, 0, 1, 2), PlayOrder.existingNext(order, 0, 1))
+        assertArrayEquals(order, PlayOrder.existingNext(order, 0, 0))
+        assertArrayEquals(order, PlayOrder.existingNext(order, 8, 1))
+        assertEquals(2, PlayOrder.nextIndex(2, 0, 5))
+        assertEquals(3, PlayOrder.nextIndex(2, 4, 5))
+        assertEquals(null, PlayOrder.nextIndex(2, 2, 5))
+    }
+
+    @Test fun silmedenSonraKaristirmaDuzeniVeGeriAlmaKorunur() {
+        val order = intArrayOf(3, 0, 2, 1, 4)
+        val actualOrder = PlayOrder.afterRemoving(order, listOf(1, 4))
+        assertArrayEquals(intArrayOf(2, 0, 1), actualOrder)
+        val expected = listOf("a", "c", "d")
+        assertTrue(PlayOrder.canUndo(expected, expected, actualOrder, actualOrder.copyOf()))
+        assertFalse(PlayOrder.canUndo(expected, expected + "yeni", actualOrder, intArrayOf(2, 0, 1, 3)))
+        assertFalse(PlayOrder.canUndo(expected, listOf("a", "d", "c"), actualOrder, actualOrder))
+        assertFalse(PlayOrder.canUndo(expected, expected, actualOrder, intArrayOf(0, 1, 2)))
+    }
 }

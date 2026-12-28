@@ -249,7 +249,7 @@ class ScreenshotTest {
     @Test fun lyricsTools() {
         app.settings.playerStyle.set("minimal"); playing()
         shot("19b-soz-ayari", openPlayer = true) { tap("Sözler"); settle(); tap("Söz ayarı"); settle(); tap("Söz geç kalıyor"); settle() }
-        assertEquals(500L, runBlocking { app.lyrics.offset(Samples.songs[0].id) })
+        assertEquals(250L, runBlocking { app.lyrics.offset(Samples.songs[0].id) })
     }
     @Test fun lyricsMissing() {
         app.settings.playerStyle.set("minimal"); playing()
@@ -318,6 +318,19 @@ class ScreenshotTest {
         runBlocking { listOf("Sabah", "Spor", "Gece", "Yağmurlu günler", "Eski favoriler").forEach { app.dao.createPlaylistWith(it, Samples.songs.take(3), null) } }
         shot("45-kutuphane-cok-liste") { tap("Kütüphane") }
     }
+
+    @Test fun libraryPlaylistSearch() {
+        runBlocking { listOf("Sabah", "Spor", "Gece", "Yağmurlu günler", "Eski favoriler").forEach { app.dao.createPlaylistWith(it, Samples.songs.take(3), null) } }
+        shot("45b-kutuphane-liste-arama") {
+            tap("Kütüphane"); settle()
+            rule.onNode(androidx.compose.ui.test.hasSetTextAction()).performTextInput("yagmurlu")
+            settle(8)
+            assertEquals(1, rule.onAllNodes(androidx.compose.ui.test.hasText("Yağmurlu günler")).fetchSemanticsNodes().size)
+            assertEquals(0, rule.onAllNodes(androidx.compose.ui.test.hasText("Sabah")).fetchSemanticsNodes().size)
+        }
+    }
+    @Test @Config(sdk = [34], qualifiers = "w360dp-h640dp-xhdpi")
+    fun smallQueue() { playing(shuffle = true); shot("20b-sira-kucuk", openPlayer = true) { tap("Sıra") } }
 
     @Test @Config(sdk = [34], qualifiers = "w393dp-h852dp-night-xhdpi")
     fun homeLoveNight() { love(); playing(); shot("43-ana-sayfa-love-gece") }

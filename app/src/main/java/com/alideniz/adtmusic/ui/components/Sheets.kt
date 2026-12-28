@@ -302,7 +302,7 @@ private fun SongOptionsContent(spec: SheetSpec.SongOptions, ui: AppUi) {
             })
         }
         if (spec.queueIndex != null) {
-            SheetItem(AdtIcons.Close, "Sıradan çıkar", { app.player.removeAt(spec.queueIndex); ui.dismiss() })
+            SheetItem(AdtIcons.Close, "Sıradan çıkar", { app.player.removeAt(spec.queueIndex, song.id); ui.dismiss() })
         }
         // Beğendiğin ya da kendi listendeki şarkı zaten senin seçimin: orada sorulmaz
         if (!liked && spec.playlistId == null) {
@@ -636,13 +636,21 @@ private fun QueueContent(ui: AppUi) {
                     Txt(song.title, AdtTheme.type.bodyStrong, color = if (current) c.accent else if (i < position) c.muted else c.ink, maxLines = 1)
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         DownloadBadge(downloads[song.id])
-                        Txt(song.artist, AdtTheme.type.caption, color = c.muted, maxLines = 1)
+                        val subtitle = when {
+                            current -> "Şu an · ${song.artist}"
+                            position >= 0 && i == position + 1 -> "Sıradaki · ${song.artist}"
+                            else -> song.artist
+                        }
+                        Txt(subtitle, AdtTheme.type.caption, color = if (current || position >= 0 && i == position + 1) c.accent else c.muted, maxLines = 1)
                     }
                 }
                 if (current) {
                     PlayingBars(c.accent, state.isPlaying, Modifier.padding(horizontal = 12.dp))
                 } else {
-                    IconBtn(AdtIcons.Close, "Sıradan çıkar", { app.player.removeAt(row.index) }, size = 40.dp, iconSize = 18.dp, tint = c.muted)
+                    if (position >= 0 && i != position + 1 && !app.listen.following) {
+                        IconBtn(AdtIcons.PlayNext, "Sıradaki yap: ${song.title}", { app.player.moveNext(row.index, song.id) }, size = 40.dp, iconSize = 18.dp, tint = c.muted)
+                    }
+                    IconBtn(AdtIcons.Close, "Sıradan çıkar", { app.player.removeAt(row.index, song.id) }, size = 40.dp, iconSize = 18.dp, tint = c.muted)
                 }
             }
     }

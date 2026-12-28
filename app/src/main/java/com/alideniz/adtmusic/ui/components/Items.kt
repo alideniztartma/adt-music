@@ -555,7 +555,14 @@ fun Song.matchesQuery(foldedWords: List<String>): Boolean {
 }
 
 fun queryWords(query: String): List<String> =
-    foldForSearch(query).split(' ').map { it.trim() }.filter { it.isNotEmpty() }
+    foldForSearch(query).split(Regex("\\s+")).filter { it.isNotEmpty() }
+
+/** Yerel liste adında ve açıklamasında tüm arama kelimeleri geçsin. */
+fun matchesTextQuery(text: String, foldedWords: List<String>): Boolean {
+    if (foldedWords.isEmpty()) return true
+    val searchable = foldForSearch(text)
+    return foldedWords.all { it in searchable }
+}
 
 /** Kütüphane listelerinin üstündeki küçük arama kutusu. */
 @Composable
