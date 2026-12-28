@@ -133,6 +133,17 @@ class WrappedTest {
         }
     }
 
+    @Test fun wrappedDokunmaAnimasyonuGuvenliIlerletir() {
+        fun decide(p: Float, finishing: Boolean = false, moving: Boolean = false, last: Boolean = false, reduced: Boolean = false) =
+            com.alideniz.adtmusic.ui.screens.wrappedTapAction(p, finishing, moving, last, reduced).name
+        assertEquals("FINISH_REVEAL", decide(.35f))
+        assertEquals("IGNORE", decide(.45f, finishing = true))
+        assertEquals("NEXT_CHAPTER", decide(1f, finishing = true))
+        assertEquals("IGNORE", decide(1f, moving = true))
+        assertEquals("IGNORE", decide(1f, last = true))
+        assertEquals("NEXT_CHAPTER", decide(0f, reduced = true))
+    }
+
     @Test fun seri() {
         val day = 86_400_000L
         val t = System.currentTimeMillis()

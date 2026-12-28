@@ -11,6 +11,7 @@ import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performSemanticsAction
@@ -431,7 +432,7 @@ class ScreenshotTest {
                 )
                 if (rule.onAllNodes(androidx.compose.ui.test.hasText("Baştan")).fetchSemanticsNodes().isNotEmpty()) break
                 tap("İleri")
-                settle(8)
+                settle(16)
             }
             check(rule.onAllNodes(androidx.compose.ui.test.hasText("Baştan")).fetchSemanticsNodes().isNotEmpty()) {
                 "Wrapped özet sayfasına ulaşılamadı"
@@ -476,6 +477,47 @@ class ScreenshotTest {
             tap("Önceki bölüm"); settle(8)
             tap("İleri"); settle(8)
             check(rule.onAllNodes(androidx.compose.ui.test.hasText("Baştan")).fetchSemanticsNodes().isNotEmpty())
+        }
+    }
+    @Test fun wrappedTapReveal() {
+        shot("95-animation-finished") {
+            tap("Kütüphane"); settle(8)
+            rule.onNode(androidx.compose.ui.test.hasText("ADT Wrapped") and hasClickAction()).performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+            settle(20)
+            tap("Tüm zamanlar"); settle(20)
+            tap("İleri"); settle(3)
+            val card = rule.onNodeWithTag("wrapped-story-card", useUnmergedTree = true)
+            fun state() = card.fetchSemanticsNode().config.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.StateDescription)
+            fun tapCard() = card.performTouchInput {
+                click(androidx.compose.ui.geometry.Offset(width * .89f, height * .055f))
+            }
+            check(state() == "Animasyon sürüyor") { "Yeni bölümde animasyon başlamadı" }
+            tapCard()
+            rule.mainClock.advanceTimeBy(60)
+            tapCard()
+            rule.mainClock.advanceTimeBy(280); settle(2)
+            check(state() == "Animasyon tamamlandı") { "Hızlandırma animasyonu tamamlanmadı" }
+            check(rule.onAllNodes(androidx.compose.ui.test.hasText("ZAMAN")).fetchSemanticsNodes().isNotEmpty()) {
+                "Hızlı dokunma bölümü atladı"
+            }
+            tapCard(); settle(16)
+            check(rule.onAllNodes(androidx.compose.ui.test.hasText("TAKVİM")).fetchSemanticsNodes().isNotEmpty())
+            check(state() == "Animasyon tamamlandı")
+        }
+    }
+    @Test fun wrappedReducedMotion() {
+        app.settings.reduceMotion.set(true)
+        shot("95-animation-reduced") {
+            tap("Kütüphane"); settle(8)
+            rule.onNode(androidx.compose.ui.test.hasText("ADT Wrapped") and hasClickAction()).performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+            settle(20)
+            tap("Tüm zamanlar"); settle(20)
+            val card = rule.onNodeWithTag("wrapped-story-card", useUnmergedTree = true)
+            check(card.fetchSemanticsNode().config.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.StateDescription) == "Animasyon tamamlandı")
+            card.performTouchInput { click(androidx.compose.ui.geometry.Offset(width * .89f, height * .055f)) }
+            settle(2)
+            check(rule.onAllNodes(androidx.compose.ui.test.hasText("ZAMAN")).fetchSemanticsNodes().isNotEmpty())
+            check(card.fetchSemanticsNode().config.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.StateDescription) == "Animasyon tamamlandı")
         }
     }
     @Test fun speedSheet() { playing(); shot("96-hiz", openPlayer = true) { tap("Hız") } }

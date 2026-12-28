@@ -3,7 +3,12 @@ package com.alideniz.adtmusic.ui.screens
 import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
+import android.animation.ValueAnimator
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
@@ -26,9 +31,14 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
@@ -73,6 +83,19 @@ private val Peach = Color(0xFFFFAE87)
 private val Muted = Color(0xFFBBC0CA)
 private val Turkish = Locale.forLanguageTag("tr-TR")
 private val CardShape = RoundedCornerShape(28.dp)
+private val LocalRecapReveal = compositionLocalOf { 1f }
+
+internal enum class WrappedTapAction { IGNORE, FINISH_REVEAL, NEXT_CHAPTER }
+
+/** A second tap during the accelerated reveal must never skip a chapter. */
+internal fun wrappedTapAction(
+    progress: Float, finishing: Boolean, navigating: Boolean, last: Boolean, reduced: Boolean,
+): WrappedTapAction = when {
+    navigating -> WrappedTapAction.IGNORE
+    !reduced && progress < .999f -> if (finishing) WrappedTapAction.IGNORE else WrappedTapAction.FINISH_REVEAL
+    last -> WrappedTapAction.IGNORE
+    else -> WrappedTapAction.NEXT_CHAPTER
+}
 
 private fun fmt(n: Number) = NumberFormat.getIntegerInstance(Turkish).format(n)
 private fun minLabel(m: Long) = if (m < 60) "${fmt(m)} dk" else "${fmt(m / 60)} sa ${m % 60} dk"
@@ -267,29 +290,51 @@ private fun StoryPlayer(w: WrappedData, modifier: Modifier = Modifier) {
     val scope = rememberCoroutineScope()
     val pages = remember(w) { chapters(w) }
     val pager = rememberPagerState { pages.size }
-    val reduceMotion = LocalReduceMotion.current
+    val reduceMotion = LocalReduceMotion.current || !ValueAnimator.areAnimatorsEnabled()
     var auto by remember { mutableStateOf(false) }
     var picked by remember { mutableStateOf<String?>(null) }
     var saving by remember { mutableStateOf(false) }
     var saved by remember { mutableStateOf(false) }
     var sharing by remember { mutableStateOf(false) }
     val i = pager.currentPage
+    val active = pager.settledPage
     val chapter = pages[i]
+    val reveal = remember(active) { Animatable(if (reduceMotion) 1f else 0f) }
+    var finishing by remember(active) { mutableStateOf(false) }
+    var navigating by remember { mutableStateOf(false) }
+    LaunchedEffect(active, finishing, reduceMotion) {
+        if (reduceMotion) reveal.snapTo(1f)
+        else reveal.animateTo(1f, tween(if (finishing) 210 else 1250, easing = FastOutSlowInEasing))
+    }
     LaunchedEffect(i) { if (i == pages.lastIndex) auto = false }
 
-    fun go(target: Int) {
-        auto = false
+    fun navigate(target: Int, manual: Boolean = true) {
+        if (manual) auto = false
+        val destination = target.coerceIn(pages.indices)
+        if (navigating || pager.isScrollInProgress || destination == pager.currentPage) return
+        // Set before launching so rapid taps cannot queue competing scroll jobs.
+        navigating = true
         scope.launch {
-            if (reduceMotion) pager.scrollToPage(target.coerceIn(pages.indices))
-            else pager.animateScrollToPage(target.coerceIn(pages.indices))
+            try {
+                if (reduceMotion) pager.scrollToPage(destination)
+                else pager.animateScrollToPage(destination, animationSpec = tween(300, easing = FastOutSlowInEasing))
+            } finally { navigating = false }
         }
     }
+    val cardTap by rememberUpdatedState<(Int) -> Unit>({ index ->
+        if (index == active) {
+            when (wrappedTapAction(reveal.value, finishing, navigating || pager.isScrollInProgress, active == pages.lastIndex, reduceMotion)) {
+                WrappedTapAction.FINISH_REVEAL -> { auto = false; finishing = true }
+                WrappedTapAction.NEXT_CHAPTER -> navigate(active + 1)
+                WrappedTapAction.IGNORE -> Unit
+            }
+        }
+    })
+
     LaunchedEffect(auto, i, pager.isScrollInProgress, picked) {
         if (!auto || pager.isScrollInProgress || i == pages.lastIndex || (chapter == Chapter.QUIZ && picked == null)) return@LaunchedEffect
         delay(if (chapter == Chapter.COVER) 5_000 else 10_000)
-        scope.launch {
-            if (reduceMotion) pager.scrollToPage(i + 1) else pager.animateScrollToPage(i + 1)
-        }
+        navigate(i + 1, manual = false)
     }
     // Never advance stories while the app isn't visible.
     val view = LocalView.current
@@ -351,6 +396,8 @@ private fun StoryPlayer(w: WrappedData, modifier: Modifier = Modifier) {
         ) { index ->
             val page = pages[index]
             val pal = page.palette()
+            val progress = if (reduceMotion) 1f else if (index == active) reveal.value else 0f
+            val complete = progress >= .999f
             BoxWithConstraints(
                 Modifier.fillMaxSize().graphicsLayer {
                     if (!reduceMotion) {
@@ -359,7 +406,19 @@ private fun StoryPlayer(w: WrappedData, modifier: Modifier = Modifier) {
                         scaleY = 1f - distance * .04f
                     }
                 }.clip(CardShape).background(pal.bg)
-                    .border(1.dp, pal.fg.copy(alpha = .13f), CardShape),
+                    .border(1.dp, pal.fg.copy(alpha = .13f), CardShape)
+                    .then(if (index == active) Modifier.testTag("wrapped-story-card").semantics {
+                        stateDescription = if (complete) "Animasyon tamamlandı" else "Animasyon sürüyor"
+                        customActions = if (complete && index == pages.lastIndex) emptyList() else listOf(
+                            CustomAccessibilityAction(if (complete) "Sonraki bölüm" else "Animasyonu hızlandır") {
+                                cardTap(index); true
+                            },
+                        )
+                    } else Modifier)
+                    .pointerInput(index) {
+                        // Tap only if no child control or scroll gesture consumed it.
+                        detectTapGestures(onTap = { cardTap(index) })
+                    },
             ) {
                 Backdrop(pal, index)
                 val compact = maxHeight < 540.dp
@@ -373,7 +432,17 @@ private fun StoryPlayer(w: WrappedData, modifier: Modifier = Modifier) {
                         Txt(page.label, AdtTheme.type.label, Modifier.weight(1f), color = pal.accent)
                         Txt("%02d / %02d".format(Locale.ROOT, index + 1, pages.size), AdtTheme.type.caption, color = pal.secondary)
                     }
-                    when (page) {
+                    CompositionLocalProvider(LocalRecapReveal provides progress) {
+                      Column(
+                        // Keep layout stable while the chapter reveals; only paint/position change.
+                        Modifier.graphicsLayer {
+                            val p = progress.coerceIn(0f, 1f)
+                            alpha = .25f + .75f * p
+                            translationY = (1f - p) * 14.dp.toPx()
+                        },
+                        verticalArrangement = Arrangement.spacedBy(if (compact) 8.dp else 15.dp),
+                      ) {
+                       when (page) {
                         Chapter.COVER -> CoverChapter(w, pal, compact)
                         Chapter.TIME -> TimeChapter(w, pal)
                         Chapter.DAYS -> DaysChapter(w, pal, compact)
@@ -391,6 +460,8 @@ private fun StoryPlayer(w: WrappedData, modifier: Modifier = Modifier) {
                             onShare = { share() }, onSave = { savePlaylist() },
                             onPlay = { auto = false; app.player.play(w.playlistSongs); app.toast("Wrapped listen çalıyor") },
                         )
+                       }
+                      }
                     }
                   }
                   if (!compact) {
@@ -409,7 +480,7 @@ private fun StoryPlayer(w: WrappedData, modifier: Modifier = Modifier) {
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(7.dp),
         ) {
-            RecapIcon(AdtIcons.Back, "Önceki bölüm", enabled = i > 0) { go(i - 1) }
+            RecapIcon(AdtIcons.Back, "Önceki bölüm", enabled = i > 0) { navigate(i - 1) }
             RecapIcon(if (auto) AdtIcons.Pause else AdtIcons.Play, if (auto) "Otomatik ilerlemeyi durdur" else "Otomatik ilerle", enabled = i < pages.lastIndex) { auto = !auto }
             RecapIcon(AdtIcons.Share, "Özeti paylaş", enabled = !sharing) { share() }
             Spacer(Modifier.weight(1f))
@@ -417,7 +488,7 @@ private fun StoryPlayer(w: WrappedData, modifier: Modifier = Modifier) {
                 if (i == pages.lastIndex) "Baştan" else "İleri",
                 if (i == pages.lastIndex) AdtIcons.Refresh else AdtIcons.ChevronRight,
             ) {
-                if (i == pages.lastIndex) { picked = null; go(0) } else go(i + 1)
+                if (i == pages.lastIndex) { picked = null; navigate(0) } else navigate(i + 1)
             }
         }
     }
@@ -483,6 +554,7 @@ private fun Backdrop(pal: Palette, seed: Int) {
  * textual summary on the page; every radius is deterministic and local. */
 @Composable
 private fun SignalArt(values: List<Int>, accent: Color, modifier: Modifier = Modifier) {
+    val reveal = LocalRecapReveal.current
     Canvas(modifier) {
         val radius = size.minDimension * .46f
         val center = Offset(size.width * .5f, size.height * .5f)
@@ -496,7 +568,7 @@ private fun SignalArt(values: List<Int>, accent: Color, modifier: Modifier = Mod
             val angle = (i * 2 * PI / 72 - PI / 2).toFloat()
             val value = values.getOrElse((i * count / 72).coerceAtMost(count - 1)) { 0 }
             val inner = radius * .49f
-            val outer = radius * (.57f + .43f * value / maxVal)
+            val outer = inner + (radius * (.57f + .43f * value / maxVal) - inner) * (.12f + .88f * reveal)
             fun at(r: Float) = Offset(center.x + r * cos(angle), center.y + r * sin(angle))
             drawLine(accent.copy(alpha = if (value > 0) .95f else .24f), at(inner), at(outer),
                 strokeWidth = if (i % 3 == 0) 2.7.dp.toPx() else 1.dp.toPx(), cap = StrokeCap.Round)
@@ -534,7 +606,7 @@ private fun ColumnScope.CoverChapter(w: WrappedData, pal: Palette, compact: Bool
         Metric(fmt(w.distinctSongs), "farklı şarkı", pal, Modifier.weight(1f))
     }
     Copy(if (compact) "Gerçek ADT kayıtların, sana özel." else "Müzik takviminde bıraktığın izlere yakından bak. Her sayı ADT Music'teki kayıtlarından geliyor.", pal)
-    Txt("Kaydır ya da İleri'ye dokun", AdtTheme.type.caption, color = pal.accent)
+    Txt("Dokun: hızlandır · tekrar: ileri", AdtTheme.type.caption, color = pal.accent)
 }
 
 @Composable
@@ -543,12 +615,13 @@ private fun TimeChapter(w: WrappedData, pal: Palette) {
     val value = if (w.measuredMs == 0L && w.unknownDurationPlays > 0) "—" else if (w.minutes == 0L) "<1" else fmt(w.minutes)
     Txt(value, hero(if (value.length > 6) 66 else 86), color = pal.accent)
     Txt("DAKİKA  /  ÖLÇÜLEN SÜRE", AdtTheme.type.label, color = pal.secondary)
+    val reveal = LocalRecapReveal.current
     Canvas(Modifier.fillMaxWidth().height(120.dp)) {
         val n = 24
         val max = (w.hourPlays.maxOrNull() ?: 1).coerceAtLeast(1)
         val step = size.width / n
         w.hourPlays.forEachIndexed { index, plays ->
-            val h = (plays.toFloat() / max * size.height * .88f).coerceAtLeast(3.dp.toPx())
+            val h = (plays.toFloat() / max * size.height * .88f * reveal).coerceAtLeast(3.dp.toPx())
             val x = (index + .5f) * step
             drawLine(pal.accent.copy(alpha = if (plays > 0) .95f else .2f),
                 Offset(x, (size.height - h) / 2), Offset(x, (size.height + h) / 2),
@@ -741,6 +814,7 @@ private fun ClockChapter(w: WrappedData, pal: Palette, compact: Boolean) {
     SectionTitle("Ritmini yakaladık.", pal)
     Txt(hourLabel(w.peakHour), hero(62), color = pal.accent)
     Copy("En çok dinleme kaydı bu saat diliminde başladı.", pal)
+    val reveal = LocalRecapReveal.current
     Box(Modifier.fillMaxWidth().height(if (compact) 118.dp else 221.dp), contentAlignment = Alignment.Center) {
         Canvas(Modifier.fillMaxHeight().aspectRatio(1f).semantics {
             contentDescription = w.hourPlays.mapIndexed { h, count -> "${hourLabel(h)} · $count dinleme" }.joinToString(", ")
@@ -752,7 +826,7 @@ private fun ClockChapter(w: WrappedData, pal: Palette, compact: Boolean) {
             w.hourPlays.forEachIndexed { h, count ->
                 val angle = (h * 2 * PI / 24 - PI / 2).toFloat()
                 fun point(radius: Float) = Offset(center.x + radius * cos(angle), center.y + radius * sin(angle))
-                val outer = r * (.61f + .35f * count / max)
+                val outer = r * (.61f + .35f * count / max * reveal)
                 drawLine(
                     if (h == w.peakHour) pal.accent else pal.fg.copy(alpha = if (count > 0) .65f else .18f),
                     point(r * .6f), point(outer), strokeWidth = 4.dp.toPx(), cap = StrokeCap.Round,
