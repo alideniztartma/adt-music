@@ -18,6 +18,8 @@ sealed interface SheetSpec {
         val queueIndex: Int? = null,
         /** Doluysa menüde "Birden çok seç" görünür. */
         val onSelect: (() -> Unit)? = null,
+        /** Geçmiş ya da "Tekrar dinle"den açıldıysa menüde "Geçmişten çıkar" görünür. */
+        val fromHistory: Boolean = false,
     ) : SheetSpec
     data class AddToPlaylist(val songs: List<Song>, val onDone: () -> Unit = {}) : SheetSpec
     data object SleepTimer : SheetSpec

@@ -17,6 +17,7 @@ import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 import com.alideniz.adtmusic.data.Song
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
 
 // ------------------------------------------------------------------ tablolar
 
@@ -135,6 +136,12 @@ data class HistoryRow(
 
 data class ArtistStat(val artist: String, val plays: Int)
 
+/** Geçmişten çıkarılan bir şarkı: dinlemeleri ve o andaki sayıları. */
+class ForgottenPlays(val song: SongEntity, val plays: List<HistoryEntity>)
+
+/** Bir sorguda en çok bu kadar kimlik. */
+private const val MAX_IDS = 900
+
 /** Eşitleme için tek bir dinleme: şarkı, başlama anı ve dinlenen süre. */
 data class SyncedPlay(val song: Song, val playedAt: Long, val listenedMs: Long)
 
@@ -160,10 +167,21 @@ abstract class AdtDao {
     abstract suspend fun song(id: String): SongEntity?
 
     @Query("SELECT * FROM songs WHERE id IN (:ids)")
-    abstract suspend fun songsByIds(ids: List<String>): List<SongEntity>
+    abstract suspend fun songsByFewIds(ids: List<String>): List<SongEntity>
 
     @Query("SELECT * FROM songs WHERE id IN (:ids)")
-    abstract fun songsByIdsFlow(ids: List<String>): Flow<List<SongEntity>>
+    abstract fun songsByFewIdsFlow(ids: List<String>): Flow<List<SongEntity>>
+
+    @Query("SELECT * FROM songs")
+    abstract fun allSongsFlow(): Flow<List<SongEntity>>
+
+    /** Android 11 ve öncesinde bir sorgu en çok 999 kimlik alır: uzun listeler parça parça sorulur. */
+    open suspend fun songsByIds(ids: List<String>): List<SongEntity> =
+        if (ids.size <= MAX_IDS) songsByFewIds(ids) else ids.chunked(MAX_IDS).flatMap { songsByFewIds(it) }
+
+    open fun songsByIdsFlow(ids: List<String>): Flow<List<SongEntity>> =
+        if (ids.size <= MAX_IDS) songsByFewIdsFlow(ids)
+        else ids.toHashSet().let { wanted -> allSongsFlow().map { all -> all.filter { it.id in wanted } } }
 
     // ---- beğeniler
     @Query("SELECT * FROM songs WHERE likedAt IS NOT NULL ORDER BY likedAt DESC")
@@ -201,8 +219,32 @@ abstract class AdtDao {
         resetPlayStats()
     }
 
+    @Query("SELECT * FROM history WHERE songId = :songId")
+    abstract suspend fun playsOf(songId: String): List<HistoryEntity>
+
     @Query("DELETE FROM history WHERE songId = :songId")
-    abstract suspend fun removeFromHistory(songId: String)
+    abstract suspend fun deletePlaysOf(songId: String)
+
+    @Query("UPDATE songs SET playCount = :count, totalPlayMs = :ms, lastPlayedAt = :at WHERE id = :id")
+    abstract suspend fun setPlayStats(id: String, count: Int, ms: Long, at: Long?)
+
+    /** Şarkıları geçmişten ve istatistiklerden çıkarır; beğeni ve listeler kalır. Dönen değer [restorePlays] ile geri alınır. */
+    @Transaction
+    open suspend fun forgetPlays(ids: List<String>): List<ForgottenPlays> = ids.distinct().mapNotNull { id ->
+        val song = song(id) ?: return@mapNotNull null
+        val plays = playsOf(id)
+        deletePlaysOf(id)
+        setPlayStats(id, 0, 0, null)
+        ForgottenPlays(song, plays)
+    }
+
+    /** Geri al: arada yeniden dinlendiyse o dinleme de korunur. */
+    @Transaction
+    open suspend fun restorePlays(items: List<ForgottenPlays>) = items.forEach { f ->
+        val now = song(f.song.id) ?: return@forEach
+        f.plays.forEach { insertHistory(it.copy(id = 0)) }
+        setPlayStats(now.id, now.playCount + f.song.playCount, now.totalPlayMs + f.song.totalPlayMs, listOfNotNull(now.lastPlayedAt, f.song.lastPlayedAt).maxOrNull())
+    }
 
     @Query("SELECT * FROM songs WHERE lastPlayedAt IS NOT NULL ORDER BY lastPlayedAt DESC LIMIT :limit")
     abstract fun recentSongs(limit: Int): Flow<List<SongEntity>>

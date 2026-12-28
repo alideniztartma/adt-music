@@ -320,6 +320,8 @@ fun SongListScreen(
     groupOf: ((Int) -> String)? = null,
     /** Birden çok seçince, seçilenleri bu listeden kaldıran işlem. */
     remove: RemoveAction? = null,
+    /** Şarkının menüsünde "Geçmişten çıkar" da bulunsun. */
+    fromHistory: Boolean = false,
 ) {
     val app = LocalContext.current.container
     val ui = LocalAppUi.current
@@ -388,7 +390,7 @@ fun SongListScreen(
                     song = s,
                     // Arama yokken tüm listeyi, varsa yalnızca bulunanları sıraya koy
                     onClick = { if (selection.active) selection.toggle(s.id) else app.player.play(shownSongs, j) },
-                    onMore = { if (selection.active) selection.toggle(s.id) else ui.show(SheetSpec.SongOptions(s, onSelect = { selection.start(s) })) },
+                    onMore = { if (selection.active) selection.toggle(s.id) else ui.show(SheetSpec.SongOptions(s, onSelect = { selection.start(s) }, fromHistory = fromHistory)) },
                     selected = if (selection.active) s.id in selection.ids else null,
                     isCurrent = now.first == s.id,
                     isPlaying = now.second,
@@ -498,6 +500,8 @@ fun HistoryScreen() {
             })
         },
         groupOf = { i -> days[i] },
+        fromHistory = true,
+        remove = RemoveAction("Çıkar", AdtIcons.Trash) { picked -> app.forgetPlays(picked) },
     )
 }
 

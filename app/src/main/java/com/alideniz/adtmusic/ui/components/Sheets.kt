@@ -302,6 +302,7 @@ private fun SongOptionsContent(spec: SheetSpec.SongOptions, ui: AppUi) {
                 ui.dismiss()
             })
         }
+        if (spec.fromHistory) SheetItem(AdtIcons.History, "Geçmişten çıkar", { app.forgetPlays(listOf(song)); ui.dismiss() })
         if (spec.queueIndex != null) {
             SheetItem(AdtIcons.Close, "Sıradan çıkar", { app.player.removeAt(spec.queueIndex, song.id); ui.dismiss() })
         }

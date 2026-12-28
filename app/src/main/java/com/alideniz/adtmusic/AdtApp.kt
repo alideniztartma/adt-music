@@ -192,6 +192,21 @@ class AppContainer(val context: Context) {
         mainHandler.post { _messages.tryEmit(UiMessage(message, label, action)) }
     }
 
+    /** Şarkıları geçmişten, "Tekrar dinle"den ve istatistiklerden çıkarır; beğeni ve listeler kalır. */
+    fun forgetPlays(songs: List<com.alideniz.adtmusic.data.Song>) {
+        val ids = songs.map { it.id }.distinct()
+        appScope.launch {
+            val removed = dao.forgetPlays(ids)
+            com.alideniz.adtmusic.data.cloud.HistorySync.markForgotten(this@AppContainer, ids)
+            toastUndo(if (ids.size == 1) "Geçmişten çıkarıldı: ${songs.first().title}" else "${ids.size} şarkı geçmişten çıkarıldı") {
+                appScope.launch {
+                    com.alideniz.adtmusic.data.cloud.HistorySync.unforget(this@AppContainer, ids)
+                    dao.restorePlays(removed)
+                }
+            }
+        }
+    }
+
     val importer = com.alideniz.adtmusic.data.ListImport(this)
     val offlineLists = com.alideniz.adtmusic.playback.OfflineLists(settings, dao, downloads)
 

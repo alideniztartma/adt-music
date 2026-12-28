@@ -56,6 +56,34 @@ class DatabaseTest {
         assertEquals(90_000L, s.totalPlayMs)
     }
 
+    @Test fun gecmistenCikarilanSarkiSayilmazGeriAlininca_Doner() = runBlocking {
+        dao.mergeSyncedHistory(listOf(SyncedPlay(a, 1_000, 40_000), SyncedPlay(a, 9_000, 50_000), SyncedPlay(b, 5_000, 30_000)))
+        dao.setLiked("a", 77)
+        val list = dao.createPlaylistWith("L", listOf(a, b), null)
+        val removed = dao.forgetPlays(listOf("a", "a", "yok"))
+        assertEquals(1, removed.size)
+        assertEquals(listOf("b"), dao.recentSongs(10).first().map { it.id })
+        assertEquals(1, dao.totalPlays().first())
+        val gone = dao.song("a")!!
+        assertEquals(0, gone.playCount); assertEquals(0L, gone.totalPlayMs); assertNull(gone.lastPlayedAt)
+        assertEquals("beğeni kalır", 77L, gone.likedAt)
+        assertEquals("liste kalır", 2, dao.playlistSongsOnce(list).size)
+        // Geri almadan önce yeniden dinlendi: o dinleme de sayılır
+        dao.mergeSyncedHistory(listOf(SyncedPlay(a, 20_000, 10_000)))
+        dao.restorePlays(removed)
+        val back = dao.song("a")!!
+        assertEquals(3, back.playCount); assertEquals(100_000L, back.totalPlayMs); assertEquals(20_000L, back.lastPlayedAt)
+        assertEquals(4, dao.totalPlays().first())
+    }
+
+    @Test fun cokUzunKimlikListesiSorulabilir() = runBlocking {
+        val many = (1..2_500).map { "x$it" }
+        listOf("x1", "x950", "x2500").forEach { dao.ensureSong(Song(it, it, "S", null, 100)) }
+        dao.ensureSong(a)
+        assertEquals(setOf("x1", "x950", "x2500"), dao.songsByIds(many).map { it.id }.toSet())
+        assertEquals(setOf("x1", "x950", "x2500"), dao.songsByIdsFlow(many).first().map { it.id }.toSet())
+    }
+
     @Test fun dinlenenSureSonKaydaYazilir() = runBlocking {
         dao.ensureSong(a)
         dao.insertHistory(HistoryEntity(songId = "a", playedAt = 1, listenedMs = 5))

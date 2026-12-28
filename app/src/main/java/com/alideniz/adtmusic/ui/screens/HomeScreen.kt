@@ -301,7 +301,7 @@ fun HomeScreen() {
                         SongCard(
                             s,
                             onClick = { app.player.play(songs, i) },
-                            onLongClick = { ui.show(SheetSpec.SongOptions(s)) },
+                            onLongClick = { ui.show(SheetSpec.SongOptions(s, fromHistory = true)) },
                             width = 132.dp,
                         )
                     }

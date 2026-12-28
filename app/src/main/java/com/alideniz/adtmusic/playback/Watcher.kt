@@ -22,6 +22,7 @@ import androidx.work.WorkerParameters
 import com.alideniz.adtmusic.MainActivity
 import com.alideniz.adtmusic.R
 import com.alideniz.adtmusic.container
+import com.alideniz.adtmusic.core.FreshUploads
 import com.alideniz.adtmusic.data.Insights
 import com.alideniz.adtmusic.data.SearchFilter
 import com.alideniz.adtmusic.data.SearchItem
@@ -87,18 +88,13 @@ class Watcher(context: Context, params: WorkerParameters) : CoroutineWorker(cont
             }.onFailure {
                 if (com.alideniz.adtmusic.data.StreamGuard.isLimit(it)) app.guard.reportLimited("Bildirim taraması sınırlandı")
             }.getOrDefault(emptyList()).take(6)
-            if (latest.isEmpty()) continue
-            val firstId = YouTubeRepository.videoIdOf(latest.first().url) ?: continue
-            val last = seen.optString(artist.name)
-            if (last.isBlank()) {
-                // İlk kez: yalnızca başlangıç noktasını kaydet, eski şarkıları bildirme.
-                seen.put(artist.name, firstId)
-                continue
-            }
-            val fresh = latest.takeWhile { YouTubeRepository.videoIdOf(it.url) != last }.take(2)
-            seen.put(artist.name, firstId)
-            fresh.forEach { item ->
-                val id = YouTubeRepository.videoIdOf(item.url) ?: return@forEach
+            val byId = latest.mapNotNull { item -> YouTubeRepository.videoIdOf(item.url)?.let { it to item } }.toMap()
+            if (byId.isEmpty()) continue
+            val ids = byId.keys.toList()
+            val fresh = FreshUploads.pick(ids, seen.optString(artist.name))
+            seen.put(artist.name, FreshUploads.remember(ids))
+            fresh.forEach { id ->
+                val item = byId.getValue(id)
                 if (notified < 6) {
                     notify(
                         id.hashCode(),
