@@ -271,6 +271,9 @@ class MediaStack(
             }
         )
 
+    /** Klip izlerken görüntü ve ses doğrudan ağdan akar (önbelleğe yazılmaz). */
+    fun watchDataSourceFactory(): DataSource.Factory = DataSource.Factory { ChunkedDataSource(okHttpFactory.createDataSource()) }
+
     /** Bu klibin bir kısmı telefonda duruyor mu (mobil veride de gösterilebilir)? */
     fun hasClip(videoId: String, maxHeight: Int): Boolean =
         clipCacheLazy.value.getCachedSpans(clipUri(videoId, maxHeight).toString()).sumOf { it.length } > 150_000

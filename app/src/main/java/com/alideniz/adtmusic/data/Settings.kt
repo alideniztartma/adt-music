@@ -241,6 +241,8 @@ class Settings(context: Context) {
     /** "accent" veya "ink": çalan satırın vurgu rengi */
     val lyricsHighlight = Pref("lyrics_highlight", "accent")
     val lyricsBlur = Pref("lyrics_blur", false)
+    /** Yabancı sözlerin altında Türkçesi */
+    val lyricsTranslate = Pref("lyrics_translate", false)
 
     // Oynatıcı görselleri
     /** "off", "bars" veya "wave" */

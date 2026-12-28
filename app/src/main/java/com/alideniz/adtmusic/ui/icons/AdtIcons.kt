@@ -102,6 +102,10 @@ object AdtIcons {
             "M9.5 13.8a3.2 3.2 0 1 1 0 6.4a3.2 3.2 0 1 1 0-6.4z",
         ),
     )
+    /** Klip: film karesi içinde oynat. */
+    val Clip = mixed("clip", strokes = listOf("M3.5 5h17v14h-17z"), fills = listOf("M10 8.8v6.4l5.2-3.2z"))
+    /** Yan çevir / tam ekran. */
+    val Expand = stroke("expand", "M4 9V4h5", "M20 15v5h-5", "M4 4l6 6", "M20 20l-6-6")
     val Artist = stroke("artist", "M12 4a4 4 0 1 1 0 8a4 4 0 1 1 0-8z", "M4 21a8 8 0 0 1 16 0")
     /** İç içe iki daire: iki zevkin karışımı (Blend). */
     val Blend = stroke("blend", "M9 5.5a6.5 6.5 0 1 1 0 13a6.5 6.5 0 1 1 0-13z", "M15 5.5a6.5 6.5 0 1 1 0 13a6.5 6.5 0 1 1 0-13z")

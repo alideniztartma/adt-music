@@ -67,21 +67,9 @@ class FastResolver(private val settings: Settings) {
      */
     fun resolve(id: String, quality: String, prefer: StreamFormat = StreamFormat.UNKNOWN): ResolvedStream? {
         val (formats, cpn) = formats(id) ?: return null
-        val audio = (0 until formats.size).mapNotNull { formats.getObject(it) }
-            .filter { it.getString("mimeType", "").startsWith("audio/") && it.has("url") }
-            // Dublaj/yan ses yerine orijinal ses
-            .filter { f ->
-                val track = f.getObject("audioTrack")
-                track.isEmpty() || track.getBoolean("audioIsDefault", true)
-            }
-        if (audio.isEmpty()) return null
-
-        val same = if (prefer.known) audio.firstOrNull { StreamFormat.of(it.getString("url", "")).compatibleWith(prefer) } else null
-        val pick = same ?: when (quality) {
-            "low" -> audio.minByOrNull { it.getInt("bitrate", Int.MAX_VALUE) }
-            "normal" -> audio.minByOrNull { kotlin.math.abs(it.getInt("averageBitrate", it.getInt("bitrate", 128_000)) - 128_000) }
-            else -> audio.maxByOrNull { it.getInt("averageBitrate", it.getInt("bitrate", 0)) }
-        } ?: return null
+        val all = (0 until formats.size).mapNotNull { formats.getObject(it) }.filter { it.has("url") }
+        val same = if (prefer.known) all.firstOrNull { it.getString("mimeType", "").startsWith("audio/") && StreamFormat.of(it.getString("url", "")).compatibleWith(prefer) } else null
+        val pick = same ?: pickAudio(all, quality) ?: return null
         return stream(id, pick, cpn)
     }
 
@@ -91,12 +79,38 @@ class FastResolver(private val settings: Settings) {
      */
     fun resolveVideo(id: String, maxHeight: Int): ResolvedStream? {
         val (formats, cpn) = formats(id) ?: return null
-        val video = (0 until formats.size).mapNotNull { formats.getObject(it) }
-            .filter { it.getString("mimeType", "").startsWith("video/") && it.has("url") }
-            .filter { minOf(it.getInt("height", 9999), it.getInt("width", 9999)) <= maxHeight }
-        fun best(codec: String) = video.filter { codec in it.getString("mimeType", "") }.maxByOrNull { it.getInt("height", 0) }
-        val pick = best("avc1") ?: best("vp9") ?: return null
+        val pick = pickVideo((0 until formats.size).mapNotNull { formats.getObject(it) }.filter { it.has("url") }, maxHeight) ?: return null
         return stream(id, pick, cpn)
+    }
+
+    /** Klip izlemek için görüntü ve ses, tek istekle. */
+    fun resolveWatch(id: String, maxHeight: Int): Pair<ResolvedStream, ResolvedStream>? {
+        val (formats, cpn) = formats(id) ?: return null
+        val all = (0 until formats.size).mapNotNull { formats.getObject(it) }.filter { it.has("url") }
+        val video = pickVideo(all, maxHeight) ?: return null
+        val audio = pickAudio(all, "high") ?: return null
+        return stream(id, video, cpn) to stream(id, audio, cpn)
+    }
+
+    private fun pickVideo(all: List<JsonObject>, maxHeight: Int): JsonObject? {
+        val video = all.filter { it.getString("mimeType", "").startsWith("video/") }
+            .filter { minOf(it.getInt("height", 9999), it.getInt("width", 9999)) <= maxHeight }
+        fun best(codec: String) = video.filter { codec in it.getString("mimeType", "") }.maxByOrNull { minOf(it.getInt("height", 0), it.getInt("width", 0)) }
+        return best("avc1") ?: best("vp9")
+    }
+
+    private fun pickAudio(all: List<JsonObject>, quality: String): JsonObject? {
+        val audio = all.filter { it.getString("mimeType", "").startsWith("audio/") }
+            // Dublaj/yan ses yerine orijinal ses
+            .filter { f ->
+                val track = f.getObject("audioTrack")
+                track.isEmpty() || track.getBoolean("audioIsDefault", true)
+            }
+        return when (quality) {
+            "low" -> audio.minByOrNull { it.getInt("bitrate", Int.MAX_VALUE) }
+            "normal" -> audio.minByOrNull { kotlin.math.abs(it.getInt("averageBitrate", it.getInt("bitrate", 128_000)) - 128_000) }
+            else -> audio.maxByOrNull { it.getInt("averageBitrate", it.getInt("bitrate", 0)) }
+        }
     }
 
     private fun stream(id: String, pick: JsonObject, cpn: String): ResolvedStream {

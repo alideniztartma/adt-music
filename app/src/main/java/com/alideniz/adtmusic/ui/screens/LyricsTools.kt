@@ -164,7 +164,18 @@ private fun LyricsAppearance(app: com.alideniz.adtmusic.AppContainer) {
     val apple = app.settings.playerStyle.flow.collectAsState().value == "apple"
     Pick(if (apple) LYRIC_ANIMATIONS.take(2) else LYRIC_ANIMATIONS, if (apple && chosen != "letters") "apple" else chosen, "Animasyon") { app.settings.lyricsAnimation.set(it) }
     Pick(LYRIC_SIZES, size, "Yazı boyutu") { app.settings.lyricsTextSize.set(it) }
-
+    val translate by app.settings.lyricsTranslate.flow.collectAsState()
+    Row(
+        Modifier.fillMaxWidth().press(role = androidx.compose.ui.semantics.Role.Switch, label = "Türkçesini göster") { app.settings.lyricsTranslate.set(!translate) }.padding(vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f).padding(end = 12.dp)) {
+            Txt("Türkçesini göster", AdtTheme.type.bodyStrong)
+            Txt("Yabancı sözlerin altında, küçük yazıyla", AdtTheme.type.caption, color = AdtTheme.colors.muted)
+        }
+        com.alideniz.adtmusic.ui.components.Toggle(translate, { app.settings.lyricsTranslate.set(it) })
+    }
+    Spacer(Modifier.height(14.dp))
 }
 
 @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)

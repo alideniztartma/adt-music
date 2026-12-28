@@ -75,6 +75,22 @@ open class Clips(context: Context, private val guard: StreamGuard) {
         pick?.let { Clip(it.id, it.durationSec) }
     }
 
+    /**
+     * İzlemek için: "bu şarkıda gösterme" denmiş ya da görüntüsü sabit çıkmış olsa da klibi yeniden arar;
+     * kapak için verilmiş o kararlar değişmez.
+     */
+    open suspend fun findToWatch(song: Song): Clip? = withContext(Dispatchers.IO) {
+        known(song.id)?.clip?.let { return@withContext it }
+        if (song.thumbnail?.contains("i.ytimg.com") == true && song.durationSec in 20..1200) return@withContext Clip(song.id, song.durationSec.toInt())
+        try {
+            ClipMatch.pick(song.title, song.artist, song.durationSec.toInt(), search(song))?.let { Clip(it.id, it.durationSec) }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            null
+        }
+    }
+
     /** Görüntüsü kıpırdamayan "video": kapak daha güzel durur. */
     fun markStill(songId: String) = remember(songId, "", 0)
 

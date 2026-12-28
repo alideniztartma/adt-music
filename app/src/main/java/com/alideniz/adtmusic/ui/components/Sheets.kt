@@ -318,6 +318,16 @@ private fun SongOptionsContent(spec: SheetSpec.SongOptions, ui: AppUi) {
             app.toastUndo("Bu şarkıda kapak görünecek") { app.clips.unblock(song.id) }
             ui.dismiss()
         })
+        // Birlikte dinlerken müzik iki telefonda birden durmasın diye klip o sırada açılmaz
+        if (app.listen.session.collectAsState().value == null) SheetItem(AdtIcons.Clip, "Klibi izle", {
+            ui.dismiss()
+            app.toast("Klip aranıyor…")
+            app.appScope.launch {
+                val clip = app.clips.findToWatch(song)
+                if (clip != null) com.alideniz.adtmusic.ClipActivity.open(context, song, clip)
+                else app.toast(if (app.network.online.value) "Bu şarkının resmî klibini bulamadım" else "Klip için internet gerekli")
+            }
+        })
         SheetItem(AdtIcons.Info, "Şarkı hakkında", { ui.show(SheetSpec.SongInfo(song)) })
         SheetItem(AdtIcons.Comment, "Yorumlar", { ui.show(SheetSpec.Comments(song)) })
         SheetItem(AdtIcons.Share, "Paylaş", { shareSong(context, song); ui.dismiss() })

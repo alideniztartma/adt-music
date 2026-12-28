@@ -395,6 +395,7 @@ fun SettingsScreen() {
     val lyricsUpper by s.lyricsUppercase.flow.collectAsState()
     val lyricsHighlight by s.lyricsHighlight.flow.collectAsState()
     val lyricsBlur by s.lyricsBlur.flow.collectAsState()
+    val lyricsTranslate by s.lyricsTranslate.flow.collectAsState()
     val btPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         if (granted) { s.btAutoPlay.set(true); app.toast("Bluetooth bağlanınca müzik kendiliğinden başlayacak") }
         else app.toast("Bluetooth izni olmadan bağlantı algılanamaz")
@@ -656,6 +657,7 @@ fun SettingsScreen() {
                 Choice("Kalınlık", listOf("medium" to "İnce", "bold" to "Kalın", "extrabold" to "Çok kalın"), lyricsWeight) { s.lyricsWeight.set(it) }
                 Choice("Satır aralığı", listOf("tight" to "Sıkı", "normal" to "Normal", "wide" to "Geniş"), lyricsSpacing) { s.lyricsSpacing.set(it) }
                 Choice("Çalan satırın rengi", listOf("accent" to "Vurgu rengi", "ink" to "Yazı rengi"), lyricsHighlight) { s.lyricsHighlight.set(it) }
+                SwitchRow("Sözlerin Türkçesi", "Yabancı şarkılarda her satırın altında küçük yazıyla durur. Google Çeviri kullanır, yalnız söz metni gönderilir.", lyricsTranslate) { s.lyricsTranslate.set(it) }
                 SwitchRow("BÜYÜK HARF", "Sözleri büyük harfle gösterir.", lyricsUpper) { s.lyricsUppercase.set(it) }
                 SwitchRow("Uzak satırları bulanıklaştır", "Çalan satıra odaklanır (Android 12 ve üstü).", lyricsBlur) { s.lyricsBlur.set(it) }
                 SwitchRow("Sözler açıkken ekran kapanmasın", null, keepScreen) { s.keepScreenOnLyrics.set(it) }
@@ -959,6 +961,7 @@ internal val SETTINGS_INDEX = listOf(
     "sozler" to "Kalınlık",
     "sozler" to "Satır aralığı",
     "sozler" to "Çalan satırın rengi",
+    "sozler" to "Sözlerin Türkçesi",
     "sozler" to "BÜYÜK HARF",
     "sozler" to "Uzak satırları bulanıklaştır",
     "sozler" to "Sözler açıkken ekran kapanmasın",

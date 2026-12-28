@@ -364,6 +364,14 @@ open class YouTubeRepository(
         } ?: throw UnplayableException("Klip görüntüsü bulunamadı")
     }
 
+    /** Klip izleme: görüntü ve ses akışı. Kullanıcı istediği için bekleme süresinde de denenir. */
+    open fun resolveWatch(videoId: String, maxHeight: Int): Pair<ResolvedStream, ResolvedStream> = try {
+        fast?.resolveWatch(videoId, maxHeight)?.also { guard.reportOk() }
+    } catch (e: YouTubeLimitedException) {
+        guard.reportLimited(e.message ?: "YouTube sınırladı")
+        throw e
+    } ?: throw UnplayableException("Klip bulunamadı")
+
     private val locks = ConcurrentHashMap<String, Any>()
 
     /** Aynı şarkı için eşzamanlı istekleri tek bir istekte birleştirir. */

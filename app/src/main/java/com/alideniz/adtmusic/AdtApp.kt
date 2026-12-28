@@ -131,6 +131,9 @@ class AppContainer(val context: Context) {
     var clips = com.alideniz.adtmusic.data.Clips(context, guard)
         @androidx.annotation.VisibleForTesting set
     val lyrics = LyricsRepository(http, dao)
+    /** Sözlerin Türkçesi (ayardan açılır). Testlerde taklidi konur. */
+    var translator = com.alideniz.adtmusic.data.LyricsTranslator(context, http)
+        @androidx.annotation.VisibleForTesting set
     val notWanted = com.alideniz.adtmusic.data.NotWanted(settings, appScope)
     /** Karaoke (vokali kıs). Kaydedilmez: uygulama yeniden açılınca şarkılar asıl hâliyle çalar. */
     val karaoke = kotlinx.coroutines.flow.MutableStateFlow(false)

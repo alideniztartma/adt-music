@@ -771,6 +771,7 @@ private fun LyricsPaneForSong(song: Song, progress: State<Progress>, modifier: M
                             "SENKRON DEĞİL", AdtTheme.type.label, color = c.muted,
                             modifier = Modifier.padding(bottom = 12.dp),
                         )
+                        val translated = rememberTranslation(song, data)
                         data.lines.forEachIndexed { at, line ->
                             Txt(
                                 line.text.ifBlank { " " }.let { if (upper) it.uppercase(java.util.Locale("tr")) else it },
@@ -784,6 +785,7 @@ private fun LyricsPaneForSong(song: Song, progress: State<Progress>, modifier: M
                                     onLongClick = { ui.show(SheetSpec.LyricCard.of(song, data.lines, at)) },
                                 ) {},
                             )
+                            translated.getOrNull(at)?.let { Translated(it, textSize * 0.75f, TextAlign.Start, c.muted, Modifier.padding(bottom = 8.dp)) }
                         }
                         Spacer(Modifier.height(40.dp))
                     }
@@ -831,6 +833,7 @@ private fun SyncedLyrics(song: Song, lyrics: Lyrics, progress: State<Progress>, 
     val saver = remember { context.getSystemService(android.os.PowerManager::class.java)?.isPowerSaveMode == true }
     val listState = rememberLazyListState()
     val lines = lyrics.lines
+    val translated = rememberTranslation(song, lyrics)
     val times = remember(lyrics) { LongArray(lines.size) { lines[it].timeMs } }
     val position = rememberSmoothPosition(progress)
     // Satırlar yalnızca çalan satır değişince yeniden kurulur (küçük öne alma: geçiş daha doğal görünür)
@@ -914,7 +917,7 @@ private fun SyncedLyrics(song: Song, lyrics: Lyrics, progress: State<Progress>, 
                     label = "Buraya atla",
                     onLongClick = if (line.text.isBlank()) null else ({ ui.show(SheetSpec.LyricCard.of(song, lyrics.lines, i)) }),
                 ) { app.player.seekTo(line.timeMs) }
-                .padding(vertical = linePad)
+                .padding(top = linePad, bottom = if (below == null) linePad else 2.dp)
                 .graphicsLayer {
                     scaleX = scale; scaleY = scale; this.alpha = alpha
                     // Harf harf: yükselen harf ve parıltısı satırın kenarında kesilmesin
@@ -927,6 +930,8 @@ private fun SyncedLyrics(song: Song, lyrics: Lyrics, progress: State<Progress>, 
                     else -> Modifier.blur(blur)
                 })
 
+            val below = translated.getOrNull(i)
+            Column(Modifier.fillMaxWidth()) {
             val pastColor = if (animation == "fill" || animation == "word") c.faint else c.muted
             when {
                 line.text.isBlank() && next - line.timeMs >= 3_000 && i < lines.lastIndex -> BreakDots(
@@ -946,6 +951,13 @@ private fun SyncedLyrics(song: Song, lyrics: Lyrics, progress: State<Progress>, 
                 animation == "apple" -> Txt(text, baseStyle, modifier = modifier, color = c.ink)
                 else -> Txt(text, baseStyle, modifier = modifier, color = if (i < currentIndex) pastColor else c.muted)
             }
+            if (below != null) Translated(
+                below, textSize.toFloat(), textAlign, if (isCurrent) c.ink else c.muted,
+                Modifier.press(label = "Buraya atla") { app.player.seekTo(line.timeMs) }.padding(bottom = linePad)
+                    .graphicsLayer { this.alpha = if (isCurrent) 0.82f else alpha * 0.9f }
+                    .then(if (blur <= 0.3.dp) Modifier else Modifier.blur(blur, androidx.compose.ui.draw.BlurredEdgeTreatment.Unbounded)),
+            )
+            }
         }
     }
         if (userScrolling && currentIndex >= 0) {
@@ -962,6 +974,34 @@ private fun SyncedLyrics(song: Song, lyrics: Lyrics, progress: State<Progress>, 
             }
         }
     }
+}
+
+/** Söz satırının altındaki küçük Türkçesi. */
+@Composable
+private fun Translated(text: String, size: Float, align: TextAlign, color: Color, modifier: Modifier) = Txt(
+    text,
+    AdtTheme.type.body.copy(fontSize = (size * 0.62f).coerceAtLeast(13f).sp, lineHeight = (size * 0.82f).coerceAtLeast(17f).sp, fontWeight = FontWeight.Medium),
+    modifier = Modifier.fillMaxWidth().then(modifier), color = color, align = align,
+)
+
+/** Ayar açıksa sözlerin satır satır Türkçesi; kapalıyken, yüklenirken ya da sözler zaten Türkçeyse boş. */
+@Composable
+private fun rememberTranslation(song: Song, lyrics: Lyrics): List<String?> {
+    val app = LocalContext.current.container
+    val on by app.settings.lyricsTranslate.flow.collectAsState()
+    val out by produceState(emptyList<String?>(), lyrics, on) {
+        value = emptyList()
+        if (!on) return@produceState
+        value = try {
+            app.translator.translate(song.id, lyrics.lines.map { it.text })
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            app.toast("Çeviri şu an alınamadı")
+            emptyList()
+        }
+    }
+    return out
 }
 
 /** Kaydırılan içeriğin üst ve alt kenarı yumuşakça kaybolur. */

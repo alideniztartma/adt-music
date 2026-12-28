@@ -39,6 +39,13 @@
         android:enableOnBackInvokedCallback="true"
         android:theme="@style/Theme.ADTMusic">
 
+        <!-- Resmî klibi tam ekran izleme; ana ekrana çıkınca küçük pencerede sürer -->
+        <activity
+            android:name=".ClipActivity"
+            android:exported="false"
+            android:supportsPictureInPicture="true"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation|uiMode" />
+
         <activity
             android:name=".MainActivity"
             android:exported="true"
