@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.alideniz.adtmusic.core.LetterTimingTest" tests="6" skipped="0" failures="0" errors="0" timestamp="2026-12-28T20:18:37.680Z" hostname="runnervmee2he" time="0.007">
+  <properties/>
+  <testcase name="buyukHarfteKelimeYerleri" classname="com.alideniz.adtmusic.core.LetterTimingTest" time="0.003"/>
+  <testcase name="kelimeZamaninaUyar" classname="com.alideniz.adtmusic.core.LetterTimingTest" time="0.003"/>
+  <testcase name="hizliSatirVeUzunAra" classname="com.alideniz.adtmusic.core.LetterTimingTest" time="0.0"/>
+  <testcase name="harflerBolunmez" classname="com.alideniz.adtmusic.core.LetterTimingTest" time="0.001"/>
+  <testcase name="satirZamaniHarflereYayilir" classname="com.alideniz.adtmusic.core.LetterTimingTest" time="0.0"/>
+  <testcase name="bitisikYaziYerindenOynamaz" classname="com.alideniz.adtmusic.core.LetterTimingTest" time="0.0"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

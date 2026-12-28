@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.alideniz.adtmusic.MixtapeTest" tests="8" skipped="0" failures="0" errors="0" timestamp="2026-12-28T20:18:37.220Z" hostname="runnervmee2he" time="0.269">
+  <properties/>
+  <testcase name="klipIleAlbumKaydiAyniSarki" classname="com.alideniz.adtmusic.MixtapeTest" time="0.005"/>
+  <testcase name="veriYoksaBilinmiyor" classname="com.alideniz.adtmusic.MixtapeTest" time="0.0"/>
+  <testcase name="uyumYuzdesi" classname="com.alideniz.adtmusic.MixtapeTest" time="0.008"/>
+  <testcase name="gunlukListe" classname="com.alideniz.adtmusic.MixtapeTest" time="0.245"/>
+  <testcase name="davetKoduCozumleme" classname="com.alideniz.adtmusic.MixtapeTest" time="0.006"/>
+  <testcase name="sanatciAdlari" classname="com.alideniz.adtmusic.MixtapeTest" time="0.0"/>
+  <testcase name="yakinZamanDahaAgir" classname="com.alideniz.adtmusic.MixtapeTest" time="0.0"/>
+  <testcase name="farkliKayitlarOrtakSayilir" classname="com.alideniz.adtmusic.MixtapeTest" time="0.001"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>
