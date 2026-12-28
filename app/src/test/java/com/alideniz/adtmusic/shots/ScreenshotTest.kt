@@ -10,6 +10,7 @@ import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.click
+import androidx.compose.ui.test.swipe
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
@@ -274,7 +275,7 @@ class ScreenshotTest {
         shot("73b-sarki-karti", openPlayer = true) { tap("Seçenekler"); settle(8); rule.onAllNodes(androidx.compose.ui.test.hasText("Paylaş") and hasClickAction()).onFirst().performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick); settle(16) }
     }
     @Test fun homeMixes() { playing(); shot("01b-ana-karisimlar", after = 24) { settle(); rule.onAllNodes(androidx.compose.ui.test.hasScrollToKeyAction()).onFirst().performScrollToKey("karisim") } }
-    @Test fun settingsLiveCover() { app.settings.liveCover.set("back"); com.alideniz.adtmusic.ui.screens.SettingsSection.next = "oynatici"; shot("61b-ayarlar-hareketli-kapak") { tap("Ayarlar"); settle(); rule.onAllNodes(androidx.compose.ui.test.hasText("Arka planda")).onFirst().performScrollTo() } }
+    @Test fun settingsLiveCover() { app.settings.liveCover.set("back"); com.alideniz.adtmusic.ui.screens.SettingsSection.next = "oynatici"; shot("61b-ayarlar-hareketli-kapak") { tap("Ayarlar"); settle(); repeat(2) { rule.onAllNodes(isRoot()).onFirst().performTouchInput { swipe(androidx.compose.ui.geometry.Offset(centerX, height * 0.75f), androidx.compose.ui.geometry.Offset(centerX, height * 0.3f), 200) }; settle(8) } } }
 
     @Test fun lyricsMissing() {
         app.settings.playerStyle.set("minimal"); playing()
