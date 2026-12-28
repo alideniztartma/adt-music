@@ -621,7 +621,7 @@ fun SettingsScreen() {
                 ) { s.liveCover.set(it) }
                 Note(
                     "Resmî klibi olan şarkılarda klipten kısa, sessiz bir bölüm döner. Klibi olmayan şarkıda kapak olduğu gibi kalır. " +
-                        "Şarkı başına yaklaşık yarım megabayt indirir; pil tasarrufunda, pil %15'in altındayken ve sözler açıkken durur.",
+                        "Her yeni şarkıda 1 ile 2 MB indirir; pil tasarrufunda, pil %15'in altındayken ve sözler açıkken durur.",
                 )
                 if (liveCover != "off") {
                     SwitchRow("Hareketli kapağı yalnız Wi-Fi'da indir", "Daha önce inmiş olanlar mobil veride de oynar.", liveWifi) { s.liveCoverWifi.set(it) }
