@@ -37,6 +37,8 @@ sealed interface SheetSpec {
     data class SortPlaylist(val id: Long, val name: String) : SheetSpec
     /** [fromLibrary]: liste sayfası açık değilken çal/karıştır da görünür. */
     data class PlaylistMenu(val id: Long, val fromLibrary: Boolean = false, val onDeleted: () -> Unit = {}) : SheetSpec
+    /** Beğenilenler ve İndirilenler'in sırası; seçilen [pref]'te saklanır. */
+    data class SortSongs(val pref: com.alideniz.adtmusic.data.Settings.Pref<String>) : SheetSpec
     data class EditPlaylist(val id: Long, val name: String, val description: String) : SheetSpec
     data class PlaylistCover(
         val id: Long,

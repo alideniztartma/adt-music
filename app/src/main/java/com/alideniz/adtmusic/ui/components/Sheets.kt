@@ -24,6 +24,9 @@ import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.unit.Velocity
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import com.alideniz.adtmusic.core.SongSort
 import com.alideniz.adtmusic.core.SheetMath
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -184,6 +187,7 @@ fun SheetHost(ui: AppUi) {
                     is SheetSpec.PlaylistMenu -> com.alideniz.adtmusic.ui.screens.PlaylistMenuContent(s, ui)
                     is SheetSpec.Confirm -> ConfirmContent(s, ui)
                     is SheetSpec.EditPlaylist -> com.alideniz.adtmusic.ui.screens.EditPlaylistContent(s, ui)
+                    is SheetSpec.SortSongs -> SortSongsContent(s, ui)
                     is SheetSpec.SortPlaylist -> com.alideniz.adtmusic.ui.screens.SortPlaylistContent(s, ui)
                     is SheetSpec.PlaylistCover -> com.alideniz.adtmusic.ui.screens.PlaylistCoverContent(s, ui)
                     is SheetSpec.Comments -> com.alideniz.adtmusic.ui.screens.CommentsContent(s, ui)
@@ -351,7 +355,7 @@ private fun AddToPlaylistContent(spec: SheetSpec.AddToPlaylist, ui: AppUi) {
                 // Panel değişince bu bileşenin scope'u iptal olur; uygulama scope'unu kullan.
                 app.appScope.launch {
                     app.dao.createPlaylistWith(name.ifBlank { "Yeni çalma listesi" }, spec.songs, null)
-                    app.toast("\"$name\" oluşturuldu")
+                    app.toast("\"${name.ifBlank { "Yeni çalma listesi" }}\" oluşturuldu")
                     spec.onDone()
                 }
             }
@@ -701,6 +705,25 @@ private fun InputContent(spec: SheetSpec.Input, ui: AppUi) {
         )
         Spacer(Modifier.height(14.dp))
         Btn(spec.confirm, { spec.onConfirm(if (spec.password) text else text.trim()); ui.dismiss() }, Modifier.fillMaxWidth(), style = BtnStyle.INK)
+    }
+}
+
+@Composable
+private fun SortSongsContent(spec: SheetSpec.SortSongs, ui: AppUi) {
+    val c = AdtTheme.colors
+    val now = SongSort.of(spec.pref.flow.collectAsState().value)
+    SheetTitle("Sırala")
+    SongSort.entries.forEach { s ->
+        Row(
+            Modifier.fillMaxWidth()
+                .semantics { selected = s == now }
+                .pressRow(label = s.label) { spec.pref.set(s.id); ui.dismiss() }
+                .padding(horizontal = 24.dp, vertical = 14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Txt(s.label, AdtTheme.type.bodyStrong, color = if (s == now) c.accent else c.ink, modifier = Modifier.weight(1f))
+            if (s == now) AdtIcon(AdtIcons.Check, null, tint = c.accent, size = 20.dp)
+        }
     }
 }
 

@@ -154,6 +154,9 @@ class Settings(context: Context) {
     /** Wrapped'i en son hangi yıl için açtı: açana kadar yıl sonunda ana sayfanın başında durur. */
     val seenWrapped = Pref("seen_wrapped", 0)
     /** "Şarkıyı tahmin et" oyunundaki en yüksek puan. */
+    /** Beğenilenler ve İndirilenler'in sırası ([com.alideniz.adtmusic.core.SongSort]). */
+    val likedSort = Pref("liked_sort", "new")
+    val downloadsSort = Pref("downloads_sort", "new")
     val guessBest = Pref("guess_best", 0)
     /** Uzun kayıtlarda kalınan yerler (bkz. LongTracks). */
     val longPositions = Pref("long_positions", "")

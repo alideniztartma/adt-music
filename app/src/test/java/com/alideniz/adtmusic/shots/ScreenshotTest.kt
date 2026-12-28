@@ -398,6 +398,13 @@ class ScreenshotTest {
     @Test fun playlistDetail() { playing(); shot("70-liste") { tap("Kütüphane"); settle(8); tap("Yolda") } }
     @Test fun playlistDetailDark() { dark(); playing(); shot("71-liste-koyu") { tap("Kütüphane"); settle(8); tap("Yolda") } }
     @Test fun likedList() { playing(); shot("72-begenilenler") { tap("Kütüphane"); settle(8); tap("Beğenilenler") } }
+    @Test fun likedSort() {
+        playing()
+        shot("121-sirala") { tap("Kütüphane"); settle(8); tap("Beğenilenler"); settle(8); tap("Sırala: En son eklenen"); settle(8) }
+        shot("122-ada-gore") {
+            tap("Kütüphane"); settle(8); tap("Beğenilenler"); settle(8); tap("Sırala: En son eklenen"); settle(8); tap("Ada göre"); settle(12)
+        }
+    }
     @Test fun songMenu() { playing(); shot("73-sarki-menusu") { tap("Kütüphane"); settle(8); tap("Beğenilenler"); settle(8); tap("Seçenekler") } }
     @Test fun browse() { playing(); shot("74-goz-at") { tap("Ara") } }
     @Test fun browseDark() { dark(); playing(); shot("75-goz-at-koyu") { tap("Ara") } }
