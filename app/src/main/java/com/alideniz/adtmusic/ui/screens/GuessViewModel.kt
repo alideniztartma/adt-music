@@ -210,8 +210,9 @@ class GuessViewModel(private val app: AppContainer) : ViewModel() {
         sound.stop()
         round = null
         if (answers.isEmpty()) { phase = Phase.SETUP; return }
-        record = score > best && score > 0
-        if (record) app.settings.guessBest.set(score)
+        val before = best
+        record = before > 0 && score > before // ilk oyunda "yeni rekor" demek anlamsız
+        if (score > before) app.settings.guessBest.set(score)
         phase = Phase.RESULT
     }
 

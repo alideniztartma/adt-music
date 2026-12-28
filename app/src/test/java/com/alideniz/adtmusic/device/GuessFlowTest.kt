@@ -73,7 +73,7 @@ class GuessFlowTest {
         assertEquals(9, vm.answers.count { it.correct })
         // 2 saniyede doğru: 840; üst üste ekleri 0,50,100,150 ve yanlıştan sonra yine baştan 0,50,100,150,200
         assertEquals(9 * 840 + 300 + 500, vm.score)
-        assertTrue(vm.record)
+        assertFalse("ilk oyunda rekor sözü edilmez", vm.record)
         assertEquals(vm.score, app.settings.guessBest.value)
         assertEquals("aynı şarkı iki kez sorulmaz", 10, vm.answers.map { it.round.answer.id }.distinct().size)
         // İkinci oyunda sorulmamışlar önce gelir

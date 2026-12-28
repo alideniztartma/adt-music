@@ -620,9 +620,7 @@ class ScreenshotTest {
     private fun guess(name: String, steps: () -> Unit = {}) {
         app.youtube = FakeYouTube()
         app.guessSound = { SilentGuessSound() }
-        shot(name, after = 10) {
-            tap("Kütüphane"); settle(8)
-            rule.onNode(androidx.compose.ui.test.hasText("Şarkıyı tahmin et") and hasClickAction()).performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        shot(name, shortcut = "guess", after = 10) {
             settle(20); steps()
         }
     }
