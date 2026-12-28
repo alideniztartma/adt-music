@@ -1,0 +1,10 @@
+Performing Streamed Install
+Success
+şema (5,) ['id', 'title', 'artist', 'thumbnail', 'duration', 'artistUrl', 'likedAt', 'playCount', 'lastPlayedAt', 'totalPlayMs', 'addedAt']
+exo tabloları ['android_metadata', 'ExoPlayerVersions', 'ExoPlayerDownloads', 'ExoPlayerCacheIndex275771711bb91cc4', 'ExoPlayerCacheFileMetadata275771711bb91cc4', 'ExoPlayerCacheIndex3ed388bdd742fbb6', 'ExoPlayerCacheFileMetadata3ed388bdd742fbb6'] uid 275771711bb91cc4
+klip boyları {}
+ffmpeg 0 
+çeviri dosyası: {"The night boat is leaving the harbour":"Gece teknesi limandan ayrılıyor","Lights are falling on the water":"Işıklar suya düşüyor","Tell me your name before the morning":"Sabah olmadan bana adını söyle","I will be waiting by the sea":"Deniz kenarında bekleyeceğim","The city gets smaller behind us":"Şehir arkamızda küçülüyor","And nobody knows where we go":"Ve kimse nereye gittiğimizi bilmiyor"}
+çökme yok: çeviri
+çökme yok: türkçe söz
+çökme yok: ana sayfa
