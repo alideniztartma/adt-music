@@ -1,0 +1,117 @@
+Starting a Gradle Daemon (subsequent builds will be faster)
+> Task :app:preBuild UP-TO-DATE
+> Task :app:preReleaseBuild UP-TO-DATE
+> Task :app:mergeReleaseJniLibFolders
+> Task :app:mergeReleaseNativeLibs
+> Task :app:mergeReleaseArtProfile
+
+> Task :app:stripReleaseDebugSymbols
+Unable to strip the following libraries, packaging them as they are: libandroidx.graphics.path.so.
+
+> Task :app:extractReleaseNativeSymbolTables
+> Task :app:buildKotlinToolingMetadata
+> Task :app:mergeReleaseNativeDebugMetadata NO-SOURCE
+> Task :app:expandReleaseL8ArtProfileWildcards
+> Task :app:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :app:generateReleaseBuildConfig
+> Task :app:checkReleaseDuplicateClasses
+> Task :app:generateReleaseResValues
+> Task :app:checkReleaseAarMetadata
+> Task :app:mapReleaseSourceSetPaths
+> Task :app:generateReleaseResources
+> Task :app:packageReleaseResources
+> Task :app:createReleaseCompatibleScreenManifests
+> Task :app:extractDeepLinksRelease
+> Task :app:parseReleaseLocalResources
+> Task :app:mergeReleaseResources
+> Task :app:processReleaseMainManifest
+> Task :app:processReleaseManifest
+> Task :app:processReleaseManifestForPackage
+> Task :app:javaPreCompileRelease
+> Task :app:extractProguardFiles
+> Task :app:mergeReleaseStartupProfile
+> Task :app:mergeReleaseShaders
+> Task :app:compileReleaseShaders NO-SOURCE
+> Task :app:generateReleaseAssets UP-TO-DATE
+> Task :app:mergeReleaseAssets
+> Task :app:compressReleaseAssets
+> Task :app:extractReleaseVersionControlInfo
+> Task :app:collectReleaseDependencies
+> Task :app:processReleaseResources
+> Task :app:sdkReleaseDependencyData
+> Task :app:validateSigningRelease
+> Task :app:writeReleaseAppMetadata
+> Task :app:writeReleaseSigningConfigVersions
+> Task :deneme:preBuild UP-TO-DATE
+> Task :deneme:preDebugBuild UP-TO-DATE
+> Task :deneme:mergeDebugNativeDebugMetadata NO-SOURCE
+> Task :deneme:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :deneme:generateDebugResValues
+> Task :deneme:checkDebugAarMetadata
+> Task :deneme:mapDebugSourceSetPaths
+> Task :deneme:generateDebugResources
+> Task :deneme:mergeDebugResources
+> Task :deneme:packageDebugResources
+> Task :app:convertLinkedResourcesToProtoRelease
+> Task :deneme:parseDebugLocalResources
+> Task :deneme:createDebugCompatibleScreenManifests
+> Task :deneme:extractDeepLinksDebug
+> Task :deneme:processDebugMainManifest
+> Task :deneme:processDebugManifest
+> Task :deneme:processDebugManifestForPackage
+> Task :deneme:javaPreCompileDebug
+> Task :deneme:mergeDebugShaders
+> Task :deneme:compileDebugShaders NO-SOURCE
+> Task :deneme:generateDebugAssets UP-TO-DATE
+> Task :deneme:mergeDebugAssets
+> Task :deneme:compressDebugAssets
+> Task :deneme:desugarDebugFileDependencies
+> Task :deneme:checkDebugDuplicateClasses
+> Task :deneme:mergeDebugJniLibFolders
+> Task :deneme:processDebugResources
+> Task :deneme:mergeLibDexDebug
+> Task :deneme:mergeDebugNativeLibs NO-SOURCE
+> Task :deneme:stripDebugDebugSymbols NO-SOURCE
+> Task :deneme:validateSigningDebug
+> Task :deneme:writeDebugAppMetadata
+> Task :deneme:writeDebugSigningConfigVersions
+> Task :deneme:mergeExtDexDebug
+> Task :deneme:compileDebugKotlin
+> Task :deneme:compileDebugJavaWithJavac NO-SOURCE
+> Task :deneme:dexBuilderDebug
+> Task :deneme:mergeDebugGlobalSynthetics
+> Task :deneme:processDebugJavaRes
+> Task :deneme:mergeProjectDexDebug
+> Task :deneme:mergeDebugJavaResource
+> Task :deneme:packageDebug
+> Task :deneme:createDebugApkListingFileRedirect
+> Task :deneme:assembleDebug
+> Task :app:kspReleaseKotlin
+
+> Task :app:compileReleaseKotlin FAILED
+e: file:///home/runner/work/adt-music/adt-music/app/src/main/java/com/alideniz/adtmusic/ui/screens/HomeScreen.kt:132:46 Argument type mismatch: actual type is 'kotlin.Long?', but 'kotlin.Long' was expected.
+gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run-1798497513163.json
+
+[Incubating] Problems report is available at: file:///home/runner/work/adt-music/adt-music/build/reports/problems/problems-report.html
+
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+Execution failed for task ':app:compileReleaseKotlin'.
+> A failure occurred while executing org.jetbrains.kotlin.compilerRunner.GradleCompilerRunnerWithWorkers$GradleKotlinCompilerWorkAction
+   > Compilation error. See log for more details
+
+* Try:
+> Run with --stacktrace option to get the stack trace.
+> Run with --info or --debug option to get more log output.
+> Run with --scan to get full insights.
+> Get more help at https://help.gradle.org.
+
+Deprecated Gradle features were used in this build, making it incompatible with Gradle 9.0.
+
+You can use '--warning-mode all' to show the individual deprecation warnings and determine if they come from your own scripts or plugins.
+
+For more on this, please refer to https://docs.gradle.org/8.14.3/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
+
+BUILD FAILED in 49s
+70 actionable tasks: 70 executed
