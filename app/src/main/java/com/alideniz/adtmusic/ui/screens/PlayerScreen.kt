@@ -190,7 +190,8 @@ private fun MinimalPlayerScreen() {
             }
         } else {
             val tall = maxHeight > 600.dp
-            Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().padding(horizontal = 24.dp)) {
+            val side = if (maxWidth < 360.dp) 16.dp else 24.dp
+            Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().padding(horizontal = side)) {
                 PlayerTopBar(state, song)
                 Spacer(Modifier.height(if (short) 4.dp else 10.dp))
                 Crossfade(ui.lyricsMode, label = "lyricsMode", modifier = Modifier.weight(1f)) { lyricsMode ->
@@ -335,11 +336,13 @@ private fun PlayerHeart(song: Song) {
     val likedIds by app.likedIds.collectAsState()
     val liked = song.id in likedIds
     val scale = remember { Animatable(1f) }
+    val reduceMotion = AdtTheme.reduceMotion
     var first by remember(song.id) { mutableStateOf(true) }
-    LaunchedEffect(liked, song.id) {
-        // Oynatıcı açılınca (zaten beğenilmişse) kalp zıplamasın; yalnızca beğenilince
+    LaunchedEffect(liked, song.id, reduceMotion) {
+        // Bir önceki animasyon yarıda kesildiğinde yeni şarkının kalbi büyük kalmasın.
+        scale.snapTo(1f)
         if (first) { first = false; return@LaunchedEffect }
-        if (liked) {
+        if (liked && !reduceMotion) {
             scale.animateTo(1.35f, spring(dampingRatio = 0.5f, stiffness = 800f))
             scale.animateTo(1f, spring(dampingRatio = 0.4f, stiffness = 300f))
         }
@@ -362,28 +365,30 @@ private fun PlayerHeart(song: Song) {
 private fun PlayerControls(state: PlayerUiState, compact: Boolean) {
     val app = LocalContext.current.container
     val c = AdtTheme.colors
-    val playSize = if (compact) 64.dp else 78.dp
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-        ModeButton(AdtIcons.Shuffle, "Karıştır", state.shuffle) { app.player.toggleShuffle() }
-        IconBtn(AdtIcons.Previous, "Önceki", { app.player.previous() }, size = 60.dp, iconSize = 32.dp)
-        Box(
-            Modifier
-                .size(playSize)
-                .clip(if (AdtTheme.corner <= 0.dp) AdtTheme.shape else androidx.compose.foundation.shape.RoundedCornerShape(playSize * 0.34f))
-                .background(c.accent)
-                .press(label = if (state.active) "Duraklat" else "Çal") { app.player.togglePlay() },
-            contentAlignment = Alignment.Center,
-        ) {
-            PlayPauseIcon(state.active, c.onAccent, playSize * 0.44f)
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        // Five independent touch targets must fit; the old fixed 294dp row clipped controls on 320dp phones.
+        val tight = compact || maxWidth < 304.dp
+        val navSize = if (tight) 48.dp else 60.dp
+        val playSize = (if (tight) 64.dp else 78.dp).coerceAtMost((maxWidth - 96.dp - navSize * 2).coerceAtLeast(48.dp))
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+            ModeButton(AdtIcons.Shuffle, "Karıştır", state.shuffle) { app.player.toggleShuffle() }
+            IconBtn(AdtIcons.Previous, "Önceki", { app.player.previous() }, size = navSize, iconSize = if (tight) 26.dp else 32.dp)
+            Box(
+                Modifier.size(playSize)
+                    .clip(if (AdtTheme.corner <= 0.dp) AdtTheme.shape else androidx.compose.foundation.shape.RoundedCornerShape(playSize * 0.34f))
+                    .background(c.accent)
+                    .press(label = if (state.active) "Duraklat" else "Çal") { app.player.togglePlay() },
+                contentAlignment = Alignment.Center,
+            ) { PlayPauseIcon(state.active, c.onAccent, playSize * 0.44f) }
+            IconBtn(
+                AdtIcons.Next, "Sonraki", { app.player.next() }, size = navSize, iconSize = if (tight) 26.dp else 32.dp,
+                enabled = state.hasNext || state.repeatMode != Player.REPEAT_MODE_OFF,
+            )
+            ModeButton(
+                if (state.repeatMode == Player.REPEAT_MODE_ONE) AdtIcons.RepeatOne else AdtIcons.Repeat, "Tekrarla",
+                state.repeatMode != Player.REPEAT_MODE_OFF,
+            ) { app.player.cycleRepeat() }
         }
-        IconBtn(
-            AdtIcons.Next, "Sonraki", { app.player.next() }, size = 60.dp, iconSize = 32.dp,
-            enabled = state.hasNext || state.repeatMode != Player.REPEAT_MODE_OFF,
-        )
-        ModeButton(
-            if (state.repeatMode == Player.REPEAT_MODE_ONE) AdtIcons.RepeatOne else AdtIcons.Repeat, "Tekrarla",
-            state.repeatMode != Player.REPEAT_MODE_OFF,
-        ) { app.player.cycleRepeat() }
     }
 }
 
@@ -1090,7 +1095,7 @@ fun MiniPlayer(modifier: Modifier = Modifier, inBar: Boolean = false) {
     val online by app.network.online.collectAsState()
     val shape = AdtTheme.cardShape
     val coverSize = if (inBar) 40.dp else 46.dp
-    val bg by animateColorAsState(c.tint(if (c.isDark) 0.20f else 0.16f), tween(600), label = "miniBg")
+    val bg by animateColorAsState(c.tint(if (c.isDark) 0.20f else 0.16f), tween(if (AdtTheme.reduceMotion) 0 else 450), label = "miniBg")
     val fade = c.paper
 
     Box(
@@ -1108,6 +1113,7 @@ fun MiniPlayer(modifier: Modifier = Modifier, inBar: Boolean = false) {
             .shadow(if (c.isDark || inBar) 0.dp else 6.dp, shape, ambientColor = Color.Black.copy(alpha = 0.35f), spotColor = Color.Black.copy(alpha = 0.35f))
             .clip(shape)
             .background(bg)
+            .border(1.dp, c.line.copy(alpha = 0.7f), shape)
             .pointerInput(Unit) {
                 val tracker = androidx.compose.ui.input.pointer.util.VelocityTracker()
                 var sum = 0f
@@ -1192,7 +1198,7 @@ fun MiniPlayer(modifier: Modifier = Modifier, inBar: Boolean = false) {
             // Yalnızca çizimde okunur: çubuk ilerlerken mini oynatıcı yeniden kurulmaz
             Canvas(Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(horizontal = 12.dp).height(2.dp)) {
                 drawRect(track)
-                drawRect(fill, size = Size(size.width * progress.value.fraction, size.height))
+                drawRect(fill, size = Size(size.width * progress.value.fraction.coerceIn(0f, 1f), size.height))
             }
         }
     }
@@ -1201,6 +1207,10 @@ fun MiniPlayer(modifier: Modifier = Modifier, inBar: Boolean = false) {
 /** Çal/Duraklat simgesi: dönerek ve büyüyerek değişir. */
 @Composable
 fun PlayPauseIcon(playing: Boolean, tint: Color, size: androidx.compose.ui.unit.Dp) {
+    if (AdtTheme.reduceMotion) {
+        AdtIcon(if (playing) AdtIcons.Pause else AdtIcons.Play, if (playing) "Duraklat" else "Çal", tint = tint, size = size)
+        return
+    }
     AnimatedContent(
         targetState = playing,
         transitionSpec = {
