@@ -513,6 +513,30 @@ class ScreenshotTest {
                 check(found.containsAll(labels)) { "Eksik sürpriz: ${labels - found}" }
                 check(rule.onAllNodes(androidx.compose.ui.test.hasText("RUH EŞİN")).fetchSemanticsNodes().isNotEmpty())
                 check(rule.onAllNodes(androidx.compose.ui.test.hasText("Örnek Kişi")).fetchSemanticsNodes().isNotEmpty())
+                // Verify the actual default export with the visible synthetic partner name.
+                rule.onAllNodes(isRoot()).onFirst().captureRoboImage(File("build/shots/95-wrapped-soulmate-visible.png").path,
+                    roborazziOptions = RoborazziOptions(recordOptions = RoborazziOptions.RecordOptions(resizeScale = .6)))
+                val privateRow = rule.onNodeWithTag("wrapped-private-soulmate", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+                val storyCard = rule.onNodeWithTag("wrapped-story-card", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+                val cache = File(ApplicationProvider.getApplicationContext<AdtApp>().cacheDir, "shared")
+                val previous = cache.listFiles()?.map { it.name }?.toSet().orEmpty()
+                tap("Paylaş")
+                var bitmap: android.graphics.Bitmap? = null
+                repeat(18) {
+                    if (bitmap == null) {
+                        settle(2)
+                        val file = cache.listFiles()?.firstOrNull { it.name.startsWith("adt-wrapped-") && it.name !in previous }
+                        bitmap = file?.let { android.graphics.BitmapFactory.decodeFile(it.path) }
+                    }
+                }
+                val exported = checkNotNull(bitmap) { "Paylaşım görseli oluşturulmadı" }
+                val x0 = (privateRow.left - storyCard.left + 4).toInt().coerceIn(0, exported.width - 1)
+                val x1 = (privateRow.right - storyCard.left - 4).toInt().coerceIn(x0, exported.width - 1)
+                val y = (privateRow.top - storyCard.top + 3).toInt().coerceIn(0, exported.height - 1)
+                val maskedPixels = (x0..x1 step 5).map { x -> exported.getPixel(x, y) }
+                check(maskedPixels.size >= 5 && maskedPixels.distinct().size == 1 && android.graphics.Color.alpha(maskedPixels.first()) == 255) {
+                    "Özel ruh eşi satırı paylaşımda örtülmedi"
+                }
             }
         } finally { app.listen.setLoved("demo-partner", false) }
     }
