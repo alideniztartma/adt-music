@@ -102,6 +102,8 @@ class ClipActivity : ComponentActivity() {
     private var buffering by mutableStateOf(true)
     private var playing by mutableStateOf(false)
     private var ended by mutableStateOf(false)
+    /** Kullanıcı duraklattı ya da ekran kapandı (yüklenme beklemesi değil). */
+    private var halted by mutableStateOf(false)
     private var ratio by mutableFloatStateOf(16f / 9f)
     private var small by mutableStateOf(false)
     private var attempt by mutableIntStateOf(0)
@@ -168,7 +170,8 @@ class ClipActivity : ComponentActivity() {
                 override fun onVideoSizeChanged(size: VideoSize) {
                     if (size.width > 0 && size.height > 0) { ratio = size.width * size.pixelWidthHeightRatio / size.height; updatePip() }
                 }
-                override fun onIsPlayingChanged(isPlaying: Boolean) { playing = isPlaying }
+                override fun onIsPlayingChanged(isPlaying: Boolean) { playing = isPlaying; updatePip() }
+                override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) { halted = !playWhenReady }
                 override fun onPlaybackStateChanged(state: Int) {
                     buffering = state == Player.STATE_BUFFERING
                     ended = state == Player.STATE_ENDED
@@ -224,7 +227,7 @@ class ClipActivity : ComponentActivity() {
 
     private fun pipParams() = PictureInPictureParams.Builder()
         .setAspectRatio(Rational((ratio.coerceIn(0.45f, 2.35f) * 1000).toInt(), 1000))
-        .apply { if (Build.VERSION.SDK_INT >= 31) setAutoEnterEnabled(true) }
+        .apply { if (Build.VERSION.SDK_INT >= 31) setAutoEnterEnabled(playing) }
         .build()
 
     private fun updatePip() { if (canPip) runCatching { setPictureInPictureParams(pipParams()) } }
@@ -237,13 +240,13 @@ class ClipActivity : ComponentActivity() {
     override fun onPictureInPictureModeChanged(isInPictureInPictureMode: Boolean, newConfig: Configuration) {
         super.onPictureInPictureModeChanged(isInPictureInPictureMode, newConfig)
         small = isInPictureInPictureMode
+        // Küçük pencerenin çarpısına basıldı: ekran arkadayken pencereden çıkılmış olur
+        if (!isInPictureInPictureMode && !lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.STARTED)) { release(); finish() }
     }
 
     override fun onStop() {
         super.onStop()
         player?.pause()
-        // Küçük pencere kapatıldı: arkada boş bir ekran kalmasın
-        if (small && !isChangingConfigurations) { release(); finish() }
     }
 
     override fun onDestroy() {
@@ -270,6 +273,7 @@ class ClipActivity : ComponentActivity() {
             }
         }
         LaunchedEffect(controls, touched, playing) { if (controls && playing) { delay(3_200); controls = false } }
+        LaunchedEffect(halted) { if (halted) controls = true }
         LaunchedEffect(wide) {
             val c = WindowCompat.getInsetsController(window, window.decorView)
             c.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
