@@ -1,0 +1,35 @@
+Performing Streamed Install
+Success
+şema (5,) ['id', 'title', 'artist', 'thumbnail', 'duration', 'artistUrl', 'likedAt', 'playCount', 'lastPlayedAt', 'totalPlayMs', 'addedAt']
+exo tabloları ['android_metadata', 'ExoPlayerVersions', 'ExoPlayerDownloads', 'ExoPlayerCacheIndex21b10318aa49d640', 'ExoPlayerCacheIndex61fab805a0f5000d', 'ExoPlayerCacheFileMetadata21b10318aa49d640', 'ExoPlayerCacheFileMetadata61fab805a0f5000d'] uid 61fab805a0f5000d
+ffmpeg 0 
+ffmpeg 0 
+klip boyları {'klipsabit11.mp4': 171130, 'klipnormal1.mp4': 12060917}
+ffmpeg 0 
+ağ: ['NetworkAgentInfo{network{101}  handle{437197393933}  ni{WIFI CONNECTED extra: } created=2026-12-28T21:46:13.147Z Score(Policies : TRANSPORT_PRIMARY&EVER_EVALUATED&IS_UNMETERED&EVER_VALIDATED&IS_VALIDATED ; KeepConnected : 0)  created 37608 firstValidated 38568']
+istek: {'klipnormal1.mp4': [9, 1179648]}
+günlük: []
+sabit klip kaydı: <?xml version='1.0' encoding='utf-8' standalone='yes' ?>
+<map>
+    <string name="sample00001">|0|1798494498369</string>
+</map>
+
+çökme yok: stiller
+düşük pilde istek {}
+çökme yok: koyu
+GERÇEK: --------- beginning of main
+12-28 21:53:15.246  8719  8745 I ADTKLIP : gerçek arama: Nalan
+12-28 21:53:16.414  8719  8745 I ADTKLIP : bulunan: [ClipCandidate(id=NZ926mNdt1w, title=Nalan, artist=Emir Can İğrek, durationSec=210, official=true), ClipCandidate(id=8kct5SVudoU, title=Dargın, arti
+12-28 21:53:16.599  8719  8895 I ADTKLIP : gerçek akış: NZ926mNdt1w
+12-28 21:53:23.632  8719  8895 I ADTKLIP : gerçek akış: NZ926mNdt1w
+12-28 21:53:24.632  8719  8895 I ADTKLIP : gerçek akış: NZ926mNdt1w
+12-28 21:53:26.632  8719  8895 I ADTKLIP : gerçek akış: NZ926mNdt1w
+12-28 21:53:26.657  8719  8719 E ADTKLIP : klip hatası
+12-28 21:53:26.657  8719  8719 E ADTKLIP : androidx.media3.exoplayer.ExoPlaybackException: Source error
+12-28 21:53:26.657  8719  8719 E ADTKLIP : Caused by: com.alideniz.adtmusic.data.YouTubeLimitedException: YouTube sınırladı
+<?xml version='1.0' encoding='utf-8' standalone='yes' ?>
+<map>
+    <string name="sample00000">NZ926mNdt1w|210|1798494796450</string>
+</map>
+
+çökme yok: gerçek klip
