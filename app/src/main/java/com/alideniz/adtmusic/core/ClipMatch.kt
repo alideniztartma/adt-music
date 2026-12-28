@@ -134,7 +134,8 @@ object ClipLook {
         var bottom = 0
         while (bottom < h / 4 && dark(h - 1 - bottom)) bottom++
         val rows = minOf(top, bottom)
-        return (rows.toFloat() / h).coerceAtMost(0.2f)
+        // Bant satırın ortasında bitebilir: ince siyah çizgi kalmasın diye yarım satır fazlası kırpılır
+        return if (rows == 0) 0f else ((rows + 0.5f) / h).coerceAtMost(0.22f)
     }
 
     /** İki kare arasındaki ortalama fark. */

@@ -321,7 +321,7 @@ class MediaStack(
         private const val CLIP_SCHEME = "adtclip"
         private const val CLIP_CACHE_BYTES = 64L * 1024 * 1024
         /** Klipten yalnız birkaç saniye gerekir: küçük parçalarla istenir ki fazlası boşuna inmesin. */
-        private const val CLIP_CHUNK = 256L * 1024
+        private const val CLIP_CHUNK = 128 * 1024L
         const val PREFETCH_BYTES = 1_200_000L
         private const val META_ITAG = "adt_itag"
         private const val META_LENGTH = "adt_len"

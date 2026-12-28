@@ -180,8 +180,9 @@ private fun ClipLoop(
         val p = ExoPlayer.Builder(context)
             .setLoadControl(
                 DefaultLoadControl.Builder()
-                    .setBufferDurationsMs(ClipMatch.LOOP_MS.toInt(), ClipMatch.LOOP_MS.toInt() + 1_000, 500, 1_000)
-                    .setTargetBufferBytes(3 * 1024 * 1024)
+                    // Az önden yüklenir: şarkı hemen geçilirse boşuna veri inmesin
+                    .setBufferDurationsMs(3_000, 5_000, 500, 1_000)
+                    .setTargetBufferBytes(2 * 1024 * 1024)
                     .setPrioritizeTimeOverSizeThresholds(false)
                     .build()
             )
@@ -197,7 +198,8 @@ private fun ClipLoop(
             p.addListener(listener)
             p.repeatMode = Player.REPEAT_MODE_ONE
             p.setMediaSource(
-                ProgressiveMediaSource.Factory(source).createMediaSource(
+                // "Yeter mi?" diye 1 MB'ta bir değil 48 KB'ta bir bakılır: 9 saniyelik döngü için dakikalık görüntü inmez
+                ProgressiveMediaSource.Factory(source).setContinueLoadingCheckIntervalBytes(48 * 1024).createMediaSource(
                     MediaItem.fromUri(app.media.clipUri(clip.videoId, lines))
                 ).let { inner ->
                     androidx.media3.exoplayer.source.ClippingMediaSource(inner, part.first * 1000, part.last * 1000)

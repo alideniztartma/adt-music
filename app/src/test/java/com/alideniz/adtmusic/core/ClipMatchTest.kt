@@ -367,7 +367,7 @@ class ClipMatchTest {
 
     @Test fun siyahBantOlculur() {
         val f = listOf(frame(32, 18, 2, 120), frame(32, 18, 2, 60))
-        assertEquals(2f / 18, ClipLook.bars(f, 32, 18), 0.001f)
+        assertEquals(2.5f / 18, ClipLook.bars(f, 32, 18), 0.001f)
         assertEquals(0f, ClipLook.bars(listOf(frame(32, 18, 0, 120)), 32, 18), 0f)
         assertEquals("karanlık sahne bant değildir", 0f, ClipLook.bars(listOf(IntArray(32 * 18) { 6 }), 32, 18), 0f)
     }
