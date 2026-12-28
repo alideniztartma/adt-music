@@ -2,14 +2,7 @@ package com.alideniz.adtmusic.ui.screens
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.drawscope.rotate
-import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -207,7 +200,7 @@ fun HomeScreen() {
     val recentShelf = if (showRecent) recent.orEmpty() else emptyList()
     val weekly = vm.weekly?.takeIf { it.minutes > 0 }
     // Wrapped yılın sonunda öne çıkar; öbür aylarda Kütüphane'de durur
-    val wrapped = (totalPlays ?: 0) > 0 && wrappedSeason()
+    val wrapped = (totalPlays ?: 0) >= 5 && wrappedSeason()
     // Yılın son günlerinde, bir kez açılana kadar yukarıda
     val seenWrapped by app.settings.seenWrapped.flow.collectAsState()
     val wrappedFirst = wrapped && wrappedNew(seenWrapped)
@@ -274,10 +267,6 @@ fun HomeScreen() {
                 Txt("Dinlemek istediğin her şey burada.", AdtTheme.type.body, color = c.muted)
             }
             OfflineCard()
-            if (wrappedFirst) {
-                WrappedBanner { ui.navigate(Routes.WRAPPED) }
-                Spacer(Modifier.height(18.dp))
-            }
             NewsCard()
             QuickGrid(hasHistory = !recent.isNullOrEmpty())
             LazyRow(
@@ -288,6 +277,11 @@ fun HomeScreen() {
                     Chip(mood.label, false, { ui.navigate(Routes.mood(mood.label, mood.query)) })
                 }
             }
+        }
+
+        if (wrappedFirst) item(key = "wrapped") {
+            Spacer(Modifier.height(20.dp))
+            WrappedBanner { ui.navigate(Routes.WRAPPED) }
         }
 
         if (recentShelf.isNotEmpty()) {
@@ -624,46 +618,28 @@ private class QuickTile(
 
 const val TRENDING_QUERY = "__trending__"
 
-/** Wrapped'in özgün ses izi, ana sayfada da tanınır. Renkler yıl hikâyesine aittir. */
+/** Ana sayfadaki "Wrapped" kartı. */
 @Composable
 fun WrappedBanner(onClick: () -> Unit) {
-    val night = Color(0xFF111322)
-    val lime = Color(0xFFDCFA79)
-    val paper = Color(0xFFF8F4EC)
+    val c = AdtTheme.colors
     Row(
-        Modifier.padding(horizontal = 20.dp).fillMaxWidth().clip(AdtTheme.cardShape)
-            .background(night).press(label = "ADT Wrapped", onClick = onClick)
+        Modifier
+            .padding(horizontal = 20.dp)
+            .fillMaxWidth()
+            .clip(AdtTheme.shape)
+            .background(c.ink)
+            .press(label = "ADT Wrapped", onClick = onClick)
             .padding(18.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {
-            Txt("${wrappedYear()} / SESİNİN İZİ", AdtTheme.type.label, color = lime)
-            Spacer(Modifier.height(9.dp))
-            Txt("ADT Wrapped", AdtTheme.type.headline.copy(fontSize = 30.sp, lineHeight = 32.sp), color = paper)
-            Spacer(Modifier.height(6.dp))
-            Txt("En çok dinlediklerin, unutmadığın anlar.", AdtTheme.type.caption, color = paper.copy(alpha = 0.8f), maxLines = 2)
-            Spacer(Modifier.height(12.dp))
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Txt("Hikâyeni aç", AdtTheme.type.bodyStrong, color = lime)
-                Spacer(Modifier.width(4.dp))
-                AdtIcon(AdtIcons.ChevronRight, null, tint = lime, size = 16.dp)
-            }
+            Txt("ADT WRAPPED", AdtTheme.type.label, color = c.accent)
+            Spacer(Modifier.height(4.dp))
+            Txt("Müzik yılın hazır.", AdtTheme.type.headline, color = c.paper)
+            Txt("Kaydır, gör, paylaş.", AdtTheme.type.caption, color = c.paper.copy(alpha = 0.7f))
         }
-        Spacer(Modifier.width(10.dp))
-        Canvas(Modifier.size(94.dp)) {
-            val center = Offset(size.width * 0.52f, size.height * 0.5f)
-            rotate(-32f, center) {
-                repeat(8) { i ->
-                    val width = size.width * (0.27f + i * 0.095f)
-                    val height = width * 0.66f
-                    drawOval(lime.copy(alpha = 0.24f + i * 0.085f),
-                        topLeft = center - Offset(width / 2, height / 2),
-                        size = Size(width, height), style = Stroke(1.4.dp.toPx()))
-                }
-            }
-            drawCircle(lime, radius = size.width * 0.107f, center = center)
-            drawCircle(lime, radius = 2.5.dp.toPx(), center = Offset(size.width * 0.91f, size.height * 0.17f))
-            drawCircle(paper, radius = 2.dp.toPx(), center = Offset(size.width * 0.10f, size.height * 0.85f))
+        Box(Modifier.size(52.dp).clip(CircleShape).background(c.accent), contentAlignment = Alignment.Center) {
+            AdtIcon(AdtIcons.Wrapped, null, tint = c.onAccent, size = 26.dp)
         }
     }
 }

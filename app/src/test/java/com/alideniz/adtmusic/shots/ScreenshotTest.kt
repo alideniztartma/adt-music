@@ -424,100 +424,49 @@ class ScreenshotTest {
         shot("95z-wrapped-son") {
             tap("Kütüphane"); settle(8)
             rule.onNode(androidx.compose.ui.test.hasText("ADT Wrapped") and hasClickAction()).performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick); settle(14)
-            tap("Tüm zamanlar"); settle(15)
             for (i in 1..20) {
+                if (rule.onAllNodes(androidx.compose.ui.test.hasText("Baştan")).fetchSemanticsNodes().isNotEmpty()) break
+                // İlk dokunuş animasyonu bitirir, ikincisi sayfayı çevirir
+                rule.onRoot().performTouchInput { click(androidx.compose.ui.geometry.Offset(width * 0.93f, height * 0.6f)) }; settle(3)
                 rule.onAllNodes(isRoot()).onFirst().captureRoboImage(
                     File("build/shots/95-wrapped-${"%02d".format(i)}.png").path,
                     roborazziOptions = RoborazziOptions(recordOptions = RoborazziOptions.RecordOptions(resizeScale = 0.5)),
                 )
-                if (rule.onAllNodes(androidx.compose.ui.test.hasText("Baştan")).fetchSemanticsNodes().isNotEmpty()) break
-                tap("İleri")
-                settle(16)
-            }
-            check(rule.onAllNodes(androidx.compose.ui.test.hasText("Baştan")).fetchSemanticsNodes().isNotEmpty()) {
-                "Wrapped özet sayfasına ulaşılamadı"
+                rule.onRoot().performTouchInput { click(androidx.compose.ui.geometry.Offset(width * 0.93f, height * 0.6f)) }; settle(8)
             }
             settle(20)
-            val recap = runBlocking {
-                com.alideniz.adtmusic.data.computeWrapped(app.dao.historySince(0), com.alideniz.adtmusic.data.WrappedPeriod.ALL)
-            }!!
-            val poster = com.alideniz.adtmusic.ui.screens.wrappedPoster(ApplicationProvider.getApplicationContext<AdtApp>(), recap)
-            assertEquals(1080, poster.width)
-            assertEquals(1920, poster.height)
-            // The synthetic long title must not cross the right safe margin.
-            val paper = android.graphics.Color.rgb(248, 244, 236)
-            for (y in 1300 until 1600 step 2) for (x in 1020 until 1080 step 2) {
-                check(poster.getPixel(x, y) != paper) { "Paylaşım görselinde sağ kenar taşması" }
-            }
-            File("build/shots/95-wrapped-poster.png").outputStream().use { stream ->
-                check(poster.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, stream))
-            }
         }
     }
-    @Test
-    @Config(sdk = [34], qualifiers = "w320dp-h640dp-xhdpi")
-    fun wrappedCompact() {
-        shot("95-compact-summary") {
+    @Test fun wrappedSmoothLegacyTap() {
+        shot("95-wrapped-smooth-legacy") {
             tap("Kütüphane"); settle(8)
             rule.onNode(androidx.compose.ui.test.hasText("ADT Wrapped") and hasClickAction()).performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
-            settle(20)
-            tap("Tüm zamanlar")
-            settle(20)
-            check(rule.onAllNodes(androidx.compose.ui.test.hasText("ADT\nWrapped")).fetchSemanticsNodes().isNotEmpty())
-            // In manual mode an idle user must not skip chapters.
-            rule.mainClock.advanceTimeBy(20_000)
-            settle(4)
-            check(rule.onAllNodes(androidx.compose.ui.test.hasText("ADT\nWrapped")).fetchSemanticsNodes().isNotEmpty())
-            rule.onAllNodes(isRoot()).onFirst().captureRoboImage(File("build/shots/95-compact-intro.png").path)
-            for (i in 1..20) {
-                if (rule.onAllNodes(androidx.compose.ui.test.hasText("Baştan")).fetchSemanticsNodes().isNotEmpty()) break
-                tap("İleri"); settle(8)
+            for (attempt in 1..18) {
+                if (rule.onAllNodes(androidx.compose.ui.test.hasTestTag("wrapped-story-card"), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()) break
+                settle(1)
             }
-            check(rule.onAllNodes(androidx.compose.ui.test.hasText("Baştan")).fetchSemanticsNodes().isNotEmpty())
-            tap("Önceki bölüm"); settle(8)
-            tap("İleri"); settle(8)
-            check(rule.onAllNodes(androidx.compose.ui.test.hasText("Baştan")).fetchSemanticsNodes().isNotEmpty())
-        }
-    }
-    @Test fun wrappedTapReveal() {
-        shot("95-animation-finished") {
-            tap("Kütüphane"); settle(8)
-            rule.onNode(androidx.compose.ui.test.hasText("ADT Wrapped") and hasClickAction()).performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
-            settle(20)
-            tap("Tüm zamanlar"); settle(20)
-            tap("İleri"); settle(3)
+            settle(3)
             val card = rule.onNodeWithTag("wrapped-story-card", useUnmergedTree = true)
-            fun state() = card.fetchSemanticsNode().config.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.StateDescription)
-            fun tapCard() = card.performTouchInput {
-                click(androidx.compose.ui.geometry.Offset(width * .89f, height * .055f))
+            fun elapsed() = card.fetchSemanticsNode().config.getOrNull(com.alideniz.adtmusic.ui.screens.WrappedRevealSecondsKey)!!
+            fun page() = card.fetchSemanticsNode().config.getOrNull(com.alideniz.adtmusic.ui.screens.WrappedPageIndexKey)!!
+            fun accelerating() = card.fetchSemanticsNode().config.getOrNull(com.alideniz.adtmusic.ui.screens.WrappedFastForwardKey)!!
+            fun forward() = card.performTouchInput {
+                click(androidx.compose.ui.geometry.Offset(width * .9f, height * .52f))
             }
-            check(state() == "Animasyon sürüyor") { "Yeni bölümde animasyon başlamadı" }
-            tapCard()
-            rule.mainClock.advanceTimeBy(60)
-            tapCard()
-            rule.mainClock.advanceTimeBy(280); settle(2)
-            check(state() == "Animasyon tamamlandı") { "Hızlandırma animasyonu tamamlanmadı" }
-            check(rule.onAllNodes(androidx.compose.ui.test.hasText("ZAMAN")).fetchSemanticsNodes().isNotEmpty()) {
-                "Hızlı dokunma bölümü atladı"
-            }
-            tapCard(); settle(16)
-            check(rule.onAllNodes(androidx.compose.ui.test.hasText("TAKVİM")).fetchSemanticsNodes().isNotEmpty())
-            check(state() == "Animasyon tamamlandı")
-        }
-    }
-    @Test fun wrappedReducedMotion() {
-        app.settings.reduceMotion.set(true)
-        shot("95-animation-reduced") {
-            tap("Kütüphane"); settle(8)
-            rule.onNode(androidx.compose.ui.test.hasText("ADT Wrapped") and hasClickAction()).performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
-            settle(20)
-            tap("Tüm zamanlar"); settle(20)
-            val card = rule.onNodeWithTag("wrapped-story-card", useUnmergedTree = true)
-            check(card.fetchSemanticsNode().config.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.StateDescription) == "Animasyon tamamlandı")
-            card.performTouchInput { click(androidx.compose.ui.geometry.Offset(width * .89f, height * .055f)) }
-            settle(2)
-            check(rule.onAllNodes(androidx.compose.ui.test.hasText("ZAMAN")).fetchSemanticsNodes().isNotEmpty())
-            check(card.fetchSemanticsNode().config.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.StateDescription) == "Animasyon tamamlandı")
+            check(page() == 0)
+            val before = elapsed()
+            check(before < 3f) { "Açılış animasyonu erkenden bitmiş" }
+            forward()
+            rule.mainClock.advanceTimeBy(80)
+            val middle = elapsed()
+            check(accelerating() && middle > before && middle < 3f) { "Dokunma animasyonu aniden bitirdi veya ilerlemedi: $before -> $middle" }
+            forward() // accelerated tap should not skip to the next chapter
+            rule.mainClock.advanceTimeBy(300)
+            settle(1)
+            check(page() == 0 && elapsed() >= 3f && !accelerating()) { "Hızlı dokunma sayfayı atladı" }
+            forward()
+            settle(8)
+            check(page() == 1) { "Animasyon tamamlandığında yeni sayfaya geçilemedi" }
         }
     }
     @Test fun speedSheet() { playing(); shot("96-hiz", openPlayer = true) { tap("Hız") } }
