@@ -247,6 +247,10 @@ class Settings(context: Context) {
     val visualizerStyle = Pref("visualizer_style", "off")
     /** "off", "breathe" veya "beat" */
     val coverAnimation = Pref("cover_animation", "breathe")
+    /** Hareketli kapak (şarkının klibinden kısa, sessiz bir döngü): "off", "cover" (kapakta) veya "back" (arka planda) */
+    val liveCover = Pref("live_cover", "off")
+    /** Hareketli kapak mobil veride inmesin. */
+    val liveCoverWifi = Pref("live_cover_wifi", true)
 
     // Güncelleme
     val autoUpdateCheck = Pref("auto_update_check", true)

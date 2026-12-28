@@ -353,6 +353,17 @@ open class YouTubeRepository(
         )
     }
 
+    /** Hareketli kapağın sessiz görüntü akışı. Şarkı çalmaktan önemsizdir: YouTube sınırladıysa hiç denenmez. */
+    open fun resolveClip(videoId: String, maxHeight: Int): ResolvedStream {
+        if (!guard.backgroundAllowed) throw YouTubeLimitedException("YouTube sınırladı")
+        return try {
+            fast?.resolveVideo(videoId, maxHeight)
+        } catch (e: YouTubeLimitedException) {
+            guard.reportLimited(e.message ?: "YouTube sınırladı")
+            throw e
+        } ?: throw UnplayableException("Klip görüntüsü bulunamadı")
+    }
+
     private val locks = ConcurrentHashMap<String, Any>()
 
     /** Aynı şarkı için eşzamanlı istekleri tek bir istekte birleştirir. */

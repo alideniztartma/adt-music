@@ -312,6 +312,12 @@ private fun SongOptionsContent(spec: SheetSpec.SongOptions, ui: AppUi) {
                 ui.dismiss()
             }) else SheetItem(AdtIcons.Plus, "Yeniden önerilebilsin", { app.notWanted.remove(song.id); app.toast("Yeniden önerilebilir"); ui.dismiss() })
         }
+        // Yanlış ya da hoşa gitmeyen klip: bu şarkıda hep kapak görünsün
+        if (app.clips.showing.collectAsState().value == song.id) SheetItem(AdtIcons.Close, "Bu şarkıda hareketli kapağı kapat", {
+            app.clips.block(song.id)
+            app.toastUndo("Bu şarkıda kapak görünecek") { app.clips.unblock(song.id) }
+            ui.dismiss()
+        })
         SheetItem(AdtIcons.Info, "Şarkı hakkında", { ui.show(SheetSpec.SongInfo(song)) })
         SheetItem(AdtIcons.Comment, "Yorumlar", { ui.show(SheetSpec.Comments(song)) })
         SheetItem(AdtIcons.Share, "Paylaş", { shareSong(context, song); ui.dismiss() })

@@ -429,7 +429,7 @@ fun GlassPlayerScreen() {
                 BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     val side = minOf(maxWidth, maxHeight)
                     SongTransition(bits.song, bits.state.index, Modifier.size(side).fullCoverSpot(8.dp)) { song ->
-                        LargeCover(song.thumbnail, Modifier.fillMaxSize().shadow(28.dp, RoundedCornerShape(8.dp)), shape = RoundedCornerShape(8.dp))
+                        LiveCover(song, bits.state.isPlaying && song.id == bits.song.id, Modifier.fillMaxSize().shadow(28.dp, RoundedCornerShape(8.dp)), shape = RoundedCornerShape(8.dp))
                     }
                 }
             }
@@ -543,7 +543,7 @@ fun NeonPlayerScreen() {
                         drawCircle(neon.copy(alpha = 0.25f + 0.35f * pulse), r - 18.dp.toPx(), style = Stroke(10.dp.toPx() + 8.dp.toPx() * pulse))
                     }
                     SongTransition(bits.song, bits.state.index, Modifier.fillMaxSize(0.78f)) { song ->
-                        Cover(song.thumbnail, Modifier.fillMaxSize(), shape = CircleShape)
+                        LiveCover(song, bits.state.isPlaying && song.id == bits.song.id, Modifier.fillMaxSize(), shape = CircleShape)
                     }
                 }
             }
@@ -797,7 +797,7 @@ fun BrutalPlayerScreen() {
                     Box(Modifier.size(side)) {
                         Box(Modifier.fillMaxSize().offset(8.dp, 8.dp).background(ink))
                         SongTransition(bits.song, bits.state.index, Modifier.fillMaxSize()) { song ->
-                            LargeCover(song.thumbnail, Modifier.fillMaxSize().border(4.dp, ink), shape = RectangleShape)
+                            LiveCover(song, bits.state.isPlaying && song.id == bits.song.id, Modifier.fillMaxSize().border(4.dp, ink), shape = RectangleShape)
                         }
                         Box(
                             Modifier.align(Alignment.TopEnd).offset((-12).dp, 12.dp).rotate(8f)

@@ -378,6 +378,8 @@ fun SettingsScreen() {
     val showFps by s.showFps.flow.collectAsState()
     val visualizer by s.visualizerStyle.flow.collectAsState()
     val coverAnim by s.coverAnimation.flow.collectAsState()
+    val liveCover by s.liveCover.flow.collectAsState()
+    val liveWifi by s.liveCoverWifi.flow.collectAsState()
     val releaseNotify by s.releaseNotifications.flow.collectAsState()
     val weeklyNotify by s.weeklyNotification.flow.collectAsState()
     val mobileQuality by s.mobileQuality.flow.collectAsState()
@@ -611,6 +613,18 @@ fun SettingsScreen() {
                     listOf("off" to "Kapalı", "breathe" to "Nefes", "beat" to "Ritme göre"),
                     coverAnim,
                 ) { s.coverAnimation.set(it) }
+                Choice(
+                    "Hareketli kapak",
+                    listOf("off" to "Kapalı", "cover" to "Kapakta", "back" to "Arka planda"),
+                    liveCover,
+                ) { s.liveCover.set(it) }
+                Note(
+                    "Resmî klibi olan şarkılarda klipten kısa, sessiz bir bölüm döner. Klibi olmayan şarkıda kapak olduğu gibi kalır. " +
+                        "Şarkı başına yaklaşık yarım megabayt indirir; pil tasarrufunda, pil %15'in altındayken ve sözler açıkken durur.",
+                )
+                if (liveCover != "off") {
+                    SwitchRow("Hareketli kapağı yalnız Wi-Fi'da indir", "Daha önce inmiş olanlar mobil veride de oynar.", liveWifi) { s.liveCoverWifi.set(it) }
+                }
                 Choice(
                     "Ses görselleştirici",
                     listOf("off" to "Kapalı", "bars" to "Çubuklar", "wave" to "Dalga"),
@@ -936,6 +950,8 @@ internal val SETTINGS_INDEX = listOf(
     "oynatici" to "Sözler nerede görünsün",
     "oynatici" to "Ses çubuğu",
     "oynatici" to "Kapak animasyonu",
+    "oynatici" to "Hareketli kapak",
+    "oynatici" to "Hareketli kapağı yalnız Wi-Fi'da indir",
     "oynatici" to "Ses görselleştirici",
     "sozler" to "Söz animasyonu",
     "sozler" to "Hizalama",

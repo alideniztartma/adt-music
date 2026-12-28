@@ -127,6 +127,9 @@ class AppContainer(val context: Context) {
     /** Testlerde ağsız bir taklidi konur. */
     var youtube = YouTubeRepository(com.alideniz.adtmusic.data.FastResolver(settings), guard)
         @androidx.annotation.VisibleForTesting set
+    /** Hareketli kapaklar (ayardan açılır). Testlerde taklidi konur. */
+    var clips = com.alideniz.adtmusic.data.Clips(context, guard)
+        @androidx.annotation.VisibleForTesting set
     val lyrics = LyricsRepository(http, dao)
     val notWanted = com.alideniz.adtmusic.data.NotWanted(settings, appScope)
     /** Karaoke (vokali kıs). Kaydedilmez: uygulama yeniden açılınca şarkılar asıl hâliyle çalar. */

@@ -16,6 +16,7 @@ import androidx.media3.datasource.TransferListener
 class ChunkedDataSource(
     private val upstream: DataSource,
     private val chunkSize: Long = DEFAULT_CHUNK,
+    private val largeChunk: Long = if (chunkSize < DEFAULT_CHUNK) chunkSize else LARGE_CHUNK,
 ) : DataSource {
 
     private var spec: DataSpec? = null
@@ -60,7 +61,7 @@ class ChunkedDataSource(
     private fun openChunk() {
         val s = spec ?: return
         // İlk parça küçük (hızlı başlangıç), sonrakiler büyük (daha az istek)
-        val size = if (chunksOpened == 0) chunkSize else LARGE_CHUNK
+        val size = if (chunksOpened == 0) chunkSize else largeChunk
         chunksOpened++
         val want = if (bytesRemaining == C.LENGTH_UNSET.toLong()) size else minOf(size, bytesRemaining)
         val sub = s.buildUpon().setPosition(position).setLength(want).build()

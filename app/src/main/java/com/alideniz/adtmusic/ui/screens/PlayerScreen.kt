@@ -162,9 +162,14 @@ private fun MinimalPlayerScreen() {
     val coverSize by app.settings.coverSize.flow.collectAsState()
     val placement by app.settings.lyricsPlacement.flow.collectAsState()
     AutoOpenLyrics(song, placement)
+    val liveMode by app.settings.liveCover.flow.collectAsState()
+    var clipBack by remember { mutableStateOf(false) }
+    BarIcons(white = if (clipBack) true else null)
 
+    androidx.compose.runtime.CompositionLocalProvider(com.alideniz.adtmusic.ui.theme.LocalAdtColors provides if (clipBack) overClipColors(c) else c) {
     BoxWithConstraints(Modifier.fillMaxSize().background(c.paper)) {
-        MinimalBackdrop(bgStyle, song, state.isPlaying)
+        MinimalBackdrop(bgStyle, song, state.isPlaying && !clipBack)
+        if (liveMode == "back") LiveBackdrop(song, state.isPlaying, enabled = !ui.lyricsMode) { clipBack = it }
         val wide = maxWidth > maxHeight * 1.15f
         val short = maxHeight < 660.dp
         if (wide) {
@@ -174,7 +179,7 @@ private fun MinimalPlayerScreen() {
             ) {
                 Crossfade(ui.lyricsMode, label = "lyricsMode", modifier = Modifier.weight(0.82f).fillMaxHeight()) { lyricsMode ->
                     if (lyricsMode) LyricsPane(song, progress, Modifier.fillMaxSize())
-                    else SwipeCover(song, state, Modifier.fillMaxSize())
+                    else SwipeCover(song, state, Modifier.fillMaxSize(), live = liveMode == "cover", hidden = clipBack)
                 }
                 Spacer(Modifier.width(32.dp))
                 Column(Modifier.weight(1f).fillMaxHeight()) {
@@ -220,6 +225,7 @@ private fun MinimalPlayerScreen() {
                                 SwipeCover(
                                     song, state, Modifier.fillMaxWidth().weight(1f),
                                     fraction = when (coverSize) { "small" -> 0.62f; "medium" -> 0.82f; else -> 1f },
+                                    live = liveMode == "cover", hidden = clipBack,
                                 )
                                 PlayerVisualizer(state.isPlaying)
                                 PlayerTitle(song, big = !short)
@@ -240,6 +246,7 @@ private fun MinimalPlayerScreen() {
                 Spacer(Modifier.height(if (short) 6.dp else 12.dp))
             }
         }
+    }
     }
 }
 
@@ -512,7 +519,7 @@ private fun MomentToaster(song: Song, moments: List<com.alideniz.adtmusic.data.d
 
 /** Kapak: sağa/sola kaydırınca şarkı değişir, çift dokununca beğenilir. */
 @Composable
-private fun SwipeCover(song: Song, state: PlayerUiState, modifier: Modifier = Modifier, fraction: Float = 1f) {
+private fun SwipeCover(song: Song, state: PlayerUiState, modifier: Modifier = Modifier, fraction: Float = 1f, live: Boolean = false, hidden: Boolean = false) {
     val app = LocalContext.current.container
     val scope = rememberCoroutineScope()
     val offset = remember { Animatable(0f) }
@@ -601,7 +608,13 @@ private fun SwipeCover(song: Song, state: PlayerUiState, modifier: Modifier = Mo
                     })
                 },
         ) {
-            LargeCover(song.thumbnail, Modifier.fillMaxSize().shadow(if (AdtTheme.corner <= 0.dp) 0.dp else 18.dp, shape), shape = shape, contentDescription = song.title)
+            // Klip arkada oynarken kapak çekilir; kaydırma ve çift dokunma yerinde kalır
+            val plain by animateFloatAsState(if (hidden) 0f else 1f, tween(500), label = "coverPlain")
+            if (plain > 0f) {
+                val look = Modifier.fillMaxSize().graphicsLayer { alpha = plain }.shadow(if (AdtTheme.corner <= 0.dp || plain < 1f) 0.dp else 18.dp, shape)
+                if (live) LiveCover(song, state.isPlaying, look, shape)
+                else LargeCover(song.thumbnail, look, shape = shape, contentDescription = song.title)
+            }
             Box(
                 Modifier.fillMaxSize().graphicsLayer { alpha = heartAlpha.value },
                 contentAlignment = Alignment.Center,
