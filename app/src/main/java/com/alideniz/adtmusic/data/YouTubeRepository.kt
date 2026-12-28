@@ -65,6 +65,21 @@ data class CommentPage(
     val total: Int = -1,
 )
 
+/** Son bakılan sayfalar: en çok 30 tane, yarım saat. */
+internal class Shelf<T>(private val max: Int = 30, private val ttlMs: Long = 30 * 60_000L, private val now: () -> Long = System::currentTimeMillis) {
+    private val map = LinkedHashMap<String, Pair<T, Long>>(16, 0.75f, true)
+    @Synchronized operator fun get(key: String): T? {
+        val (v, at) = map[key] ?: return null
+        if (now() - at in 0 until ttlMs) return v
+        map.remove(key)
+        return null
+    }
+    @Synchronized operator fun set(key: String, value: T) {
+        map[key] = value to now()
+        while (map.size > max) map.remove(map.keys.first())
+    }
+}
+
 data class SearchPage(val items: List<SearchItem>, val cursor: SearchCursor?, val correction: String?)
 
 /**
@@ -79,6 +94,8 @@ open class YouTubeRepository(
     private val yt get() = ServiceList.YouTube
     private val streamCache = ConcurrentHashMap<String, Pair<StreamInfo, Long>>()
     private val collectionCache = ConcurrentHashMap<String, Pair<CollectionDetail, Long>>()
+    private val artistCache = Shelf<ArtistDetail>()
+    private val moodCache = Shelf<Pair<List<Song>, List<CollectionRef>>>()
     private val radioCache = ConcurrentHashMap<String, Pair<List<Song>, Long>>()
     private val radioLocks = ConcurrentHashMap<String, kotlinx.coroutines.sync.Mutex>()
 
@@ -223,7 +240,22 @@ open class YouTubeRepository(
         }
     }
 
-    suspend fun artist(name: String, thumbnail: String?): ArtistDetail = coroutineScope {
+    /**
+     * Az önce açılmış sayfa bellekteyse hemen verilir: şarkıdan ya da albümden geri dönünce
+     * sayfa baştan yüklenmez ve kaldığı yerde durur.
+     */
+    fun collectionNow(url: String): CollectionDetail? = collectionCache[url]?.takeIf { System.currentTimeMillis() - it.second < COLLECTION_TTL }?.first
+    fun artistNow(name: String): ArtistDetail? = artistCache[name]
+    fun moodNow(query: String): Pair<List<Song>, List<CollectionRef>>? = moodCache[query]
+
+    /** Tür sayfası: şarkılar ve listeler. [load] yalnız bellekte yoksa çağrılır; boş sonuç saklanmaz. */
+    suspend fun mood(query: String, load: suspend () -> Pair<List<Song>, List<CollectionRef>>): Pair<List<Song>, List<CollectionRef>> =
+        moodCache[query] ?: load().also { if (it.first.isNotEmpty()) moodCache[query] = it }
+
+    suspend fun artist(name: String, thumbnail: String?): ArtistDetail =
+        artistCache[name] ?: loadArtist(name, thumbnail).also { if (it.songs.isNotEmpty() && !it.songsUnavailable && !it.albumsUnavailable) artistCache[name] = it }
+
+    private suspend fun loadArtist(name: String, thumbnail: String?): ArtistDetail = coroutineScope {
         // Bölümler bağımsız yüklenir. Bir ağ hatasını gerçek boş katalogla karıştırma.
         suspend fun lookup(filter: SearchFilter): Result<List<SearchItem>> = try {
             Result.success(search(name, filter).items)
