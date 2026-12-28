@@ -911,6 +911,7 @@ private fun SyncedLyrics(song: Song, lyrics: Lyrics, progress: State<Progress>, 
             val blurAnim by animateFloatAsState(blurTarget, tween(420), label = "lyBlur")
             val blur = blurAnim.dp
 
+            val below = translated.getOrNull(i)
             val modifier = Modifier
                 .fillMaxWidth()
                 .press(
@@ -930,7 +931,6 @@ private fun SyncedLyrics(song: Song, lyrics: Lyrics, progress: State<Progress>, 
                     else -> Modifier.blur(blur)
                 })
 
-            val below = translated.getOrNull(i)
             Column(Modifier.fillMaxWidth()) {
             val pastColor = if (animation == "fill" || animation == "word") c.faint else c.muted
             when {
