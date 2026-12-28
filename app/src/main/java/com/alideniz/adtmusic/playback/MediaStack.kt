@@ -255,6 +255,8 @@ class MediaStack(
     fun clipDataSourceFactory(): DataSource.Factory = CacheDataSource.Factory()
         .setCache(clipCacheLazy.value)
         .setCacheKeyFactory { it.key ?: it.uri.toString() }
+        // Küçük parçalar hâlinde yazılır: döngünün ikinci turu, birincinin indirdiğini beklemeden önbellekten okur
+        .setCacheWriteDataSinkFactory(androidx.media3.datasource.cache.CacheDataSink.Factory().setCache(clipCacheLazy.value).setFragmentSize(CLIP_CHUNK))
         .setFlags(CacheDataSource.FLAG_IGNORE_CACHE_ON_ERROR)
         .setUpstreamDataSourceFactory(
             ResolvingDataSource.Factory({ ChunkedDataSource(okHttpFactory.createDataSource(), CLIP_CHUNK) }) { spec ->
