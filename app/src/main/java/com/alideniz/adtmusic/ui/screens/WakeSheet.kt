@@ -17,7 +17,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -27,7 +26,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
@@ -158,7 +156,12 @@ fun WakeContent(spec: SheetSpec.Wake, ui: AppUi, now: () -> ZonedDateTime = Zone
             }
         }
         Txt(
-            if (days.isEmpty()) "Gün seçmezsen bir kez çalar." else "Her hafta: ${WakePlan.daysText(days)}",
+            when {
+                days.isEmpty() -> "Gün seçmezsen bir kez çalar."
+                days.size == 7 -> "Her gün çalar."
+                days == setOf(1, 2, 3, 4, 5) || days == setOf(6, 7) -> "Her ${WakePlan.daysText(days).lowercase(java.util.Locale("tr"))} çalar."
+                else -> "Her hafta ${WakePlan.daysText(days)} çalar."
+            },
             AdtTheme.type.caption, color = c.muted, modifier = Modifier.padding(horizontal = 24.dp, vertical = 10.dp),
         )
         if (choices.isNotEmpty()) {
@@ -181,12 +184,15 @@ fun WakeContent(spec: SheetSpec.Wake, ui: AppUi, now: () -> ZonedDateTime = Zone
                 }
             }
         }
-        SwitchRow("Yavaş yavaş açılsın", "Kısık başlar, 40 saniyede tam sese çıkar.", gentle) { gentle = it }
+        Box(Modifier.padding(horizontal = 8.dp)) { SwitchRow("Yavaş yavaş açılsın", "Kısık başlar, 40 saniyede tam sese çıkar.", gentle) { gentle = it } }
         if (WakeService.alarmMuted(context)) {
-            Row(Modifier.padding(horizontal = 24.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(
+                Modifier.fillMaxWidth().press(label = "Ses ayarlarını aç") {
+                    runCatching { context.startActivity(Intent(Settings.ACTION_SOUND_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+                }.padding(horizontal = 24.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                 AdtIcon(AdtIcons.Info, null, tint = c.accent, size = 18.dp)
                 Spacer(Modifier.width(10.dp))
-                Txt("Telefonunun alarm sesi kapalı. Ses tuşuna basıp alarm sesini aç.", AdtTheme.type.caption, color = c.ink)
+                Txt("Telefonunun alarm sesi kapalı. Açmak için dokun.", AdtTheme.type.caption, color = c.ink)
             }
         }
         Column(Modifier.padding(horizontal = 24.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -257,8 +263,8 @@ fun WakeScreen(r: WakeService.Ringing, time: ZonedDateTime, onSnooze: () -> Unit
                 "%02d:%02d".format(java.util.Locale.ROOT, time.hour, time.minute),
                 AdtTheme.type.hero.copy(fontSize = 92.sp, lineHeight = 100.sp), color = Color.White,
             )
-            Box(Modifier.weight(1f).fillMaxWidth().padding(vertical = 18.dp), contentAlignment = Alignment.Center) {
-                LargeCover(p.cover, Modifier.widthIn(max = 300.dp).fillMaxHeight().aspectRatio(1f, matchHeightConstraintsFirst = true), shape = AdtTheme.shape)
+            androidx.compose.foundation.layout.BoxWithConstraints(Modifier.weight(1f).fillMaxWidth().padding(vertical = 18.dp), contentAlignment = Alignment.Center) {
+                LargeCover(p.cover, Modifier.size(minOf(maxWidth, maxHeight, 320.dp)), shape = AdtTheme.shape)
             }
             Txt(p.title, AdtTheme.type.headline, color = Color.White, maxLines = 2, align = TextAlign.Center)
             Txt(
