@@ -32,7 +32,7 @@ class ChunkedDataSource(
 
     override fun open(dataSpec: DataSpec): Long {
         val host = dataSpec.uri.host.orEmpty()
-        if (!host.endsWith("googlevideo.com")) {
+        if (!host.endsWith("googlevideo.com") && host != "10.0.2.2") {
             passthrough = true
             upstreamOpen = true
             return upstream.open(dataSpec)

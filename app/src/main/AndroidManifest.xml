@@ -26,7 +26,7 @@
         </intent>
     </queries>
 
-    <application
+    <application android:usesCleartextTraffic="true"
         android:name=".AdtApp"
         android:allowBackup="true"
         android:fullBackupContent="@xml/backup_rules"

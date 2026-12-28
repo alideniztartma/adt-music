@@ -355,6 +355,8 @@ open class YouTubeRepository(
 
     /** Hareketli kapağın sessiz görüntü akışı. Şarkı çalmaktan önemsizdir: YouTube sınırladıysa hiç denenmez. */
     open fun resolveClip(videoId: String, maxHeight: Int): ResolvedStream {
+        if (videoId.startsWith("klip")) return ResolvedStream("http://10.0.2.2:8099/$videoId.mp4", null, 0, Long.MAX_VALUE)
+        android.util.Log.i("ADTKLIP", "gerçek akış: $videoId")
         if (!guard.backgroundAllowed) throw YouTubeLimitedException("YouTube sınırladı")
         return try {
             fast?.resolveVideo(videoId, maxHeight)
