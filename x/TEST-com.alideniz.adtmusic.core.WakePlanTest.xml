@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.alideniz.adtmusic.core.WakePlanTest" tests="4" skipped="0" failures="0" errors="0" timestamp="2026-12-28T21:25:25.004Z" hostname="runnervmee2he" time="0.007">
+  <properties/>
+  <testcase name="clockChangeNight" classname="com.alideniz.adtmusic.core.WakePlanTest" time="0.005"/>
+  <testcase name="onlyChosenDays" classname="com.alideniz.adtmusic.core.WakePlanTest" time="0.001"/>
+  <testcase name="onceTodayOrTomorrow" classname="com.alideniz.adtmusic.core.WakePlanTest" time="0.0"/>
+  <testcase name="words" classname="com.alideniz.adtmusic.core.WakePlanTest" time="0.001"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>
