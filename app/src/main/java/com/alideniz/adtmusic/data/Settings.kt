@@ -279,6 +279,10 @@ class Settings(context: Context) {
     /** Karıştırma açıkken çalma düzeni (virgülle ayrılmış yerler). */
     val lastOrder = Pref("last_order", "")
 
+    /** Masa saatinin son görünümü (0 kapak, 1 dev saat, 2 sözler) ve gece kısılsın mı. */
+    val deskFace = Pref("desk_face", 0)
+    val deskDim = Pref("desk_dim", true)
+
     /** "Şarkıyla uyan" alarmı (JSON) ve kurulduğu an. Bu telefona özgüdür. */
     val wakeAlarm = Pref("wake_alarm", "")
     val wakeAt = Pref("wake_at", 0L)

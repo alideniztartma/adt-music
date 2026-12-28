@@ -641,4 +641,26 @@ class ScreenshotTest {
     }
     @Test @Config(sdk = [34], qualifiers = "w320dp-h568dp-xhdpi") fun guessSmall() { app.settings.fontScale.set(1.2f); guess("104-tahmin-kucuk") { tap("BAŞLA"); settle(4); time(3_000) } }
     @Test @Config(sdk = [34], qualifiers = "w852dp-h393dp-land-xhdpi") fun guessWide() = guess("105-tahmin-yan") { tap("BAŞLA"); settle(4); time(3_000) }
+
+    // Masa saati
+    private fun desk(name: String, face: Int, song: Boolean = true, at: Long = 80_000) {
+        app.settings.deskFace.set(face)
+        app.wake.set(wake)
+        if (song) { playing(); app.player.showForTest(app.player.state.value, Progress(at, 212_000, 140_000)) }
+        rule.mainClock.autoAdvance = false
+        ActivityScenario.launch(com.alideniz.adtmusic.DeskClockActivity::class.java).use {
+            settle(24)
+            if (face == 1) { rule.mainClock.advanceTimeBy(6_000); settle(6) } // düğmeler kaybolsun
+            rule.onAllNodes(isRoot()).onFirst().captureRoboImage(File("build/shots/$name.png").path, roborazziOptions = RoborazziOptions(recordOptions = RoborazziOptions.RecordOptions(resizeScale = 0.6)))
+        }
+    }
+    @Test fun deskCover() = desk("110-masa-kapak", 0)
+    @Test fun deskBig() = desk("111-masa-dev", 1)
+    @Test fun deskLyric() = desk("112-masa-soz", 2)
+    @Test fun deskEmpty() = desk("113-masa-bos", 0, song = false)
+    @Test @Config(sdk = [34], qualifiers = "w852dp-h393dp-land-xhdpi") fun deskCoverWide() = desk("110y-masa-kapak-yan", 0)
+    @Test @Config(sdk = [34], qualifiers = "w852dp-h393dp-land-xhdpi") fun deskBigWide() = desk("111y-masa-dev-yan", 1)
+    @Test @Config(sdk = [34], qualifiers = "w852dp-h393dp-land-xhdpi") fun deskLyricWide() = desk("112y-masa-soz-yan", 2)
+    @Test @Config(sdk = [34], qualifiers = "w320dp-h568dp-xhdpi") fun deskSmall() = desk("110k-masa-kapak-kucuk", 0)
+    @Test fun historyRemove() { playing(); shot("120-gecmis-menu") { tap("Geçmiş"); settle(10); rule.onAllNodes(androidx.compose.ui.test.hasText("Dolunay") and hasClickAction()).onFirst().performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnLongClick); settle(10) } }
 }

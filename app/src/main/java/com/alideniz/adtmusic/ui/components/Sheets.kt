@@ -398,7 +398,8 @@ private fun AddToPlaylistContent(spec: SheetSpec.AddToPlaylist, ui: AppUi) {
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun SleepTimerContent(ui: AppUi) {
-    val app = LocalContext.current.container
+    val context = LocalContext.current
+    val app = context.container
     val c = AdtTheme.colors
     val remaining by app.sleepTimer.remaining.collectAsState()
     SheetTitle("Uyku zamanlayıcısı")
@@ -430,6 +431,7 @@ private fun SleepTimerContent(ui: AppUi) {
     // Uykuya dalarken akla gelen ikinci şey: sabah kaçta
     Spacer(Modifier.height(8.dp))
     SheetItem(AdtIcons.Alarm, "Şarkıyla uyan", { ui.show(SheetSpec.Wake()) })
+    SheetItem(AdtIcons.Clock, "Masa saati", { ui.dismiss(); com.alideniz.adtmusic.DeskClockActivity.open(context) })
     Spacer(Modifier.height(8.dp))
 }
 
