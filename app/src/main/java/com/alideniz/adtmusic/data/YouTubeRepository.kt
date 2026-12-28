@@ -1,5 +1,6 @@
 package com.alideniz.adtmusic.data
 
+import com.alideniz.adtmusic.core.gatherPages
 import com.alideniz.adtmusic.core.CatalogIdentity
 import com.alideniz.adtmusic.core.StreamFormat
 import com.alideniz.adtmusic.core.StreamUrl
@@ -25,6 +26,9 @@ import org.schabi.newpipe.extractor.stream.DeliveryMethod
 import org.schabi.newpipe.extractor.stream.StreamInfo
 import org.schabi.newpipe.extractor.stream.StreamInfoItem
 import java.util.concurrent.ConcurrentHashMap
+
+/** Liste kaydedilirken ya da aktarılırken okunacak en çok şarkı (YouTube'un kendi sınırı). */
+const val WHOLE_LIST = 5_000
 
 /** Çözülmüş ses akışı (YouTube adresleri birkaç saat geçerlidir). */
 data class ResolvedStream(
@@ -213,19 +217,17 @@ open class YouTubeRepository(
 
     // ------------------------------------------------------- albüm / liste
 
+    /** [WHOLE_LIST] ile çağrılınca (kaydetme, aktarma) liste sonuna kadar okunur; sayfa açılırken ilk 300 yeter. */
     open suspend fun collection(url: String, maxSongs: Int = 300): CollectionDetail = withContext(Dispatchers.IO) {
-        collectionCache[url]?.let { (d, at) -> if (System.currentTimeMillis() - at < COLLECTION_TTL) return@withContext d }
-        val info = PlaylistInfo.getInfo(yt, url)
-        val songs = info.relatedItems.mapNotNull { it.toSong() }.toMutableList()
-        var next = info.nextPage
-        var guard = 0
-        while (songs.size < maxSongs && guard < 8) {
-            val page: Page = next ?: break
-            val more = runCatching { PlaylistInfo.getMoreItems(yt, url, page) }.getOrNull() ?: break
-            songs += more.items.mapNotNull { it.toSong() }
-            next = more.nextPage
-            guard++
+        collectionCache[url]?.let { (d, at) ->
+            if (System.currentTimeMillis() - at < COLLECTION_TTL && (d.complete || d.songs.size >= maxSongs)) return@withContext d
         }
+        val info = PlaylistInfo.getInfo(yt, url)
+        val read = gatherPages(info.relatedItems.mapNotNull { it.toSong() }, info.nextPage, maxSongs) { page: Page ->
+            val more = PlaylistInfo.getMoreItems(yt, url, page)
+            more.items.mapNotNull { it.toSong() } to more.nextPage
+        }
+        val songs = read.items
         val distinct = songs.distinctBy { it.id }
         CollectionDetail(
             url = url,
@@ -234,6 +236,7 @@ open class YouTubeRepository(
             thumbnail = bestThumb(info.thumbnails) ?: distinct.firstOrNull()?.thumbnail,
             songs = distinct,
             count = if (info.streamCount > 0) info.streamCount else distinct.size.toLong(),
+            complete = read.complete,
         ).also {
             if (collectionCache.size >= 40) collectionCache.clear()
             collectionCache[url] = it to System.currentTimeMillis()

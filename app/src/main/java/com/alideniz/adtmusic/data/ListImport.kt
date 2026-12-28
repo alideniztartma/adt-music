@@ -108,10 +108,11 @@ class ListImport(private val app: AppContainer) {
     }
 
     private suspend fun youtube(url: String) {
-        val d = app.youtube.collection("https://www.youtube.com/playlist?list=${YouTubeRepository.playlistIdOf(url)}")
+        val d = app.youtube.collection("https://www.youtube.com/playlist?list=${YouTubeRepository.playlistIdOf(url)}", WHOLE_LIST)
         if (d.songs.isEmpty()) throw ImportError("Listede şarkı bulunamadı. Liste herkese açık mı?")
         _state.update { it.copy(title = d.title, total = d.songs.size, done = d.songs.size, found = d.songs.size) }
         save(d.title.ifBlank { "YouTube listesi" }, d.songs, url)
+        if (!d.complete) app.toast("Listenin kalanı yüklenemedi. Aynı bağlantıyı yeniden verince eksikler eklenir.")
     }
 
     private suspend fun save(name: String, songs: List<Song>, url: String) {

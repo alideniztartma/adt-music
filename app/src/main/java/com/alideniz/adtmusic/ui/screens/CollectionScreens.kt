@@ -181,7 +181,7 @@ fun CollectionScreen(url: String, kind: CollectionKind) {
                         Txt(
                             listOfNotNull(
                                 d.subtitle.ifBlank { null },
-                                "${d.songs.size} şarkı",
+                                if (d.complete || d.count <= d.songs.size) "${d.songs.size} şarkı" else "${d.count} şarkının ilk ${d.songs.size} tanesi",
                                 formatDuration(total).ifBlank { null },
                             ).joinToString(" · "),
                             AdtTheme.type.body, color = c.muted,
@@ -198,7 +198,10 @@ fun CollectionScreen(url: String, kind: CollectionKind) {
                                 saving = true
                                 // Aynı liste ikinci kez kaydedilmesin: varsa ona git
                                 val existing = app.dao.playlistsOnce().firstOrNull { it.sourceUrl == d.url }
-                                val id = existing?.id ?: app.dao.createPlaylistWith(d.title, d.songs, d.url)
+                                // Sayfada uzun listenin yalnızca başı var: kaydederken tamamı alınır
+                                if (existing == null && !d.complete) app.toast("Listenin tamamı alınıyor…")
+                                val whole = if (existing != null || d.complete) d else runCatching { app.youtube.collection(url, com.alideniz.adtmusic.data.WHOLE_LIST) }.getOrDefault(d)
+                                val id = existing?.id ?: app.dao.createPlaylistWith(d.title, whole.songs, d.url)
                                 app.toast(if (existing != null) "Bu liste zaten kütüphanende" else "Kütüphaneye kaydedildi")
                                 ui.navigate(Routes.playlist(id))
                                 saving = false

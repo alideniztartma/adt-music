@@ -59,6 +59,8 @@ data class CollectionDetail(
     val thumbnail: String?,
     val songs: List<Song>,
     val count: Long,
+    /** false: çok uzun listenin yalnızca başı okundu ya da bir yerde takıldı. */
+    val complete: Boolean = true,
 )
 
 @Immutable
