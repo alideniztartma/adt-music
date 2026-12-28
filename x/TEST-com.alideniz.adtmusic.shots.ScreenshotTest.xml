@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.alideniz.adtmusic.shots.ScreenshotTest" tests="7" skipped="0" failures="0" errors="0" timestamp="2026-12-28T20:56:02.639Z" hostname="runnervmee2he" time="19.699">
+  <properties/>
+  <testcase name="wakeFallback" classname="com.alideniz.adtmusic.shots.ScreenshotTest" time="7.009"/>
+  <testcase name="lyricsTranslated" classname="com.alideniz.adtmusic.shots.ScreenshotTest" time="3.311"/>
+  <testcase name="newsSheet" classname="com.alideniz.adtmusic.shots.ScreenshotTest" time="2.115"/>
+  <testcase name="wakeSheet" classname="com.alideniz.adtmusic.shots.ScreenshotTest" time="2.076"/>
+  <testcase name="wakeRinging" classname="com.alideniz.adtmusic.shots.ScreenshotTest" time="1.012"/>
+  <testcase name="wakeSheetSaved" classname="com.alideniz.adtmusic.shots.ScreenshotTest" time="1.844"/>
+  <testcase name="homeMixes" classname="com.alideniz.adtmusic.shots.ScreenshotTest" time="2.332"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>
