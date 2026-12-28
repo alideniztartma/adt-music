@@ -47,6 +47,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.unit.dp
 import com.alideniz.adtmusic.container
 import com.alideniz.adtmusic.data.ArtistDetail
@@ -235,39 +236,49 @@ fun ArtistScreen(name: String, thumb: String?) {
     val app = LocalContext.current.container
     val ui = LocalAppUi.current
     val c = AdtTheme.colors
-    var reload by remember { mutableIntStateOf(0) }
-    var showAll by remember { mutableStateOf(false) }
-    val state by produceState<Load<ArtistDetail>>(Load.Loading, name, reload) {
+    var reload by remember(name) { mutableIntStateOf(0) }
+    var showAll by remember(name) { mutableStateOf(false) }
+    val state by produceState<Load<ArtistDetail>>(Load.Loading, name, thumb, reload) {
         value = Load.Loading
-        value = runCatching { app.youtube.artist(name, thumb) }
-            .fold({ Load.Ok(it) }, { Load.Err(com.alideniz.adtmusic.util.friendlyError(it)) })
+        value = try {
+            Load.Ok(app.youtube.artist(name, thumb))
+        } catch (cancel: kotlinx.coroutines.CancellationException) {
+            throw cancel
+        } catch (err: Exception) {
+            Load.Err(com.alideniz.adtmusic.util.friendlyError(err))
+        }
     }
     val player by app.player.state.collectAsState()
     val likedIds by app.likedIds.collectAsState()
     val downloads by app.downloads.states.collectAsState()
     val liked = remember(likedIds) { likedIds.toSet() }
-    val bio by produceState<com.alideniz.adtmusic.data.Bio?>(null, name) { value = app.wiki.artist(name) }
+    val bio by produceState<com.alideniz.adtmusic.data.Bio?>(null, name) {
+        value = null
+        value = app.wiki.artist(name)
+    }
+    // Kısa telefonlarda sanatçı adı ve oynatma araçları ilk ekrana daha yakın.
+    val screenHeight = LocalConfiguration.current.screenHeightDp
+    val heroHeight = if (screenHeight in 1..740) (screenHeight * .53f).coerceAtLeast(260f).dp else 440.dp
 
     val listState = rememberLazyListState()
     Box(Modifier.fillMaxSize()) {
     LazyColumn(Modifier.fillMaxSize(), state = listState) {
         item {
-            val art = (state as? Load.Ok<ArtistDetail>)?.data?.let { it.thumbnail ?: it.songs.firstOrNull()?.thumbnail } ?: thumb
-            // Büyük kapak: Vikipedi'deki fotoğraf (yoksa YouTube görseli büyük boyutta), alta doğru arka plana kaybolur
-            // Vikipedi görseli yüklenemezse (ör. sunucu reddederse) YouTube görseline geç
-            var wikiFailed by remember(bio?.image) { mutableStateOf(false) }
-            // Sırası: sanatçının YouTube fotoğrafı (hızlı) → Vikipedi fotoğrafı → şarkı kapağı
-            val ytPhoto = (state as? Load.Ok<ArtistDetail>)?.data?.thumbnail ?: thumb
-            val wikiImg = if (ytPhoto == null) bio?.image?.takeIf { !wikiFailed } else null
-            val hero = ytPhoto?.let { hiRes(it) } ?: wikiImg ?: art?.let { hiRes(it) }
-            Box(Modifier.fillMaxWidth().height(440.dp).clipToBounds().background(c.surface)) {
+            val art = (state as? Load.Ok<ArtistDetail>)?.data?.thumbnail ?: thumb
+            val wikiImg = bio?.image
+            // Büyük YouTube görseli başarısızsa özgün küçük görsel, ardından Wikipedia.
+            // Hiçbiri yoksa yanlışlıkla bir şarkının kapağını sanatçı portresi diye gösterme.
+            val candidates = remember(art, wikiImg) { listOfNotNull(art?.let(::hiRes), art, wikiImg).distinct() }
+            var failed by remember(name, candidates) { mutableStateOf(emptySet<String>()) }
+            val hero = candidates.firstOrNull { it !in failed }
+            Box(Modifier.fillMaxWidth().height(heroHeight).clipToBounds().background(c.surface)) {
                 if (hero != null) {
                     coil.compose.AsyncImage(
                         model = coil.request.ImageRequest.Builder(LocalContext.current).data(hero).crossfade(400)
                             // Wikimedia, tanıtıcı User-Agent olmadan görsel vermiyor
                             .apply { if (hero == wikiImg) addHeader("User-Agent", "ADTMusic/1.4 (https://github.com/alideniztartma/adt-music; Android)") }
                             .build(),
-                        onError = { if (hero == wikiImg) wikiFailed = true },
+                        onError = { failed = failed + hero },
                         contentDescription = name,
                         contentScale = androidx.compose.ui.layout.ContentScale.Crop,
                         alignment = Alignment.TopCenter,
@@ -276,6 +287,10 @@ fun ArtistScreen(name: String, thumb: String?) {
                             if (listState.firstVisibleItemIndex == 0) translationY = listState.firstVisibleItemScrollOffset * 0.4f
                         },
                     )
+                } else {
+                    Box(Modifier.matchParentSize(), contentAlignment = Alignment.Center) {
+                        AdtIcon(AdtIcons.Artist, null, tint = c.muted.copy(alpha = .38f), size = 94.dp)
+                    }
                 }
                 Box(
                     Modifier.matchParentSize().background(
@@ -309,28 +324,34 @@ fun ArtistScreen(name: String, thumb: String?) {
             }
             is Load.Ok -> {
                 val d = s.data
-                item {
-                    Row(
-                        Modifier.fillMaxWidth().padding(horizontal = 20.dp),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    ) {
-                        Btn("Radyo", { d.songs.firstOrNull()?.let { app.player.playRadio(it) } }, icon = AdtIcons.Radio, style = BtnStyle.ACCENT)
-                        Btn("Karıştır", { app.player.play(d.songs, shuffle = true) }, icon = AdtIcons.Shuffle, style = BtnStyle.OUTLINE)
+                if (d.songs.isNotEmpty()) {
+                    item {
+                        Row(
+                            Modifier.fillMaxWidth().padding(horizontal = 20.dp),
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        ) {
+                            Btn("Radyo", { app.player.playRadio(d.songs.first()) }, Modifier.weight(1f), icon = AdtIcons.Radio, style = BtnStyle.ACCENT)
+                            Btn("Karıştır", { app.player.play(d.songs, shuffle = true) }, Modifier.weight(1f), icon = AdtIcons.Shuffle, style = BtnStyle.OUTLINE)
+                        }
+                        Spacer(Modifier.height(24.dp))
+                        SectionTitle(
+                            "Popüler",
+                            action = if (d.songs.size > 6) (if (showAll) "Daha az" else "Tümü") else null,
+                            onAction = { showAll = !showAll },
+                        )
+                        Spacer(Modifier.height(8.dp))
                     }
-                    Spacer(Modifier.height(24.dp))
-                    SectionTitle(
-                        "Popüler",
-                        action = if (d.songs.size > 6) (if (showAll) "Daha az" else "Tümü") else null,
-                        onAction = { showAll = !showAll },
+                    val shown = if (showAll) d.songs else d.songs.take(6)
+                    songList(
+                        shown, player.current?.id, player.isPlaying, liked, downloads, numbered = true,
+                        onPlay = { app.player.play(d.songs, it) },
+                        onMore = { ui.show(SheetSpec.SongOptions(it)) },
                     )
-                    Spacer(Modifier.height(8.dp))
+                } else item {
+                    if (d.songsUnavailable) MessageBlock("Şarkılar yüklenemedi", "Bağlantını kontrol edip tekrar deneyebilirsin.",
+                        icon = AdtIcons.Offline, action = "Tekrar dene", onAction = { reload++ })
+                    else MessageBlock("Şarkı bulunamadı", "Bu sanatçıya ait doğrulanabilen şarkı sonucu yok.")
                 }
-                val shown = if (showAll) d.songs else d.songs.take(6)
-                songList(
-                    shown, player.current?.id, player.isPlaying, liked, downloads, numbered = true,
-                    onPlay = { app.player.play(d.songs, it) },
-                    onMore = { ui.show(SheetSpec.SongOptions(it)) },
-                )
                 if (d.albums.isNotEmpty()) {
                     item {
                         Spacer(Modifier.height(28.dp))
@@ -345,12 +366,15 @@ fun ArtistScreen(name: String, thumb: String?) {
                             }
                         }
                     }
+                } else if (d.albumsUnavailable) item {
+                    MessageBlock("Albümler yüklenemedi", "Şarkıları dinleyebilirsin; albümleri yeniden dene.",
+                        icon = AdtIcons.Offline, action = "Tekrar dene", onAction = { reload++ })
                 }
             }
         }
         item { Spacer(Modifier.height(LocalBottomInset.current + 24.dp)) }
     }
-    DetailBar(name, listState, { ui.back() }, from = 330.dp, onArt = androidx.compose.ui.graphics.Color.White)
+    DetailBar(name, listState, { ui.back() }, from = heroHeight - 110.dp, onArt = androidx.compose.ui.graphics.Color.White)
     }
 }
 

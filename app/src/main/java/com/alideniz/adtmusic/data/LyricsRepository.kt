@@ -96,16 +96,31 @@ class LyricsRepository(
     /** Senkron olanlar ve süresi şarkıya yakın olanlar önce; içi boş sonuçlar elenir. */
     internal fun choices(json: String, songSec: Long): List<Choice> {
         val arr = JSONArray(json)
-        return (0 until arr.length()).map { arr.getJSONObject(it) }.map { o ->
-            Choice(
-                o.optString("trackName"), o.optString("artistName"),
-                o.optDouble("duration", -1.0).let { if (it.isNaN()) -1L else it.toLong() },
-                o.optStringOrNull("syncedLyrics"), o.optStringOrNull("plainLyrics"),
+        return (0 until arr.length()).map { arr.getJSONObject(it).toChoice() }
+            .filter { it.synced != null || it.plain != null }.sortedBy { c ->
+                val far = if (songSec > 0 && c.durationSec > 0) kotlin.math.abs(c.durationSec - songSec) else 30L
+                far + if (c.synced != null) 0L else 100_000L
+            }
+    }
+
+    private fun JSONObject.toChoice() = Choice(
+        optString("trackName"), optString("artistName"),
+        optDouble("duration", -1.0).let { if (it.isNaN()) -1L else it.toLong() },
+        optStringOrNull("syncedLyrics"), optStringOrNull("plainLyrics"),
+    )
+
+    /** Otomatik modda benzer adı olan başka bir şarkının sözlerini asla bağlama. */
+    internal fun automaticChoice(song: Song, candidates: List<Choice>): Pair<String?, String?>? {
+        val matching = candidates.filter { Lrc.metadataMatches(song.title, song.artist, it.title, it.artist) }
+        val (index, trusted) = Lrc.choose(song.durationSec, matching.map { c ->
+            Lrc.Candidate(
+                c.durationSec.toDouble(),
+                c.synced != null && Lrc.sameRecordingVersion(song.title, c.title),
+                c.plain != null,
             )
-        }.filter { it.synced != null || it.plain != null }.sortedBy { c ->
-            val far = if (songSec > 0 && c.durationSec > 0) kotlin.math.abs(c.durationSec - songSec) else 30L
-            far + if (c.synced != null) 0L else 100_000L
-        }
+        }) ?: return null
+        val chosen = matching[index]
+        return (if (trusted) chosen.synced else null) to chosen.plain
     }
 
     suspend fun choose(songId: String, choice: Choice) = edits.withLock {
@@ -139,26 +154,27 @@ class LyricsRepository(
             .addQueryParameter("artist_name", artist)
             .apply { if (song.durationSec > 0) addQueryParameter("duration", song.durationSec.toString()) }
             .build()
-        request(getUrl.toString())?.let { body ->
-            val o = JSONObject(body)
-            val pair = o.optStringOrNull("syncedLyrics") to o.optStringOrNull("plainLyrics")
-            if (pair.first != null || pair.second != null) return pair
+        val exact = request(getUrl.toString())?.let { body ->
+            automaticChoice(song, listOf(JSONObject(body).toChoice()))
         }
+        if (exact?.first != null) return exact
 
-        // 2) Arama: süresi en yakın, senkron sözü olan sonucu seç
+        // 2) Düz metin bulunduysa bile yakın süreli, doğru kayıt için aramayı dene.
         val searchUrl = "https://lrclib.net/api/search".toHttpUrl().newBuilder()
             .addQueryParameter("q", "$artist $title")
             .build()
-        val body = request(searchUrl.toString()) ?: return null
-        val arr = JSONArray(body)
-        val list = (0 until arr.length()).map { arr.getJSONObject(it) }
-        val (index, trustSync) = Lrc.choose(
-            song.durationSec,
-            list.map { Lrc.Candidate(it.optDouble("duration", -1.0), it.optStringOrNull("syncedLyrics") != null, it.optStringOrNull("plainLyrics") != null) },
-        ) ?: return null
-        val best = list[index]
-        // Süresi tutmayan sürümün zamanları kayar: o durumda yalnızca düz metni kullan
-        return (if (trustSync) best.optStringOrNull("syncedLyrics") else null) to best.optStringOrNull("plainLyrics")
+        val found = try {
+            request(searchUrl.toString())?.let { body ->
+                val arr = JSONArray(body)
+                automaticChoice(song, (0 until arr.length()).map { arr.getJSONObject(it).toChoice() })
+            }
+        } catch (cancel: kotlinx.coroutines.CancellationException) {
+            throw cancel
+        } catch (err: Exception) {
+            if (exact == null) throw err
+            null // doğru şarkının düz metni zaten var: ikinci ağ hatası onu kaybettirmesin
+        }
+        return if (found?.first != null) found else exact ?: found
     }
 
     private fun request(url: String): String? {

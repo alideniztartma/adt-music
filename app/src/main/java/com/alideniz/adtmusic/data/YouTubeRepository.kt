@@ -1,5 +1,6 @@
 package com.alideniz.adtmusic.data
 
+import com.alideniz.adtmusic.core.CatalogIdentity
 import com.alideniz.adtmusic.core.StreamFormat
 import com.alideniz.adtmusic.core.StreamUrl
 import kotlinx.coroutines.Dispatchers
@@ -217,26 +218,37 @@ open class YouTubeRepository(
     }
 
     suspend fun artist(name: String, thumbnail: String?): ArtistDetail = coroutineScope {
-        val songs = async { searchSongs(name, 40) }
-        val albums = async { searchCollections(name, SearchFilter.ALBUMS) }
-        // Sanatçının kendi YouTube Music fotoğrafı (kanal görseli): şarkılarla aynı anda gelir
-        val photo = async {
-            runCatching {
-                val key = name.lowercase().filter { it.isLetterOrDigit() }
-                search(name, SearchFilter.ARTISTS).items.filterIsInstance<SearchItem.ArtistItem>()
-                    .firstOrNull { it.ref.name.lowercase().filter { c -> c.isLetterOrDigit() } == key }?.ref?.thumbnail
-            }.getOrNull()
+        // Bölümler bağımsız yüklenir. Bir ağ hatasını gerçek boş katalogla karıştırma.
+        suspend fun lookup(filter: SearchFilter): Result<List<SearchItem>> = try {
+            Result.success(search(name, filter).items)
+        } catch (cancel: kotlinx.coroutines.CancellationException) {
+            throw cancel
+        } catch (err: Exception) {
+            Result.failure(err)
         }
-        val lower = name.lowercase()
+
+        val songs = async { lookup(SearchFilter.SONGS) }
+        val albums = async { lookup(SearchFilter.ALBUMS) }
+        // Yalnızca tam sanatçı adıyla eşleşen kanal görseli; şarkı kapağı değil.
+        val photo = async {
+            lookup(SearchFilter.ARTISTS).getOrNull().orEmpty().filterIsInstance<SearchItem.ArtistItem>()
+                .filter { CatalogIdentity.sameArtist(it.ref.name, name) }
+                .firstNotNullOfOrNull { it.ref.thumbnail?.takeIf(String::isNotBlank) }
+        }
         val s = songs.await()
-        val own = s.filter { it.artist.lowercase().contains(lower) }
         val a = albums.await()
-        val ownAlbums = a.filter { it.subtitle.lowercase().contains(lower) }
+        if (s.isFailure && a.isFailure) throw s.exceptionOrNull()!!
+        val own = s.getOrNull().orEmpty().filterIsInstance<SearchItem.SongItem>().map { it.song }
+            .filter { CatalogIdentity.creditedArtist(it.artist, name) }.distinctBy { it.id }.take(40)
+        val ownAlbums = a.getOrNull().orEmpty().filterIsInstance<SearchItem.CollectionItem>().map { it.ref }
+            .filter { CatalogIdentity.creditedArtist(it.subtitle, name) }.distinctBy { it.url }.take(12)
         ArtistDetail(
             name = name,
-            thumbnail = photo.await() ?: thumbnail,
-            songs = own.ifEmpty { s },
-            albums = ownAlbums.ifEmpty { a }.take(12),
+            thumbnail = photo.await() ?: thumbnail?.takeIf(String::isNotBlank),
+            songs = own,
+            albums = ownAlbums,
+            songsUnavailable = s.isFailure,
+            albumsUnavailable = a.isFailure,
         )
     }
 

@@ -38,6 +38,7 @@ import com.alideniz.adtmusic.container
 import com.alideniz.adtmusic.core.LoadFailure
 import com.alideniz.adtmusic.core.LongTracks
 import com.alideniz.adtmusic.core.PlayOrder
+import com.alideniz.adtmusic.core.RadioQueueGuard
 import com.alideniz.adtmusic.data.Song
 import com.alideniz.adtmusic.data.db.HistoryEntity
 import com.google.common.collect.ImmutableList
@@ -515,33 +516,54 @@ class PlaybackService : MediaLibraryService() {
         }
     }
 
+    private fun radioAllowed(): Boolean = RadioQueueGuard.allowed(
+        autoplay = c.settings.autoplay.value,
+        following = c.listen.following,
+        backgroundAllowed = c.guard.backgroundAllowed,
+        repeatOff = player.repeatMode == Player.REPEAT_MODE_OFF,
+        endingWithSong = c.sleepTimer.endingWithSong,
+    )
+
     /** Sıra bitmek üzereyken çalan şarkıya benzeyenleri ekler (otomatik radyo). */
     private fun maybeExtendWithRadio(force: Boolean = false) {
-        if (!c.settings.autoplay.value || radioLoading) return
-        // Arkadaşını dinlerken sırayı o belirler: şarkı bitince araya radyodan başka bir şarkı girmesin
-        if (c.listen.following) return
-        if (!c.guard.backgroundAllowed) return
-        if (player.repeatMode != Player.REPEAT_MODE_OFF || player.mediaItemCount == 0) return
-        val remaining = player.mediaItemCount - 1 - player.currentMediaItemIndex
+        if (radioLoading || !radioAllowed() || player.mediaItemCount == 0) return
+        val remaining = RadioQueueGuard.remaining(
+            player.currentTimeline.playOrder(player.shuffleModeEnabled), player.currentMediaItemIndex,
+        ) ?: return
         if (!force && remaining > 2) return
         val seed = player.currentMediaItem?.mediaId ?: return
+        val request = RadioQueueGuard(seed, (0 until player.mediaItemCount).map { player.getMediaItemAt(it).mediaId })
         radioLoading = true
         scope.launch {
-            val found = runCatching { c.notWanted.filter(c.youtube.radio(seed)) }.getOrDefault(emptyList())
-            radioLoading = false
-            // Yanıt gelene kadar sıra değişmiş olabilir: aynı şarkılar iki kez eklenmesin,
-            // eski sıranın radyosu yeni sıraya karışmasın
-            val existing = (0 until player.mediaItemCount).map { player.getMediaItemAt(it).mediaId }.toSet()
-            if (seed !in existing) return@launch
-            val more = found.filter { it.id !in existing }.take(15)
-            if (more.isNotEmpty()) {
-                val wasEnded = player.playbackState == Player.STATE_ENDED
-                player.addMediaItems(more.map { it.toMediaItem() })
-                if (wasEnded) {
-                    player.seekToNextMediaItem()
-                    player.prepare()
-                    player.play()
-                }
+            val found = try {
+                c.notWanted.filter(c.youtube.radio(seed))
+            } catch (cancel: kotlinx.coroutines.CancellationException) {
+                throw cancel
+            } catch (_: Exception) {
+                emptyList()
+            } finally {
+                radioLoading = false
+            }
+            val ids = (0 until player.mediaItemCount).map { player.getMediaItemAt(it).mediaId }
+            // Ayarlar, birlikte dinleme, uyku süresi veya sıra bu sırada değişebilir.
+            if (!radioAllowed()) return@launch
+            if (!request.accepts(ids)) {
+                // Eski yanıt beklerken yeni sıra bittiyse yeni sıranın isteği bloklanmış olabilir.
+                if (player.playbackState == Player.STATE_ENDED && player.playWhenReady) maybeExtendWithRadio(force = true)
+                return@launch
+            }
+            val existing = ids.toSet()
+            val more = found.filter { it.id !in existing }.distinctBy { it.id }.take(15)
+            if (more.isEmpty()) return@launch
+            val wasEnded = player.playbackState == Player.STATE_ENDED
+            val resume = RadioQueueGuard.shouldResume(wasEnded, player.playWhenReady, c.sleepTimer.endingWithSong)
+            if (wasEnded && !resume) return@launch
+            val endedIndex = player.currentMediaItemIndex
+            player.addMediaItems(more.map { it.toMediaItem() })
+            // Media3 ekleme sırasında zaten ilerlediyse ilk öneriyi ikinci kez atlama.
+            if (resume && player.playWhenReady && player.currentMediaItemIndex == endedIndex && player.hasNextMediaItem()) {
+                player.seekToNextMediaItem()
+                player.prepare()
             }
         }
     }

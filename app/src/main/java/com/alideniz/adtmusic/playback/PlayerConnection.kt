@@ -16,6 +16,7 @@ import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
 import com.alideniz.adtmusic.container
 import com.alideniz.adtmusic.core.PlayOrder
+import com.alideniz.adtmusic.core.RadioQueueGuard
 import com.alideniz.adtmusic.core.LivePosition
 import com.alideniz.adtmusic.data.Song
 import kotlinx.coroutines.CoroutineScope
@@ -46,9 +47,11 @@ data class PlayerUiState(
     val playWhenReady: Boolean = false,
     /** Sıradaki yerler, çalınış düzenine göre (karıştırma kapalıyken 0, 1, 2…). */
     val order: List<Int> = emptyList(),
+    /** Hazır ancak ses odağı geçici olarak bastırılmış olabilir. */
+    val isReady: Boolean = false,
 ) {
-    /** Çal/duraklat düğmesinin hâli: yüklenirken de "duraklat" görünür, dokununca durdurur. */
-    val active: Boolean get() = isPlaying || (playWhenReady && isBuffering)
+    /** Düğme ile togglePlay aynı çalma niyetini kullanır (ses odağı kesintisi dahil). */
+    val active: Boolean get() = isPlaying || (playWhenReady && (isBuffering || isReady))
     /** Çalan şarkının çalma düzenindeki yeri. */
     val orderPosition: Int get() = order.indexOf(index)
     /** Gerçekten sırada olan şarkı (karıştırma açıkken de doğru). */
@@ -103,7 +106,8 @@ class PlayerConnection(private val context: Context, private val scope: Coroutin
             refresh(events.containsAny(Player.EVENT_TIMELINE_CHANGED, Player.EVENT_SHUFFLE_MODE_ENABLED_CHANGED))
             // Kilit ekranı/bildirimde çalma durumunu değiştirmek de konumu hemen güncellesin.
             if (events.containsAny(Player.EVENT_POSITION_DISCONTINUITY, Player.EVENT_MEDIA_ITEM_TRANSITION,
-                    Player.EVENT_IS_PLAYING_CHANGED, Player.EVENT_PLAY_WHEN_READY_CHANGED, Player.EVENT_PLAYBACK_STATE_CHANGED)) tick()
+                    Player.EVENT_IS_PLAYING_CHANGED, Player.EVENT_PLAY_WHEN_READY_CHANGED, Player.EVENT_PLAYBACK_STATE_CHANGED,
+                    Player.EVENT_PLAYBACK_PARAMETERS_CHANGED)) tick()
             if (events.contains(Player.EVENT_POSITION_DISCONTINUITY)) _jumps.value++
         }
     }
@@ -205,12 +209,14 @@ class PlayerConnection(private val context: Context, private val scope: Coroutin
 
     private fun tick() {
         val c = controller ?: return
+        val actualDuration = c.duration.takeIf { it > 0 }
+        val bound = actualDuration ?: Long.MAX_VALUE
         _progress.value = Progress(
             at = System.nanoTime() / 1_000_000,
             seek = seeks,
-            position = positionOf(c).coerceAtLeast(0),
-            duration = c.duration.takeIf { it > 0 } ?: ((_state.value.current?.durationSec ?: 0L).coerceAtLeast(0) * 1000L),
-            buffered = c.bufferedPosition.coerceAtLeast(0),
+            position = positionOf(c).coerceIn(0, bound),
+            duration = actualDuration ?: ((_state.value.current?.durationSec ?: 0L).coerceAtLeast(0) * 1000L),
+            buffered = c.bufferedPosition.coerceIn(0, bound),
         )
     }
 
@@ -261,6 +267,7 @@ class PlayerConnection(private val context: Context, private val scope: Coroutin
             pitch = c.playbackParameters.pitch,
             playWhenReady = c.playWhenReady,
             order = orderCache,
+            isReady = c.playbackState == Player.STATE_READY,
         )
     }
 
@@ -274,11 +281,14 @@ class PlayerConnection(private val context: Context, private val scope: Coroutin
     // ------------------------------------------------------------ eylemler
 
     fun play(songs: List<Song>, startIndex: Int = 0, shuffle: Boolean = false, positionMs: Long = 0) = withController { c ->
-        if (songs.isEmpty()) return@withController
+        if (songs.isNotEmpty()) startQueue(c, songs, startIndex, shuffle, positionMs)
+    }
+
+    private fun startQueue(c: MediaController, songs: List<Song>, startIndex: Int = 0, shuffle: Boolean = false, positionMs: Long = 0) {
         queueGeneration++
         keepQueue(c, songs.map { it.id })
         c.shuffleModeEnabled = shuffle
-        val start = if (shuffle) songs.indices.random() else startIndex.coerceIn(0, songs.size - 1)
+        val start = if (shuffle) songs.indices.random() else startIndex.coerceIn(0, songs.lastIndex)
         c.setMediaItems(songs.map { it.toMediaItem() }, start, positionMs.coerceAtLeast(0))
         c.prepare()
         c.play()
@@ -294,20 +304,31 @@ class PlayerConnection(private val context: Context, private val scope: Coroutin
     }
 
     /** Tek bir şarkıyı başlatır ve ardından benzer şarkılarla radyoya devam eder. */
-    fun playRadio(song: Song) {
-        play(listOf(song))
-        extendWithRadio(song)
+    fun playRadio(song: Song) = withController { c ->
+        startQueue(c, listOf(song))
+        // Controller bağlı değilse komutlar sıraya girer. Kimliği tam komut
+        // uygulandığı anda al; eski bir radyo, daha yeni listeye eklenemesin.
+        extendWithRadio(song, queueGeneration, RadioQueueGuard(song.id, listOf(song.id)))
     }
 
-    private fun extendWithRadio(song: Song) {
+    private fun extendWithRadio(song: Song, generation: Long, request: RadioQueueGuard) {
         scope.launch {
-            val more = runCatching { context.container.run { notWanted.filter(youtube.radio(song.id)) } }.getOrDefault(emptyList())
-            withController { c ->
-                if (c.currentMediaItem?.mediaId == song.id) {
-                    val existing = (0 until c.mediaItemCount).map { c.getMediaItemAt(it).mediaId }.toSet()
-                    c.addMediaItems(more.filter { it.id !in existing }.distinctBy { it.id }.take(25).map { it.toMediaItem() })
-                }
+            val more = try {
+                context.container.run { notWanted.filter(youtube.radio(song.id)) }
+            } catch (cancel: kotlinx.coroutines.CancellationException) {
+                throw cancel
+            } catch (_: Exception) {
+                emptyList()
             }
+            // Geç yanıt nedeniyle kopmuş servise yeniden bağlanma veya yeni sırayı uzatma.
+            val c = controller ?: return@launch
+            if (generation != queueGeneration || c.currentMediaItem?.mediaId != song.id ||
+                context.container.listen.following) return@launch
+            val ids = (0 until c.mediaItemCount).map { c.getMediaItemAt(it).mediaId }
+            if (!request.accepts(ids)) return@launch
+            val existing = ids.toSet()
+            val remaining = more.filter { it.id !in existing }.distinctBy { it.id }.take(25)
+            if (remaining.isNotEmpty()) c.addMediaItems(remaining.map { it.toMediaItem() })
         }
     }
 
@@ -362,7 +383,7 @@ class PlayerConnection(private val context: Context, private val scope: Coroutin
     fun next() = withController { it.seekToNext() }
     fun previous() = withController { it.seekToPrevious() }
     fun seekTo(ms: Long) = withController { it.seekTo(ms) }
-    fun seekBy(deltaMs: Long) = withController { it.seekTo((it.currentPosition + deltaMs).coerceAtLeast(0)) }
+    fun seekBy(deltaMs: Long) = withController { it.seekTo((positionOf(it) + deltaMs).coerceAtLeast(0)) }
     fun skipTo(index: Int) = withController { if (index in 0 until it.mediaItemCount) { it.seekTo(index, 0); it.play() } }
     /** "Bir daha önerme": çalıyorsa sıradakine geçer, sırada bekliyorsa çıkarılır. */
     fun dropUnwanted(id: String) = withController { c ->
