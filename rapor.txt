@@ -1,0 +1,11 @@
+Performing Streamed Install
+Success
+şema (5,) ['id', 'title', 'artist', 'thumbnail', 'duration', 'artistUrl', 'likedAt', 'playCount', 'lastPlayedAt', 'totalPlayMs', 'addedAt']
+exo tabloları ['android_metadata', 'ExoPlayerVersions', 'ExoPlayerCacheIndex55d4055975e0a35d', 'ExoPlayerCacheFileMetadata55d4055975e0a35d', 'ExoPlayerCacheIndex37f18625b0e44e7f', 'ExoPlayerDownloads', 'ExoPlayerCacheFileMetadata37f18625b0e44e7f'] uid 37f18625b0e44e7f
+ffmpeg 0 
+ffmpeg 0 
+klip boyları {'klipsabit11.mp4': 171130, 'klipnormal1.mp4': 12063816}
+ffmpeg 0 
+yan: ['mRotation=ROTATION_90', 'mRotation=undefined'] topResumedActivity=ActivityRecord{efdb4d4 u0 com.alideniz.adtmusic/.ClipActivity t9}
+geri: ['mRotation=ROTATION_90', 'mRotation=undefined'] topResumedActivity=ActivityRecord{efdb4d4 u0 com.alideniz.adtmusic/.ClipActivity t9} ('PAUSED(2)', '20068')
+çökme yok: yan çevirme
