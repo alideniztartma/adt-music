@@ -1,0 +1,22 @@
+Performing Streamed Install
+Success
+şema (5,) ['id', 'title', 'artist', 'thumbnail', 'duration', 'artistUrl', 'likedAt', 'playCount', 'lastPlayedAt', 'totalPlayMs', 'addedAt']
+exo tabloları ['android_metadata', 'ExoPlayerVersions', 'ExoPlayerCacheIndexeb3c8714c375dfa', 'ExoPlayerDownloads', 'ExoPlayerCacheFileMetadataeb3c8714c375dfa', 'ExoPlayerCacheIndex2c6bac0941193f25', 'ExoPlayerCacheFileMetadata2c6bac0941193f25'] uid 2c6bac0941193f25
+klip boyları {}
+ffmpeg 0 
+[minimal/back/light] Events injected: 1500 bellek MB 114
+çökme yok: rastgele minimal
+[apple/cover/dark] Events injected: 1500 bellek MB 112
+çökme yok: rastgele apple
+[vinyl/off/light] Events injected: 1500 bellek MB 109
+çökme yok: rastgele vinyl
+[glass/cover/love] Events injected: 1500 bellek MB 161
+çökme yok: rastgele glass
+[neon/cover/dark] Events injected: 1500 bellek MB 106
+çökme yok: rastgele neon
+[ipod/off/light] Events injected: 1500 bellek MB 91
+çökme yok: rastgele ipod
+[brutal/cover/light] Events injected: 1500 bellek MB 100
+çökme yok: rastgele brutal
+[cassette/off/dark] Events injected: 1500 bellek MB 118
+çökme yok: rastgele cassette
