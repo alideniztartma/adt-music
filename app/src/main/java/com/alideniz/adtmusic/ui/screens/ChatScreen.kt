@@ -139,7 +139,7 @@ private const val HEART = "❤️"
 /** Sohbet listesindeki satır: gün ayırıcı ya da mesaj (gruplama bilgisiyle). */
 private sealed interface ChatRow {
     val key: String
-    data class Day(val label: String) : ChatRow { override val key get() = "d-$label" }
+    data class Day(val label: String, val day: Int) : ChatRow { override val key get() = "d-$day" }
     data class Msg(val m: ChatMessage, val top: Boolean, val bottom: Boolean) : ChatRow { override val key get() = m.id }
 }
 
@@ -163,7 +163,7 @@ private fun buildRows(list: List<ChatMessage>): List<ChatRow> {
         val prev = list.getOrNull(i - 1)
         val next = list.getOrNull(i + 1)
         val newDay = prev == null || dayKey(prev.at) != dayKey(m.at)
-        if (newDay) out += ChatRow.Day(dayLabel(m.at))
+        if (newDay) out += ChatRow.Day(dayLabel(m.at), dayKey(m.at))
         val top = newDay || prev!!.from != m.from || m.at - prev.at > 5 * 60_000
         val bottom = next == null || next.from != m.from || next.at - m.at > 5 * 60_000 || dayKey(next.at) != dayKey(m.at)
         out += ChatRow.Msg(m, top, bottom)
@@ -172,11 +172,12 @@ private fun buildRows(list: List<ChatMessage>): List<ChatRow> {
 }
 
 /** Yalnızca 1-3 emojiden oluşan mesaj: balonsuz, büyük gösterilir. */
-private fun isBigEmoji(m: ChatMessage): Boolean {
+internal fun isBigEmoji(m: ChatMessage): Boolean {
     if (m.song != null || m.replyId != null) return false
     val t = m.text.trim()
     if (t.isEmpty() || t.length > 12) return false
-    if (t.any { it.isLetterOrDigit() || it.isWhitespace() }) return false
+    // "?!" ya da "..." yazı sayılır; emojiler U+2190'dan başlar (U+200D: birleşik emojilerin bağı)
+    if (t.any { it.code < 0x2190 && it.code != 0x200D }) return false
     return t.codePointCount(0, t.length) <= 6
 }
 
@@ -295,7 +296,7 @@ fun ChatScreen(friendUid: String) {
     fun setReaction(m: ChatMessage, emoji: String?) {
         // Hemen göster, sonra buluta yaz
         msgs = msgs?.map { if (it.id == m.id) it.copy(reactions = if (emoji == null) it.reactions - myUid else it.reactions + (myUid to emoji)) else it }
-        scope.launch {
+        app.appScope.launch {
             runCatching { app.social.react(pair, m.id, emoji) }.onFailure { app.toast(cloudMessage(it)); poke++ }
         }
     }
@@ -309,12 +310,13 @@ fun ChatScreen(friendUid: String) {
         replyTo = null
         val temp = ChatMessage("tmp-${System.nanoTime()}", myUid, body, song, CloudClock.now(), replyId = quote?.id, replyText = quote?.text.orEmpty(), replyFrom = quote?.from.orEmpty())
         pending = pending + temp
-        scope.launch {
+        // Uygulama kapsamında: gönderip hemen geri çıkınca mesaj yarı yolda kalmasın
+        app.appScope.launch {
             runCatching { app.social.sendMessage(pair, body, song, quote) }
                 .onSuccess { poke++ }
                 .onFailure {
                     pending = pending - temp
-                    if (song == null && body != HEART) text = body
+                    if (song == null && body != HEART) text = if (text.isBlank()) body else "$body $text" // bu arada yazılan silinmesin
                     app.toast(cloudMessage(it))
                 }
             sendingSong = false
@@ -368,7 +370,7 @@ fun ChatScreen(friendUid: String) {
                             Modifier.press(label = t.label) {
                                 if (t.id != theme.id) {
                                     applyTheme(t.id)
-                                    scope.launch {
+                                    app.appScope.launch {
                                         runCatching { app.social.setChatTheme(pair, t.id, t.label) }
                                             .onSuccess { poke++ }
                                             .onFailure { app.toast(cloudMessage(it)) }
@@ -466,7 +468,7 @@ fun ChatScreen(friendUid: String) {
                                         onDelete = {
                                             menuFor = null
                                             msgs = msgs?.filter { it.id != m.id }
-                                            scope.launch {
+                                            app.appScope.launch {
                                                 runCatching { app.social.deleteMessage(pair, m.id) }
                                                     .onSuccess { app.toast("Mesaj geri alındı") }
                                                     .onFailure { app.toast(cloudMessage(it)); poke++ }

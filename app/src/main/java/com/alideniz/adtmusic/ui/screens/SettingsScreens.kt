@@ -777,7 +777,7 @@ fun SettingsScreen() {
                 )
                 NavRow("Önbelleği temizle", "İndirmelerin silinmez") {
                     ui.show(SheetSpec.Confirm("Önbellek temizlensin mi?", "Önbelleğe alınan şarkılar silinir. İndirdiklerin kalır.", "Temizle") {
-                        scope.launch {
+                        app.appScope.launch {
                             withContext(Dispatchers.IO) { app.media.clearPlayerCache() }
                             cacheUsed = app.media.playerCacheBytes()
                             app.toast("Önbellek temizlendi")
