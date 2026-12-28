@@ -47,6 +47,7 @@ object WhatsNew {
     val items = listOf(
         Item(AdtIcons.Moment, "Hareketli kapak", "Resmî klibi olan şarkılarda kapak canlanır. Ayarlar, Oynatıcı bölümünden aç."),
         Item(AdtIcons.Clip, "Klibi izle", "Şarkının ⋯ menüsünde. Ana ekrana çıkınca küçük pencerede sürer."),
+        Item(AdtIcons.Alarm, "Şarkıyla uyan", "Bir şarkının ⋯ menüsünden \"Bununla uyan\"a dokun, sabah onunla uyan."),
         Item(AdtIcons.Globe, "Sözlerin Türkçesi", "Yabancı sözlerin altında çevirisi. Sözler açıkken köşedeki ayardan aç."),
         Item(AdtIcons.Share, "Şarkı kartı", "Paylaş'a dokun, hikâyene uygun görsel hazır."),
         Item(AdtIcons.Lyrics, "Harf harf sözler", "Harf animasyonu varsayılan. Söz ayarından 0,25 saniyelik adımlarla zamanı düzelt; gezerken Çalan söze dön'e dokun."),
