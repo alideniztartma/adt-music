@@ -101,7 +101,7 @@ fun DeskClockScreen(
         }
         AnimatedVisibility(controls, enter = fadeIn(tween(160)), exit = fadeOut(tween(500))) {
             Box(Modifier.fillMaxSize().safeDrawingPadding()) {
-                IconBtn(AdtIcons.Close, "Masa saatini kapat", onClose, Modifier.align(Alignment.TopEnd).padding(10.dp), tint = Color.White, size = 48.dp)
+                IconBtn(AdtIcons.Close, "Masa saatini kapat", onClose, Modifier.align(Alignment.TopEnd).padding(10.dp).clip(CircleShape).background(Color(0xE6222222)), tint = Color.White, size = 48.dp)
                 Column(Modifier.align(Alignment.BottomCenter).padding(bottom = 14.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                     if (song != null) Row(
                         Modifier.clip(CircleShape).background(Color(0xE6222222)).padding(horizontal = 8.dp, vertical = 4.dp),
@@ -163,11 +163,12 @@ private fun BigFace(song: Song?, time: ZonedDateTime, alarm: WakePlan?, wide: Bo
         if (wide) ClockRow(time, minOf(w / 2.7f, h * 0.78f), accent)
         else {
             val size = minOf(w / 1.3f, h * 0.34f)
-            Column(Modifier.clearAndSetSemantics { contentDescription = clock(time) }) {
+            // Yazı satırının üst ve alt payı kırpılır: iki satır tek bir saat gibi dursun
+            Column(Modifier.clearAndSetSemantics { contentDescription = clock(time) }, verticalArrangement = Arrangement.spacedBy(-size * 0.17f)) {
                 Digits("%02d".format(time.hour), size, Color.White)
                 Digits("%02d".format(time.minute), size, accent)
             }
-            Spacer(Modifier.height(18.dp))
+            Spacer(Modifier.height(4.dp))
         }
         Under(time, alarm)
         if (song != null) Txt("${song.title} · ${song.artist}", AdtTheme.type.body, color = Color.White.copy(alpha = 0.55f), maxLines = 1, modifier = Modifier.padding(top = 6.dp))

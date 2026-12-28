@@ -660,5 +660,5 @@ class ScreenshotTest {
     @Test @Config(sdk = [34], qualifiers = "w852dp-h393dp-land-xhdpi") fun deskBigWide() = desk("111y-masa-dev-yan", 1)
     @Test @Config(sdk = [34], qualifiers = "w852dp-h393dp-land-xhdpi") fun deskLyricWide() = desk("112y-masa-soz-yan", 2)
     @Test @Config(sdk = [34], qualifiers = "w320dp-h568dp-xhdpi") fun deskSmall() = desk("110k-masa-kapak-kucuk", 0)
-    @Test fun historyRemove() { playing(); shot("120-gecmis-menu") { tap("Geçmiş"); settle(10); rule.onAllNodes(androidx.compose.ui.test.hasText("Dolunay") and hasClickAction()).onFirst().performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnLongClick); settle(10) } }
+    @Test fun historyRemove() { playing(); shot("120-gecmis-menu") { tap("Kütüphane"); settle(8); tap("Geçmiş"); settle(10); rule.onAllNodes(androidx.compose.ui.test.hasText("Dolunay") and hasClickAction()).onFirst().performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnLongClick); settle(10) } }
 }
