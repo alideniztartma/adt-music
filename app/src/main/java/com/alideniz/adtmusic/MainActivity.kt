@@ -493,7 +493,7 @@ private fun AdtRoot(
 
     val navBarInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     // Wrapped bir hikâye: ekranın tamamını kaplar (alt çubuk Paylaş düğmelerinin üstüne binmesin)
-    val immersive = currentRoute == Routes.WRAPPED
+    val immersive = currentRoute == Routes.WRAPPED || currentRoute == Routes.GUESS
     // Yan tutulan telefonda yükseklik az, tablette genişlik bol: mini oynatıcı sekmelerin yanına, aynı satıra geçer
     val oneRow = androidx.compose.ui.platform.LocalConfiguration.current.let { it.screenWidthDp > it.screenHeightDp && (it.screenHeightDp < 500 || it.screenWidthDp >= 900) }
     val roomy = androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp >= 500
@@ -579,6 +579,7 @@ private fun AdtRoot(
                 composable(Routes.SETTINGS) { SettingsScreen() }
                 composable(Routes.EQUALIZER) { EqualizerScreen() }
                 composable(Routes.WRAPPED) { WrappedScreen() }
+                composable(Routes.GUESS) { com.alideniz.adtmusic.ui.screens.GuessScreen() }
                 composable(Routes.FOLLOWING) { FollowingScreen() }
                 composable(Routes.MOMENTS) { com.alideniz.adtmusic.ui.screens.MomentsScreen() }
                 composable(Routes.BADGES) { com.alideniz.adtmusic.ui.screens.BadgesScreen() }
@@ -767,7 +768,7 @@ private fun tabOf(route: String?): String? = when (route) {
     null -> null
     Routes.HOME, Routes.SEARCH, Routes.LIBRARY -> route
     Routes.LIKED, Routes.DOWNLOADS, Routes.HISTORY, Routes.STATS, Routes.PLAYLIST,
-    Routes.FOLLOWING, Routes.WRAPPED, Routes.EQUALIZER, Routes.MOMENTS, Routes.IMPORT, Routes.SMART,
+    Routes.FOLLOWING, Routes.WRAPPED, Routes.GUESS, Routes.EQUALIZER, Routes.MOMENTS, Routes.IMPORT, Routes.SMART,
     Routes.BADGES, Routes.BLENDS, Routes.BLEND, Routes.FRIENDS, Routes.PROFILE, Routes.FRIEND, Routes.CHAT, Routes.SETTINGS, Routes.ACCOUNT -> Routes.LIBRARY
     Routes.MIX -> Routes.HOME
     else -> null

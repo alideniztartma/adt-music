@@ -238,6 +238,7 @@ fun LibraryScreen() {
                 listOf(
                     LibraryEntry(AdtIcons.Following, "Takip ettiğin sanatçılar", "Yeni çıkanlardan haberin olur", followed.size.toString()) { ui.navigate(Routes.FOLLOWING) },
                     LibraryEntry(AdtIcons.Wrapped, "ADT Wrapped", "Dinleme yılın, tek tek") { ui.navigate(Routes.WRAPPED) },
+                    LibraryEntry(AdtIcons.Guess, "Şarkıyı tahmin et", "10 saniye dinle, hangisi olduğunu bul") { ui.navigate(Routes.GUESS) },
                 ),
             )
             Spacer(Modifier.height(28.dp))

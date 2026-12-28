@@ -137,6 +137,7 @@ object Routes {
     const val SETTINGS = "settings"
     const val EQUALIZER = "equalizer"
     const val WRAPPED = "wrapped"
+    const val GUESS = "guess"
     const val FOLLOWING = "following"
     const val MOMENTS = "moments"
     const val BADGES = "badges"

@@ -151,6 +151,8 @@ object AdtIcons {
         ),
     )
     val Badge = stroke("badge", "M12 3a6 6 0 1 1 0 12a6 6 0 1 1 0-12z", "M8.5 14L7 21l5-3 5 3-1.5-7")
+    /** Tahmin oyunu: soru işareti */
+    val Guess = mixed("guess", strokes = listOf("M12 3a9 9 0 1 1 0 18a9 9 0 1 1 0-18z", "M9.2 9.6a2.8 2.8 0 1 1 4.2 2.4c-.9.6-1.4 1.1-1.4 2.2"), fills = listOf("M12 16a1.1 1.1 0 1 1 0 2.2a1.1 1.1 0 1 1 0-2.2z"))
     /** Mixtape: kaset */
     val Cassette = stroke(
         "cassette",

@@ -145,6 +145,9 @@ class AppContainer(val context: Context) {
 
     val dataUsage = com.alideniz.adtmusic.playback.DataUsage(context, settings)
     val media = MediaStack(context, settings, youtube, { httpClient }, dataUsage)
+    /** Tahmin oyununun parçaları. Testlerde sessizi konur. */
+    var guessSound: () -> com.alideniz.adtmusic.playback.GuessSound = { com.alideniz.adtmusic.playback.ExoGuessSound(context, media) }
+        @androidx.annotation.VisibleForTesting set
     val downloads = DownloadTracker(context, media, settings, dao, appScope)
     val effects = AudioEffects(settings)
     val spectrum = com.alideniz.adtmusic.playback.Spectrum(context)

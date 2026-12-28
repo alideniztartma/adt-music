@@ -615,4 +615,30 @@ class ScreenshotTest {
     }
     @Test fun wakeRinging() = ringing("91-uyan-caliyor", com.alideniz.adtmusic.playback.WakeService.Ringing(wake))
     @Test fun wakeFallback() = ringing("91b-uyan-yedek", com.alideniz.adtmusic.playback.WakeService.Ringing(wake, fallback = true))
+
+    // Şarkıyı tahmin et
+    private fun guess(name: String, steps: () -> Unit = {}) {
+        app.youtube = FakeYouTube()
+        app.guessSound = { SilentGuessSound() }
+        shot(name, after = 10) {
+            tap("Kütüphane"); settle(8)
+            rule.onNode(androidx.compose.ui.test.hasText("Şarkıyı tahmin et") and hasClickAction()).performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+            settle(20); steps()
+        }
+    }
+    private fun time(ms: Long) { org.robolectric.shadows.ShadowSystemClock.advanceBy(java.time.Duration.ofMillis(ms)); settle(4) }
+    /** [n]. şıkka basar; hangisinin doğru olduğu rastgeledir. */
+    private fun option(n: Int) { rule.onAllNodes(androidx.compose.ui.test.hasAnyAncestor(androidx.compose.ui.test.hasTestTag("options")) and hasClickAction())[n].performClick(); settle(12) }
+    @Test fun guessSetup() { app.settings.guessBest.set(6480); guess("100-tahmin-basla") }
+    @Test fun guessSetupDark() { dark(); guess("100b-tahmin-basla-koyu") }
+    @Test fun guessListen() = guess("101-tahmin-dinle") { tap("Başla"); settle(4); time(3_500) }
+    @Test fun guessAnswered() = guess("102-tahmin-yanit") { tap("Başla"); settle(4); time(1_500); option(0) }
+    @Test fun guessAnsweredDark() { dark(); guess("102b-tahmin-yanit-koyu") { tap("Başla"); settle(4); time(1_500); option(2) } }
+    @Test fun guessResult() = guess("103-tahmin-sonuc") {
+        tap("Başla"); settle(4)
+        repeat(9) { time(1_200); option(it % 4); option(0) } // ikinci dokunuş sıradakine geçer
+        time(2_000); tap("Oyunu bitir"); settle(16)
+    }
+    @Test @Config(sdk = [34], qualifiers = "w320dp-h568dp-xhdpi") fun guessSmall() { app.settings.fontScale.set(1.2f); guess("104-tahmin-kucuk") { tap("Başla"); settle(4); time(3_000) } }
+    @Test @Config(sdk = [34], qualifiers = "w852dp-h393dp-land-xhdpi") fun guessWide() = guess("105-tahmin-yan") { tap("Başla"); settle(4); time(3_000) }
 }

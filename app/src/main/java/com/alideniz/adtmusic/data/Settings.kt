@@ -153,11 +153,13 @@ class Settings(context: Context) {
     val seenNews = Pref("seen_news", 0)
     /** Wrapped'i en son hangi yıl için açtı: açana kadar yıl sonunda ana sayfanın başında durur. */
     val seenWrapped = Pref("seen_wrapped", 0)
-    /** Kütüphanede başa tutturulan listelerin numaraları, virgülle. */
+    /** "Şarkıyı tahmin et" oyunundaki en yüksek puan. */
+    val guessBest = Pref("guess_best", 0)
     /** Uzun kayıtlarda kalınan yerler (bkz. LongTracks). */
     val longPositions = Pref("long_positions", "")
     /** "Bir daha önerme" denen şarkılar (JSON). */
     val notWanted = Pref("not_wanted", "")
+    /** Kütüphanede başa tutturulan listelerin numaraları, virgülle. */
     val pinnedLists = Pref("pinned_lists", "")
     val searchSuggestions = Pref("search_suggestions", true)
     val haptics = Pref("haptics", true)
