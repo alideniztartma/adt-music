@@ -180,6 +180,7 @@ class ClipActivity : ComponentActivity() {
                 override fun onPlayerError(e: PlaybackException) {
                     at = p.currentPosition
                     release()
+                    android.util.Log.w("ADTMusic", "Klip oynatılamadı", e)
                     error = "Klip yüklenemedi. Bağlantını denetleyip yeniden dene."
                     buffering = false
                 }
@@ -205,6 +206,16 @@ class ClipActivity : ComponentActivity() {
     /** Klibi kapatır; müzik çalıyorduysa sürdürür. */
     private fun close() {
         if (isFinishing) return
+        handBack()
+        finish()
+    }
+
+    private var handedBack = false
+
+    /** Müziği klibin kaldığı yerden geri verir (bir kez). */
+    private fun handBack() {
+        if (handedBack) return
+        handedBack = true
         val music = container.player
         val same = music.state.value.current?.id == songId
         val p = player
@@ -212,7 +223,6 @@ class ClipActivity : ComponentActivity() {
         else if (ended && same && inStep) music.next()
         release()
         if (resumeMusic) music.resume()
-        finish()
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
@@ -241,7 +251,10 @@ class ClipActivity : ComponentActivity() {
         super.onPictureInPictureModeChanged(isInPictureInPictureMode, newConfig)
         small = isInPictureInPictureMode
         // Küçük pencerenin çarpısına basıldı: ekran arkadayken pencereden çıkılmış olur
-        if (!isInPictureInPictureMode && !lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.STARTED)) { release(); finish() }
+        if (!isInPictureInPictureMode && !lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.STARTED)) {
+            handedBack = true // kullanıcı kapattı: müzik kendiliğinden başlamasın
+            release(); finish()
+        }
     }
 
     override fun onStop() {
@@ -250,6 +263,8 @@ class ClipActivity : ComponentActivity() {
     }
 
     override fun onDestroy() {
+        // Uygulama simgesine dokunulunca Android klibi kendisi kapatır: müzik yine de geri gelsin
+        if (isFinishing) handBack()
         release()
         super.onDestroy()
     }
