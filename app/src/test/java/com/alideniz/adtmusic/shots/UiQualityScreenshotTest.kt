@@ -10,6 +10,9 @@ import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -75,6 +78,24 @@ class UiQualityScreenshotTest {
         runBlocking { app.dao.createPlaylistWith("Tek listem", Samples.songs.take(1), null) }
         launch("quality-home-one-tile") {
             rule.onAllNodes(hasText("Tek listem") and hasClickAction()).onFirst().assertIsDisplayed()
+        }
+    }
+
+    @Test fun likedLabelDoesNotBreakAtLargeFont() {
+        app.settings.theme.set("love")
+        app.settings.fontScale.set(1.2f)
+        runBlocking {
+            val song = Samples.songs.first()
+            app.dao.ensureSong(song)
+            app.dao.setLiked(song.id, System.currentTimeMillis())
+            app.dao.createPlaylistWith("Bir liste", listOf(song), null)
+        }
+        launch("quality-home-large-font-320") {
+            val layouts = mutableListOf<TextLayoutResult>()
+            rule.onNode(hasText("Beğenilenler"), useUnmergedTree = true).performSemanticsAction(SemanticsActions.GetTextLayoutResult) { action ->
+                assertTrue(action(layouts))
+            }
+            assertTrue("Beğenilenler must fit as a whole word", layouts.isNotEmpty() && layouts.all { it.lineCount == 1 && !it.hasVisualOverflow })
         }
     }
 

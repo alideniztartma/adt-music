@@ -12,6 +12,7 @@ import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -38,6 +39,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
 import androidx.activity.ComponentActivity
 import androidx.lifecycle.ViewModel
@@ -545,7 +551,6 @@ private fun QuickGrid(hasHistory: Boolean) {
     val playlists by app.library.playlists.collectAsState()
     val downloads by app.downloads.states.collectAsState()
     val hasDownloads = remember(downloads) { downloads.any { it.value.state == com.alideniz.adtmusic.playback.DlState.DONE } }
-    val columns = if (androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp >= 700) 3 else 2
     val tiles = buildList<QuickTile> {
         if (likedIds.isNotEmpty()) add(QuickTile("Beğenilenler", null, AdtIcons.HeartFilled) { ui.navigate(Routes.LIKED) })
         if (hasDownloads) add(QuickTile("İndirilenler", null, AdtIcons.Download) { ui.navigate(Routes.DOWNLOADS) })
@@ -554,26 +559,53 @@ private fun QuickGrid(hasHistory: Boolean) {
         if (hasHistory) com.alideniz.adtmusic.data.Mixes.MIXES.take(3).forEach { m -> add(QuickTile(m.title, null, AdtIcons.Mix, m.color) { ui.navigate(Routes.mix(m.kind)) }) }
     }.take(6)
     if (tiles.isEmpty()) return
-    Column(Modifier.padding(horizontal = 20.dp).padding(bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Txt("HIZLI ERİŞİM", AdtTheme.type.label, color = c.muted)
-        tiles.chunked(columns).forEach { pair ->
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                pair.forEach { t ->
-                    Row(
-                        Modifier.weight(1f).heightIn(min = 58.dp).clip(AdtTheme.shape).background(c.surface)
-                            .border(1.dp, c.line.copy(alpha = 0.65f), AdtTheme.shape)
-                            .press(label = t.title, onLongClick = t.onLong, onClick = t.onClick),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        if (t.cover != null) Cover(t.cover, Modifier.size(56.dp), shape = androidx.compose.ui.graphics.RectangleShape)
-                        else Box(Modifier.size(56.dp).background((t.color ?: c.accent).copy(alpha = 0.19f)), contentAlignment = Alignment.Center) {
-                            AdtIcon(t.icon, null, tint = c.ink, size = 22.dp)
+    BoxWithConstraints(Modifier.padding(horizontal = 20.dp).padding(bottom = 16.dp).fillMaxWidth()) {
+        val density = LocalDensity.current
+        val measurer = rememberTextMeasurer()
+        val regular = AdtTheme.type.bodyStrong
+        val compact = AdtTheme.type.caption.copy(fontWeight = FontWeight.Bold)
+        fun widthOf(text: String, style: TextStyle) = with(density) {
+            measurer.measure(AnnotatedString(text), style = style, softWrap = false, maxLines = 1).size.width.toDp()
+        }
+        // Real font and content width, not character counts: both app and system text size are respected.
+        val labels = listOf("Beğenilenler", "İndirilenler")
+        val standardWidth = labels.maxOf { widthOf(it, regular) } + 78.dp
+        val compactWidth = labels.maxOf { widthOf(it, compact) } + 58.dp
+        val preferred = if (maxWidth >= 660.dp) 3 else 2
+        val preferredWidth = (maxWidth - 8.dp * (preferred - 1)) / preferred
+        val columns = if (preferredWidth < compactWidth) 1 else preferred
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Txt("HIZLI ERİŞİM", AdtTheme.type.label, color = c.muted)
+            tiles.chunked(columns).forEach { pair ->
+                val slots = if (pair.size == 1) 1 else columns
+                val tileWidth = (maxWidth - 8.dp * (slots - 1)) / slots
+                val tight = tileWidth < standardWidth
+                val artSize = if (tight) 42.dp else 56.dp
+                val horizontal = if (tight) 7.dp else 10.dp
+                val type = if (tight) compact else regular
+                val textWidth = (tileWidth - artSize - horizontal * 2).coerceAtLeast(0.dp)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    pair.forEach { t ->
+                        // Only intentional word breaks; a long, unbroken custom name gets one ellipsis,
+                        // never a lonely character wrapping to a second line.
+                        val words = t.title.trim().split(Regex("\\s+")).filter { it.isNotEmpty() }
+                        val twoLines = words.size > 1 && words.all { widthOf(it, type) <= textWidth }
+                        Row(
+                            Modifier.weight(1f).heightIn(min = 58.dp).clip(AdtTheme.shape).background(c.surface)
+                                .border(1.dp, c.line.copy(alpha = 0.65f), AdtTheme.shape)
+                                .press(label = t.title, onLongClick = t.onLong, onClick = t.onClick),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            if (t.cover != null) Cover(t.cover, Modifier.size(artSize, 56.dp), shape = androidx.compose.ui.graphics.RectangleShape)
+                            else Box(Modifier.size(artSize, 56.dp).background((t.color ?: c.accent).copy(alpha = 0.19f)), contentAlignment = Alignment.Center) {
+                                AdtIcon(t.icon, null, tint = c.ink, size = if (tight) 20.dp else 22.dp)
+                            }
+                            Txt(t.title, type, maxLines = if (twoLines) 2 else 1,
+                                modifier = Modifier.weight(1f).padding(horizontal = horizontal, vertical = 6.dp))
                         }
-                        Txt(t.title, AdtTheme.type.bodyStrong, maxLines = 2, modifier = Modifier.weight(1f).padding(horizontal = 10.dp, vertical = 6.dp))
                     }
+                    if (pair.size > 1) repeat(columns - pair.size) { Spacer(Modifier.weight(1f)) }
                 }
-                // Tek liste / tek beğeni kutusu da kaybolmasın; son kutu satırı dengeli kaplar.
-                if (pair.size > 1) repeat(columns - pair.size) { Spacer(Modifier.weight(1f)) }
             }
         }
     }
