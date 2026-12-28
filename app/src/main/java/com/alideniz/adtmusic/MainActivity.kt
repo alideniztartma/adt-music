@@ -288,6 +288,8 @@ class MainActivity : ComponentActivity() {
 
     private fun handleIntent(intent: Intent?) {
         intent ?: return
+        // Son uygulamalardan dönüldü: Android ilk açılışın isteğini yineler, aynı bağlantı bir daha çalınmasın
+        if (intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) return
         if (intent.getBooleanExtra(EXTRA_OPEN_PLAYER, false)) pendingOpenPlayer = true
         intent.getStringExtra("shortcut")?.let { pendingShortcut = it }
         val link = when (intent.action) {
@@ -356,6 +358,10 @@ private fun AdtRoot(
     val hasSong = songId != null
     val backStack by nav.currentBackStackEntryAsState()
     val currentRoute = backStack?.destination?.route
+    // Hangi sekmeden gelindiyse o işaretli kalır: aramadan açılan albümde Ara, ana sayfadan açılan listede Ana sayfa
+    var lastTab by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(Routes.HOME) }
+    val activeTab = currentRoute?.takeIf { r -> TABS.any { it.route == r } } ?: lastTab
+    androidx.compose.runtime.SideEffect { lastTab = activeTab }
     val keepOnLyrics by app.settings.keepScreenOnLyrics.flow.collectAsState()
     val haptics by app.settings.haptics.flow.collectAsState()
 
@@ -674,10 +680,10 @@ private fun AdtRoot(
                         MiniPlayer(inBar = oneRow)
                     }
                 }
-                if (oneRow) BottomTabs(currentRoute, labels = navLabels && roomy, onSelect = onTab, beside = { mini(Modifier.weight(3f)) })
+                if (oneRow) BottomTabs(activeTab, labels = navLabels && roomy, onSelect = onTab, beside = { mini(Modifier.weight(3f)) })
                 else {
                     mini(Modifier)
-                    BottomTabs(currentRoute, navLabels, onSelect = onTab)
+                    BottomTabs(activeTab, navLabels, onSelect = onTab)
                 }
             }
 
@@ -765,26 +771,14 @@ private fun navigateTo(nav: NavHostController, route: String) {
 private fun androidx.compose.animation.AnimatedContentTransitionScope<androidx.navigation.NavBackStackEntry>.tabSwitch(): Boolean =
     TABS.any { it.route == initialState.destination.route } && TABS.any { it.route == targetState.destination.route }
 
-/** Bir sayfanın hangi sekmeye ait olduğu (alt çubukta işaretlemek için). */
-private fun tabOf(route: String?): String? = when (route) {
-    null -> null
-    Routes.HOME, Routes.SEARCH, Routes.LIBRARY -> route
-    Routes.LIKED, Routes.DOWNLOADS, Routes.HISTORY, Routes.STATS, Routes.PLAYLIST,
-    Routes.FOLLOWING, Routes.WRAPPED, Routes.GUESS, Routes.EQUALIZER, Routes.MOMENTS, Routes.IMPORT, Routes.SMART,
-    Routes.BADGES, Routes.BLENDS, Routes.BLEND, Routes.FRIENDS, Routes.PROFILE, Routes.FRIEND, Routes.CHAT, Routes.SETTINGS, Routes.ACCOUNT -> Routes.LIBRARY
-    Routes.MIX -> Routes.HOME
-    else -> null
-}
-
 @Composable
 private fun BottomTabs(
-    currentRoute: String?,
+    activeTab: String,
     labels: Boolean,
     onSelect: (String) -> Unit,
     beside: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit = {},
 ) {
     val c = AdtTheme.colors
-    val activeTab = tabOf(currentRoute)
     Column(Modifier.fillMaxWidth().background(c.paper)) {
         Box(Modifier.fillMaxWidth().height(1.dp).background(c.line))
         Row(Modifier.fillMaxWidth().height(60.dp)) {
