@@ -128,13 +128,23 @@ class HomeViewModel(private val app: AppContainer) : ViewModel() {
             // Son görülen ana sayfa hemen açılsın; yenisi arka planda gelsin
             val saved = app.homeCache.read()
             if (saved != null && feed == null) feed = saved.feed
-            val age = System.currentTimeMillis() - (saved?.at ?: 0L)
-            if (saved == null || age !in 0..FRESH_MS) load(byUser = false)
+            feedAt = saved?.at ?: 0L
+            if (System.currentTimeMillis() - feedAt !in 0..FRESH_MS) load(byUser = false)
         }
         // Açılışta internet yoktu: bağlanınca kendiliğinden dolsun
         viewModelScope.launch {
             app.network.online.collect { online -> if (online && error != null) load(byUser = false) }
         }
+    }
+
+    /** Gösterilen sayfanın indirildiği an; null: kayıtlı sayfa henüz okunmadı. */
+    private var feedAt: Long? = null
+
+    /** Müzik çaldıkça uygulama günlerce kapanmaz: ekrana dönülünce sayfa eskimişse kendiliğinden yenilensin. */
+    fun refreshIfOld() {
+        val at = feedAt ?: return
+        if (System.currentTimeMillis() - at in 0..STALE_MS || !app.network.online.value || app.guard.state.value.limited) return
+        load(byUser = false)
     }
 
     fun load(byUser: Boolean = true) {
@@ -158,6 +168,7 @@ class HomeViewModel(private val app: AppContainer) : ViewModel() {
                     featured = fresh.featured.ifEmpty { old.featured },
                     newReleases = fresh.newReleases.ifEmpty { old.newReleases },
                 )
+                feedAt = System.currentTimeMillis()
                 feed?.let { app.homeCache.write(it) }
                 // YouTube oynatıcı çözücüsünü ısıt: ilk şarkı anında açılsın.
                 (fresh.quickPicks.firstOrNull() ?: fresh.trending.firstOrNull())?.let { s -> app.media.warmUrl(s.id) }
@@ -172,6 +183,8 @@ class HomeViewModel(private val app: AppContainer) : ViewModel() {
     private companion object {
         /** Bu kadar taze sayfa açılışta yeniden indirilmez (YouTube'a daha az istek). */
         const val FRESH_MS = 20 * 60_000L
+        /** Uygulama açık dururken sayfa bu kadar eskiyince ekrana dönüşte yenilenir. */
+        const val STALE_MS = 2 * 3600_000L
     }
 }
 
@@ -183,6 +196,7 @@ fun HomeScreen() {
     val activity = LocalContext.current as ComponentActivity
     // Etkinlik düzeyinde: sekme değişince ana sayfa yeniden yüklenmez.
     val vm: HomeViewModel = viewModel(viewModelStoreOwner = activity) { HomeViewModel(app) }
+    androidx.lifecycle.compose.LifecycleEventEffect(androidx.lifecycle.Lifecycle.Event.ON_START) { vm.refreshIfOld() }
     val showRecent by app.settings.homeShowRecent.flow.collectAsState()
     val showFollowed by app.settings.homeShowFollowed.flow.collectAsState()
     val showTrending by app.settings.homeShowTrending.flow.collectAsState()
