@@ -1,0 +1,25 @@
+Performing Streamed Install
+Success
+şema (5,) ['id', 'title', 'artist', 'thumbnail', 'duration', 'artistUrl', 'likedAt', 'playCount', 'lastPlayedAt', 'totalPlayMs', 'addedAt']
+exo tabloları ['android_metadata', 'ExoPlayerVersions', 'ExoPlayerCacheIndex110db1209740458e', 'ExoPlayerCacheIndex789ec6fc2d622f44', 'ExoPlayerDownloads', 'ExoPlayerCacheFileMetadata789ec6fc2d622f44', 'ExoPlayerCacheFileMetadata110db1209740458e'] uid 110db1209740458e
+ffmpeg 0 
+ffmpeg 0 
+klip boyları {'klipsabit11.mp4': 171130, 'klipnormal1.mp4': 12022550}
+ffmpeg 0 
+klipten önce ('PLAYING(3)', '6156')
+klip ekranı: topResumedActivity=ActivityRecord{44f04dd u0 com.alideniz.adtmusic/.ClipActivity t9} müzik: ('PAUSED(2)', '17533') inen {'klipses1.m4a': [2, 3670016], 'klipnormal1.mp4': [1, 1048576]}
+['Klip yüklenemedi. Bağlantını denetleyip yeniden dene.', 'Yeniden dene', 'Klibi kapat', 'Gece Vapuru', 'Lale Sokağı']
+  BULUNAMADI: Yan çevir
+  BULUNAMADI: Dik çevir
+çökme yok: klip dönme
+küçük pencere: False ActivityRecord{a2ecae5 u0 com.google.android.apps.nexuslauncher/.NexusLauncherActivity t7}
+çökme yok: küçük pencere
+geri dönünce topResumedActivity=ActivityRecord{f26740c u0 com.alideniz.adtmusic/.MainActivity t9}
+çökme yok: klip ekranı boş açılış
+klip öncesi/sırası/sonrası müzik: ('PLAYING(3)', '6085') ('PAUSED(2)', '21410') ('PLAYING(3)', '24546')
+ekranda topResumedActivity=ActivityRecord{b3e3035 u0 com.alideniz.adtmusic/.MainActivity t10}
+çökme yok: klip kapatma
+çökme yok: internetsiz klip
+görsel: ['adt-sarki-1798494593640-sharing-4334684111682581384.png']
+ölçü (1080, 1920)
+çökme yok: şarkı kartı
