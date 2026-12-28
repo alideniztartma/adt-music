@@ -85,8 +85,14 @@ open class YouTubeRepository(
 
     open suspend fun search(query: String, filter: SearchFilter): SearchPage = withContext(Dispatchers.IO) {
         val handler = yt.searchQHFactory.fromQuery(query, listOf(filter.key), "")
-        val info = SearchInfo.getInfo(yt, handler)
-        val items = info.relatedItems.mapNotNull { it.toSearchItem(filter) }
+        var info = SearchInfo.getInfo(yt, handler)
+        var items = info.relatedItems.mapNotNull { it.toSearchItem(filter) }
+        // YouTube Music ara sıra olan şarkıya da "sonuç yok" diyor; aynı arama hemen ardından geliyor
+        if (items.isEmpty() && filter == SearchFilter.SONGS && query.length >= 3) {
+            kotlinx.coroutines.delay(350)
+            info = SearchInfo.getInfo(yt, handler)
+            items = info.relatedItems.mapNotNull { it.toSearchItem(filter) }
+        }
         SearchPage(
             items = items,
             cursor = info.nextPage?.let { SearchCursor(handler, it) },
