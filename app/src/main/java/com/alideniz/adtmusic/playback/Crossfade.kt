@@ -81,12 +81,23 @@ class Crossfade(
         apply()
     }
 
-    fun tick() = machine.tick(SystemClock.elapsedRealtime())
+    fun tick() {
+        // Asıl oynatıcı ses odağı nedeniyle susuyorsa ikinci oynatıcı tek başına ses çıkarmasın.
+        if (main.playbackSuppressionReason != Player.PLAYBACK_SUPPRESSION_REASON_NONE) {
+            if (machine.phase != CrossfadeMachine.Phase.IDLE) machine.reset()
+            machine.pauseClock()
+            return
+        }
+        machine.tick(SystemClock.elapsedRealtime())
+    }
+
+    fun onSeek() = machine.onSeek()
 
     fun onTransition(auto: Boolean) = machine.onTransition(auto)
 
     /** Kullanıcı duraklattı / sürdürdü: iki oynatıcı birlikte durup birlikte sürer. */
     fun onPlayWhenReady(play: Boolean) {
+        if (!play) machine.pauseClock()
         if (!tailLoaded) return
         when (machine.phase) {
             CrossfadeMachine.Phase.LOADED, CrossfadeMachine.Phase.IDLE -> Unit

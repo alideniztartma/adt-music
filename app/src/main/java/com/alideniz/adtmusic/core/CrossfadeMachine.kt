@@ -40,11 +40,12 @@ class CrossfadeMachine(private val host: Host) {
         private set
 
     private var clock = 0L
-    private var last = 0L
+    private var last = Long.MIN_VALUE
     private var since = 0L
     private var latency = 0L
     private var corrected = false
     private var mainStarted = -1L
+    private var mainFadeMs = 0L
     private var advancing = false
 
     private fun enter(p: Phase) {
@@ -56,7 +57,7 @@ class CrossfadeMachine(private val host: Host) {
 
     /** Çalarken düzenli çağrılır (~40 ms). Duraklatılınca çağrılmaz: süreler olduğu yerde kalır. */
     fun tick(now: Long) {
-        clock += (now - last).coerceIn(0, 200)
+        if (last != Long.MIN_VALUE) clock += (now - last).coerceIn(0, 200)
         last = now
         val fade = host.fadeMs
         if (fade <= 0) { if (phase != Phase.IDLE) reset(); return }
@@ -68,7 +69,7 @@ class CrossfadeMachine(private val host: Host) {
         when (phase) {
             Phase.IDLE -> {
                 host.volumes(1f, 0f)
-                if (!host.allowed || dur <= fadeMedia * 2 + 4_000) return
+                if (!host.allowed || !host.mainPlaying || dur <= fadeMedia * 2 + 4_000) return
                 if (pos >= start - LOAD_AHEAD_MS * speed && pos < start) {
                     host.loadTail(start)
                     enter(Phase.LOADED)
@@ -76,7 +77,7 @@ class CrossfadeMachine(private val host: Host) {
             }
 
             Phase.LOADED -> when {
-                !host.allowed || pos < start - (LOAD_AHEAD_MS + 1_000) * speed -> reset()
+                !host.allowed || !host.mainPlaying || pos < start - (LOAD_AHEAD_MS + 1_000) * speed -> reset()
                 host.tailReady && pos >= start - ALIGN_AHEAD_MS * speed -> {
                     host.playTail()
                     corrected = false
@@ -88,7 +89,7 @@ class CrossfadeMachine(private val host: Host) {
             Phase.ALIGN -> {
                 val drift = pos - host.tailPosition
                 when {
-                    !host.allowed -> reset()
+                    !host.allowed || !host.mainPlaying -> reset()
                     // Açılış gecikmesi ölçülür, sonra bir kez hizalanır
                     host.tailPlaying && !corrected -> {
                         latency = elapsed.coerceIn(20, 400)
@@ -102,10 +103,15 @@ class CrossfadeMachine(private val host: Host) {
             }
 
             Phase.HANDOFF -> {
+                if (!host.allowed || !host.mainPlaying || !host.tailPlaying) {
+                    reset()
+                    return
+                }
                 val t = elapsed.toFloat() / HANDOFF_MS
                 host.volumes(Fades.powerOut(t), Fades.powerIn(t))
                 if (t >= 1f) {
                     mainStarted = -1
+                    mainFadeMs = fade
                     enter(Phase.FADING)
                     advancing = true
                     host.advance()
@@ -114,11 +120,15 @@ class CrossfadeMachine(private val host: Host) {
             }
 
             Phase.FADING -> {
-                if (mainStarted < 0 && host.mainPlaying) mainStarted = clock
+                if (mainStarted < 0 && host.mainPlaying) {
+                    mainStarted = clock
+                    // Diğer şarkı çoktan sustuysa, uzun beklemenin ardından bir de tam geçişi bekletme.
+                    mainFadeMs = if (elapsed >= fade) minOf(fade, RECOVERY_FADE_MS) else fade
+                }
                 val out = Fades.powerOut(elapsed.toFloat() / fade)
-                val into = if (mainStarted < 0) 0f else Fades.powerIn((clock - mainStarted).toFloat() / fade)
+                val into = if (mainStarted < 0) 0f else Fades.powerIn((clock - mainStarted).toFloat() / mainFadeMs.coerceAtLeast(1))
                 host.volumes(into, out)
-                if (elapsed >= fade && mainStarted >= 0 && clock - mainStarted >= fade) reset()
+                if (elapsed >= fade && mainStarted >= 0 && clock - mainStarted >= mainFadeMs) reset()
                 else if (elapsed >= fade && host.tailPlaying) host.stopTail()
             }
 
@@ -149,6 +159,14 @@ class CrossfadeMachine(private val host: Host) {
         }
     }
 
+    /** Aynı şarkıda kullanıcı sarması: artık önceki konumun kuyruğunu çalma. */
+    fun onSeek() {
+        if (!advancing && phase != Phase.IDLE) reset()
+    }
+
+    /** Duraklatırken bir sonraki tick'e geçen duvar saatini sayma. */
+    fun pauseClock() { last = Long.MIN_VALUE }
+
     /** Her şeyi olağan hâline getirir. */
     fun reset() {
         host.stopTail()
@@ -161,5 +179,6 @@ class CrossfadeMachine(private val host: Host) {
         const val ALIGN_AHEAD_MS = 700
         const val HANDOFF_MS = 90
         const val MAX_DRIFT_MS = 60
+        const val RECOVERY_FADE_MS = 320L
     }
 }
