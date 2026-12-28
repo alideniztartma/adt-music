@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.alideniz.adtmusic.playback.VoicePlanTest" tests="6" skipped="0" failures="0" errors="0" timestamp="2026-12-28T22:05:46.314Z" hostname="runnervmee2he" time="0.006">
+  <properties/>
+  <testcase name="kutuphanedeYoksaYouTube" classname="com.alideniz.adtmusic.playback.VoicePlanTest" time="0.002"/>
+  <testcase name="raflar" classname="com.alideniz.adtmusic.playback.VoicePlanTest" time="0.001"/>
+  <testcase name="neOldugunuSoylemeyince" classname="com.alideniz.adtmusic.playback.VoicePlanTest" time="0.001"/>
+  <testcase name="listeler" classname="com.alideniz.adtmusic.playback.VoicePlanTest" time="0.0"/>
+  <testcase name="sanatci" classname="com.alideniz.adtmusic.playback.VoicePlanTest" time="0.001"/>
+  <testcase name="sarkilar" classname="com.alideniz.adtmusic.playback.VoicePlanTest" time="0.001"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>
