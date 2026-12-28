@@ -1,0 +1,42 @@
+Performing Streamed Install
+Success
+çökme yok: eski ilk açılış
+şema (5,) ['id', 'title', 'artist', 'thumbnail', 'duration', 'artistUrl', 'likedAt', 'playCount', 'lastPlayedAt', 'totalPlayMs', 'addedAt']
+HIZ eski ana kaydırma: kare 53 takılan 52 (98.11%) p50 101ms p90 150ms p99 200ms
+HIZ eski kütüphane kaydırma: kare 58 takılan 57 (98.28%) p50 129ms p90 200ms p99 800ms
+HIZ eski liste kaydırma: kare 42 takılan 41 (97.62%) p50 73ms p90 121ms p99 250ms
+HIZ eski oynatıcı aç/kapat: kare 48 takılan 47 (97.92%) p50 150ms p90 250ms p99 350ms
+  BULUNAMADI: Oynatıcıyı aç
+çökme yok: eski gezinti
+HIZ eski soğuk açılış ms: [1923, 1712, 1727, 1714, 1547, 1597] ortanca 1714
+eski gerçek çalma: ('ERROR(7)', '0')
+exo tabloları ['android_metadata', 'ExoPlayerVersions', 'ExoPlayerCacheIndex2042897269646c06', 'ExoPlayerDownloads', 'ExoPlayerCacheIndex7d8a3604946861fb', 'ExoPlayerCacheFileMetadata2042897269646c06', 'ExoPlayerCacheFileMetadata7d8a3604946861fb'] uid 2042897269646c06
+eski indirilen çalıyor: ('PLAYING(3)', '3062') -> ('PLAYING(3)', '6073')
+eski sonraki: ('PLAYING(3)', '35') başlık: Kırık Plak, Mavi Pazartesi, null
+ÖNCE  {'songs': 72, 'playlists': 5, 'playlist_songs': 40, 'history': 124, 'moments': 1, 'followed_artists': 1, 'lyrics': 2, 'search_history': 1, 'liked': 36, 'plays': 145, 'ayar': {'theme': (None, 'light'), 'corner_style': (None, 'soft'), 'font_scale': ('1.0', None), 'player_style': (None, 'minimal'), 'accent_color': ('-42465', None), 'crossfade_sec': ('3', None)}, 'hesap': True, 'indirme': 2}
+Performing Streamed Install
+Success
+çökme yok: yeni ilk açılış (güncelleme)
+SONRA {'songs': 72, 'playlists': 5, 'playlist_songs': 40, 'history': 124, 'moments': 1, 'followed_artists': 1, 'lyrics': 2, 'search_history': 1, 'liked': 36, 'plays': 145, 'ayar': {'theme': (None, 'light'), 'corner_style': (None, 'soft'), 'font_scale': ('1.0', None), 'player_style': (None, 'minimal'), 'accent_color': ('-42465', None), 'crossfade_sec': ('3', None)}, 'hesap': True, 'indirme': 2}
+VERİ KORUNDU
+yeni indirilen çalıyor: ('PLAYING(3)', '3069') -> ('PLAYING(3)', '6073')
+yeni sonraki: ('PLAYING(3)', '54') başlık: Kırık Plak, Mavi Pazartesi, null
+yeni widget öncesi süreç: 9247 ('ERROR(7)', '0')
+com.alideniz.adtmusic/.playback.NowPlayingWidget }
+Broadcast completed: result=0
+yeni widget çal sonrası: ('PLAYING(3)', '18432')
+yeni widget sonraki: ('PLAYING(3)', '24432')
+çökme yok: yeni çevrimdışı ve widget
+HIZ yeni ana kaydırma: kare 8 takılan 7 (87.50%) p50 17ms p90 32ms p99 32ms
+HIZ yeni kütüphane kaydırma: kare 52 takılan 48 (92.31%) p50 117ms p90 150ms p99 500ms
+HIZ yeni liste kaydırma: kare 55 takılan 50 (90.91%) p50 73ms p90 150ms p99 150ms
+  BULUNAMADI: Gece Vapuru
+çökme yok: yeni gezinti
+HIZ yeni soğuk açılış ms: [1918, 1875, 2196, 1642, 1780, 1570] ortanca 1875
+yeni gerçek çalma: ('ERROR(7)', '0')
+çökme yok: yeni gerçek çalma
+HIZ koyu ana kaydırma: kare 55 takılan 49 (89.09%) p50 73ms p90 129ms p99 150ms
+HIZ koyu kütüphane kaydırma: kare 65 takılan 63 (96.92%) p50 113ms p90 150ms p99 350ms
+HIZ koyu liste kaydırma: kare 46 takılan 42 (91.30%) p50 65ms p90 117ms p99 125ms
+  BULUNAMADI: Gece Vapuru
+çökme yok: koyu
