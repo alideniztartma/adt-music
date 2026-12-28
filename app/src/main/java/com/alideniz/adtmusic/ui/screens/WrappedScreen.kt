@@ -53,7 +53,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -68,14 +67,11 @@ import androidx.compose.ui.graphics.layer.GraphicsLayer
 import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.toArgb
-import androidx.compose.ui.layout.LayoutCoordinates
-import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalView
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsPropertyKey
 import androidx.compose.ui.semantics.CustomAccessibilityAction
@@ -120,7 +116,6 @@ import java.io.FileOutputStream
 import kotlin.math.PI
 import kotlin.math.ceil
 import kotlin.math.cos
-import kotlin.math.floor
 import kotlin.math.min
 import kotlin.math.pow
 import kotlin.math.sin
@@ -370,9 +365,6 @@ private fun StoryPlayer(w: WrappedData) {
     val pals = palettes()
     val pager = rememberPagerState { slides.size }
     val layers = remember { mutableStateMapOf<Int, GraphicsLayer>() }
-    val pageCoordinates = remember { mutableMapOf<Int, LayoutCoordinates>() }
-    val privateCoordinates = remember { mutableMapOf<Int, LayoutCoordinates>() }
-    val privacyPad = with(LocalDensity.current) { 32.dp.toPx() }
     val loved by app.listen.loved.collectAsState()
     val account by app.account.user.collectAsState()
     val soulmateNames by produceState<List<String>>(emptyList(), loved, account?.uid) {
@@ -528,7 +520,6 @@ private fun StoryPlayer(w: WrappedData) {
                             CustomAccessibilityAction("Sonraki hikâye") { handleGesture(WrappedGesture.NEXT); true },
                         )
                     } else Modifier)
-                    .onGloballyPositioned { pageCoordinates[page] = it }
                     .drawWithContent {
                         layer.record { this@drawWithContent.drawContent() }
                         drawLayer(layer)
@@ -569,7 +560,7 @@ private fun StoryPlayer(w: WrappedData) {
                         Slide.JOURNEY -> JourneySlide(w, t, fg, pal)
                         Slide.HABITS -> HabitsSlide(w, t, fg, pal)
                         Slide.PERSONALITY -> PersonalitySlide(w, t, fg, pal)
-                        Slide.SUMMARY -> SummarySlide(w, t, fg, loved.size, soulmateNames) { privateCoordinates[page] = it }
+                        Slide.SUMMARY -> SummarySlide(w, t, fg, loved.size, soulmateNames)
                     }
                 }
                 if (slide == Slide.TOP_SONG && !reduceMotion) Confetti(t, 1.3f, pal = paletteFor(slides, page, pals))
@@ -630,21 +621,17 @@ private fun StoryPlayer(w: WrappedData) {
         ) {
             Pill("Paylaş", AdtIcons.Share, filled = true) {
                 if (moving || navigating) return@Pill
-                val layer = layers[current] ?: return@Pill
-                val row = privateCoordinates[current]
-                val page = pageCoordinates[current]
-                // The name belongs to the private on-device finale, not to the default exported image.
-                // If we cannot locate the row reliably, fail closed rather than risking a disclosure.
-                val redact = onSummary && (loved.isNotEmpty() || row?.isAttached == true)
-                val region = if (redact && row?.isAttached == true && page?.isAttached == true)
-                    runCatching { page.localBoundingBoxOf(row, clipBounds = false) }.getOrNull() else null
-                if (redact && region == null) { app.toast("Özet hazırlanıyor, tekrar dene"); return@Pill }
+                val layer = layers[current]
                 val palette = paletteFor(slides, current, pals)
+                // The public summary is rendered from listening data only, not from the screen
+                // containing a privately selected person's display name. No name enters this path.
+                val publicSummary = onSummary && (loved.isNotEmpty() || soulmateNames.isNotEmpty())
+                if (!publicSummary && layer == null) return@Pill
                 scope.launch {
                     try {
-                        val raw = layer.toImageBitmap().asAndroidBitmap()
-                        val output = if (redact) redactWrappedShare(raw, requireNotNull(region), palette.bg.toArgb(), palette.fg.toArgb(), privacyPad)
-                            ?: throw IllegalStateException("Paylaşım alanı doğrulanamadı") else raw
+                        val output = if (publicSummary) withContext(Dispatchers.Default) {
+                            renderWrappedPublicSummary(context, w, palette.bg.toArgb(), palette.a.toArgb(), palette.b.toArgb(), palette.fg.toArgb())
+                        } else requireNotNull(layer).toImageBitmap().asAndroidBitmap()
                         shareBitmap(context, output)
                     } catch (cancel: CancellationException) { throw cancel }
                     catch (_: Exception) { app.toast("Görsel oluşturulamadı") }
@@ -1546,15 +1533,14 @@ private fun ColumnScope.PersonalitySlide(w: WrappedData, t: Float, fg: Color, pa
 }
 
 @Composable
-private fun ColumnScope.SummarySlide(w: WrappedData, t: Float, fg: Color, lovedCount: Int = 0,
-    lovedNames: List<String> = emptyList(), privateBounds: (LayoutCoordinates) -> Unit = {}) {
+private fun ColumnScope.SummarySlide(w: WrappedData, t: Float, fg: Color, lovedCount: Int = 0, lovedNames: List<String> = emptyList()) {
     val compactLove = lovedCount > 0 && LocalConfiguration.current.screenHeightDp < 730
     Txt("ADT Wrapped", heroStyle(if (compactLove) 36 else 44), color = fg, modifier = Modifier.enter(t, 0.1f))
     Txt(w.title, AdtTheme.type.headline, color = fg.copy(alpha = 0.75f), modifier = Modifier.enter(t, 0.2f))
     if (lovedCount > 0) {
         Spacer(Modifier.height(8.dp))
         // Show the explicit local selection as a highlight at the top of the finale.
-        Row(Modifier.fillMaxWidth().onGloballyPositioned(privateBounds).testTag("wrapped-private-soulmate")
+        Row(Modifier.fillMaxWidth().testTag("wrapped-private-soulmate")
             .clip(RoundedCornerShape(12.dp)).background(fg.copy(alpha = .09f))
             .padding(horizontal = 10.dp, vertical = 7.dp).enter(t, .35f), verticalAlignment = Alignment.CenterVertically) {
             AdtIcon(AdtIcons.HeartFilled, null, tint = fg, size = 24.dp)
@@ -1627,32 +1613,6 @@ private fun ColumnScope.SummarySlide(w: WrappedData, t: Float, fg: Color, lovedC
         "${fmt(w.plays)} çalma · ${fmt(w.distinctSongs)} şarkı · ${fmt(w.distinctArtists)} sanatçı",
         AdtTheme.type.bodyStrong, color = fg.copy(alpha = 0.8f), align = TextAlign.Start, modifier = Modifier.enter(t, 1.4f),
     )
-}
-
-/** Replaces the entire private row, including animation travel, with neutral art before sharing. */
-internal fun redactWrappedShare(raw: Bitmap, region: Rect, background: Int, foreground: Int, pad: Float): Bitmap? {
-    if (region.width <= 0f || region.height <= 0f || !region.left.isFinite() || !region.top.isFinite() ||
-        !region.right.isFinite() || !region.bottom.isFinite() || pad < 0f || !pad.isFinite()) return null
-    val left = floor(region.left - pad).toInt().coerceIn(0, raw.width)
-    val top = floor(region.top - pad).toInt().coerceIn(0, raw.height)
-    val right = ceil(region.right + pad).toInt().coerceIn(0, raw.width)
-    val bottom = ceil(region.bottom + pad).toInt().coerceIn(0, raw.height)
-    if (right <= left || bottom <= top) return null
-    val copy = raw.copy(Bitmap.Config.ARGB_8888, true) ?: return null
-    val canvas = android.graphics.Canvas(copy)
-    val paint = android.graphics.Paint().apply { color = background or 0xFF000000.toInt() }
-    canvas.drawRect(left.toFloat(), top.toFloat(), right.toFloat(), bottom.toFloat(), paint)
-    paint.isAntiAlias = true
-    paint.color = foreground or 0xFF000000.toInt()
-    paint.textAlign = android.graphics.Paint.Align.CENTER
-    paint.typeface = android.graphics.Typeface.create("sans-serif", android.graphics.Typeface.BOLD)
-    val label = "Müziğin, hikâyen."
-    paint.textSize = ((bottom - top) * .24f).coerceAtLeast(1f)
-    val measured = paint.measureText(label)
-    if (measured > (right - left) * .75f) paint.textSize *= (right - left) * .75f / measured
-    val y = (top + bottom) / 2f - (paint.ascent() + paint.descent()) / 2f
-    canvas.drawText(label, (left + right) / 2f, y, paint)
-    return copy
 }
 
 /** Görseli önbelleğe kaydeder ve paylaşım menüsünü açar. */
