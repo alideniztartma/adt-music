@@ -71,6 +71,7 @@ import com.alideniz.adtmusic.ui.components.SongCard
 import com.alideniz.adtmusic.ui.components.SongRow
 import com.alideniz.adtmusic.ui.components.Txt
 import com.alideniz.adtmusic.ui.components.press
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import com.alideniz.adtmusic.data.HomeCache
 import com.alideniz.adtmusic.ui.icons.AdtIcon
@@ -107,11 +108,13 @@ class HomeViewModel(private val app: AppContainer) : ViewModel() {
     /** Son 7 günün özeti; yeni bir dinleme olunca arka planda yeniden hesaplanır. */
     var weekly by mutableStateOf<com.alideniz.adtmusic.data.Weekly?>(null)
         private set
-    private var weeklyFor = -1
+    private var weeklyFor = -1 to -1
 
     fun refreshWeekly(plays: Int) {
-        if (plays == weeklyFor) return
-        weeklyFor = plays
+        // Gün dönünce "bugün" satırı da sıfırlansın
+        val key = plays to java.util.Calendar.getInstance().get(java.util.Calendar.DAY_OF_YEAR)
+        if (key == weeklyFor) return
+        weeklyFor = key
         viewModelScope.launch {
             // Hesap arka planda, atama ana iş parçacığında: liste ölçülürken durum değişirse uygulama çöker
             weekly = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
@@ -264,7 +267,7 @@ fun HomeScreen() {
             Column(Modifier.padding(start = 20.dp, end = 20.dp, top = 18.dp, bottom = 18.dp)) {
                 Txt("${greeting()}.", AdtTheme.type.display)
                 Spacer(Modifier.height(5.dp))
-                Txt("Dinlemek istediğin her şey burada.", AdtTheme.type.body, color = c.muted)
+                Txt(todayLine(vm.weekly), AdtTheme.type.body, color = c.muted, modifier = Modifier.press(label = "İstatistikler") { ui.navigate(Routes.STATS) })
             }
             OfflineCard()
             NewsCard()
@@ -464,6 +467,18 @@ fun HomeScreen() {
     }
 }
 
+/** Selamın altındaki satır: bugün ne kadar dinlendi, kaç gündür ara verilmedi. */
+internal fun todayLine(w: com.alideniz.adtmusic.data.Weekly?): String {
+    if (w == null || w.todayMinutes < 1) return "Dinlemek istediğin her şey burada."
+    val m = w.todayMinutes
+    val time = if (m < 60) "$m dakika" else "${m / 60} saat" + if (m % 60 > 0) " ${m % 60} dakika" else ""
+    return "Bugün $time dinledin" + when {
+        w.streakDays >= 14 -> ", 2 haftadır ara vermedin."
+        w.streakDays >= 3 -> ", ${w.streakDays} gündür ara vermedin."
+        else -> "."
+    }
+}
+
 /** Raflar arasındaki boşluk: bütün ana sayfada aynı. */
 private val SHELF_GAP = 32.dp
 
@@ -543,6 +558,7 @@ private fun QuickGrid(hasHistory: Boolean) {
     val c = AdtTheme.colors
     val likedIds by app.likedIds.collectAsState()
     val playlists by app.library.playlists.collectAsState()
+    val mixCovers = rememberMixCovers()
     val downloads by app.downloads.states.collectAsState()
     val hasDownloads = remember(downloads) { downloads.any { it.value.state == com.alideniz.adtmusic.playback.DlState.DONE } }
     val tiles = buildList<QuickTile> {
@@ -550,7 +566,7 @@ private fun QuickGrid(hasHistory: Boolean) {
         if (hasDownloads) add(QuickTile("İndirilenler", null, AdtIcons.Download) { ui.navigate(Routes.DOWNLOADS) })
         playlists.orEmpty().take(4).forEach { p -> add(QuickTile(p.playlist.name, p.cover, AdtIcons.Note, onLong = { ui.show(SheetSpec.PlaylistMenu(p.playlist.id, fromLibrary = true)) }) { ui.navigate(Routes.playlist(p.playlist.id)) }) }
         // Boş kalan yerleri kişisel karışımlar doldurur (son çalınanlar zaten hemen altta)
-        if (hasHistory) com.alideniz.adtmusic.data.Mixes.MIXES.take(3).forEach { m -> add(QuickTile(m.title, null, AdtIcons.Mix, m.color) { ui.navigate(Routes.mix(m.kind)) }) }
+        if (hasHistory) com.alideniz.adtmusic.data.Mixes.MIXES.take(3).forEach { m -> add(QuickTile(m.title, mixCovers[m.kind]?.firstOrNull(), AdtIcons.Mix, m.color, badge = true) { ui.navigate(Routes.mix(m.kind)) }) }
     }.take(6)
     if (tiles.isEmpty()) return
     BoxWithConstraints(Modifier.padding(horizontal = 20.dp).padding(bottom = 16.dp).fillMaxWidth()) {
@@ -591,7 +607,13 @@ private fun QuickGrid(hasHistory: Boolean) {
                                 .press(label = t.title, onLongClick = t.onLong, onClick = t.onClick),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            if (t.cover != null) Cover(t.cover, Modifier.size(artSize, 56.dp), shape = androidx.compose.ui.graphics.RectangleShape)
+                            if (t.cover != null) Box(contentAlignment = Alignment.Center) {
+                                Cover(t.cover, Modifier.size(artSize, 56.dp), shape = androidx.compose.ui.graphics.RectangleShape)
+                                if (t.badge) {
+                                    Box(Modifier.size(artSize, 56.dp).background((t.color ?: c.accent).copy(alpha = 0.55f)))
+                                    AdtIcon(t.icon, null, tint = Color.White, size = if (tight) 20.dp else 22.dp)
+                                }
+                            }
                             else Box(Modifier.size(artSize, 56.dp).background((t.color ?: c.accent).copy(alpha = 0.19f)), contentAlignment = Alignment.Center) {
                                 AdtIcon(t.icon, null, tint = c.ink, size = if (tight) 20.dp else 22.dp)
                             }
@@ -611,6 +633,8 @@ private class QuickTile(
     val cover: String?,
     val icon: androidx.compose.ui.graphics.vector.ImageVector,
     val color: androidx.compose.ui.graphics.Color? = null,
+    /** Kapağın üstünde simge de dursun (karışım bir şarkıyla karışmasın). */
+    val badge: Boolean = false,
     /** Basılı tutunca (yalnızca kendi listelerin): liste menüsü. */
     val onLong: (() -> Unit)? = null,
     val onClick: () -> Unit,

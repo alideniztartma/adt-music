@@ -78,7 +78,6 @@ import com.alideniz.adtmusic.ui.icons.AdtIcon
 import com.alideniz.adtmusic.ui.icons.AdtIcons
 import com.alideniz.adtmusic.ui.theme.AdtTheme
 import com.alideniz.adtmusic.util.formatMs
-import com.alideniz.adtmusic.util.shareSong
 import kotlinx.coroutines.launch
 
 @Composable
@@ -172,6 +171,7 @@ fun SheetHost(ui: AppUi) {
                     is SheetSpec.SongOptions -> SongOptionsContent(s, ui)
                     is SheetSpec.AddToPlaylist -> AddToPlaylistContent(s, ui)
                     SheetSpec.SleepTimer -> SleepTimerContent(ui)
+                    is SheetSpec.Wake -> com.alideniz.adtmusic.ui.screens.WakeContent(s, ui)
                     SheetSpec.Speed -> SpeedContent(ui)
                     SheetSpec.Queue -> QueueContent(ui)
                     is SheetSpec.Input -> InputContent(s, ui)
@@ -188,6 +188,7 @@ fun SheetHost(ui: AppUi) {
                     is SheetSpec.PlaylistCover -> com.alideniz.adtmusic.ui.screens.PlaylistCoverContent(s, ui)
                     is SheetSpec.Comments -> com.alideniz.adtmusic.ui.screens.CommentsContent(s, ui)
                     is SheetSpec.SongInfo -> com.alideniz.adtmusic.ui.screens.SongInfoContent(s, ui)
+                    is SheetSpec.ShareSong -> com.alideniz.adtmusic.ui.screens.ShareSongContent(s, ui)
                     is SheetSpec.LyricCard -> com.alideniz.adtmusic.ui.screens.LyricCardContent(s, ui)
                     is SheetSpec.Recommend -> com.alideniz.adtmusic.ui.screens.RecommendContent(s, ui)
                     null -> Unit
@@ -312,9 +313,26 @@ private fun SongOptionsContent(spec: SheetSpec.SongOptions, ui: AppUi) {
                 ui.dismiss()
             }) else SheetItem(AdtIcons.Plus, "Yeniden önerilebilsin", { app.notWanted.remove(song.id); app.toast("Yeniden önerilebilir"); ui.dismiss() })
         }
+        // Yanlış ya da hoşa gitmeyen klip: bu şarkıda hep kapak görünsün
+        if (app.clips.showing.collectAsState().value == song.id) SheetItem(AdtIcons.Close, "Bu şarkıda hareketli kapağı kapat", {
+            app.clips.block(song.id)
+            app.toastUndo("Bu şarkıda kapak görünecek") { app.clips.unblock(song.id) }
+            ui.dismiss()
+        })
+        // Birlikte dinlerken müzik iki telefonda birden durmasın diye klip o sırada açılmaz
+        if (app.listen.session.collectAsState().value == null) SheetItem(AdtIcons.Clip, "Klibi izle", {
+            ui.dismiss()
+            app.toast("Klip aranıyor…")
+            app.appScope.launch {
+                val clip = app.clips.findToWatch(song)
+                if (clip != null) com.alideniz.adtmusic.ClipActivity.open(context, song, clip)
+                else app.toast(if (app.network.online.value) "Bu şarkının resmî klibini bulamadım" else "Klip için internet gerekli")
+            }
+        })
+        SheetItem(AdtIcons.Alarm, "Bununla uyan", { ui.show(SheetSpec.Wake(song)) })
         SheetItem(AdtIcons.Info, "Şarkı hakkında", { ui.show(SheetSpec.SongInfo(song)) })
         SheetItem(AdtIcons.Comment, "Yorumlar", { ui.show(SheetSpec.Comments(song)) })
-        SheetItem(AdtIcons.Share, "Paylaş", { shareSong(context, song); ui.dismiss() })
+        SheetItem(AdtIcons.Share, "Paylaş", { ui.show(SheetSpec.ShareSong(song)) })
         if (app.account.available) SheetItem(AdtIcons.Following, "Arkadaşına öner", { ui.show(SheetSpec.Recommend(song)) })
     }
 }
@@ -408,6 +426,9 @@ private fun SleepTimerContent(ui: AppUi) {
         if (remaining != SleepTimer.END_OF_SONG) SheetItem(AdtIcons.Plus, "10 dakika uzat", { app.sleepTimer.extend(10) })
         SheetItem(AdtIcons.Close, "Zamanlayıcıyı kapat", { app.sleepTimer.cancel(); ui.dismiss() }, tint = c.accent)
     }
+    // Uykuya dalarken akla gelen ikinci şey: sabah kaçta
+    Spacer(Modifier.height(8.dp))
+    SheetItem(AdtIcons.Alarm, "Şarkıyla uyan", { ui.show(SheetSpec.Wake()) })
     Spacer(Modifier.height(8.dp))
 }
 

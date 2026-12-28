@@ -321,17 +321,16 @@ internal fun largeThumb(url: String?): String? = when {
 
 /**
  * Oynatıcıdaki büyük kapak: listede zaten yüklenmiş küçük görsel hemen görünür, net olanı üstüne yumuşakça gelir.
- * Tasarruf kalitesinde yalnızca küçük görsel kullanılır.
- */
+ * Tasarruf kalitesinde yalnızca küçük görsel kullanılır. [pixels]: ekranda küçük görünse de resim bu ölçüde yüklenir (büyütülüp paylaşılacaksa). */
 @Composable
-fun LargeCover(url: String?, modifier: Modifier = Modifier, shape: Shape = AdtTheme.shape, contentDescription: String? = null) {
+fun LargeCover(url: String?, modifier: Modifier = Modifier, shape: Shape = AdtTheme.shape, contentDescription: String? = null, pixels: Int? = null) {
     val context = androidx.compose.ui.platform.LocalContext.current
     Box(modifier) {
         Cover(url, Modifier.matchParentSize(), shape, contentDescription)
         val big = remember(url) { if (context.container.media.effectiveQuality() == "low") null else largeThumb(url) }
         if (big != null) {
             AsyncImage(
-                model = remember(big) { coil.request.ImageRequest.Builder(context).data(big).crossfade(320).build() },
+                model = remember(big, pixels) { coil.request.ImageRequest.Builder(context).data(big).crossfade(320).apply { if (pixels != null) size(pixels) }.build() },
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
                 modifier = Modifier.matchParentSize().clip(shape),

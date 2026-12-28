@@ -104,6 +104,7 @@ class MediaStack(
 
     private fun forgetUrl(url: String) {
         resolved.entries.filter { StreamUrl.sameAddress(it.value.url, url) }.forEach { resolved.remove(it.key); youtube.invalidateStream(it.key) }
+        clipUrls.entries.filter { StreamUrl.sameAddress(it.value.url, url) }.forEach { clipUrls.remove(it.key) }
     }
 
     /** Önbellekteki (yarım) verinin hangi akıştan geldiği. */
@@ -241,6 +242,50 @@ class MediaStack(
         return DataSource.Factory { DownloadFirstDataSource({ downloaded.createDataSource() }, { online.createDataSource() }, ::isDownloaded) }
     }
 
+    // ---------------------------------------------------------------- hareketli kapak
+
+    /** Hareketli kapak parçaları: döngü ve sonraki dinlemeler buradan oynar, internet bir kez kullanılır. */
+    private val clipCacheLazy = lazy {
+        SimpleCache(File(context.cacheDir, "clip_cache"), LeastRecentlyUsedCacheEvictor(CLIP_CACHE_BYTES), databaseProvider)
+    }
+
+    private val clipUrls = ConcurrentHashMap<String, ResolvedStream>()
+
+    /** Sessiz klip görüntüsü: adtclip://<video>/<en çok satır>. */
+    fun clipDataSourceFactory(): DataSource.Factory = CacheDataSource.Factory()
+        .setCache(clipCacheLazy.value)
+        .setCacheKeyFactory { it.key ?: it.uri.toString() }
+        // Küçük parçalar hâlinde yazılır: döngünün ikinci turu, birincinin indirdiğini beklemeden önbellekten okur
+        .setCacheWriteDataSinkFactory(androidx.media3.datasource.cache.CacheDataSink.Factory().setCache(clipCacheLazy.value).setFragmentSize(CLIP_CHUNK))
+        .setFlags(CacheDataSource.FLAG_IGNORE_CACHE_ON_ERROR)
+        .setUpstreamDataSourceFactory(
+            ResolvingDataSource.Factory({ ChunkedDataSource(okHttpFactory.createDataSource(), CLIP_CHUNK) }) { spec ->
+                if (spec.uri.scheme != CLIP_SCHEME) return@Factory spec
+                val key = spec.uri.toString()
+                val url = synchronized(clipUrls) {
+                    clipUrls[key]?.takeIf { it.expiresAtMs - 120_000 > System.currentTimeMillis() }
+                        ?: youtube.resolveClip(spec.uri.host.orEmpty(), spec.uri.lastPathSegment?.toIntOrNull() ?: 360).also {
+                            if (clipUrls.size > 50) clipUrls.clear()
+                            clipUrls[key] = it
+                        }
+                }.url
+                spec.withUri(Uri.parse(url))
+            }
+        )
+
+    /** Klip izlerken görüntü ve ses doğrudan ağdan akar (önbelleğe yazılmaz). */
+    fun watchDataSourceFactory(): DataSource.Factory = DataSource.Factory { ChunkedDataSource(okHttpFactory.createDataSource()) }
+
+    /** Bu klibin bir kısmı telefonda duruyor mu (mobil veride de gösterilebilir)? */
+    fun hasClip(videoId: String, maxHeight: Int): Boolean =
+        clipCacheLazy.value.getCachedSpans(clipUri(videoId, maxHeight).toString()).sumOf { it.length } > 150_000
+
+    fun clipUri(videoId: String, maxHeight: Int): Uri = Uri.parse("$CLIP_SCHEME://$videoId/$maxHeight")
+
+    /** Ölçülü (mobil) ağda mıyız? */
+    fun metered(): Boolean =
+        (context.getSystemService(Context.CONNECTIVITY_SERVICE) as? android.net.ConnectivityManager)?.isActiveNetworkMetered == true
+
     /** Süresi dolmuş (403) akış adresini unut; bir sonraki istekte yeniden çözülür. */
     fun invalidate(id: String) {
         resolved.remove(id)
@@ -264,15 +309,21 @@ class MediaStack(
     /** İnternetsiz baştan sona çalınabilir mi? */
     fun isFullyCached(id: String): Boolean = isDownloaded(id) || complete(playerCache, id)
 
-    fun playerCacheBytes(): Long = playerCache.cacheSpace
+    fun playerCacheBytes(): Long = playerCache.cacheSpace + if (clipCacheLazy.isInitialized()) clipCacheLazy.value.cacheSpace else 0L
     fun downloadCacheBytes(): Long = downloadCache.cacheSpace
 
     fun clearPlayerCache() {
         playerCache.keys.toList().forEach { key -> runCatching { playerCache.removeResource(key) } }
+        val clips = clipCacheLazy.value
+        clips.keys.toList().forEach { key -> runCatching { clips.removeResource(key) } }
     }
 
     companion object {
         const val SCHEME = "adt"
+        private const val CLIP_SCHEME = "adtclip"
+        private const val CLIP_CACHE_BYTES = 64L * 1024 * 1024
+        /** Klipten yalnız birkaç saniye gerekir: küçük parçalarla istenir ki fazlası boşuna inmesin. */
+        private const val CLIP_CHUNK = 128 * 1024L
         const val PREFETCH_BYTES = 1_200_000L
         private const val META_ITAG = "adt_itag"
         private const val META_LENGTH = "adt_len"

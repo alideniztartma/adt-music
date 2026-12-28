@@ -40,11 +40,16 @@ import com.alideniz.adtmusic.ui.theme.AdtTheme
 /** Güncellemeden sonra bir kez gösterilen yenilikler. Çoğu bir hareketin arkasında: söylenmezse fark edilmez. */
 object WhatsNew {
     /** Yeni maddeler eklenince artırılır; daha önce görenlere kart yeniden çıkar. */
-    const val EDITION = 3
+    const val EDITION = 4
 
     class Item(val icon: ImageVector, val title: String, val text: String)
 
     val items = listOf(
+        Item(AdtIcons.Moment, "Hareketli kapak", "Resmî klibi olan şarkılarda kapak canlanır. Ayarlar, Oynatıcı bölümünden aç."),
+        Item(AdtIcons.Clip, "Klibi izle", "Şarkının ⋯ menüsünde. Ana ekrana çıkınca küçük pencerede sürer."),
+        Item(AdtIcons.Alarm, "Şarkıyla uyan", "Bir şarkının ⋯ menüsünden \"Bununla uyan\"a dokun, sabah onunla uyan."),
+        Item(AdtIcons.Globe, "Sözlerin Türkçesi", "Yabancı sözlerin altında çevirisi. Sözler açıkken köşedeki ayardan aç."),
+        Item(AdtIcons.Share, "Şarkı kartı", "Paylaş'a dokun, hikâyene uygun görsel hazır."),
         Item(AdtIcons.Lyrics, "Harf harf sözler", "Harf animasyonu varsayılan. Söz ayarından 0,25 saniyelik adımlarla zamanı düzelt; gezerken Çalan söze dön'e dokun."),
         Item(AdtIcons.PlayNext, "Sıradaki yap", "Sıradaki şarkıyı çoğaltmadan çalanın hemen arkasına taşı."),
         Item(AdtIcons.Search, "Listelerimde ara", "Kütüphanede kayıtlı listelerini adına ya da açıklamasına göre bul."),
@@ -87,7 +92,7 @@ fun NewsCard() {
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f).padding(vertical = 4.dp)) {
                 Txt("Güncellendi: bunları dene", AdtTheme.type.bodyStrong, maxLines = 1)
-                Txt("Harf harf sözler, hızlı sıra, liste arama…", AdtTheme.type.caption, color = c.muted, maxLines = 1)
+                Txt("Hareketli kapak, klip izleme, söz çevirisi…", AdtTheme.type.caption, color = c.muted, maxLines = 1)
             }
             IconBtn(AdtIcons.Close, "Kapat", { app.settings.seenNews.set(WhatsNew.EDITION) }, tint = c.faint, size = 40.dp, iconSize = 18.dp)
         }

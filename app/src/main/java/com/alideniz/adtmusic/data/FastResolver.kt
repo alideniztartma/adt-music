@@ -66,6 +66,65 @@ class FastResolver(private val settings: Settings) {
      * Beklenmedik bir yanıtta null döner (çağıran tam çıkarıma düşer).
      */
     fun resolve(id: String, quality: String, prefer: StreamFormat = StreamFormat.UNKNOWN): ResolvedStream? {
+        val (formats, cpn) = formats(id) ?: return null
+        val all = (0 until formats.size).mapNotNull { formats.getObject(it) }.filter { it.has("url") }
+        val same = if (prefer.known) all.firstOrNull { it.getString("mimeType", "").startsWith("audio/") && StreamFormat.of(it.getString("url", "")).compatibleWith(prefer) } else null
+        val pick = same ?: pickAudio(all, quality) ?: return null
+        return stream(id, pick, cpn)
+    }
+
+    /**
+     * Hareketli kapak için sessiz görüntü akışı: en çok [maxHeight] satır, telefonun donanımıyla çözülen
+     * biçimler (H.264, yoksa VP9). AV1 çoğu telefonda işlemciyle çözülür ve pili yorar, seçilmez.
+     */
+    fun resolveVideo(id: String, maxHeight: Int): ResolvedStream? {
+        val (formats, cpn) = formats(id) ?: return null
+        val pick = pickVideo((0 until formats.size).mapNotNull { formats.getObject(it) }.filter { it.has("url") }, maxHeight) ?: return null
+        return stream(id, pick, cpn)
+    }
+
+    /** Klip izlemek için görüntü ve ses, tek istekle. */
+    fun resolveWatch(id: String, maxHeight: Int): Pair<ResolvedStream, ResolvedStream>? {
+        val (formats, cpn) = formats(id) ?: return null
+        val all = (0 until formats.size).mapNotNull { formats.getObject(it) }.filter { it.has("url") }
+        val video = pickVideo(all, maxHeight) ?: return null
+        val audio = pickAudio(all, "high") ?: return null
+        return stream(id, video, cpn) to stream(id, audio, cpn)
+    }
+
+    private fun pickVideo(all: List<JsonObject>, maxHeight: Int): JsonObject? {
+        val video = all.filter { it.getString("mimeType", "").startsWith("video/") }
+            .filter { minOf(it.getInt("height", 9999), it.getInt("width", 9999)) <= maxHeight }
+        fun best(codec: String) = video.filter { codec in it.getString("mimeType", "") }.maxByOrNull { minOf(it.getInt("height", 0), it.getInt("width", 0)) }
+        return best("avc1") ?: best("vp9")
+    }
+
+    private fun pickAudio(all: List<JsonObject>, quality: String): JsonObject? {
+        val audio = all.filter { it.getString("mimeType", "").startsWith("audio/") }
+            // Dublaj/yan ses yerine orijinal ses
+            .filter { f ->
+                val track = f.getObject("audioTrack")
+                track.isEmpty() || track.getBoolean("audioIsDefault", true)
+            }
+        return when (quality) {
+            "low" -> audio.minByOrNull { it.getInt("bitrate", Int.MAX_VALUE) }
+            "normal" -> audio.minByOrNull { kotlin.math.abs(it.getInt("averageBitrate", it.getInt("bitrate", 128_000)) - 128_000) }
+            else -> audio.maxByOrNull { it.getInt("averageBitrate", it.getInt("bitrate", 0)) }
+        }
+    }
+
+    private fun stream(id: String, pick: JsonObject, cpn: String): ResolvedStream {
+        val url = YoutubeJavaScriptPlayerManager.getUrlWithThrottlingParameterDeobfuscated(id, pick.getString("url")) + "&cpn=$cpn"
+        return ResolvedStream(
+            url = url,
+            mimeType = pick.getString("mimeType", "").substringBefore(';').ifBlank { null },
+            bitrate = pick.getInt("averageBitrate", pick.getInt("bitrate", 0)),
+            expiresAtMs = StreamUrl.expiresAtMs(url) ?: (System.currentTimeMillis() + 3 * 3600_000L),
+        )
+    }
+
+    /** Oynatıcı yanıtındaki akış listesi ve isteğin kimliği. Kurallar için bkz. [resolve]. */
+    private fun formats(id: String): Pair<JsonArray, String>? {
         val loc = NewPipe.getPreferredLocalization()
         val country = NewPipe.getPreferredContentCountry()
         val info = InnertubeClientRequestInfo.ofVisionOsClient()
@@ -105,33 +164,7 @@ class FastResolver(private val settings: Settings) {
             return null
         }
 
-        val formats: JsonArray = json.getObject("streamingData").getArray("adaptiveFormats")
-        val audio = (0 until formats.size).mapNotNull { formats.getObject(it) }
-            .filter { it.getString("mimeType", "").startsWith("audio/") && it.has("url") }
-            // Dublaj/yan ses yerine orijinal ses
-            .filter { f ->
-                val track = f.getObject("audioTrack")
-                track.isEmpty() || track.getBoolean("audioIsDefault", true)
-            }
-        if (audio.isEmpty()) return null
-
-        val same = if (prefer.known) audio.firstOrNull { StreamFormat.of(it.getString("url", "")).compatibleWith(prefer) } else null
-        val pick = same ?: when (quality) {
-            "low" -> audio.minByOrNull { it.getInt("bitrate", Int.MAX_VALUE) }
-            "normal" -> audio.minByOrNull { kotlin.math.abs(it.getInt("averageBitrate", it.getInt("bitrate", 128_000)) - 128_000) }
-            else -> audio.maxByOrNull { it.getInt("averageBitrate", it.getInt("bitrate", 0)) }
-        } ?: return null
-
-        var streamUrl = pick.getString("url")
-        streamUrl = YoutubeJavaScriptPlayerManager.getUrlWithThrottlingParameterDeobfuscated(id, streamUrl)
-        streamUrl += "&cpn=$cpn"
-
-        return ResolvedStream(
-            url = streamUrl,
-            mimeType = pick.getString("mimeType", "").substringBefore(';').ifBlank { null },
-            bitrate = pick.getInt("averageBitrate", pick.getInt("bitrate", 0)),
-            expiresAtMs = StreamUrl.expiresAtMs(streamUrl) ?: (System.currentTimeMillis() + 3 * 3600_000L),
-        )
+        return json.getObject("streamingData").getArray("adaptiveFormats") to cpn
     }
 
     companion object {

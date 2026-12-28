@@ -29,7 +29,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.alideniz.adtmusic.container
@@ -55,35 +57,63 @@ import com.alideniz.adtmusic.ui.theme.AdtTheme
 // ------------------------------------------------------------------ vitrin kartları
 
 @Composable
-private fun ListTile(def: ListDef, icon: androidx.compose.ui.graphics.vector.ImageVector, onClick: () -> Unit) {
+private fun ListTile(def: ListDef, icon: androidx.compose.ui.graphics.vector.ImageVector, covers: List<String> = emptyList(), onClick: () -> Unit) {
     val onColor = if (def.color == Color(0xFFFFB400)) Color(0xFF111111) else Color.White
-    Column(
+    Box(
         Modifier
-            .size(width = 160.dp, height = 176.dp)
+            .size(width = 160.dp, height = 188.dp)
             .clip(AdtTheme.shape)
             .background(def.color)
             .press(label = def.title, onClick = onClick)
-            .padding(14.dp)
     ) {
-        Box(Modifier.size(36.dp).clip(CircleShape).background(onColor.copy(alpha = 0.18f)), contentAlignment = Alignment.Center) {
-            AdtIcon(icon, null, tint = onColor, size = 20.dp)
+        // Listenin içinden kapaklar: sağ üstte yelpaze gibi durur
+        if (covers.isNotEmpty()) Box(Modifier.align(Alignment.TopEnd).padding(top = 14.dp, end = 14.dp).size(width = 104.dp, height = 72.dp)) {
+            covers.take(3).reversed().let { shown ->
+                shown.forEachIndexed { i, url ->
+                    val back = shown.size - 1 - i
+                    com.alideniz.adtmusic.ui.components.Cover(
+                        url,
+                        Modifier.align(Alignment.CenterStart).padding(start = (back * 21).dp).size((62 - back * 6).dp)
+                            .graphicsLayer { rotationZ = -7f + back * 8f }
+                            .shadow(6.dp, AdtTheme.smallShape),
+                        shape = AdtTheme.smallShape,
+                    )
+                }
+            }
         }
-        Spacer(Modifier.weight(1f))
-        Txt(def.title, AdtTheme.type.title, color = onColor, maxLines = 2)
-        Spacer(Modifier.height(4.dp))
-        Txt(def.subtitle, AdtTheme.type.caption, color = onColor.copy(alpha = 0.8f), maxLines = 2)
+        Box(Modifier.padding(12.dp).size(30.dp).clip(CircleShape).background(onColor.copy(alpha = 0.2f)), contentAlignment = Alignment.Center) {
+            AdtIcon(icon, null, tint = onColor, size = 16.dp)
+        }
+        Column(Modifier.align(Alignment.BottomStart).padding(14.dp)) {
+            Txt(def.title, AdtTheme.type.title, color = onColor, maxLines = 2)
+            Spacer(Modifier.height(4.dp))
+            Txt(def.subtitle, AdtTheme.type.caption, color = onColor.copy(alpha = 0.85f), maxLines = 2)
+        }
     }
+}
+
+/** Kartların kapakları telefondaki geçmişten gelir; dinledikçe yenilenir. */
+@Composable
+internal fun rememberMixCovers(): Map<String, List<String>> {
+    val app = LocalContext.current.container
+    val plays by app.library.totalPlays.collectAsState()
+    val out by produceState(app.mixes.lastCovers, plays) {
+        val n = plays ?: return@produceState
+        try { value = app.mixes.covers(n) } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) { /* kart kapaksız kalır */ }
+    }
+    return out
 }
 
 /** Ana sayfa rafı: kişisel karışımlar. */
 @Composable
 fun MixShelf() {
     val ui = LocalAppUi.current
+    val covers = rememberMixCovers()
     Column {
         SectionTitle("Senin için karışımlar")
         Spacer(Modifier.height(14.dp))
         LazyRow(contentPadding = PaddingValues(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            items(Mixes.MIXES) { def -> ListTile(def, AdtIcons.Mix) { ui.navigate(Routes.mix(def.kind)) } }
+            items(Mixes.MIXES) { def -> ListTile(def, AdtIcons.Mix, covers[def.kind].orEmpty()) { ui.navigate(Routes.mix(def.kind)) } }
         }
     }
 }
@@ -92,6 +122,7 @@ fun MixShelf() {
 @Composable
 fun SmartShelf() {
     val ui = LocalAppUi.current
+    val covers = rememberMixCovers()
     Column {
         SectionTitle("Akıllı listeler")
         Txt(
@@ -100,7 +131,7 @@ fun SmartShelf() {
         )
         Spacer(Modifier.height(12.dp))
         LazyRow(contentPadding = PaddingValues(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            items(Mixes.SMART) { def -> ListTile(def, AdtIcons.Stats) { ui.navigate(Routes.smart(def.kind)) } }
+            items(Mixes.SMART) { def -> ListTile(def, AdtIcons.Stats, covers[def.kind].orEmpty()) { ui.navigate(Routes.smart(def.kind)) } }
         }
     }
 }

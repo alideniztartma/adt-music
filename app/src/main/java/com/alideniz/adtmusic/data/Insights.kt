@@ -40,6 +40,10 @@ data class Weekly(
     val distinctSongs: Int,
     val topSong: Pair<Song, Int>?,
     val topArtist: Pair<String, Int>?,
+    /** Bugün gece yarısından beri. */
+    val todayMinutes: Long = 0,
+    /** Kaç gündür üst üste dinleniyor (en çok iki hafta geriye bakılır). */
+    val streakDays: Int = 0,
 )
 
 @Immutable
@@ -106,6 +110,10 @@ object Insights {
             distinctSongs = validThis.map { it.song.id }.distinct().size,
             topSong = validThis.groupBy { it.song.id }.maxByOrNull { it.value.size }?.let { it.value.first().song.toSong() to it.value.size },
             topArtist = validThis.groupBy { it.song.artist }.filterKeys { it.isNotBlank() }.maxByOrNull { it.value.size }?.let { it.key to it.value.size },
+            todayMinutes = Calendar.getInstance().apply {
+                set(Calendar.HOUR_OF_DAY, 0); set(Calendar.MINUTE, 0); set(Calendar.SECOND, 0); set(Calendar.MILLISECOND, 0)
+            }.timeInMillis.let { start -> rows.filter { it.playedAt >= start }.sumOf { it.listenedMs.coerceAtLeast(0) } / 60_000 },
+            streakDays = streak(rows).current,
         )
     }
 

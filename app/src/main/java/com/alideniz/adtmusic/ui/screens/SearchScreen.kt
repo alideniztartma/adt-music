@@ -366,9 +366,9 @@ fun SearchScreen() {
     }
 
     val moodColumns = if (LocalConfiguration.current.screenWidthDp >= 700) 3 else 2
-    LazyColumn(Modifier.fillMaxSize(), state = listState) {
+    LazyColumn(Modifier.fillMaxSize().statusBarsPadding(), state = listState) {
         item {
-            Column(Modifier.statusBarsPadding().padding(top = 16.dp)) {
+            Column(Modifier.padding(top = 16.dp)) {
                 Txt("Ara", AdtTheme.type.display, modifier = Modifier.padding(horizontal = 20.dp))
                 Spacer(Modifier.height(16.dp))
                 TextInput(

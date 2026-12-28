@@ -102,7 +102,8 @@ class PlaybackService : MediaLibraryService() {
                 if (sec <= 0) { crossfade.reset(); return@collectLatest }
                 while (play) {
                     crossfade.tick()
-                    delay(40)
+                    // Geçiş anına kadar yarım saniyede bir bakmak yeter (hazırlık 6 sn önceden başlar): pil harcamaz
+                    delay(if (crossfade.waiting) 500 else 40)
                 }
             }
         }

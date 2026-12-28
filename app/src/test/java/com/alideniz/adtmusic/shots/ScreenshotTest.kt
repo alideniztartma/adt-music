@@ -10,9 +10,12 @@ import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.click
+import androidx.compose.ui.test.swipe
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToKey
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
@@ -252,6 +255,31 @@ class ScreenshotTest {
         shot("19b-soz-ayari", openPlayer = true) { tap("Sözler"); settle(); tap("Söz ayarı"); settle(); tap("Söz geç kalıyor"); settle() }
         assertEquals(250L, runBlocking { app.lyrics.offset(Samples.songs[0].id) })
     }
+    // Yabancı sözün altında Türkçesi (çeviri taklit: ağ yok)
+    private fun translated(name: String, animation: String = "letters") {
+        app.settings.playerStyle.set("minimal"); app.settings.lyricsTranslate.set(true); app.settings.lyricsAnimation.set(animation)
+        val lines = listOf("A night boat crossed my eyes" to "Bir gece vapuru gözlerimden geçti", "Its lights fell on the water" to "Işıkları suya düştü", "Did you turn and look" to "Dönüp baktın mı", "Tell me your name, night" to "Bana adını söyle gece", "Before the morning comes" to "Sabah olmadan önce")
+        app.translator = object : com.alideniz.adtmusic.data.LyricsTranslator(app.context, app.http) {
+            override suspend fun translate(songId: String, lines: List<String>): List<String?> = lines.map { l -> table[l] }
+            private val table = lines.toMap()
+        }
+        playing()
+        runBlocking { app.dao.saveLyrics(LyricsEntity(Samples.songs[0].id, lines.withIndex().joinToString("\n") { (i, l) -> "[01:%02d.00]%s".format(i * 7, l.first) }, null, now)) }
+        shot(name, openPlayer = true) { tap("Sözler"); settle() }
+    }
+    @Test fun lyricsTranslated() = translated("19m-soz-ceviri")
+    @Test fun lyricsTranslatedDark() { dark(); translated("19n-soz-ceviri-koyu", "word") }
+
+    @Test fun shareSongCard() {
+        playing()
+        shot("73b-sarki-karti") {
+            tap("Kütüphane"); settle(8); tap("Beğenilenler"); settle(8); tap("Seçenekler"); settle(8)
+            rule.onAllNodes(androidx.compose.ui.test.hasText("Paylaş") and hasClickAction()).onFirst().performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick); settle(16)
+        }
+    }
+    @Test fun homeMixes() { playing(); shot("01b-ana-karisimlar", after = 24) { settle(); rule.onAllNodes(androidx.compose.ui.test.hasScrollToKeyAction()).onFirst().performScrollToKey("karisim") } }
+    @Test fun settingsLiveCover() { app.settings.liveCover.set("back"); com.alideniz.adtmusic.ui.screens.SettingsSection.next = "oynatici"; shot("61b-ayarlar-hareketli-kapak") { tap("Ayarlar"); settle(); repeat(2) { rule.onAllNodes(isRoot()).onFirst().performTouchInput { swipe(androidx.compose.ui.geometry.Offset(centerX, height * 0.75f), androidx.compose.ui.geometry.Offset(centerX, height * 0.3f), 200) }; settle(8) } } }
+
     @Test fun lyricsMissing() {
         app.settings.playerStyle.set("minimal"); playing()
         runBlocking { app.dao.saveLyrics(LyricsEntity(Samples.songs[0].id, null, null, now)) }
@@ -571,4 +599,20 @@ class ScreenshotTest {
         tap("Kütüphane"); settle(8); tap("Beğenilenler"); settle(12); tap("Seçenekler"); settle(8)
         tap("Birden çok seç"); settle(8); tap("Dolunay"); settle(4)
     }
+
+    private val wake get() = Samples.songs[0].let { com.alideniz.adtmusic.core.WakePlan(true, 7, 0, setOf(1, 2, 3, 4, 5), it.id, it.title, it.artist, it.thumbnail, it.durationSec) }
+    @Test fun wakeSheet() { playing(); shot("90-uyan-panel", shortcut = "wake", after = 24) }
+    @Test fun wakeSheetSaved() { dark(); app.wake.set(wake); playing(); shot("90b-uyan-panel-kurulu", shortcut = "wake", after = 24) }
+    private fun ringing(name: String, r: com.alideniz.adtmusic.playback.WakeService.Ringing) {
+        com.alideniz.adtmusic.playback.WakeService.showForTest(r)
+        rule.mainClock.autoAdvance = false
+        try {
+            ActivityScenario.launch(com.alideniz.adtmusic.WakeActivity::class.java).use {
+                settle(20)
+                rule.onAllNodes(isRoot()).onFirst().captureRoboImage(File("build/shots/$name.png").path, roborazziOptions = RoborazziOptions(recordOptions = RoborazziOptions.RecordOptions(resizeScale = 0.6)))
+            }
+        } finally { com.alideniz.adtmusic.playback.WakeService.showForTest(null) }
+    }
+    @Test fun wakeRinging() = ringing("91-uyan-caliyor", com.alideniz.adtmusic.playback.WakeService.Ringing(wake))
+    @Test fun wakeFallback() = ringing("91b-uyan-yedek", com.alideniz.adtmusic.playback.WakeService.Ringing(wake, fallback = true))
 }

@@ -78,6 +78,7 @@ class Settings(context: Context) {
             "bt_auto_play", "instant_always", "offline_lists", "pinned_lists", "seen_news", "seen_wrapped",
             "watcher_cursor", "artist_urls", "artist_last_seen", "last_weekly_notice", "last_update_check",
             "last_queue", "last_index", "last_position", "last_shuffle", "last_repeat", "last_order",
+            "wake_alarm", "wake_at",
         )
     }
 
@@ -241,12 +242,18 @@ class Settings(context: Context) {
     /** "accent" veya "ink": çalan satırın vurgu rengi */
     val lyricsHighlight = Pref("lyrics_highlight", "accent")
     val lyricsBlur = Pref("lyrics_blur", false)
+    /** Yabancı sözlerin altında Türkçesi */
+    val lyricsTranslate = Pref("lyrics_translate", false)
 
     // Oynatıcı görselleri
     /** "off", "bars" veya "wave" */
     val visualizerStyle = Pref("visualizer_style", "off")
     /** "off", "breathe" veya "beat" */
     val coverAnimation = Pref("cover_animation", "breathe")
+    /** Hareketli kapak (şarkının klibinden kısa, sessiz bir döngü): "off", "cover" (kapakta) veya "back" (arka planda) */
+    val liveCover = Pref("live_cover", "off")
+    /** Hareketli kapak mobil veride inmesin. */
+    val liveCoverWifi = Pref("live_cover_wifi", true)
 
     // Güncelleme
     val autoUpdateCheck = Pref("auto_update_check", true)
@@ -269,4 +276,8 @@ class Settings(context: Context) {
     val lastRepeat = Pref("last_repeat", 0)
     /** Karıştırma açıkken çalma düzeni (virgülle ayrılmış yerler). */
     val lastOrder = Pref("last_order", "")
+
+    /** "Şarkıyla uyan" alarmı (JSON) ve kurulduğu an. Bu telefona özgüdür. */
+    val wakeAlarm = Pref("wake_alarm", "")
+    val wakeAt = Pref("wake_at", 0L)
 }

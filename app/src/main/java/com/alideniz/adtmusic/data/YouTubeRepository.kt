@@ -86,8 +86,14 @@ open class YouTubeRepository(
 
     open suspend fun search(query: String, filter: SearchFilter): SearchPage = withContext(Dispatchers.IO) {
         val handler = yt.searchQHFactory.fromQuery(query, listOf(filter.key), "")
-        val info = SearchInfo.getInfo(yt, handler)
-        val items = info.relatedItems.mapNotNull { it.toSearchItem(filter) }
+        var info = SearchInfo.getInfo(yt, handler)
+        var items = info.relatedItems.mapNotNull { it.toSearchItem(filter) }
+        // YouTube Music ara sıra olan şarkıya da "sonuç yok" diyor; aynı arama hemen ardından geliyor
+        if (items.isEmpty() && filter == SearchFilter.SONGS && query.length >= 3) {
+            kotlinx.coroutines.delay(350)
+            info = SearchInfo.getInfo(yt, handler)
+            items = info.relatedItems.mapNotNull { it.toSearchItem(filter) }
+        }
         SearchPage(
             items = items,
             cursor = info.nextPage?.let { SearchCursor(handler, it) },
@@ -364,6 +370,25 @@ open class YouTubeRepository(
             expiresAtMs = StreamUrl.expiresAtMs(url) ?: (System.currentTimeMillis() + 3 * 3600 * 1000L),
         )
     }
+
+    /** Hareketli kapağın sessiz görüntü akışı. Şarkı çalmaktan önemsizdir: YouTube sınırladıysa hiç denenmez. */
+    open fun resolveClip(videoId: String, maxHeight: Int): ResolvedStream {
+        if (!guard.backgroundAllowed) throw YouTubeLimitedException("YouTube sınırladı")
+        return try {
+            fast?.resolveVideo(videoId, maxHeight)
+        } catch (e: YouTubeLimitedException) {
+            guard.reportLimited(e.message ?: "YouTube sınırladı")
+            throw e
+        } ?: throw UnplayableException("Klip görüntüsü bulunamadı")
+    }
+
+    /** Klip izleme: görüntü ve ses akışı. Kullanıcı istediği için bekleme süresinde de denenir. */
+    open fun resolveWatch(videoId: String, maxHeight: Int): Pair<ResolvedStream, ResolvedStream> = try {
+        fast?.resolveWatch(videoId, maxHeight)?.also { guard.reportOk() }
+    } catch (e: YouTubeLimitedException) {
+        guard.reportLimited(e.message ?: "YouTube sınırladı")
+        throw e
+    } ?: throw UnplayableException("Klip bulunamadı")
 
     private val locks = ConcurrentHashMap<String, Any>()
 

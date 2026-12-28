@@ -234,10 +234,14 @@ fun ApplePlayerScreen() {
     val colors = appleColors(AdtTheme.colors)
 
     AutoOpenLyrics(song, placement)
+    BarIcons(white = true)
+    val liveMode by app.settings.liveCover.flow.collectAsState()
+    var clipBack by remember { mutableStateOf(false) }
 
     CompositionLocalProvider(LocalAdtColors provides colors) {
         Box(Modifier.fillMaxSize()) {
-            MeshBackground(song.thumbnail, Color.Black.copy(alpha = 0.32f), running = state.isPlaying)
+            MeshBackground(song.thumbnail, Color.Black.copy(alpha = 0.32f), running = state.isPlaying && !clipBack)
+            if (liveMode == "back") LiveBackdrop(song, state.isPlaying, enabled = !ui.lyricsMode) { clipBack = it }
             Column(
                 Modifier
                     .fillMaxSize()
@@ -312,6 +316,7 @@ fun ApplePlayerScreen() {
                                     fraction = when (coverSize) { "small" -> 0.62f; "medium" -> 0.82f; else -> 1f },
                                     modifier = Modifier.fillMaxWidth().weight(1f),
                                     onLike = { if (!liked) toggleLike(app, scope, song, false) },
+                                    live = liveMode == "cover", hidden = clipBack,
                                 )
                                 Spacer(Modifier.height(26.dp))
                             }
@@ -410,7 +415,7 @@ private fun toggleLike(app: com.alideniz.adtmusic.AppContainer, scope: kotlinx.c
 
 /** Çalarken tam boy, duraklayınca hafifçe küçülen yuvarlak köşeli kapak. */
 @Composable
-private fun AppleCover(song: Song, state: PlayerUiState, fraction: Float, modifier: Modifier, onLike: () -> Unit) {
+private fun AppleCover(song: Song, state: PlayerUiState, fraction: Float, modifier: Modifier, live: Boolean, hidden: Boolean, onLike: () -> Unit) {
     val app = LocalContext.current.container
     val scope = rememberCoroutineScope()
     val still = AdtTheme.reduceMotion
@@ -420,6 +425,7 @@ private fun AppleCover(song: Song, state: PlayerUiState, fraction: Float, modifi
         label = "appleCoverScale",
     )
     val shadow by animateDpAsState(if (state.isPlaying) 28.dp else 10.dp, tween(400), label = "appleShadow")
+    val plain by animateFloatAsState(if (hidden) 0f else 1f, tween(500), label = "applePlain")
     val offset = remember { Animatable(0f) }
     var heart by remember { mutableIntStateOf(0) }
     val heartAlpha = remember { Animatable(0f) }
@@ -438,7 +444,7 @@ private fun AppleCover(song: Song, state: PlayerUiState, fraction: Float, modifi
                     alpha = 1f - (abs(offset.value) / 900f).coerceIn(0f, 0.6f)
                 }
                 .fullCoverSpot(side * 0.035f + 4.dp)
-                .shadow(shadow, shape, ambientColor = Color.Black, spotColor = Color.Black)
+                .shadow(if (hidden || plain < 1f) 0.dp else shadow, shape, ambientColor = Color.Black, spotColor = Color.Black)
                 .clip(shape)
                 .pointerInput(song.id) {
                     detectHorizontalDragGestures(
@@ -463,7 +469,11 @@ private fun AppleCover(song: Song, state: PlayerUiState, fraction: Float, modifi
                     )
                 },
         ) {
-            LargeCover(song.thumbnail, Modifier.fillMaxSize(), shape = shape, contentDescription = song.title)
+            if (plain > 0f) {
+                val look = Modifier.fillMaxSize().graphicsLayer { alpha = plain }
+                if (live) LiveCover(song, state.isPlaying, look, shape)
+                else LargeCover(song.thumbnail, look, shape = shape, contentDescription = song.title)
+            }
             Box(Modifier.fillMaxSize().graphicsLayer { alpha = heartAlpha.value }, contentAlignment = Alignment.Center) {
                 AdtIcon(AdtIcons.HeartFilled, null, tint = Color.White, size = 96.dp)
             }

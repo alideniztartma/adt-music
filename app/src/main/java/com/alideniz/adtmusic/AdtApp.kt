@@ -127,7 +127,13 @@ class AppContainer(val context: Context) {
     /** Testlerde ağsız bir taklidi konur. */
     var youtube = YouTubeRepository(com.alideniz.adtmusic.data.FastResolver(settings), guard)
         @androidx.annotation.VisibleForTesting set
+    /** Hareketli kapaklar (ayardan açılır). Testlerde taklidi konur. */
+    var clips = com.alideniz.adtmusic.data.Clips(context, guard)
+        @androidx.annotation.VisibleForTesting set
     val lyrics = LyricsRepository(http, dao)
+    /** Sözlerin Türkçesi (ayardan açılır). Testlerde taklidi konur. */
+    var translator = com.alideniz.adtmusic.data.LyricsTranslator(context, http)
+        @androidx.annotation.VisibleForTesting set
     val notWanted = com.alideniz.adtmusic.data.NotWanted(settings, appScope)
     /** Karaoke (vokali kıs). Kaydedilmez: uygulama yeniden açılınca şarkılar asıl hâliyle çalar. */
     val karaoke = kotlinx.coroutines.flow.MutableStateFlow(false)
@@ -145,6 +151,8 @@ class AppContainer(val context: Context) {
     /** Başka bir ekrandan aramaya gönderilen sorgu (ör. etiketler). */
     val pendingSearch = kotlinx.coroutines.flow.MutableStateFlow<String?>(null)
     val sleepTimer = SleepTimer(appScope)
+    /** Seçilen şarkıyla çalan alarm. */
+    val wake = com.alideniz.adtmusic.playback.WakeAlarm(context, settings)
     val player = PlayerConnection(context, appScope)
 
     private val _messages = MutableSharedFlow<UiMessage>(extraBufferCapacity = 8)

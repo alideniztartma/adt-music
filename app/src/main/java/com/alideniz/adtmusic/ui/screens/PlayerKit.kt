@@ -59,6 +59,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
@@ -174,6 +175,7 @@ fun StylePlayerFrame(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     // Aşağı çekince kapanma bütün oynatıcılarda ortaktır (PlayerSheet)
+    BarIcons(white = colors.paper.luminance() < 0.4f)
     CompositionLocalProvider(LocalAdtColors provides colors) {
         Box(Modifier.fillMaxSize().background(colors.paper)) {
             background()
@@ -567,6 +569,33 @@ fun rememberSpin(playing: Boolean, degreesPerSecond: Float): FloatState {
         }
     }
     return angle
+}
+
+/**
+ * Saat ve pil simgeleri oynatıcının kendi zemininde okunsun: koyu zeminde beyaz, açık zeminde siyah.
+ * Uygulamanın teması başka renkteyse simgeler zeminde kayboluyordu. null: temanınki kalsın.
+ */
+@Composable
+fun BarIcons(white: Boolean?) {
+    val view = androidx.compose.ui.platform.LocalView.current
+    val dark = isDarkTheme()
+    androidx.compose.runtime.DisposableEffect(white, dark, view) {
+        val window = generateSequence(view.context) { (it as? android.content.ContextWrapper)?.baseContext }
+            .filterIsInstance<android.app.Activity>().firstOrNull()?.window
+        val bars = window?.let { androidx.core.view.WindowCompat.getInsetsController(it, view) }
+        fun set(light: Boolean) { bars?.isAppearanceLightStatusBars = light; bars?.isAppearanceLightNavigationBars = light }
+        val change = white != null && white != dark
+        if (change) set(!white!!)
+        onDispose { if (change) set(!dark) }
+    }
+}
+
+/** Uygulamanın teması koyu mu (oynatıcının kendi renkleri değil). */
+@Composable
+private fun isDarkTheme(): Boolean {
+    val app = LocalContext.current.container
+    val t by app.settings.theme.flow.collectAsState()
+    return when (t) { "dark" -> true; "light" -> false; else -> androidx.compose.foundation.isSystemInDarkTheme() }
 }
 
 /** Arka plan hareketinin hızı (ayar). 0 = durgun. */

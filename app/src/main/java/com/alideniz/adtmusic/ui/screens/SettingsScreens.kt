@@ -378,6 +378,8 @@ fun SettingsScreen() {
     val showFps by s.showFps.flow.collectAsState()
     val visualizer by s.visualizerStyle.flow.collectAsState()
     val coverAnim by s.coverAnimation.flow.collectAsState()
+    val liveCover by s.liveCover.flow.collectAsState()
+    val liveWifi by s.liveCoverWifi.flow.collectAsState()
     val releaseNotify by s.releaseNotifications.flow.collectAsState()
     val weeklyNotify by s.weeklyNotification.flow.collectAsState()
     val mobileQuality by s.mobileQuality.flow.collectAsState()
@@ -393,6 +395,7 @@ fun SettingsScreen() {
     val lyricsUpper by s.lyricsUppercase.flow.collectAsState()
     val lyricsHighlight by s.lyricsHighlight.flow.collectAsState()
     val lyricsBlur by s.lyricsBlur.flow.collectAsState()
+    val lyricsTranslate by s.lyricsTranslate.flow.collectAsState()
     val btPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         if (granted) { s.btAutoPlay.set(true); app.toast("Bluetooth bağlanınca müzik kendiliğinden başlayacak") }
         else app.toast("Bluetooth izni olmadan bağlantı algılanamaz")
@@ -612,6 +615,18 @@ fun SettingsScreen() {
                     coverAnim,
                 ) { s.coverAnimation.set(it) }
                 Choice(
+                    "Hareketli kapak",
+                    listOf("off" to "Kapalı", "cover" to "Kapakta", "back" to "Arka planda"),
+                    liveCover,
+                ) { s.liveCover.set(it) }
+                Note(
+                    "Resmî klibi olan şarkılarda klipten kısa, sessiz bir bölüm döner. Klibi olmayan şarkıda kapak olduğu gibi kalır. " +
+                        "Her yeni şarkıda yaklaşık 1 MB indirir; pil tasarrufunda, pil %15'in altındayken ve sözler açıkken durur.",
+                )
+                if (liveCover != "off") {
+                    SwitchRow("Hareketli kapağı yalnız Wi-Fi'da indir", "Daha önce inmiş olanlar mobil veride de oynar.", liveWifi) { s.liveCoverWifi.set(it) }
+                }
+                Choice(
                     "Ses görselleştirici",
                     listOf("off" to "Kapalı", "bars" to "Çubuklar", "wave" to "Dalga"),
                     visualizer,
@@ -642,6 +657,7 @@ fun SettingsScreen() {
                 Choice("Kalınlık", listOf("medium" to "İnce", "bold" to "Kalın", "extrabold" to "Çok kalın"), lyricsWeight) { s.lyricsWeight.set(it) }
                 Choice("Satır aralığı", listOf("tight" to "Sıkı", "normal" to "Normal", "wide" to "Geniş"), lyricsSpacing) { s.lyricsSpacing.set(it) }
                 Choice("Çalan satırın rengi", listOf("accent" to "Vurgu rengi", "ink" to "Yazı rengi"), lyricsHighlight) { s.lyricsHighlight.set(it) }
+                SwitchRow("Sözlerin Türkçesi", "Yabancı şarkılarda her satırın altında küçük yazıyla durur. Google Çeviri kullanır, yalnız söz metni gönderilir.", lyricsTranslate) { s.lyricsTranslate.set(it) }
                 SwitchRow("BÜYÜK HARF", "Sözleri büyük harfle gösterir.", lyricsUpper) { s.lyricsUppercase.set(it) }
                 SwitchRow("Uzak satırları bulanıklaştır", "Çalan satıra odaklanır (Android 12 ve üstü).", lyricsBlur) { s.lyricsBlur.set(it) }
                 SwitchRow("Sözler açıkken ekran kapanmasın", null, keepScreen) { s.keepScreenOnLyrics.set(it) }
@@ -732,6 +748,12 @@ fun SettingsScreen() {
                         else -> "Kalan ${formatMs(r ?: 0L)}"
                     },
                 ) { ui.show(SheetSpec.SleepTimer) }
+                Line()
+                val wake by app.wake.plan.collectAsState()
+                NavRow(
+                    "Şarkıyla uyan",
+                    wake?.takeIf { it.on }?.let { "${it.clock} · ${com.alideniz.adtmusic.core.WakePlan.daysText(it.days)}" } ?: "Kapalı",
+                ) { ui.show(SheetSpec.Wake()) }
             }
 
         }
@@ -904,7 +926,7 @@ private val SETTINGS_SECTIONS = listOf(
     SettingsCategory("oynatici", "Oynatıcı", "Stil, arka plan, kapak, görselleştirici", AdtIcons.Play),
     SettingsCategory("sozler", "Sözler", "Animasyon, yazı, hizalama", AdtIcons.Lyrics),
     SettingsCategory("animasyon", "Animasyon ve akıcılık", "Kare hızı, geçişler, efektler, titreşim", AdtIcons.Speed),
-    SettingsCategory("calma", "Çalma ve ses", "Kalite, geçiş, ekolayzer, uyku zamanlayıcı", AdtIcons.Equalizer),
+    SettingsCategory("calma", "Çalma ve ses", "Kalite, geçiş, ekolayzer, uyku ve alarm", AdtIcons.Equalizer),
     SettingsCategory("depolama", "İndirme ve depolama", "Önbellek, indirilenler, Wi-Fi", AdtIcons.Download),
     SettingsCategory("kutuphane", "Kütüphane ve yedek", "İstatistik, rozetler, liste aktar, yedekle", AdtIcons.Library),
     SettingsCategory("bildirimler", "Bildirimler", "Yeni çıkanlar, haftalık özet, davetler", AdtIcons.Comment),
@@ -936,6 +958,8 @@ internal val SETTINGS_INDEX = listOf(
     "oynatici" to "Sözler nerede görünsün",
     "oynatici" to "Ses çubuğu",
     "oynatici" to "Kapak animasyonu",
+    "oynatici" to "Hareketli kapak",
+    "oynatici" to "Hareketli kapağı yalnız Wi-Fi'da indir",
     "oynatici" to "Ses görselleştirici",
     "sozler" to "Söz animasyonu",
     "sozler" to "Hizalama",
@@ -943,6 +967,7 @@ internal val SETTINGS_INDEX = listOf(
     "sozler" to "Kalınlık",
     "sozler" to "Satır aralığı",
     "sozler" to "Çalan satırın rengi",
+    "sozler" to "Sözlerin Türkçesi",
     "sozler" to "BÜYÜK HARF",
     "sozler" to "Uzak satırları bulanıklaştır",
     "sozler" to "Sözler açıkken ekran kapanmasın",
@@ -965,6 +990,7 @@ internal val SETTINGS_INDEX = listOf(
     "calma" to "Hız ve ton",
     "calma" to "Ekolayzer",
     "calma" to "Uyku zamanlayıcısı",
+    "calma" to "Şarkıyla uyan",
     "depolama" to "Akıllı önbellek",
     "depolama" to "Önbelleği temizle",
     "depolama" to "Yalnızca Wi-Fi ile indir",
