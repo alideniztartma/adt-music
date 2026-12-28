@@ -91,6 +91,9 @@ class Crossfade(
         machine.tick(SystemClock.elapsedRealtime())
     }
 
+    /** Geçiş henüz başlamadı. */
+    val waiting: Boolean get() = machine.phase == CrossfadeMachine.Phase.IDLE
+
     fun onSeek() = machine.onSeek()
 
     fun onTransition(auto: Boolean) = machine.onTransition(auto)
