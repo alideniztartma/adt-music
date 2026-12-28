@@ -207,6 +207,12 @@ class AdtDownloadService : DownloadService(
 
     override fun getScheduler(): Scheduler? = null
 
+    /**
+     * Android 15 arka plandaki uzun indirmeye günde 6 saat verir; süre dolunca servis durmazsa uygulamayı çökertir.
+     * Kalanlar sırada bekler, uygulama açılınca sürer.
+     */
+    override fun onTimeout(startId: Int, fgsType: Int) = stopSelf()
+
     override fun getForegroundNotification(
         downloads: MutableList<Download>,
         notMetRequirements: Int,
