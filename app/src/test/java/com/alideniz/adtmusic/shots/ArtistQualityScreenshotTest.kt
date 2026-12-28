@@ -100,7 +100,9 @@ class ArtistQualityScreenshotTest {
             tap("Ara")
             settle()
             beforeTap()
-            tap(name)
+            // The search text field also contains the artist name; select only the artist result row.
+            rule.onAllNodes(hasText(name) and hasText("Sanatçı") and hasClickAction())
+                .onFirst().performSemanticsAction(SemanticsActions.OnClick)
             settle(22)
             checks()
         }
