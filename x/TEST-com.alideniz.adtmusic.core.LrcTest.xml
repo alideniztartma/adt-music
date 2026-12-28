@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.alideniz.adtmusic.core.LrcTest" tests="10" skipped="0" failures="0" errors="0" timestamp="2026-12-28T21:40:55.504Z" hostname="runnervmee2he" time="0.008">
+  <properties/>
+  <testcase name="elleKaydirma" classname="com.alideniz.adtmusic.core.LrcTest" time="0.005"/>
+  <testcase name="calgiAralari" classname="com.alideniz.adtmusic.core.LrcTest" time="0.001"/>
+  <testcase name="temelSatirlar" classname="com.alideniz.adtmusic.core.LrcTest" time="0.0"/>
+  <testcase name="oAnkiSatir" classname="com.alideniz.adtmusic.core.LrcTest" time="0.0"/>
+  <testcase name="suresiUymayanSenkronSozKullanilmaz" classname="com.alideniz.adtmusic.core.LrcTest" time="0.0"/>
+  <testcase name="satirSuresi" classname="com.alideniz.adtmusic.core.LrcTest" time="0.0"/>
+  <testcase name="kelimeZamanlariSaklanir" classname="com.alideniz.adtmusic.core.LrcTest" time="0.0"/>
+  <testcase name="baslikTemizleme" classname="com.alideniz.adtmusic.core.LrcTest" time="0.0"/>
+  <testcase name="kaydirmaVeKelimeZamanlari" classname="com.alideniz.adtmusic.core.LrcTest" time="0.001"/>
+  <testcase name="birSatirdaCokZaman" classname="com.alideniz.adtmusic.core.LrcTest" time="0.0"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>
