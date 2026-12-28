@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.alideniz.adtmusic.WrappedTest" tests="19" skipped="0" failures="0" errors="0" timestamp="2026-12-28T22:34:08.819Z" hostname="runnervmee2he" time="0.108">
+  <properties/>
+  <testcase name="wrappedHizlandirmaMevcutKaredenYumusakIlerler" classname="com.alideniz.adtmusic.WrappedTest" time="0.01"/>
+  <testcase name="wrappedEşitCalmadaOlculenGercekSureTieBreakVeQuizYok" classname="com.alideniz.adtmusic.WrappedTest" time="0.023"/>
+  <testcase name="wrappedSanatciDegisimiYeterliIkiDonemdeCikar" classname="com.alideniz.adtmusic.WrappedTest" time="0.007"/>
+  <testcase name="zamanDilimiGunBaslangiciYazSaatiGecisindeYerelGunleUyusur" classname="com.alideniz.adtmusic.WrappedTest" time="0.01"/>
+  <testcase name="wrappedYeniKesifUcFarkliGunVeDortCalmaIster" classname="com.alideniz.adtmusic.WrappedTest" time="0.007"/>
+  <testcase name="ayOzeti" classname="com.alideniz.adtmusic.WrappedTest" time="0.001"/>
+  <testcase name="wrappedGeriDonusYalnizcaDonemIciGecerliKayitlarda" classname="com.alideniz.adtmusic.WrappedTest" time="0.001"/>
+  <testcase name="seri" classname="com.alideniz.adtmusic.WrappedTest" time="0.001"/>
+  <testcase name="eskiKayitlaraSureUydurulmaz" classname="com.alideniz.adtmusic.WrappedTest" time="0.001"/>
+  <testcase name="anaSayfadaBirKezOneCikar" classname="com.alideniz.adtmusic.WrappedTest" time="0.002"/>
+  <testcase name="wrappedListesiYuzFarkliSarkiGorselBesSarki" classname="com.alideniz.adtmusic.WrappedTest" time="0.023"/>
+  <testcase name="haftaIstatistigi" classname="com.alideniz.adtmusic.WrappedTest" time="0.005"/>
+  <testcase name="tumZamanlardaTakvimSonYiliSeriTumGecmisiKapsar" classname="com.alideniz.adtmusic.WrappedTest" time="0.001"/>
+  <testcase name="wrappedSanatciDegisimiBeraberlikteVeTekGundeYok" classname="com.alideniz.adtmusic.WrappedTest" time="0.005"/>
+  <testcase name="veriYoksaOzetYok" classname="com.alideniz.adtmusic.WrappedTest" time="0.0"/>
+  <testcase name="yeniKullanicidaOrtalamaVeAylar" classname="com.alideniz.adtmusic.WrappedTest" time="0.002"/>
+  <testcase name="ocaktaBitenYil" classname="com.alideniz.adtmusic.WrappedTest" time="0.001"/>
+  <testcase name="kisaDinlemelerGunlukToplamdaKaybolmaz" classname="com.alideniz.adtmusic.WrappedTest" time="0.0"/>
+  <testcase name="anaSayfaKaydedilipAcilir" classname="com.alideniz.adtmusic.WrappedTest" time="0.004"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>
