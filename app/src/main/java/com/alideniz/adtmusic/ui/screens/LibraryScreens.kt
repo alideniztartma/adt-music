@@ -107,10 +107,10 @@ fun LibraryScreen() {
         }
     )
 
-    LazyColumn(Modifier.fillMaxSize(), state = listState) {
+    LazyColumn(Modifier.fillMaxSize().statusBarsPadding(), state = listState) {
         item {
             Row(
-                Modifier.fillMaxWidth().statusBarsPadding().padding(start = 20.dp, end = 8.dp, top = 16.dp),
+                Modifier.fillMaxWidth().padding(start = 20.dp, end = 8.dp, top = 16.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Txt("Kütüphane", AdtTheme.type.display, modifier = Modifier.weight(1f))
