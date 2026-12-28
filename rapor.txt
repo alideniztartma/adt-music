@@ -1,0 +1,16 @@
+Performing Streamed Install
+Success
+şema (5,) ['id', 'title', 'artist', 'thumbnail', 'duration', 'artistUrl', 'likedAt', 'playCount', 'lastPlayedAt', 'totalPlayMs', 'addedAt']
+exo tabloları ['android_metadata', 'ExoPlayerVersions', 'ExoPlayerCacheIndex613b8bd49e284af9', 'ExoPlayerDownloads', 'ExoPlayerCacheFileMetadata613b8bd49e284af9', 'ExoPlayerCacheIndexe1f2165423001f1', 'ExoPlayerCacheFileMetadatae1f2165423001f1'] uid e1f2165423001f1
+ffmpeg 0 
+ffmpeg 0 
+klip boyları {'klipsabit11.mp4': 171130, 'klipnormal1.mp4': 12060250}
+ffmpeg 0 
+klipten önce ('PLAYING(3)', '6082')
+  BULUNAMADI: Klibi izle
+  BULUNAMADI: Klibi izle
+çökme yok: klip kapatma
+  BULUNAMADI: Klibi izle
+çökme yok: internetsiz klip
+  BULUNAMADI: Paylaş
+çökme yok: şarkı kartı
