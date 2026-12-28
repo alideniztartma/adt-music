@@ -199,7 +199,10 @@ private fun ClipLoop(
             p.repeatMode = Player.REPEAT_MODE_ONE
             p.setMediaSource(
                 // "Yeter mi?" diye 1 MB'ta bir değil 48 KB'ta bir bakılır: 9 saniyelik döngü için dakikalık görüntü inmez
-                ProgressiveMediaSource.Factory(source).setContinueLoadingCheckIntervalBytes(48 * 1024).createMediaSource(
+                ProgressiveMediaSource.Factory(source).setContinueLoadingCheckIntervalBytes(48 * 1024)
+                    // Klip süs: YouTube yanıt vermezse bir kez daha denenir, üstelenmez (şarkının kendi istekleri önemli)
+                    .setLoadErrorHandlingPolicy(androidx.media3.exoplayer.upstream.DefaultLoadErrorHandlingPolicy(1))
+                    .createMediaSource(
                     MediaItem.fromUri(app.media.clipUri(clip.videoId, lines))
                 ).let { inner ->
                     androidx.media3.exoplayer.source.ClippingMediaSource(inner, part.first * 1000, part.last * 1000)
