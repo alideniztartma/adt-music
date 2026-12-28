@@ -23,6 +23,34 @@ data class TimelineBucket(val label: String, val title: String, val minutes: Lon
 @Immutable
 data class Obsession(val song: Song, val dayStart: Long, val plays: Int)
 
+/** İki gerçek çalma arasındaki yerel takvim günü farkı. */
+@Immutable
+data class ComebackInsight(
+    val song: Song,
+    val previousPlayedAt: Long,
+    val returnedAt: Long,
+    val gapDays: Int,
+)
+
+/** İlk ve son aktif kayıt aralığında farklı, açık ara en çok çalınan sanatçılar. */
+@Immutable
+data class ArtistShiftInsight(
+    val early: RankedArtist,
+    val late: RankedArtist,
+    /** Bu yerel gece yarısından önce erken, itibarıyla geç dönem. */
+    val splitAt: Long,
+    val earlyTotalPlays: Int,
+    val lateTotalPlays: Int,
+)
+
+/** Seçili ay/yılda ilk kez kaydı olan ve farklı günlerde tekrar açılan sanatçı. */
+@Immutable
+data class DiscoveryRepeatInsight(
+    val artist: RankedArtist,
+    val firstPlayedAt: Long,
+    val activeDays: Int,
+)
+
 @Immutable
 data class Trait(val axis: String, val side: String, val detail: String, val score: Float)
 
@@ -54,7 +82,7 @@ data class WrappedData(
     val bigDay: Pair<Long, Long>?,
     // ---- sıralamalar
     val topSongs: List<RankedSong>,
-    /** "Listeye kaydet" için en çok çalınan 30 şarkı. */
+    /** "Listeye kaydet" için en çok çalınan, birbirinden farklı en fazla 100 şarkı. */
     val playlistSongs: List<Song>,
     val topSongFirstPlay: Long,
     val topArtists: List<RankedArtist>,
@@ -65,6 +93,10 @@ data class WrappedData(
     val newSongs: Int,
     val topNewArtist: RankedArtist?,
     val firstEver: Pair<Song, Long>?,
+    // ---- yalnızca yeterli gerçek veri varsa sürpriz hikâyeleri
+    val comeback: ComebackInsight?,
+    val artistShift: ArtistShiftInsight?,
+    val discoveryRepeat: DiscoveryRepeatInsight?,
     // ---- saat ve günler
     val hourPlays: List<Int>,
     val weekdayMinutes: List<Long>,
@@ -143,6 +175,78 @@ internal fun HistoryRow.ms(): Long = listenedMs.coerceAtLeast(0L)
 
 internal fun HistoryRow.valid() = listenedMs < 0 || listenedMs >= 30_000L
 
+private fun groupArtists(rows: List<HistoryRow>) =
+    rows.filter { it.song.artist.isNotBlank() }.groupBy { it.song.artist }
+
+private fun rankArtists(groups: Map<String, List<HistoryRow>>): List<RankedArtist> {
+    val measured = groups.mapValues { (_, listens) -> listens.sumOf { it.ms() } }
+    return groups.map { (name, listens) ->
+        RankedArtist(
+            name = name,
+            plays = listens.size,
+            minutes = measured.getValue(name) / 60_000L,
+            songs = listens.map { it.song.id }.distinct().size,
+            thumb = listens.firstNotNullOfOrNull { it.song.thumbnail },
+        )
+    }.sortedWith(compareByDescending<RankedArtist> { it.plays }
+        .thenByDescending { measured.getValue(it.name) }.thenBy { it.name })
+}
+
+/** Yalnızca seçili dönemdeki geçerli, art arda iki aynı şarkı kaydı. */
+private fun findComeback(
+    bySong: Map<String, List<HistoryRow>>,
+    songOf: Map<String, Song>,
+): ComebackInsight? = bySong.asSequence().flatMap { (id, listens) ->
+    listens.asSequence().zipWithNext { previous, returned ->
+        val gap = epochDay(returned.playedAt) - epochDay(previous.playedAt)
+        if (gap >= 7) ComebackInsight(
+            songOf.getValue(id), previous.playedAt, returned.playedAt, gap.coerceAtMost(Int.MAX_VALUE.toLong()).toInt(),
+        ) else null
+    }.filterNotNull()
+}.minWithOrNull(compareByDescending<ComebackInsight> { it.gapDays }
+    .thenBy { it.returnedAt }.thenBy { it.song.id }.thenBy { it.previousPlayedAt })
+
+private fun findArtistShift(rows: List<HistoryRow>): ArtistShiftInsight? {
+    val first = epochDay(rows.first().playedAt)
+    val last = epochDay(rows.last().playedAt)
+    if (last - first < 7) return null
+    val splitDay = first + (last - first + 1) / 2
+    val (early, late) = rows.partition { epochDay(it.playedAt) < splitDay }
+
+    // Tek günlük bir oturum veya birkaç rastgele çalma "dönem değişimi" olmaz.
+    fun clearLeader(half: List<HistoryRow>): RankedArtist? {
+        if (half.size < 5 || half.map { epochDay(it.playedAt) }.distinct().size < 2) return null
+        val ranked = rankArtists(groupArtists(half))
+        val top = ranked.firstOrNull() ?: return null
+        if (top.plays < 3 || top.plays.toLong() * 3 < half.size ||
+            top.plays <= (ranked.getOrNull(1)?.plays ?: 0)) return null
+        return top
+    }
+
+    val firstLeader = clearLeader(early) ?: return null
+    val lastLeader = clearLeader(late) ?: return null
+    if (firstLeader.name == lastLeader.name) return null
+    return ArtistShiftInsight(firstLeader, lastLeader, dayStartMs(splitDay), early.size, late.size)
+}
+
+private fun findDiscoveryRepeat(
+    period: WrappedPeriod,
+    since: Long,
+    artistsRanked: List<RankedArtist>,
+    byArtist: Map<String, List<HistoryRow>>,
+    firstPlayArtist: Map<String, Long>,
+): DiscoveryRepeatInsight? {
+    // Tüm geçmişte herkes ilk kez duyulmuş olur; bu hikâye yeni keşif iddiasında bulunmasın.
+    if (period == WrappedPeriod.ALL) return null
+    return artistsRanked.asSequence().mapNotNull { artist ->
+        val first = firstPlayArtist[artist.name] ?: return@mapNotNull null
+        if (first < since || artist.plays < 4) return@mapNotNull null
+        val days = byArtist.getValue(artist.name).map { epochDay(it.playedAt) }.distinct().size
+        if (days < 3) null else DiscoveryRepeatInsight(artist, first, days)
+    }.minWithOrNull(compareByDescending<DiscoveryRepeatInsight> { it.activeDays }
+        .thenByDescending { it.artist.plays }.thenBy { it.artist.name }.thenBy { it.firstPlayedAt })
+}
+
 /**
  * @param now Dönemin bittiği an (bkz. [wrappedUntil]); sonrası sayılmaz.
  * @param history Bütün dinleme geçmişi (keşifleri bulmak için gerekir).
@@ -170,24 +274,20 @@ fun computeWrapped(
 
     // ---------------------------------------------------------------- sıralamalar
     val bySong = rows.groupBy { it.song.id }
-    val topSongs = bySong.map { (id, l) -> RankedSong(songOf.getValue(id), l.size, l.sumOf { it.ms() } / 60_000L) }
-        .sortedWith(compareByDescending<RankedSong> { it.plays }.thenByDescending { it.minutes }.thenBy { it.song.id })
-        .take(30)
-    val byArtist = rows.filter { it.song.artist.isNotBlank() }.groupBy { it.song.artist }
-    val artistsRanked = byArtist.map { (name, l) ->
-        RankedArtist(
-            name = name,
-            plays = l.size,
-            minutes = l.sumOf { it.ms() } / 60_000L,
-            songs = l.map { it.song.id }.distinct().size,
-            thumb = l.firstNotNullOfOrNull { it.song.thumbnail },
-        )
-    }.sortedWith(compareByDescending<RankedArtist> { it.plays }.thenByDescending { it.minutes }.thenBy { it.name })
+    val measuredBySong = bySong.mapValues { (_, listens) -> listens.sumOf { it.ms() } }
+    val topSongs = bySong.map { (id, listens) ->
+        RankedSong(songOf.getValue(id), listens.size, measuredBySong.getValue(id) / 60_000L)
+    }.sortedWith(compareByDescending<RankedSong> { it.plays }
+        .thenByDescending { measuredBySong.getValue(it.song.id) }.thenBy { it.song.id })
+        .take(100)
+    val byArtist = groupArtists(rows)
+    val artistsRanked = rankArtists(byArtist)
     val topArtists = artistsRanked.take(5)
     val topArtistShare = topArtists.firstOrNull()?.let { (it.plays * 100f / rows.size).toInt() } ?: 0
     val topSongFirstPlay = topSongs.firstOrNull()?.let { t -> rows.first { it.song.id == t.song.id }.playedAt } ?: now
 
-    val quizOptions = if (artistsRanked.size >= 3) {
+    // Aynı çalma sayısıyla zirveyi paylaşan iki sanatçı varsa tek doğru cevaplı bir quiz üretme.
+    val quizOptions = if (artistsRanked.size >= 3 && artistsRanked[0].plays > artistsRanked[1].plays) {
         val distractors = listOf(artistsRanked[1], artistsRanked[minOf(artistsRanked.size - 1, 3)])
             .map { it.name }.distinct()
         val extra = if (distractors.size < 2) listOf(artistsRanked[2].name) else emptyList()
@@ -236,6 +336,9 @@ fun computeWrapped(
     val newSongs = firstPlaySong.count { it.value >= since }
     val topNewArtist = artistsRanked.firstOrNull { it.name in newArtistSet }
     val firstEver = all.filter { it.valid() }.minByOrNull { it.playedAt }?.let { it.song.toSong() to it.playedAt }
+    val comeback = findComeback(bySong, songOf)
+    val artistShift = findArtistShift(rows)
+    val discoveryRepeat = findDiscoveryRepeat(period, since, artistsRanked, byArtist, firstPlayArtist)
 
     // ---------------------------------------------------------------- saat ve gün
     val hours = IntArray(24)
@@ -357,6 +460,9 @@ fun computeWrapped(
         newSongs = newSongs,
         topNewArtist = topNewArtist,
         firstEver = firstEver,
+        comeback = comeback,
+        artistShift = artistShift,
+        discoveryRepeat = discoveryRepeat,
         hourPlays = hours.toList(),
         weekdayMinutes = weekday.map { it / 60_000L },
         weekdayPlays = weekdayPlays.toList(),
