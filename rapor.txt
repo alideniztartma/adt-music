@@ -1,0 +1,20 @@
+Performing Streamed Install
+Success
+şema (5,) ['id', 'title', 'artist', 'thumbnail', 'duration', 'artistUrl', 'likedAt', 'playCount', 'lastPlayedAt', 'totalPlayMs', 'addedAt']
+exo tabloları ['android_metadata', 'ExoPlayerVersions', 'ExoPlayerCacheIndex4f7c63804f4a5067', 'ExoPlayerDownloads', 'ExoPlayerCacheFileMetadata4f7c63804f4a5067', 'ExoPlayerCacheIndex36b92832b9f873e3', 'ExoPlayerCacheFileMetadata36b92832b9f873e3'] uid 36b92832b9f873e3
+klip boyları {}
+ffmpeg 0 
+çeviri dosyası: {"The night boat is leaving the harbour":"Gece teknesi limandan ayrılıyor","Lights are falling on the water":"Işıklar suya düşüyor","Tell me your name before the morning":"Sabah olmadan bana adını söyle","I will be waiting by the sea":"Deniz kenarında bekleyeceğim","The city gets smaller behind us":"Şehir arkamızda küçülüyor","And nobody knows where we go":"Ve kimse nereye gittiğimizi bilmiyor"}
+çökme yok: çeviri
+şema (5,) ['id', 'title', 'artist', 'thumbnail', 'duration', 'artistUrl', 'likedAt', 'playCount', 'lastPlayedAt', 'totalPlayMs', 'addedAt']
+BETİK HATASI Traceback (most recent call last):
+  File "/home/runner/work/adt-music/adt-music/.github/gece/telefon.py", line 295, in <module>
+    if BOLUM in ("", "ek", "eski25", "iki", "uc", "uyan", "ekb", "ikb"): exec(open(os.path.join(os.path.dirname(__file__), _ek)).read()) if os.path.exists(os.path.join(os.path.dirname(__file__), "ek.py")) else None
+                                                                         ~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<string>", line 43, in <module>
+  File "<string>", line 23, in <module>
+  File "/home/runner/work/adt-music/adt-music/.github/gece/telefon.py", line 127, in veri_koy
+    c.execute("INSERT INTO playlists(id,name,createdAt,sourceUrl,description,coverPath) VALUES(?,?,?,?,?,?)", (j + 1, n, now - j, None, "Uzun yol için" if j == 0 else "", None))
+    ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+sqlite3.IntegrityError: UNIQUE constraint failed: playlists.id
+
