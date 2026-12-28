@@ -135,9 +135,10 @@ class GuessViewModel(private val app: AppContainer) : ViewModel() {
         round = r
         heard = false
         phase = Phase.LISTEN
+        // Önce bekçi: hazır parça play() içindeyken "duyuldu" diyebilir, onun kurduğu süre ezilmesin
+        if (!paused) watch(r.answer.id)
         sound.play(r.answer.id, r.startMs)
         if (paused) sound.pause()
-        else watch(r.answer.id)
     }
 
     /** Parça bir türlü başlamıyorsa başka şarkıya geç. */

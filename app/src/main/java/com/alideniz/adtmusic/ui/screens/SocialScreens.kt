@@ -1,6 +1,5 @@
 package com.alideniz.adtmusic.ui.screens
 
-import android.graphics.BitmapFactory
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
@@ -1058,8 +1057,7 @@ fun ProfileEditScreen() {
         scope.launch {
             runCatching {
                 val bmp = withContext(Dispatchers.IO) {
-                    val opts = BitmapFactory.Options().apply { inSampleSize = 4 }
-                    context.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, opts) }
+                    com.alideniz.adtmusic.util.readPhoto(context, uri, 720)
                 } ?: error("Fotoğraf okunamadı")
                 app.social.setAvatar(bmp)
             }.onSuccess { app.toast("Profil resmin güncellendi") }.onFailure { app.toast(cloudMessage(it)) }

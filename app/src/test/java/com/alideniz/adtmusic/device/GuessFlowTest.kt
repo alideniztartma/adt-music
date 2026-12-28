@@ -66,8 +66,8 @@ class GuessFlowTest {
             looper.idleFor(2, TimeUnit.SECONDS)
             vm.pick(right = i != 4)
             assertEquals(Phase.ANSWERED, vm.phase)
-            // Kendiliğinden sıradakine geçer
-            looper.idleFor(4, TimeUnit.SECONDS)
+            // Kendiliğinden sıradakine geçer (yanlışta bir saniye geç)
+            looper.idleFor(if (i == 4) 3_200 else 2_200, TimeUnit.MILLISECONDS)
         }
         assertEquals(Phase.RESULT, vm.phase)
         assertEquals(9, vm.answers.count { it.correct })
@@ -154,6 +154,11 @@ class GuessFlowTest {
         assertFalse("artık sayfadan çıkılır", vm.back())
         // Hiç yanıt yokken bitirmek de başa döner
         vm.start(); assertTrue(vm.back()); assertEquals(Phase.SETUP, vm.phase)
+    }
+
+    @Test fun fotografOrani() {
+        // Küçük fotoğraf olduğu gibi, büyük olan ikinin katlarıyla küçülür
+        assertEquals(listOf(1, 1, 2, 4), listOf(400, 1_439, 1_440, 4_000).map { com.alideniz.adtmusic.util.photoSample(it, 720) })
     }
 
     @Test fun kaynaklarYeterliOlanlardir() {

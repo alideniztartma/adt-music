@@ -559,8 +559,8 @@ fun FollowingScreen() {
                     Txt("${dateFormat.format(Date(a.followedAt))} tarihinden beri", AdtTheme.type.caption, color = c.muted, maxLines = 1)
                 }
                 IconBtn(AdtIcons.Close, "Takibi bırak", {
-                    scope.launch { app.dao.unfollow(a.name) }
-                    app.toast("${a.name} takipten çıkarıldı")
+                    app.appScope.launch { app.dao.unfollow(a.name) }
+                    app.toastUndo("${a.name} takipten çıkarıldı") { app.appScope.launch { app.dao.follow(a) } }
                 }, tint = c.faint, iconSize = 18.dp)
             }
         }
