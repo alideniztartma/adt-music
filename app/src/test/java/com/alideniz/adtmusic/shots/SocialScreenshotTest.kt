@@ -141,7 +141,7 @@ class SocialScreenshotTest {
         try { shot("d4-sevgilim", "friend:ada") { tap("Diğer"); settle(12); tap("Sevgilim olarak işaretle"); settle(40); assertTrue("ada" in app.listen.loved.value) } }
         finally { app.listen.setLoved("ada", false) }
     }
-    @Test fun chatPlainThumb() = shot("d5-sohbet-sade", "chat:ada") { rule.onAllNodes(hasContentDescription("Beğeni gönder")).onFirst().assertExists() }
+    @Test fun chatPlainThumb() = shot("d5-sohbet-sade", "chat:ada") { rule.onAllNodes(hasText("👍")).onFirst().assertExists() }
     @Test fun listeningPlain() {
         app.listen.startHosting(pair, "ada", "Ada")
         waitFor { runBlocking { app.social.readLive(pair) }?.song != null }
@@ -152,7 +152,7 @@ class SocialScreenshotTest {
         try { shot("d6-birlikte-sade", "friend:ada") { tap("Nota gönder"); settle(6) } }
         finally { app.listen.stop(silent = true) }
     }
-    @Test fun mixtapeMatch() = shot("d7-mixtape-zevk", "friend:ada") { tap("Mixtape"); settle(24); tap("Müzik zevkinizi tam ekranda gör"); settle(20) }
+    @Test fun mixtapeMatch() = shot("d7-mixtape-zevk", "friend:ada") { tap("Mixtape"); settle(24); tap("MÜZİK ZEVKİNİZ · DOKUN"); settle(20) }
 
     @Test fun chatDark() { app.settings.theme.set("dark"); shot("a6-sohbet-koyu", "chat:ada") }
     @Test fun mixtape() = shot("a7-mixtape", "friend:ada") { tap("Mixtape"); settle(24) }
@@ -250,6 +250,7 @@ class SocialScreenshotTest {
         val rounds = com.alideniz.adtmusic.core.GuessGame.rounds(s.map { com.alideniz.adtmusic.core.GuessGame.Track(it.id, it.title, it.artist, it.durationSec) }, kotlin.random.Random(5)).take(10)
         app.social.sendDuel("ada", com.alideniz.adtmusic.core.Duel(5400, 7, 10, rounds)) { s.first { x -> x.id == it.id }.thumbnail }
         FakeCloud.signIn(app, "ada", "Ada"); idle()
+        app.social.prefsSeen(pair, 0L) // iki hesap aynı telefonda: "okundu" işareti Deniz'den kalmasın
         val m = app.social.messages(pair).last { it.duel != null }
         assertEquals(rounds.map { it.answer.id }, m.duel!!.rounds.map { it.answer.id }); assertEquals("ben", m.from); assertTrue(m.text.isNotBlank())
         assertTrue(app.social.inbox(now - 1000).any { it.shortcut == "chat:ben" })
