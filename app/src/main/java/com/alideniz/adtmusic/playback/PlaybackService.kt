@@ -721,6 +721,8 @@ class PlaybackService : MediaLibraryService() {
             intent: Intent,
         ): Boolean {
             if (!c.settings.headsetGestures.value) return false
+            // Bildirimdeki düğme de aynı tuş olarak gelir (Android 12 ve öncesi): beklemeden Media3 işlesin
+            if (session.isMediaNotificationController(controllerInfo)) return false
             // Uygulama kapalıyken tuşa basıldı: sıra boş, son sırayı Media3 geri yükleyip çalsın
             if (player.mediaItemCount == 0) return false
             @Suppress("DEPRECATION")
