@@ -24,10 +24,15 @@ object LibrarySync {
     class Snapshot(root: JSONObject) {
         val liked = index(root, "liked") { it.optString("id") }
         val followed = index(root, "followed") { it.optString("name") }
-        val playlists = index(root, "playlists") { it.optString("name") + "\u0000" + it.optString("sourceUrl") }
+        val playlists = index(root, "playlists", ::listKey)
         val moments = index(root, "moments") { (it.optJSONObject("song")?.optString("id") ?: "") + "@" + it.optLong("at") }
+        /** Aynı addaki listelerin hepsi; [playlists] yalnız ilkini tutar. */
+        val samePlaylists: Map<String, List<JSONObject>> = root.optJSONArray("playlists")
+            ?.let { a -> (0 until a.length()).mapNotNull { a.optJSONObject(it) } }.orEmpty().groupBy(::listKey)
         /** Eski sürümler silmeleri ve liste içi değişiklikleri taşımaz: onlarda eksik olan, silinmiş sayılmaz. */
         val tracksRemovals = root.optInt("merge", 1) >= 2
+
+        private fun listKey(o: JSONObject) = o.optString("name") + "\u0000" + o.optString("sourceUrl")
 
         private fun index(root: JSONObject, key: String, id: (JSONObject) -> String): Map<String, JSONObject> {
             val arr = root.optJSONArray(key) ?: return emptyMap()
@@ -129,8 +134,7 @@ object LibrarySync {
 
         val rows = dao.playlistsOnce().groupBy { it.name + "\u0000" + (it.sourceUrl ?: "") }
         val lists = LibraryMerge.sets(base?.playlists?.keys, local.playlists.keys, remote.playlists.keys, trust)
-        lists.addLocal.forEach { key ->
-            val o = remote.playlists.getValue(key)
+        lists.addLocal.flatMap { remote.samePlaylists.getValue(it) }.forEach { o ->
             dao.createPlaylistWith(o.optString("name", "Liste"), songsOf(o).values.toList(), o.optString("sourceUrl").ifBlank { null }, o.optString("description"))
         }
         lists.removeLocal.forEach { key -> rows[key]?.forEach { dao.deletePlaylist(it.id) } }

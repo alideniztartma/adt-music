@@ -110,7 +110,8 @@ object Backup {
         val root = JSONObject(text)
         require(root.has("liked") || root.has("playlists")) { "ADT Music yedeği değil" }
         var count = 0
-        val existingLists = dao.playlistsOnce().map { it.name to (it.sourceUrl ?: "") }.toMutableSet()
+        // Aynı adda birden çok liste olabilir ("Yeni çalma listesi"): yalnız zaten olan kadarı atlanır
+        val existingLists = dao.playlistsOnce().groupingBy { it.name to (it.sourceUrl ?: "") }.eachCount().toMutableMap()
         val existingMoments = dao.momentsOnce().map { it.moment.songId to it.moment.createdAt }.toMutableSet()
         val existingLiked = dao.likedSongsOnce().mapTo(HashSet()) { it.id }
         val existingFollowed = dao.followedArtistsOnce().mapTo(HashSet()) { it.name }
@@ -130,7 +131,8 @@ object Backup {
                 val songsArr = o.optJSONArray("songs") ?: JSONArray()
                 val songs = (0 until songsArr.length()).map { songsArr.getJSONObject(it).song() }
                 val key = o.optString("name", "Liste") to o.optString("sourceUrl")
-                if (!existingLists.add(key)) continue
+                val have = existingLists[key] ?: 0
+                if (have > 0) { existingLists[key] = have - 1; continue }
                 dao.createPlaylistWith(o.optString("name", "Liste"), songs, o.optString("sourceUrl").ifBlank { null }, o.optString("description"))
                 count++
             }
