@@ -107,4 +107,33 @@ class LrcTest {
         assertNull(Lrc.choose(212, listOf(Lrc.Candidate(300.0, hasSynced = true, hasPlain = false))))
         assertNull(Lrc.choose(212, emptyList()))
     }
+
+    // Süreler gerçek: The Weeknd - Blinding Lights 3:20, Major Lazer remixi 3:18, Chromatics remixi 4:21
+    @Test fun listedeSureOncedirAyniSuredeAdOncedir() {
+        data class C(val title: String, val artist: String, val sec: Long, val synced: Boolean)
+        fun order(sec: Long, vararg c: C) = c.map { it to Lrc.listOrder("Blinding Lights", "The Weeknd", sec, it.title, it.artist, it.sec, it.synced) }
+            .sortedWith { a, b -> a.second.zip(b.second).firstOrNull { (x, y) -> x != y }?.let { (x, y) -> x.compareTo(y) } ?: 0 }.map { it.first }
+        val own = C("Blinding Lights", "The Weeknd", 200, true)
+        val plain = C("Blinding Lights", "The Weeknd", 201, false)
+        val lazer = C("Blinding Lights (Major Lazer Remix)", "The Weeknd", 198, true)
+        val chromatics = C("Blinding Lights (Chromatics Remix)", "The Weeknd", 261, true)
+        val cover = C("Blinding Lights", "Başkası", 200, true)
+        assertEquals(listOf(own, plain, lazer, chromatics, cover), order(200, cover, chromatics, lazer, plain, own))
+        // Çalan kayıt uzunsa uzun olan öne gelir, adı aynı olan kısa kayıt değil
+        assertEquals(listOf(chromatics, own), order(261, own, chromatics))
+    }
+
+    @Test fun kelimeninParcasiAyniAdSayilmaz() {
+        fun first(title: String) = Lrc.listOrder("Aşk", "Biri", 200, title, "Biri", 200, true).first()
+        assertEquals(0L, first("Aşk (Canlı)"))
+        assertEquals(0L, first("Büyük Aşk"))
+        assertEquals(2L, first("Aşkım"))
+    }
+
+    @Test fun sureFarki() {
+        assertEquals(17L, Lrc.lengthGap(227, 244))
+        assertEquals(-17L, Lrc.lengthGap(244, 227))
+        assertNull(Lrc.lengthGap(-1, 244))
+        assertNull(Lrc.lengthGap(227, -1))
+    }
 }

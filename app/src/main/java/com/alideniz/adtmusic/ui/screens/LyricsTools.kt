@@ -59,6 +59,14 @@ internal fun shiftText(ms: Long): String {
     return "$sec sn ${if (ms > 0) "öne alındı" else "geri alındı"}"
 }
 
+/** Sözün kaydı şarkıdan uzun mu kısa mı: aynı addaki iki sürüm buradan ayırt edilir. */
+internal fun gapText(gapSec: Long?): String? {
+    val a = kotlin.math.abs(gapSec ?: return null)
+    if (a <= Lrc.SAME_LENGTH_SEC) return "süresi uyuyor"
+    val amount = if (a < 60) "$a sn" else "${a / 60} dk" + if (a % 60 > 0) " ${a % 60} sn" else ""
+    return "$amount ${if (gapSec > 0) "uzun" else "kısa"}"
+}
+
 /** Söz ayarı: kayan sözü öne/geriye al, yanlış sözün yerine başkasını seç. İkisi de şarkıyla birlikte saklanır. */
 @Composable
 fun LyricsToolsContent(spec: SheetSpec.LyricsTools, ui: AppUi) {
@@ -77,7 +85,7 @@ fun LyricsToolsContent(spec: SheetSpec.LyricsTools, ui: AppUi) {
         if (asked == 0 || query.isBlank()) return@LaunchedEffect
         results = Load.Loading
         results = try {
-            Load.Ok(app.lyrics.search(query, song.durationSec))
+            Load.Ok(app.lyrics.search(query, song))
         } catch (e: kotlinx.coroutines.CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -115,6 +123,10 @@ fun LyricsToolsContent(spec: SheetSpec.LyricsTools, ui: AppUi) {
         if (offset != null) LyricsAppearance(app)
 
         Txt(if (offset == null) "Şarkıcı ve şarkı adıyla ara" else "Sözler yanlış mı? Başkasını seç", AdtTheme.type.bodyStrong)
+        if (song.durationSec > 0) Txt(
+            "Bu şarkı ${formatMs(song.durationSec * 1000)}. Süresi uyanlar üstte.",
+            AdtTheme.type.caption, Modifier.padding(top = 2.dp), color = c.muted,
+        )
         Spacer(Modifier.height(10.dp))
         TextInput(
             query, { query = it }, "Şarkıcı ve şarkı", style = AdtTheme.type.body, onSubmit = { asked++ },
@@ -137,9 +149,11 @@ fun LyricsToolsContent(spec: SheetSpec.LyricsTools, ui: AppUi) {
                     ) {
                         Column(Modifier.weight(1f)) {
                             Txt(o.title, AdtTheme.type.bodyStrong, maxLines = 1)
-                            Txt(
-                                listOfNotNull(o.artist, o.durationSec.takeIf { it > 0 }?.let { formatMs(it * 1000) }).joinToString(" · "),
-                                AdtTheme.type.caption, color = c.muted, maxLines = 1,
+                            Txt(o.artist, AdtTheme.type.caption, color = c.muted, maxLines = 1)
+                            if (o.durationSec > 0) Txt(
+                                listOfNotNull(formatMs(o.durationSec * 1000), gapText(o.gapSec)).joinToString(" · "),
+                                AdtTheme.type.caption, maxLines = 1,
+                                color = if (o.gapSec != null && kotlin.math.abs(o.gapSec) <= Lrc.SAME_LENGTH_SEC) c.accent else c.muted,
                             )
                         }
                         Txt(
