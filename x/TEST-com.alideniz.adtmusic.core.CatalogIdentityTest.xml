@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.alideniz.adtmusic.core.CatalogIdentityTest" tests="3" skipped="0" failures="0" errors="0" timestamp="2026-12-29T02:48:58.889Z" hostname="runnervmee2he" time="0.013">
+  <properties/>
+  <testcase name="ayniSureFarkliKayitAyniSenkronDegil" classname="com.alideniz.adtmusic.core.CatalogIdentityTest" time="0.009"/>
+  <testcase name="sanatciKismiEslesmeOlmaz" classname="com.alideniz.adtmusic.core.CatalogIdentityTest" time="0.002"/>
+  <testcase name="baslikTiresiGercekIsimdeKalir" classname="com.alideniz.adtmusic.core.CatalogIdentityTest" time="0.001"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>
