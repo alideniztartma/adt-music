@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.alideniz.adtmusic.device.BackupTest" tests="5" skipped="0" failures="0" errors="0" timestamp="2026-12-29T13:58:16.383Z" hostname="runnervmee2he" time="3.896">
+  <properties/>
+  <testcase name="eskiYedekVeYanlisDosya" classname="com.alideniz.adtmusic.device.BackupTest" time="3.503"/>
+  <testcase name="ayniAdliListelerinHepsiGelir" classname="com.alideniz.adtmusic.device.BackupTest" time="0.078"/>
+  <testcase name="tamYedekBosTelefonaTasinir" classname="com.alideniz.adtmusic.device.BackupTest" time="0.213"/>
+  <testcase name="ikinciYuklemeHicbirSeyiCogaltmaz" classname="com.alideniz.adtmusic.device.BackupTest" time="0.073"/>
+  <testcase name="bozukAyarAtlanir" classname="com.alideniz.adtmusic.device.BackupTest" time="0.029"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

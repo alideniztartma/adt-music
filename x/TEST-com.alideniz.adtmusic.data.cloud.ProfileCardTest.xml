@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.alideniz.adtmusic.data.cloud.ProfileCardTest" tests="5" skipped="0" failures="0" errors="0" timestamp="2026-12-29T13:58:16.207Z" hostname="runnervmee2he" time="0.008">
+  <properties/>
+  <testcase name="gizlenenFavoriArkadasBelgesineHicYazilmaz" classname="com.alideniz.adtmusic.data.cloud.ProfileCardTest" time="0.005"/>
+  <testcase name="telefondaSaklananAynenGeriGelir" classname="com.alideniz.adtmusic.data.cloud.ProfileCardTest" time="0.001"/>
+  <testcase name="baskasininYazdigiAdresKapakOlarakAcilmaz" classname="com.alideniz.adtmusic.data.cloud.ProfileCardTest" time="0.001"/>
+  <testcase name="bulutaYazilanAynenGeriGelirSiraKorunur" classname="com.alideniz.adtmusic.data.cloud.ProfileCardTest" time="0.0"/>
+  <testcase name="sinirlarUygulanir" classname="com.alideniz.adtmusic.data.cloud.ProfileCardTest" time="0.001"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

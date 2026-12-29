@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.alideniz.adtmusic.core.StreamUrlTest" tests="5" skipped="0" failures="0" errors="0" timestamp="2026-12-29T13:58:16.032Z" hostname="runnervmee2he" time="0.001">
+  <properties/>
+  <testcase name="farkliKalitelerKarismaz" classname="com.alideniz.adtmusic.core.StreamUrlTest" time="0.0"/>
+  <testcase name="ayniAdres" classname="com.alideniz.adtmusic.core.StreamUrlTest" time="0.0"/>
+  <testcase name="yoldanOkur" classname="com.alideniz.adtmusic.core.StreamUrlTest" time="0.001"/>
+  <testcase name="sorgudanOkur" classname="com.alideniz.adtmusic.core.StreamUrlTest" time="0.0"/>
+  <testcase name="eksikBilgi" classname="com.alideniz.adtmusic.core.StreamUrlTest" time="0.0"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>
