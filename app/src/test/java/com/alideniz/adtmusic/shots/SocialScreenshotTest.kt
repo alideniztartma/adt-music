@@ -68,6 +68,8 @@ class SocialScreenshotTest {
             grantPermissions(android.Manifest.permission.POST_NOTIFICATIONS)
             declareComponentUnbindable(ComponentName(ApplicationProvider.getApplicationContext<AdtApp>(), PlaybackService::class.java))
         }
+        // Bulut anahtarı olmadan derlenince hesap özellikleri gizlenir: sınanacak ekran yok
+        org.junit.Assume.assumeTrue(app.account.available)
         cloud = FakeCloud.install(app)
         FakeCloud.signIn(app, "ben", "Deniz")
         fun profile(uid: String, name: String, user: String, seen: Long, active: Boolean, vararg top: String) {
@@ -328,6 +330,7 @@ class SocialScreenshotTest {
     @Test fun hostingWritesNextAndSeesGuest() {
         app.listen.startHosting(pair, "ada", "Ada")
         waitFor { runBlocking { app.social.readLive(pair) }?.next?.id == s[1].id }
+        Thread.sleep(600) // arkadaş davetten sonra katılır; ilk yazmada öğrenilen saat farkı bundan küçük kalır
         FakeCloud.signIn(app, "ada", "Ada"); runBlocking { app.social.writeGuest(pair, "joined", 0) }; FakeCloud.signIn(app, "ben", "Deniz")
         app.listen.wake()
         waitFor { app.listen.session.value?.guest == "joined" }
