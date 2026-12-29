@@ -1,0 +1,17 @@
+
+ ⛅️ wrangler 4.177.0
+────────────────────
+Using secrets defined in .dev.vars
+Your Worker has access to the following bindings:
+Binding                                  Resource        Mode
+env.GONDEREN (60 requests/60s)           Rate Limit      local
+env.CIFT (20 requests/60s)               Rate Limit      local
+env.FCM_KEY ("(hidden)")                 Secret          local
+env.FIRESTORE_URL ("(hidden)")           Secret          local
+env.FCM_URL ("(hidden)")                 Secret          local
+env.TOKEN_URL ("(hidden)")               Secret          local
+
+⎔ Starting local server...
+[wrangler:info] Ready on http://localhost:8787
+[wrangler:info] GET / 200 OK (11ms)
+[wrangler:info] POST / 200 OK (117ms)

@@ -1,0 +1,26 @@
+API 34 öykünücüler False aracı True
+kurulum Performing Streamed Install
+Success
+şema (5,) ['id', 'title', 'artist', 'thumbnail', 'duration', 'artistUrl', 'likedAt', 'playCount', 'lastPlayedAt', 'totalPlayMs', 'addedAt']
+exo tabloları ['android_metadata', 'ExoPlayerVersions', 'ExoPlayerCacheIndex16f24a0858da031c', 'ExoPlayerDownloads', 'ExoPlayerCacheFileMetadata16f24a0858da031c', 'ExoPlayerCacheIndexfdc75b4ee3a61f7', 'ExoPlayerCacheFileMetadatafdc75b4ee3a61f7'] uid fdc75b4ee3a61f7
+Deniz 7hEvWc
+  ✓ eski sürüm hazır 
+  ✓ dokunmayanda kayıt yok 
+ÖNCE {'songs': 72, 'playlists': 5, 'playlist_songs': 40, 'history': 117, 'moments': 1, 'followed_artists': 1, 'lyrics': 1, 'search_history': 1, 'liked': 36, 'plays': 138, 'ayar': {'theme': (None, 'light'), 'corner_style': (None, 'soft'), 'font_scale': ('1.0', None), 'player_style': (None, 'minimal'), 'accent_color': ('-42465', None), 'crossfade_sec': ('3', None)}, 'hesap': False, 'indirme': 2}
+== eskiden elle açmış kişi
+  ✓ eski sürümde servis 
+  ✓ eski kayıt 
+  eski sürüm, arkadaş sayfası arka planda 60 sn, Firestore isteği: (16, ['/friends/7hEvWcVOrckzENwyjCIEzf8HcMxY_AH81I7Abj0snBYilIdhdRu', '/friends/7hEvWcVOrckzENwyjCIEzf8HcMxY_AH81I7Abj0snBYilIdhdRu', '/friends/7hEvWcVOrckzENwyjCIEzf8HcMxY_AH81I7Abj0snBYilIdhdRu', '/friends/7hEvWcVOrckzENwyjCIEzf8HcMxY_AH81I7Abj0snBYilIdhdRu', '/friends/7hEvWcVOrckzENwyjCIEzf8HcMxY_AH81I7Abj0snBYilIdhdRu', '/friends/7hEvWcVOrckzENwyjCIEzf8HcMxY_AH81I7Abj0snBYilIdhdRu'])
+kurulum Performing Streamed Install
+Success
+  ✓ güncelleyince bugünkü gibi sürer (aracı kurulmadan) 
+  ✓ duran bildirim 
+  ✓ aracı kurulunca cihaz yazılır 
+  ✓ servis kalkar 
+  ✓ duran bildirim kalkar 
+  ✓ süreç kapalı 
+  ✓ kapalı uygulama: mesaj 
+     aracı 200 | süre 1.1 | önce süreç kapalı
+çökme yok: elle açan
+SONUÇ TEMİZ
+ntfy olayları [(186, 'GET', 'adtmmw', ''), (401, 'GET', 'adtmmw', ''), (409, 'GET', 'adtmmw', ''), (413, 'GET', 'adtmmw', ''), (415, 'GET', 'adtmmw', ''), (488, 'GET', 'adtmmw', ''), (520, 'GET', 'adtmmw', ''), (534, 'GET', 'adtmmw', '')]
