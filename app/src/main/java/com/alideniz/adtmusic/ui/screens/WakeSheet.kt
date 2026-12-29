@@ -198,7 +198,7 @@ fun WakeContent(spec: SheetSpec.Wake, ui: AppUi, now: () -> ZonedDateTime = Zone
         Column(Modifier.padding(horizontal = 24.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             if (s != null) Btn(if (saved?.on == true) "Kaydet" else "Alarmı kur", ::save, Modifier.fillMaxWidth(), icon = AdtIcons.Alarm, style = BtnStyle.ACCENT)
             if (saved?.on == true) Btn("Nasıl çalacağını dinle", { WakeService.start(context, test = true); ui.dismiss() }, Modifier.fillMaxWidth(), icon = AdtIcons.Play, style = BtnStyle.OUTLINE)
-            if (saved?.on == true) Btn("Alarmı kapat", { app.wake.turnOff(); app.toast("Alarm kapatıldı"); ui.dismiss() }, Modifier.fillMaxWidth(), style = BtnStyle.OUTLINE)
+            if (saved?.on == true || app.wake.snoozed) Btn("Alarmı kapat", { app.wake.turnOff(); app.toast("Alarm kapatıldı"); ui.dismiss() }, Modifier.fillMaxWidth(), style = BtnStyle.OUTLINE)
         }
     }
 }
