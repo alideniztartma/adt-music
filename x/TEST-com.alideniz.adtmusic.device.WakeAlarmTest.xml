@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.alideniz.adtmusic.device.WakeAlarmTest" tests="6" skipped="0" failures="0" errors="0" timestamp="2026-12-29T02:18:53.862Z" hostname="runnervmee2he" time="0.283">
+  <properties/>
+  <testcase name="kurulurVeSaklanir" classname="com.alideniz.adtmusic.device.WakeAlarmTest" time="0.07"/>
+  <testcase name="ertelenenAlarmdanVazgecilir" classname="com.alideniz.adtmusic.device.WakeAlarmTest" time="0.102"/>
+  <testcase name="kapaliykenGecenTekSeferlikErtesiGuneSarkmaz" classname="com.alideniz.adtmusic.device.WakeAlarmTest" time="0.027"/>
+  <testcase name="birKezCalanKapanirGunluKalir" classname="com.alideniz.adtmusic.device.WakeAlarmTest" time="0.028"/>
+  <testcase name="bozukKayitYokSayilir" classname="com.alideniz.adtmusic.device.WakeAlarmTest" time="0.027"/>
+  <testcase name="ertelemeAsilAlarmiBozmaz" classname="com.alideniz.adtmusic.device.WakeAlarmTest" time="0.029"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>
