@@ -55,23 +55,22 @@ class UsageStatsTest {
     }
     private fun dayOf(i: Int) = sent[i].second.getJSONArray("writes").getJSONObject(0).getJSONObject("update").getString("name").substringAfterLast('/')
 
-    @Test fun kartGorunmedenHicbirSeySayilmaz() {
-        val u = usage()
-        assertTrue("varsayılan açık", settings.usageStats.value); assertTrue(u.notice.value)
-        u.opened(); u.played(); u.listened(200_000); u.feature(UsageFeature.LYRICS); u.crashed(); u.playbackError(false); flush(u, true); u.left()
+    @Test fun yalnizAyaraBagliSayilir() {
+        val u = usage(); assertTrue("varsayılan açık", settings.usageStats.value)
+        u.opened(); u.played(); u.listened(125_000); flush(u, true)
+        val all = sent.indices.map { add(it) }
+        assertEquals(1L, all.sumOf { it["people"] ?: 0 }); assertEquals(1L, all.sumOf { it["opens"] ?: 0 }); assertEquals(1L, all.sumOf { it["plays"] ?: 0 }); assertEquals(2L, all.sumOf { it["min"] ?: 0 })
+    }
+
+    /** 2.9.0'da ayardan kapatan, güncelleyince de kapalı kalır. */
+    @Test fun oncedenKapatanKapaliKalir() {
+        prefs.edit().putBoolean("told", true).putBoolean("closed", true).commit(); settings.usageStats.set(false)
+        val u = usage(); u.opened(); u.played(); u.crashed(); u.left(); flush(u, true)
         assertTrue(sent.isEmpty()); assertNull(prefs.getString("days", null))
     }
 
-    @Test fun kartGorununceGider() {
-        val u = usage(); u.opened(); u.noticeSeen(); u.played(); u.listened(125_000); flush(u, true)
-        val all = sent.indices.map { add(it) }
-        assertEquals(1L, all.sumOf { it["people"] ?: 0 }); assertEquals(1L, all.sumOf { it["opens"] ?: 0 }); assertEquals(1L, all.sumOf { it["plays"] ?: 0 }); assertEquals(2L, all.sumOf { it["min"] ?: 0 })
-        assertTrue("kart kapatılana kadar durur", u.notice.value)
-        u.closeNotice(); assertFalse(u.notice.value); assertFalse(usage().notice.value)
-    }
-
     @Test fun istekteKimlikYok() {
-        val u = usage(); u.noticeSeen(); flush(u)
+        val u = usage(); u.opened(); flush(u)
         val (r, body) = sent.single()
         assertNull(r.header("Authorization")); assertNull(r.header("Cookie")); assertNull(r.url.query)
         val keys = body.getJSONArray("writes").getJSONObject(0).getJSONObject("update").getJSONObject("fields").keys().asSequence().toSet()
@@ -80,7 +79,7 @@ class UsageStatsTest {
     }
 
     @Test fun kapatincaDururVeSilinir() {
-        val u = usage(); u.noticeSeen(); u.listened(300_000); net = false; u.opened(); u.left()
+        val u = usage(); net = false; u.opened(); u.listened(300_000); u.left()
         assertTrue(prefs.getString("days", "")!!.length > 5)
         settings.usageStats.set(false)
         assertNull(prefs.getString("days", null)); assertNull(prefs.all["last_day"])
@@ -92,7 +91,7 @@ class UsageStatsTest {
     }
 
     @Test fun surenIstekKapatincaKesilir() {
-        val u = usage(); net = false; u.noticeSeen(); net = true
+        val u = usage(); net = false; u.opened(); net = true
         during = { settings.usageStats.set(false) }
         flush(u, true)
         assertTrue(sent.isEmpty()); assertNull(prefs.getString("days", null))
@@ -100,7 +99,7 @@ class UsageStatsTest {
 
     @Test fun internetsizkenBeklerSonraDogruGuneYazilir() {
         net = false
-        val u = usage(); u.noticeSeen(); u.played(); u.listened(170_000); u.left()
+        val u = usage(); u.opened(); u.played(); u.listened(170_000); u.left()
         clock += 2 * 86_400_000L
         // Süreç bu arada ölmüş olabilir
         val next = usage(); next.opened(); flush(next, true); assertTrue(sent.isEmpty())
@@ -112,46 +111,46 @@ class UsageStatsTest {
     }
 
     @Test fun baglantiKopuncaTekrarDener() {
-        val u = usage(); answer = -1; u.noticeSeen(); flush(u, true); answer = 200; flush(u, true)
+        val u = usage(); answer = -1; u.opened(); flush(u, true); answer = 200; flush(u, true)
         assertEquals(1, sent.size); assertEquals(1L, add(0)["people"])
         flush(u, true); assertEquals("aynı şey iki kez gitmez", 1, sent.size)
     }
 
     @Test fun eskiGunlerSilinir() {
-        net = false; val u = usage(); u.noticeSeen(); clock += 20 * 86_400_000L
+        net = false; val u = usage(); u.opened(); u.left(); clock += 20 * 86_400_000L
         net = true; u.opened(); flush(u, true)
         assertEquals(1, sent.size); assertEquals(1L, add(0)["gap.g20"])
     }
 
     @Test fun sunucuReddedinceSikDenemez() {
         var calls = 0; during = { calls++ }; answer = 403
-        val u = usage(); u.noticeSeen(); flush(u); assertEquals(1, calls); flush(u); assertEquals(1, calls)
+        val u = usage(); u.opened(); flush(u); assertEquals(1, calls); flush(u); assertEquals(1, calls)
         clock += 7 * 3_600_000L; answer = 200; flush(u); assertEquals(1, sent.size); assertEquals(1L, add(0)["people"])
     }
 
     @Test fun sikGonderilmez() {
-        val u = usage(); u.noticeSeen(); flush(u); assertEquals(1, sent.size)
+        val u = usage(); u.opened(); flush(u); assertEquals(1, sent.size)
         repeat(10) { u.played(); flush(u) }; assertEquals(1, sent.size)
         clock += 2 * 3_600_000L; flush(u); assertEquals(2, sent.size); assertEquals(10L, add(1)["plays"])
     }
 
     @Test fun gizliModdaOzellikSayilmaz() {
-        settings.pauseHistory.set(true); val u = usage(); net = false; u.noticeSeen(); u.feature(UsageFeature.LYRICS); net = true; flush(u, true)
+        settings.pauseHistory.set(true); val u = usage(); net = false; u.opened(); u.feature(UsageFeature.LYRICS); net = true; flush(u, true)
         assertFalse(add(0).keys.any { it.startsWith("feat") })
     }
 
     @Test fun kisaAyrilikYeniAcilisDegil() {
-        val u = usage(); net = false; u.opened(); u.noticeSeen(); u.left(); clock += 10_000; u.opened(); u.opened(); u.left(); clock += 120_000; u.opened(); net = true; flush(u, true)
+        val u = usage(); net = false; u.opened(); u.left(); clock += 10_000; u.opened(); u.opened(); u.left(); clock += 120_000; u.opened(); net = true; flush(u, true)
         assertEquals(2L, add(0)["opens"])
     }
 
     @Test fun cokmeDiskeYazilirSonraGider() {
-        val u = usage(); net = false; u.noticeSeen(); u.crashed(); net = true
+        val u = usage(); net = false; u.opened(); u.crashed(); net = true
         flush(usage(), true); assertEquals(1L, add(0)["crash"])
     }
 
     @Test fun anahtarsizDerlemedeHicCalismaz() {
-        val u = usage(key = ""); assertFalse(u.notice.value); u.noticeSeen(); u.opened(); flush(u, true); assertTrue(sent.isEmpty())
+        val u = usage(key = ""); u.opened(); flush(u, true); assertTrue(sent.isEmpty())
     }
 
     @Test fun yedektenGeriYuklemeKapaliAyariAcmaz() {
