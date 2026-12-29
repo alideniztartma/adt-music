@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.alideniz.adtmusic.core.SongSortTest" tests="6" skipped="0" failures="0" errors="0" timestamp="2026-12-29T01:33:16.180Z" hostname="runnervmee2he" time="0.056">
+  <properties/>
+  <testcase name="turkceAlfabe" classname="com.alideniz.adtmusic.core.SongSortTest" time="0.051"/>
+  <testcase name="eklenmeSirasi" classname="com.alideniz.adtmusic.core.SongSortTest" time="0.001"/>
+  <testcase name="bilinmeyenAyarIlkHaline" classname="com.alideniz.adtmusic.core.SongSortTest" time="0.0"/>
+  <testcase name="hicCalinmayanEnUstte" classname="com.alideniz.adtmusic.core.SongSortTest" time="0.001"/>
+  <testcase name="sanatciAyniysaAda" classname="com.alideniz.adtmusic.core.SongSortTest" time="0.001"/>
+  <testcase name="enCokDinlenen" classname="com.alideniz.adtmusic.core.SongSortTest" time="0.001"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>
