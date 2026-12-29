@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.alideniz.adtmusic.shots.ArtistQualityScreenshotTest" tests="3" skipped="0" failures="0" errors="0" timestamp="2026-12-29T14:15:34.015Z" hostname="runnervmee2he" time="17.329">
+  <properties/>
+  <testcase name="artistEmptyHasNoInertControls" classname="com.alideniz.adtmusic.shots.ArtistQualityScreenshotTest" time="10.57"/>
+  <testcase name="artistControlsFitCompactPhone" classname="com.alideniz.adtmusic.shots.ArtistQualityScreenshotTest" time="3.423"/>
+  <testcase name="artistFailureIsNotEmptyCatalog" classname="com.alideniz.adtmusic.shots.ArtistQualityScreenshotTest" time="3.336"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

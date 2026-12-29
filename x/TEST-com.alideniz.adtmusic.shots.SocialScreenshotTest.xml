@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.alideniz.adtmusic.shots.SocialScreenshotTest" tests="15" skipped="0" failures="0" errors="0" timestamp="2026-12-29T14:19:41.413Z" hostname="runnervmee2he" time="28.168">
+  <properties/>
+  <testcase name="friendDark" classname="com.alideniz.adtmusic.shots.SocialScreenshotTest" time="2.158"/>
+  <testcase name="hostingWritesNextAndSeesGuest" classname="com.alideniz.adtmusic.shots.SocialScreenshotTest" time="0.25"/>
+  <testcase name="friendRequestIsAccepted" classname="com.alideniz.adtmusic.shots.SocialScreenshotTest" time="0.054"/>
+  <testcase name="friend" classname="com.alideniz.adtmusic.shots.SocialScreenshotTest" time="2.087"/>
+  <testcase name="mixtapes" classname="com.alideniz.adtmusic.shots.SocialScreenshotTest" time="3.178"/>
+  <testcase name="friends" classname="com.alideniz.adtmusic.shots.SocialScreenshotTest" time="2.078"/>
+  <testcase name="friendScrolled" classname="com.alideniz.adtmusic.shots.SocialScreenshotTest" time="2.079"/>
+  <testcase name="chat" classname="com.alideniz.adtmusic.shots.SocialScreenshotTest" time="2.114"/>
+  <testcase name="friendInvites" classname="com.alideniz.adtmusic.shots.SocialScreenshotTest" time="2.104"/>
+  <testcase name="profileEdit" classname="com.alideniz.adtmusic.shots.SocialScreenshotTest" time="2.512"/>
+  <testcase name="recommend" classname="com.alideniz.adtmusic.shots.SocialScreenshotTest" time="2.463"/>
+  <testcase name="mixtape" classname="com.alideniz.adtmusic.shots.SocialScreenshotTest" time="2.937"/>
+  <testcase name="liveRoundTrip" classname="com.alideniz.adtmusic.shots.SocialScreenshotTest" time="0.04"/>
+  <testcase name="friendsDark" classname="com.alideniz.adtmusic.shots.SocialScreenshotTest" time="2.045"/>
+  <testcase name="chatDark" classname="com.alideniz.adtmusic.shots.SocialScreenshotTest" time="2.067"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>
