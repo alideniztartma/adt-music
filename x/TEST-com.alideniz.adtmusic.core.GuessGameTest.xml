@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.alideniz.adtmusic.core.GuessGameTest" tests="10" skipped="0" failures="0" errors="0" timestamp="2026-12-29T18:41:11.866Z" hostname="ip-10-0-141-145" time="0.179">
+  <properties/>
+  <testcase name="verdicts" classname="com.alideniz.adtmusic.core.GuessGameTest" time="0.001"/>
+  <testcase name="oneArtistDoesNotFillTheGame" classname="com.alideniz.adtmusic.core.GuessGameTest" time="0.001"/>
+  <testcase name="startLeavesRoomForTheWholeClip" classname="com.alideniz.adtmusic.core.GuessGameTest" time="0.01"/>
+  <testcase name="tooFewSongsMeansNoGame" classname="com.alideniz.adtmusic.core.GuessGameTest" time="0.0"/>
+  <testcase name="askedSongsComeLast" classname="com.alideniz.adtmusic.core.GuessGameTest" time="0.0"/>
+  <testcase name="answerPositionIsNotPredictable" classname="com.alideniz.adtmusic.core.GuessGameTest" time="0.09"/>
+  <testcase name="otherRecordingsOfTheSameSongAreOneSong" classname="com.alideniz.adtmusic.core.GuessGameTest" time="0.0"/>
+  <testcase name="roundsAreFair" classname="com.alideniz.adtmusic.core.GuessGameTest" time="0.072"/>
+  <testcase name="pointsRewardSpeedAndStreaks" classname="com.alideniz.adtmusic.core.GuessGameTest" time="0.001"/>
+  <testcase name="longRecordingsAndJinglesAreNotAsked" classname="com.alideniz.adtmusic.core.GuessGameTest" time="0.0"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>
