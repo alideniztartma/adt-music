@@ -373,7 +373,10 @@ private fun PickFavorites(chosen: List<Song>, onDone: () -> Unit) {
             leading = { AdtIcon(AdtIcons.Search, null, tint = c.muted, size = 20.dp) },
             trailing = if (query.isNotEmpty()) ({ IconBtn(AdtIcons.Close, "Aramayı temizle", { query = "" }, tint = c.muted, size = 40.dp, iconSize = 18.dp) }) else null,
         )
-        LazyColumn(Modifier.fillMaxWidth().weight(1f)) {
+        // Liste sonradan dolunca ya da arama değişince hep baştan başlar
+        val list = androidx.compose.foundation.lazy.rememberLazyListState()
+        LaunchedEffect(query, library == null) { list.scrollToItem(0) }
+        LazyColumn(Modifier.fillMaxWidth().weight(1f), state = list) {
             val shown = HashSet<String>()
             local.filter { it.songs.isNotEmpty() }.forEach { shelf ->
                 item(key = "b" + shelf.label) { PickLabel(shelf.label) }
@@ -398,7 +401,7 @@ private fun PickFavorites(chosen: List<Song>, onDone: () -> Unit) {
                     }
                 }
             }
-            item(key = "son") { Spacer(Modifier.height(LocalBottomInset.current + 24.dp)) }
+            item { Spacer(Modifier.height(LocalBottomInset.current + 24.dp)) }
         }
     }
 }
