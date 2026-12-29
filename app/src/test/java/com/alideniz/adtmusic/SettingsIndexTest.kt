@@ -14,7 +14,7 @@ class SettingsIndexTest {
     private val muaf = setOf(
         "Plak hızı", "Plak çalar zemini", "Kaset rengi", "Arka plan bulanıklığı",
         "Neon rengi", "Kasa rengi", "Zemin rengi", "Yoğunluk",
-        "Pil kısıtlamasını kaldır", "Duran bildirimi gizle", "İlerleme çubuğu", "Sıradaki şarkıyı göster",
+        "Pil kısıtlamasını kaldır", "Duran bildirimi gizle", "Kapalıyken de anında", "İlerleme çubuğu", "Sıradaki şarkıyı göster",
         // Dizinde daha açık bir adla duranlar
         "Kapak", "Animasyon",
         // Yalnızca geliştiriciye görünen satır

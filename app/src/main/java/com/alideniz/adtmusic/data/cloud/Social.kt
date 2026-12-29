@@ -555,6 +555,16 @@ class Social(private val app: AppContainer) {
     suspend fun readPushTopic(pair: String, friendUid: String): String? =
         api.get(t(), "friends/$pair/live/push_$friendUid")?.str("topic")?.ifBlank { null }
 
+    /** Bu telefonun bildirim jetonu ([Fcm]). Aynı hesabın öteki telefonları korunur, [keepAfter]'dan eskiler düşer. */
+    suspend fun writeDevice(pair: String, device: String, token: String, keepAfter: Long, max: Int) {
+        val path = "friends/$pair/live/fcm_${uid()}"
+        val old = api.get(t(), path)?.map("t").orEmpty().filter { (id, v) ->
+            id != device && ((v as? Map<*, *>)?.get("at") as? Long ?: 0L) > keepAfter
+        }.entries.sortedByDescending { ((it.value as? Map<*, *>)?.get("at") as? Long) ?: 0L }.take(max - 1).associate { it.key to it.value }
+        val now = CloudClock.now()
+        api.set(t(), path, mapOf("t" to old + (device to mapOf("k" to token, "at" to now)), "at" to now))
+    }
+
     suspend fun clearGuest(pair: String) = api.delete(t(), "friends/$pair/live/guest")
 
     // ============================================================ davet ve gelen kutusu (bildirimler)
@@ -579,55 +589,63 @@ class Social(private val app: AppContainer) {
         val out = mutableListOf<InboxItem>()
         val list = friendships()
         runCatching { app.push.publish(list.filter { it.accepted }.map { it.id }) }
-        for (f in list) {
-            val other = f.other(me)
-            if (!f.accepted) {
-                if (f.from != me && f.createdAt > since) {
-                    val p = runCatching { profile(other) }.getOrNull()
-                    out += InboxItem("req-${f.id}-${f.createdAt}", "Arkadaşlık isteği", "${p?.display ?: "Biri"} seni ADT Music'te eklemek istiyor.", "friends")
-                }
-                continue
+        for (f in list) collect(f, me, since, out)
+        return out
+    }
+
+    /** Yalnızca bu arkadaştan gelenler (FCM onun için uyandırdı). */
+    suspend fun inboxFrom(friendUid: String, since: Long): List<InboxItem> {
+        val f = friendship(friendUid) ?: return emptyList()
+        return mutableListOf<InboxItem>().also { collect(f, uid(), since, it) }
+    }
+
+    private suspend fun collect(f: Friendship, me: String, since: Long, out: MutableList<InboxItem>) {
+        val other = f.other(me)
+        if (!f.accepted) {
+            if (f.from != me && f.createdAt > since) {
+                val p = runCatching { profile(other) }.getOrNull()
+                out += InboxItem("req-${f.id}-${f.createdAt}", "Arkadaşlık isteği", "${p?.display ?: "Biri"} seni ADT Music'te eklemek istiyor.", "friends")
             }
-            val name by lazy { profileCache[other]?.display ?: "Arkadaşın" }
-            runCatching { profile(other) }
-            runCatching { api.get(t(), "friends/${f.id}/live/invite") }.getOrNull()?.let { d ->
-                val at = d.long("at")
-                if (d.str("from") != me && at > since && at > inviteDismissedAt(f.id) && CloudClock.now() - at < 30 * 60_000) {
-                    out += InboxItem("inv-${f.id}-$at", "${d.str("name").ifBlank { name }} seninle şarkı dinlemek istiyor", "Katılmak için dokun.", "friend:$other")
-                }
-            }
-            runCatching { itemsAfter(f, "recs", since) }.getOrDefault(emptyList()).filter { it.from != me }.forEach { r ->
-                out += InboxItem("rec-${r.id}", "$name sana bir şarkı önerdi", "${r.song.title} · ${r.song.artist}" + (if (r.note.isNotBlank()) "\n“${r.note}”" else ""), "friend:$other")
-            }
-            // Beğendiğim bir şarkıya yorum yazdıysa
-            runCatching { recentCommentsOf(other) }.getOrDefault(emptyList()).forEach { (song, c) ->
-                val at = (c["at"] as? Long) ?: 0L
-                if (at <= since) return@forEach
-                val liked = runCatching { app.dao.song(song.id)?.likedAt != null }.getOrDefault(false)
-                if (!liked) return@forEach
-                val pos = (c["pos"] as? Long) ?: -1L
-                val tag = if (pos >= 0) " (${pos / 60_000}:${"%02d".format((pos / 1000) % 60)})" else ""
-                out += InboxItem("cmt-${song.id}-$at", "$name beğendiğin şarkıya yorum yazdı", "${song.title}$tag: “${c["t"]}”", "friend:$other")
-            }
-            // Sohbet ekranda açıkken bildirimi gerekmez; uygulama arka plana geçtiyse gerekir
-            if (openChat != f.id || !foreground) {
-                val (favs, newMsgs) = runCatching { messagesAfter(f.id, since) }.getOrDefault(emptyList()).filter { it.from != me && it.at > since }.partition { it.fav }
-                // Favori tepkileri: arkadaş başına günde bir bildirim, kaç şarkıya bırakırsa bıraksın
-                favs.lastOrNull()?.let { m ->
-                    out += InboxItem("fav-${f.id}-${m.at / 86_400_000L}", "$name favori şarkına tepki bıraktı", listOfNotNull(m.text.substringAfterLast(' ').takeIf { it in FAV_REACTIONS }, m.song?.title).joinToString(" "), "chat:$other")
-                }
-                // Sohbette okuduğum mesaj için sonradan bildirim düşmesin
-                val unread = newMsgs.filter { it.at > lastSeen(f.id) }
-                if (unread.isNotEmpty()) {
-                    val text = unread.takeLast(3).joinToString("\n") { m -> m.text.ifBlank { "🎵 ${m.song?.title ?: "Şarkı"}" } }
-                    out += InboxItem("msg-${unread.last().id}", name, text, "chat:$other")
-                }
-            }
-            runCatching { itemsAfter(f, "moments", since) }.getOrDefault(emptyList()).filter { it.from != me }.take(1).forEach { m ->
-                out += InboxItem("mom-${m.id}", "$name bir anı paylaştı", m.song.title + (if (m.note.isNotBlank()) " · “${m.note}”" else ""), "friend:$other")
+            return
+        }
+        val name by lazy { profileCache[other]?.display ?: "Arkadaşın" }
+        runCatching { profile(other) }
+        runCatching { api.get(t(), "friends/${f.id}/live/invite") }.getOrNull()?.let { d ->
+            val at = d.long("at")
+            if (d.str("from") != me && at > since && at > inviteDismissedAt(f.id) && CloudClock.now() - at < 30 * 60_000) {
+                out += InboxItem("inv-${f.id}-$at", "${d.str("name").ifBlank { name }} seninle şarkı dinlemek istiyor", "Katılmak için dokun.", "friend:$other")
             }
         }
-        return out
+        runCatching { itemsAfter(f, "recs", since) }.getOrDefault(emptyList()).filter { it.from != me }.forEach { r ->
+            out += InboxItem("rec-${r.id}", "$name sana bir şarkı önerdi", "${r.song.title} · ${r.song.artist}" + (if (r.note.isNotBlank()) "\n“${r.note}”" else ""), "friend:$other")
+        }
+        // Beğendiğim bir şarkıya yorum yazdıysa
+        runCatching { recentCommentsOf(other) }.getOrDefault(emptyList()).forEach { (song, c) ->
+            val at = (c["at"] as? Long) ?: 0L
+            if (at <= since) return@forEach
+            val liked = runCatching { app.dao.song(song.id)?.likedAt != null }.getOrDefault(false)
+            if (!liked) return@forEach
+            val pos = (c["pos"] as? Long) ?: -1L
+            val tag = if (pos >= 0) " (${pos / 60_000}:${"%02d".format((pos / 1000) % 60)})" else ""
+            out += InboxItem("cmt-${song.id}-$at", "$name beğendiğin şarkıya yorum yazdı", "${song.title}$tag: “${c["t"]}”", "friend:$other")
+        }
+        // Sohbet ekranda açıkken bildirimi gerekmez; uygulama arka plana geçtiyse gerekir
+        if (openChat != f.id || !foreground) {
+            val (favs, newMsgs) = runCatching { messagesAfter(f.id, since) }.getOrDefault(emptyList()).filter { it.from != me && it.at > since }.partition { it.fav }
+            // Favori tepkileri: arkadaş başına günde bir bildirim, kaç şarkıya bırakırsa bıraksın
+            favs.lastOrNull()?.let { m ->
+                out += InboxItem("fav-${f.id}-${m.at / 86_400_000L}", "$name favori şarkına tepki bıraktı", listOfNotNull(m.text.substringAfterLast(' ').takeIf { it in FAV_REACTIONS }, m.song?.title).joinToString(" "), "chat:$other")
+            }
+            // Sohbette okuduğum mesaj için sonradan bildirim düşmesin
+            val unread = newMsgs.filter { it.at > lastSeen(f.id) }
+            if (unread.isNotEmpty()) {
+                val text = unread.takeLast(3).joinToString("\n") { m -> m.text.ifBlank { "🎵 ${m.song?.title ?: "Şarkı"}" } }
+                out += InboxItem("msg-${unread.last().id}", name, text, "chat:$other")
+            }
+        }
+        runCatching { itemsAfter(f, "moments", since) }.getOrDefault(emptyList()).filter { it.from != me }.take(1).forEach { m ->
+            out += InboxItem("mom-${m.id}", "$name bir anı paylaştı", m.song.title + (if (m.note.isNotBlank()) " · “${m.note}”" else ""), "friend:$other")
+        }
     }
 
     // ============================================================ arkadaş yorumları (şarkıya, saniyeli)

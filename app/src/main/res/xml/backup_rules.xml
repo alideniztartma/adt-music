@@ -4,6 +4,8 @@
     <exclude domain="sharedpref" path="adt_account.xml"/>
     <exclude domain="sharedpref" path="adt_social.xml"/>
     <exclude domain="sharedpref" path="adt_chat_seen.xml"/>
+    <!-- Bildirim jetonu bu telefona ait -->
+    <exclude domain="sharedpref" path="adt_fcm.xml"/>
     <!-- Kullanım sayıları bu telefona ait -->
     <exclude domain="sharedpref" path="adt_usage.xml"/>
     <exclude domain="file"/>

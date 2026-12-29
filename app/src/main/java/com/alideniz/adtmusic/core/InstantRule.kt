@@ -1,13 +1,13 @@
 package com.alideniz.adtmusic.core
 
-/** Anında bildirim bağlantısı ne zaman açık durmalı (bkz. InstantService). */
+/** Sürekli açık bağlantı (duran bildirimle) kime çalışmalı (bkz. InstantService). */
 object InstantRule {
     /**
-     * Bildirim gelemeyecek birinde bağlantı da pil de boşa harcanmaz: giriş yapmamışsa, kabul edilmiş
-     * arkadaşı yoksa ya da telefon bildirim göstermeye izin vermiyorsa servis hiç çalışmaz.
+     * Yalnızca elle açanda ve Google bildirim servisi ([fcm]) o telefonda çalışmıyorken. Bildirim
+     * gelemeyecek birinde (girişi, arkadaşı ya da bildirim izni yok) pil boşa harcanmaz.
      */
-    fun wanted(setting: Boolean, signedIn: Boolean, hasFriends: Boolean, canNotify: Boolean): Boolean =
-        setting && signedIn && hasFriends && canNotify
+    fun wanted(setting: Boolean, fcm: Boolean, signedIn: Boolean, hasFriends: Boolean, canNotify: Boolean): Boolean =
+        setting && !fcm && signedIn && hasFriends && canNotify
 }
 
 /**

@@ -1,0 +1,15 @@
+name = "adt-push"
+main = "worker.js"
+compatibility_date = "2026-12-01"
+workers_dev = true
+
+# Bir hesap dakikada en çok 60, aynı arkadaşa 20 bildirim tetikleyebilir
+[[ratelimits]]
+name = "GONDEREN"
+namespace_id = "2101"
+simple = { limit = 60, period = 60 }
+
+[[ratelimits]]
+name = "CIFT"
+namespace_id = "2102"
+simple = { limit = 20, period = 60 }

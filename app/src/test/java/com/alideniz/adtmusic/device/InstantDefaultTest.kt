@@ -19,9 +19,23 @@ class InstantDefaultTest {
     private val context: Context get() = ApplicationProvider.getApplicationContext()
     private val prefs get() = context.getSharedPreferences("adt_settings", Context.MODE_PRIVATE)
 
-    @Test fun hicDokunmayandaAcikGelir() {
+    @Test fun hicDokunmayandaAcikGelirDuranBildirimsiz() {
         prefs.edit().clear().putString("theme", "dark").commit()
         assertTrue(Settings(context).instantAlways.value)
+        assertFalse(Settings(context).instantService.value)
+    }
+
+    @Test fun eskidenAcandaSurekliBaglantiSurer() {
+        prefs.edit().clear().putBoolean("instant_always", true).commit()
+        assertTrue(Settings(context).instantService.value)
+        Settings(context).instantService.set(false)
+        assertFalse(Settings(context).instantService.value) // sonradan kapatınca geri açılmaz
+    }
+
+    @Test fun ayariKapatipAcmakSurekliBaglantiyiAcmaz() {
+        prefs.edit().clear().commit()
+        Settings(context).instantAlways.run { set(false); set(true) }
+        assertFalse(Settings(context).instantService.value)
     }
 
     @Test fun kapatandaKapaliKalir() {

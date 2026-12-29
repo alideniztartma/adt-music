@@ -255,7 +255,8 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         container.social.foreground = true
-        // Anında bildirim servisi çalışsın (ön plandayken başlatılabilir; bildirim izni yeni verildiyse de burası yakalar)
+        container.fcm.refresh()
+        // Sürekli bağlantı seçildiyse servis çalışsın (ön plandayken başlatılabilir)
         com.alideniz.adtmusic.data.cloud.InstantService.sync(this)
         if (container.account.signedIn) container.appScope.launch { runCatching { container.social.touchPresence() } }
         applyRefreshRate(wantHighRefresh)

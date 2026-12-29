@@ -23,6 +23,9 @@ android {
         val fbProject = System.getenv("FIREBASE_PROJECT_ID")?.ifBlank { null } ?: (project.findProperty("adt.firebase.projectId") as String?) ?: ""
         buildConfigField("String", "FIREBASE_API_KEY", "\"$fbKey\"")
         buildConfigField("String", "FIREBASE_PROJECT_ID", "\"$fbProject\"")
+        // Anında bildirim aracısının adresi (gizli değil, bkz. push/KURULUM.md). Boşsa bildirimler eski yoldan gelir.
+        val pushConfig = rootProject.file("push/ayar.json").takeIf { it.exists() }?.readText().orEmpty().replace(Regex("\\s+"), " ").replace("\"", "\\\"")
+        buildConfigField("String", "PUSH_CONFIG", "\"$pushConfig\"")
     }
 
     signingConfigs {
@@ -126,6 +129,9 @@ dependencies {
     implementation("androidx.media3:media3-session:$media3")
     implementation("androidx.media3:media3-datasource-okhttp:$media3")
     implementation("androidx.media3:media3-database:$media3")
+
+    // Google bildirim servisi (FCM): yalnızca uyandırma, içerik taşımaz
+    implementation("com.google.firebase:firebase-messaging:25.0.0")
 
     // Ağ, görsel, YouTube Music
     implementation("com.squareup.okhttp3:okhttp:4.12.0")

@@ -34,8 +34,8 @@ import java.util.concurrent.TimeUnit
  * - Kanaldan isim, şarkı, mesaj gibi hiçbir şey geçmez: yalnızca tek harflik bir "bak" sinyali
  *   ([INBOX] ya da [LIVE]). Sinyali alan uygulama asıl veriyi Firestore'dan kendisi okur.
  * - Süreç ayaktayken bağlantı açık durur: davetler, mesajlar ve birlikte dinleme değişiklikleri
- *   saniyeler içinde gelir. Uygulama kapalıyken süreci [InstantService] ayakta tutar (ayar açıksa);
- *   yoksa eski yol (WorkManager, ~15 dk) devam eder.
+ *   saniyeler içinde gelir. Uygulama kapalıyken bu iş [Fcm]'dedir; o yoksa isteyen [InstantService] ile
+ *   süreci ayakta tutar, istemeyende WorkManager ~15 dk'da bir bakar.
  * - Ücretsiz sınır internet bağlantısı (IP) başınadır: 30 açık bağlantı, günde 250 sinyal. Sınır
  *   dolarsa ısrar edilmez, bir süre beklenir.
  * - ntfy.sh ulaşılamazsa hiçbir şey bozulmaz; her şey eskisi gibi yoklamayla çalışır.
@@ -104,11 +104,13 @@ class Push(private val app: AppContainer) {
         val doneKey = "done_${uid}_$topic"
         val done = (prefs.getString(doneKey, "") ?: "").split('|').filter { it.isNotEmpty() }.toMutableSet()
         val todo = pairs.filter { it !in done }
-        if (todo.isEmpty()) return
-        for (p in todo) {
-            runCatching { app.social.writePushTopic(p, topic) }.onSuccess { done += p }
+        if (todo.isNotEmpty()) {
+            for (p in todo) {
+                runCatching { app.social.writePushTopic(p, topic) }.onSuccess { done += p }
+            }
+            prefs.edit().putString(doneKey, done.joinToString("|")).apply()
         }
-        prefs.edit().putString(doneKey, done.joinToString("|")).apply()
+        app.fcm.publish(pairs)
     }
 
     private data class Cached(val topic: String?, val at: Long)
@@ -154,6 +156,8 @@ class Push(private val app: AppContainer) {
     }
 
     private suspend fun send(pair: String, friendUid: String, kind: String) {
+        // Önce Google'ın bildirim servisi: arkadaşın uygulaması kapalıysa da uyanır
+        if (kind == INBOX && app.fcm.wake(friendUid)) return
         if (SystemClock.elapsedRealtime() < mutedUntil) return
         val topic = topicOf(pair, friendUid) ?: return
         budget.sent(SystemClock.elapsedRealtime())
@@ -196,6 +200,7 @@ class Push(private val app: AppContainer) {
         app.appScope.launch {
             app.account.user.map { it?.uid }.distinctUntilChanged().drop(1).collect {
                 reconnect()
+                app.fcm.off()
                 InstantService.sync(app.context)
             }
         }

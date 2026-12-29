@@ -819,25 +819,38 @@ fun SettingsScreen() {
                 if (app.account.available) {
                     val instant by s.instantAlways.flow.collectAsState()
                     var batteryOk by remember { mutableStateOf(com.alideniz.adtmusic.data.cloud.InstantService.batteryFree(context)) }
-                    LaunchedEffect(instant) {
-                        while (instant) {
+                    LaunchedEffect(Unit) {
+                        while (true) {
                             batteryOk = com.alideniz.adtmusic.data.cloud.InstantService.batteryFree(context)
                             kotlinx.coroutines.delay(1500)
                             app.player.awaitVisible()
                         }
                     }
                     val reachable = app.account.signedIn && app.push.hasFriends()
+                    val fcm by app.fcm.active.collectAsState()
+                    val service by s.instantService.flow.collectAsState()
                     SwitchRow(
                         "Bildirimler anında gelsin",
-                        "Arkadaşının daveti, mesajı, önerisi, tepkisi ya da yarış sonucu uygulama kapalıyken de birkaç saniyede gelir. " +
-                            (if (reachable) "Android bunun için sessiz bir bildirim gösterir, pil biraz daha fazla gider. " else "Giriş yapıp ilk arkadaşını ekleyince başlar. ") +
-                            "Kapatırsan 15 dakikayı bulabilir.",
+                        "Arkadaşının daveti, mesajı, önerisi, tepkisi ya da yarış sonucu birkaç saniyede gelir. " + when {
+                            !reachable -> "Giriş yapıp ilk arkadaşını ekleyince başlar."
+                            fcm || service -> "Uygulama kapalıyken de. Kapatırsan 15 dakikayı bulabilir."
+                            else -> "Uygulama kapalıysa şimdilik en geç 15 dakikada."
+                        },
                         instant,
                     ) { on ->
                         s.instantAlways.set(on)
+                        app.appScope.launch { app.fcm.settingChanged() }
                         com.alideniz.adtmusic.data.cloud.InstantService.sync(context)
                     }
-                    if (instant && reachable) {
+                    if (instant && reachable && !fcm) SwitchRow(
+                        "Kapalıyken de anında",
+                        "Uygulama arka planda sürekli bağlı kalır. Android bunun için sessiz bir bildirim gösterir, pil biraz daha fazla gider.",
+                        service,
+                    ) { on ->
+                        s.instantService.set(on)
+                        com.alideniz.adtmusic.data.cloud.InstantService.sync(context)
+                    }
+                    if (instant && reachable && !fcm && service) {
                         if (!batteryOk) NavRow(
                             "Pil kısıtlamasını kaldır",
                             "Bildirim yine de geç geliyorsa dene. Telefon bir kez soracak, \"İzin ver\"e dokun.",

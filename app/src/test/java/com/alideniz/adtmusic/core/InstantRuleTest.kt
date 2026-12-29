@@ -10,11 +10,14 @@ import org.junit.Test
 /** Anında bildirim kime çalışır, sinyaller ne sıklıkla gider. */
 class InstantRuleTest {
     @Test fun yalnizcaBildirimGelebilecekKisideCalisir() {
-        assertTrue(InstantRule.wanted(setting = true, signedIn = true, hasFriends = true, canNotify = true))
-        assertFalse(InstantRule.wanted(setting = false, signedIn = true, hasFriends = true, canNotify = true))
-        assertFalse(InstantRule.wanted(setting = true, signedIn = false, hasFriends = true, canNotify = true))
-        assertFalse(InstantRule.wanted(setting = true, signedIn = true, hasFriends = false, canNotify = true))
-        assertFalse(InstantRule.wanted(setting = true, signedIn = true, hasFriends = true, canNotify = false))
+        fun wanted(setting: Boolean = true, fcm: Boolean = false, signedIn: Boolean = true, hasFriends: Boolean = true, canNotify: Boolean = true) =
+            InstantRule.wanted(setting, fcm, signedIn, hasFriends, canNotify)
+        assertTrue(wanted())
+        assertFalse(wanted(setting = false))
+        assertFalse(wanted(fcm = true)) // Google servisi çalışıyorsa duran bildirime gerek yok
+        assertFalse(wanted(signedIn = false))
+        assertFalse(wanted(hasFriends = false))
+        assertFalse(wanted(canNotify = false))
     }
 
     @Test fun ilkSinyalHemenArkasiTekSinyalde() {

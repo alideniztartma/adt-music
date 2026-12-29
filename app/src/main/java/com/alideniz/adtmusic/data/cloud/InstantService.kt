@@ -26,7 +26,8 @@ import com.alideniz.adtmusic.container
 import com.alideniz.adtmusic.core.InstantRule
 
 /**
- * "Bildirimler anında gelsin" (Ayarlar > Bildirimler; 2.12'den beri açık gelir).
+ * "Kapalıyken de anında" (Ayarlar > Bildirimler, isteğe bağlı): Google bildirim servisi ([Fcm]) kullanılamayan
+ * telefonlar için. Fcm çalışmaya başlayınca bu servis ve duran bildirimi kendiliğinden kalkar.
  *
  * Müzik çalmıyorken ve uygulama kapalıyken de Push (ntfy.sh) bağlantısının açık kalması için
  * uygulama sürecini ayakta tutan küçük bir ön plan servisi. Kendisi hiçbir iş yapmaz; Push'un
@@ -49,14 +50,15 @@ class InstantService : Service() {
         @Volatile private var asked = false
 
         private fun wanted(app: AppContainer): Boolean = InstantRule.wanted(
-            setting = app.settings.instantAlways.value,
+            setting = app.settings.instantAlways.value && app.settings.instantService.value,
+            fcm = app.fcm.active.value,
             signedIn = app.account.available && app.account.signedIn,
             hasFriends = app.push.hasFriends(),
             canNotify = canNotify(app.context),
         )
 
         /** Bildirimler (ve "Arkadaşlar" kanalı) telefonda açık mı. */
-        private fun canNotify(ctx: Context): Boolean {
+        fun canNotify(ctx: Context): Boolean {
             if (!NotificationManagerCompat.from(ctx).areNotificationsEnabled()) return false
             val ch = ctx.getSystemService(NotificationManager::class.java)?.getNotificationChannel(FriendInbox.CHANNEL)
             return ch == null || ch.importance != NotificationManager.IMPORTANCE_NONE
