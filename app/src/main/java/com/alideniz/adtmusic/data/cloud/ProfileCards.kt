@@ -41,6 +41,8 @@ data class ProfileCard(
     val showStats: Boolean = true,
     /** Şu an çalan şarkı arkadaşlara açık mı. */
     val showNow: Boolean = true,
+    /** Sabitlenen listeler, sanatçılar, kapak ve bölüm sırası; ayrı belgede durur. */
+    val show: Showcase = Showcase(),
     val at: Long = 0L,
 ) {
     val isEmpty: Boolean get() = bio.isBlank() && color == 0 && favs.isEmpty() && !showBadges && week == null
@@ -57,6 +59,7 @@ data class ProfileCard(
         badges = if (showBadges) badges.filter { it.length in 1..20 }.distinct().take(MAX_BADGES) else emptyList(),
         week = week?.takeIf { SONG_ID.matches(it.id) }?.short(),
         weekAt = if (week == null) 0L else weekAt,
+        show = show.clean(),
     )
 
     private fun Song.short() = copy(title = title.take(200), artist = artist.take(200))
@@ -74,7 +77,7 @@ data class ProfileCard(
     /** Yalnızca sahibinin okuduğu belge. */
     fun forMe(): Map<String, Any?> = mapOf(
         "bio" to bio, "color" to color.toLong(), "favs" to favs.map { it.fields() }, "showFavs" to showFavs, "showBadges" to showBadges,
-        "showStats" to showStats, "showNow" to showNow, "at" to at,
+        "showStats" to showStats, "showNow" to showNow, "show" to show.toCloud(forFriend = false), "at" to at,
     ) + extras()
 
     fun toJson(): String = JSONObject()
@@ -82,7 +85,7 @@ data class ProfileCard(
         .put("favs", JSONArray().apply { favs.forEach { put(it.json()) } })
         .put("showBadges", showBadges).put("badges", JSONArray(badges))
         .put("week", week?.json()).put("weekAt", weekAt)
-        .put("showStats", showStats).put("showNow", showNow)
+        .put("showStats", showStats).put("showNow", showNow).put("show", show.toJson())
         .toString()
 
     companion object {
@@ -106,7 +109,7 @@ data class ProfileCard(
                 o.optBoolean("showFavs", true), o.optBoolean("showBadges", false),
                 (o.optJSONArray("badges") ?: JSONArray()).let { b -> (0 until b.length()).map { b.optString(it) } },
                 o.optJSONObject("week")?.let { songFrom(it) }, o.optLong("weekAt"),
-                o.optBoolean("showStats", true), o.optBoolean("showNow", true), o.optLong("at"),
+                o.optBoolean("showStats", true), o.optBoolean("showNow", true), Showcase.fromJson(o.optJSONObject("show")), o.optLong("at"),
             ).clean()
         }.getOrDefault(ProfileCard())
 
@@ -122,6 +125,7 @@ data class ProfileCard(
             weekAt = f["weekAt"] as? Long ?: 0L,
             showStats = f["showStats"] != false,
             showNow = f["showNow"] != false,
+            show = @Suppress("UNCHECKED_CAST") (f["show"] as? Map<String, Any?>)?.let { Showcase.fromCloud(it) } ?: Showcase(),
             at = f["at"] as? Long ?: 0L,
         ).clean()
 
@@ -237,6 +241,12 @@ class ProfileCards(private val app: AppContainer) {
         val api = app.account.api
         if (c.isEmpty || (c.bio.isBlank() && c.color == 0 && (!c.showFavs || c.favs.isEmpty()) && c.badges.isEmpty() && c.week == null)) api.delete(app.account.token(), friendPath(uid))
         else api.set(app.account.token(), friendPath(uid), c.forFriends())
+        // Vitrin ayrı belge: yalnızca değiştiyse yazılır
+        val sign = if (c.show.isEmpty) "" else c.show.toCloud(forFriend = true).hashCode().toString()
+        if (sign != prefs.getString("v_$uid", null)) {
+            if (c.show.isEmpty) api.delete(app.account.token(), showPath(uid)) else api.set(app.account.token(), showPath(uid), c.show.toCloud(forFriend = true))
+            prefs.edit().putString("v_$uid", sign).apply()
+        }
         api.set(app.account.token(), minePath(uid), c.forMe())
         if (local(uid).at == c.at) prefs.edit().putBoolean("d_$uid", false).apply()
     }
@@ -253,6 +263,35 @@ class ProfileCards(private val app: AppContainer) {
     /** Arkadaşın kartı; hiç doldurmadıysa boş. Arkadaş değilsek Firestore izin vermez. */
     suspend fun of(friendUid: String): ProfileCard =
         app.account.api.get(app.account.token(), friendPath(friendUid))?.let { ProfileCard.fromCloud(it.fields) } ?: ProfileCard()
+
+    suspend fun showcaseOf(friendUid: String): Showcase =
+        app.account.api.get(app.account.token(), showPath(friendUid))?.let { Showcase.fromCloud(it.fields) } ?: Showcase()
+
+    fun editShow(change: (Showcase) -> Showcase) = edit { it.copy(show = change(it.show)) }
+
+    /** Listeyi profile sabitler ya da kaldırır; yer yoksa ya da liste boşsa false. */
+    suspend fun toggleList(id: Long, name: String): Boolean {
+        val show = _mine.value.show
+        if (show.lists.any { it.localId == id }) { editShow { s -> s.copy(lists = s.lists.filter { it.localId != id }) }; return true }
+        val songs = app.dao.playlistSongsOnce(id).map { it.toSong() }
+        if (songs.isEmpty() || show.lists.size >= Showcase.MAX_LISTS) return false
+        editShow { it.copy(lists = it.lists + ShownList(id, name, songs)) }
+        return true
+    }
+
+    /** Sabitlenen listelerin bu telefondaki hâli değiştiyse profile de yansır; silinen liste olduğu gibi kalır. */
+    suspend fun refreshLists() {
+        val show = _mine.value.show
+        if (show.lists.isEmpty()) return
+        val names = app.dao.playlistsOnce().associate { it.id to it.name }
+        val fresh = show.lists.map { l ->
+            val name = names[l.localId] ?: return@map l
+            val songs = app.dao.playlistSongsOnce(l.localId).map { it.toSong() }
+            // Başka telefonda aynı numara başka bir liste olabilir: adı da tutmuyorsa ortak şarkı aranır
+            if (songs.isEmpty() || (name != l.name && songs.none { s -> l.songs.any { it.id == s.id } })) l else l.copy(name = name, songs = songs)
+        }
+        if (show.copy(lists = fresh).clean() != show) editShow { it.copy(lists = fresh) }
+    }
 
     // ------------------------------------------------------------ arkadaşların haftası
 
@@ -283,7 +322,7 @@ class ProfileCards(private val app: AppContainer) {
     /** Hesap silinirken. Arkadaşların gördüğü belge [Social.deleteProfile] ile gider. */
     suspend fun delete(uid: String) {
         job?.cancel()
-        prefs.edit().remove("k_$uid").remove("d_$uid").apply()
+        prefs.edit().remove("k_$uid").remove("d_$uid").remove("v_$uid").apply()
         _mine.value = ProfileCard()
         app.account.api.delete(app.account.token(), minePath(uid))
     }
@@ -294,6 +333,7 @@ class ProfileCards(private val app: AppContainer) {
         private const val WEEKS_TTL = 3 * 3_600_000L
         private const val WEEKS_FRIENDS = 30
         fun friendPath(uid: String) = "profiles/$uid/songs/$DOC"
+        fun showPath(uid: String) = "profiles/$uid/songs/_vitrin"
         fun minePath(uid: String) = "users/$uid/data/profile"
     }
 }
