@@ -128,8 +128,9 @@ class HomeViewModel(private val app: AppContainer) : ViewModel() {
             // Son görülen ana sayfa hemen açılsın; yenisi arka planda gelsin
             val saved = app.homeCache.read()
             if (saved != null && feed == null) feed = saved.feed
-            feedAt = saved?.at ?: 0L
-            if (System.currentTimeMillis() - feedAt !in 0..FRESH_MS) load(byUser = false)
+            val at = saved?.at ?: 0L
+            feedAt = at
+            if (System.currentTimeMillis() - at !in 0..FRESH_MS) load(byUser = false)
         }
         // Açılışta internet yoktu: bağlanınca kendiliğinden dolsun
         viewModelScope.launch {
