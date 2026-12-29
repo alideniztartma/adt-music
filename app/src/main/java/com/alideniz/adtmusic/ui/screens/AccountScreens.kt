@@ -103,7 +103,7 @@ fun WelcomeOverlay(onChoice: (String?) -> Unit) {
         Spacer(Modifier.height(14.dp))
         Txt(
             "Hesap açarsan kütüphanen yedeklenir, başka cihazda geri gelir ve arkadaşınla Mixtape yapabilirsin. " +
-                "İstemezsen misafir olarak devam et; her şey bu cihazda kalır.",
+                "İstemezsen misafir olarak devam et; kütüphanen bu cihazda kalır.",
             AdtTheme.type.body, color = c.muted,
         )
         Spacer(Modifier.weight(1f))
@@ -232,9 +232,9 @@ private fun AuthForm(startMode: String) {
             Txt("HESAP ŞART DEĞİL", AdtTheme.type.label, color = c.muted)
             Spacer(Modifier.height(6.dp))
             Txt(
-                "• Misafir olarak her şey çalışır; verilerin yalnızca bu cihazda kalır.\n" +
+                "• Misafir olarak her şey çalışır; kütüphanen ve geçmişin yalnızca bu cihazda kalır.\n" +
                     "• Hesap açınca şu ana kadarki beğenilerin, listelerin ve anıların kaybolmaz, hesabına taşınır.\n" +
-                    "• Bulutta kütüphane yedeğin, profilin (ad, kullanıcı adı, resim, son görülme), arkadaşlıkların, mesajların, yorumların ve Mixtape için en çok dinlediğin şarkıların özeti tutulur. Dinleme geçmişin ve istatistiklerin cihazdan çıkmaz.",
+                    "• Bulutta kütüphane yedeğin, profilin (ad, kullanıcı adı, resim, son görülme), arkadaşlıkların, mesajların, yorumların, dinleme geçmişin ve Mixtape için en çok dinlediğin şarkıların özeti tutulur.",
                 AdtTheme.type.body, color = c.muted,
             )
         }

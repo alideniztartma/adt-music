@@ -17,6 +17,8 @@ class SettingsIndexTest {
         "Pil kısıtlamasını kaldır", "İlerleme çubuğu", "Sıradaki şarkıyı göster",
         // Dizinde daha açık bir adla duranlar
         "Kapak", "Animasyon",
+        // Yalnızca geliştiriciye görünen satır
+        "Uygulamanın kullanımı",
     )
 
     @Test fun herAyarAranabilir() {

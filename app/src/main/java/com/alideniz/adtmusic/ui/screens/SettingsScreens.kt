@@ -845,6 +845,19 @@ fun SettingsScreen() {
         }
         if (sec == "gizlilik") {
             // ------------------------------------------------------------ gizlilik
+            Group("Kullanım sayıları") {
+                val usageOn by s.usageStats.flow.collectAsState()
+                SwitchRow(
+                    "Kullanım sayılarını gönder",
+                    "Uygulama ne kadar kullanılıyor, isimsiz sayılır. Kapatınca gönderme hemen durur, bekleyen sayılar silinir.",
+                    usageOn,
+                ) { s.usageStats.set(it) }
+                Txt(
+                    "Gidenler: o gün kullanıldı mı, açılış ve şarkı sayısı, dinleme dakikası, hangi özelliklerin açıldığı, hata sayısı, uygulama ve Android sürümü. " +
+                        "Adın, e-postan, hesabın, dinlediğin şarkılar, aramaların, mesajların ve konumun gitmez. Herkesin sayısı tek bir toplamda birleşir; hangisinin senden geldiği saklanmaz.",
+                    AdtTheme.type.caption, color = c.muted, modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+                )
+            }
             Group("Gizlilik") {
                 SwitchRow("Arama geçmişini kaydet", null, saveSearch) { s.saveSearchHistory.set(it) }
                 SwitchRow("Arama önerileri", "Yazarken öneri göster.", suggestions) { s.searchSuggestions.set(it) }
@@ -861,9 +874,9 @@ fun SettingsScreen() {
                 }
                 Txt(
                     if (app.account.signedIn)
-                        "ADT Music takipçi, analiz ya da telemetri içermez. Hesabınla giriş yaptığın için kütüphane yedeğin, profilin, arkadaşlıkların, mesajların ve Mixtape özetin bulutta (Firebase) tutulur; dinleme geçmişin de öbür cihazlarınla eşitlensin diye orada saklanır."
+                        "ADT Music reklam ya da reklam takipçisi içermez. Hesabınla giriş yaptığın için kütüphane yedeğin, profilin, arkadaşlıkların, mesajların ve Mixtape özetin bulutta (Firebase) tutulur; dinleme geçmişin de öbür cihazlarınla eşitlensin diye orada saklanır."
                     else
-                        "ADT Music takipçi, analiz ya da telemetri içermez. Misafir olarak kullandığın için tüm verilerin yalnızca bu cihazda saklanır.",
+                        "ADT Music reklam ya da reklam takipçisi içermez. Misafir olarak kullandığın için kütüphanen, geçmişin ve aramaların yalnızca bu cihazda saklanır.",
                     AdtTheme.type.caption, color = c.muted, modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
                 )
             }
@@ -905,6 +918,8 @@ fun SettingsScreen() {
                     "Bu proje YouTube, Google LLC veya bağlı kuruluşlarıyla ilişkili değildir ve onlar tarafından onaylanmamıştır. Eğitim ve kişisel kullanım amacıyla geliştirilmiştir. YouTube verilerine NewPipeExtractor ile erişilir.",
                     AdtTheme.type.caption, color = c.faint, modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
                 )
+                // Sayfa geliştiriciye özel: sayıları sunucu yalnızca onun hesabına verir. Bir kez açan telefonda satır kalır.
+                if (version >= 5 || app.usage.reportOpened) NavRow("Uygulamanın kullanımı", "Yalnızca geliştirici açabilir") { ui.navigate(Routes.USAGE) }
                 if (version >= 5) {
                     Txt("♪ Ali Deniz için yapıldı.", AdtTheme.type.title, color = c.accent, modifier = Modifier.padding(horizontal = 16.dp))
                 }
@@ -934,7 +949,7 @@ private val SETTINGS_SECTIONS = listOf(
     SettingsCategory("depolama", "İndirme ve depolama", "Önbellek, indirilenler, Wi-Fi", AdtIcons.Download),
     SettingsCategory("kutuphane", "Kütüphane ve yedek", "İstatistik, rozetler, liste aktar, yedekle", AdtIcons.Library),
     SettingsCategory("bildirimler", "Bildirimler", "Yeni çıkanlar, haftalık özet, davetler", AdtIcons.Comment),
-    SettingsCategory("gizlilik", "Gizlilik", "Arama ve dinleme geçmişi", AdtIcons.Incognito),
+    SettingsCategory("gizlilik", "Gizlilik", "Geçmiş, gizli mod, kullanım sayıları", AdtIcons.Incognito),
     SettingsCategory("hakkinda", "Güncelleme ve hakkında", "Sürüm, güncelleme, kaynak kod", AdtIcons.Info),
 )
 
@@ -1010,6 +1025,7 @@ internal val SETTINGS_INDEX = listOf(
     "bildirimler" to "Yeni çıkanlar",
     "bildirimler" to "Haftalık özet",
     "bildirimler" to "Davetler her zaman anında",
+    "gizlilik" to "Kullanım sayılarını gönder",
     "gizlilik" to "Arama geçmişini kaydet",
     "gizlilik" to "Arama önerileri",
     "gizlilik" to "Gizli mod",

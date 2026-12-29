@@ -73,6 +73,19 @@ class Updater(private val context: Context, private val client: Call.Factory, pr
         info
     }
 
+    /** GitHub'daki indirme sayıları: son sürüm ve son 100 yayının toplamı (güncellemeler ve denemeler dahil). */
+    suspend fun downloadCounts(): Pair<Long, Long>? = withContext(Dispatchers.IO) {
+        val req = Request.Builder().url("https://api.github.com/repos/$REPO/releases?per_page=100")
+            .header("Accept", "application/vnd.github+json").header("User-Agent", "ADT-Music").build()
+        val body = client.newCall(req).execute().use { if (it.isSuccessful) it.body?.string() else null } ?: return@withContext null
+        val a = org.json.JSONArray(body)
+        val counts = (0 until a.length()).map { a.getJSONObject(it) }.filter { it.optString("tag_name").startsWith("build-") }.map { r ->
+            val files = r.optJSONArray("assets")
+            (0 until (files?.length() ?: 0)).sumOf { files!!.getJSONObject(it).optLong("download_count") }
+        }
+        if (counts.isEmpty()) null else counts.first() to counts.sum()
+    }
+
     /** APK'yı indirir ve kurulum ekranını açar. */
     suspend fun downloadAndInstall(info: UpdateInfo) {
         val file = try { withContext(Dispatchers.IO) {

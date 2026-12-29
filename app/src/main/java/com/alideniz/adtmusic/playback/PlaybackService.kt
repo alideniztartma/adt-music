@@ -75,6 +75,8 @@ class PlaybackService : MediaLibraryService() {
     private var radioLoading = false
     private var playStartedAt = 0L
     private var currentId: String? = null
+    /** Çalan şarkı kullanım sayılarına yazıldı mı: sıraya konunca değil, sesi gelince sayılır. */
+    private var usageCounted = true
     private val searchResults = mutableMapOf<String, List<Song>>()
 
     /** Arabada gösterilen son listeler (en yenisi sonda): seçilen şarkının hangi listeden olduğu bunlardan anlaşılır. */
@@ -282,7 +284,8 @@ class PlaybackService : MediaLibraryService() {
             retriedFor = null
             if (mediaItem == null) return
             currentId = mediaItem.mediaId
-            if (player.isPlaying) playStartedAt = SystemClock.elapsedRealtime()
+            usageCounted = false
+            if (player.isPlaying) { playStartedAt = SystemClock.elapsedRealtime(); countUsage() }
             val song = mediaItem.toSong()
             // Kuyruk değişti ama çalma başlamadıysa (ör. açılışta kaldığın yeri geri yükleme) dinlenmiş sayma
             val countPlay = !(reason == Player.MEDIA_ITEM_TRANSITION_REASON_PLAYLIST_CHANGED && !player.playWhenReady)
@@ -352,6 +355,7 @@ class PlaybackService : MediaLibraryService() {
             if (isPlaying) {
                 failStreak = 0
                 playStartedAt = SystemClock.elapsedRealtime()
+                countUsage()
             } else {
                 flushPlayTime()
                 saveQueue()
@@ -388,6 +392,12 @@ class PlaybackService : MediaLibraryService() {
         c.appScope.launch { recordLock.withLock { runCatching { block() } } }
     }
 
+    private fun countUsage() {
+        if (usageCounted) return
+        usageCounted = true
+        if (!c.settings.pauseHistory.value) c.usage.played()
+    }
+
     private fun flushPlayTime() {
         val id = currentId ?: return
         if (playStartedAt <= 0) return
@@ -397,6 +407,7 @@ class PlaybackService : MediaLibraryService() {
         record {
             c.dao.addPlayTime(id, ms)
             c.dao.addListened(id, ms)
+            c.usage.listened(ms)
         }
     }
 
@@ -439,6 +450,7 @@ class PlaybackService : MediaLibraryService() {
                 c.guard.reportLimited("Akış sunucusu 403 verdi")
                 c.youtube.resetSessionOnly()
             }
+            c.usage.playbackError(limited = true)
             val waitMs = (c.guard.state.value.limitedUntil - System.currentTimeMillis()).coerceAtLeast(30_000)
             c.toast(
                 "YouTube bu ağı kısa süreliğine sınırladı. ${(waitMs / 60_000).coerceAtLeast(1)} dk sonra kendiliğinden " +
@@ -447,6 +459,7 @@ class PlaybackService : MediaLibraryService() {
             scheduleLimitRetry(id, position, waitMs)
             return
         }
+        c.usage.playbackError(limited = false)
         failStreak++
         val goOn = player.hasNextMediaItem() && failStreak < 4
         val next = when {
@@ -868,6 +881,7 @@ class PlaybackService : MediaLibraryService() {
             pageSize: Int,
             params: LibraryParams?,
         ): ListenableFuture<LibraryResult<ImmutableList<MediaItem>>> = scope.future {
+            if (browser.packageName == "com.google.android.projection.gearhead") c.usage.feature(com.alideniz.adtmusic.core.UsageFeature.CAR)
             val items: List<MediaItem> = when {
                 parentId == ROOT -> listOf(
                     browsableItem(NODE_LIKED, "Beğenilenler"),
