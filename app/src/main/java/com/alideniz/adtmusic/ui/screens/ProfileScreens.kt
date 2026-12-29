@@ -50,6 +50,8 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.alideniz.adtmusic.container
@@ -113,7 +115,7 @@ internal fun ProfileButton() {
     val user by app.account.user.collectAsState()
     val me by app.social.shown.collectAsState()
     if (user == null) IconBtn(AdtIcons.Account, "Profil", { ui.navigate(Routes.PROFILE) })
-    else Box(Modifier.size(44.dp).press(label = "Profil") { ui.navigate(Routes.PROFILE) }, contentAlignment = Alignment.Center) {
+    else Box(Modifier.size(44.dp).semantics { contentDescription = "Profil" }.press(label = "Profil") { ui.navigate(Routes.PROFILE) }, contentAlignment = Alignment.Center) {
         UserAvatar(me?.display ?: user!!.name, me?.avatar, 30.dp)
     }
 }
