@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.alideniz.adtmusic.shots.WidgetScreenshotTest" tests="3" skipped="0" failures="0" errors="0" timestamp="2026-12-29T13:21:25.042Z" hostname="ip-10-0-142-55" time="0.429">
+  <properties/>
+  <testcase name="bosken" classname="com.alideniz.adtmusic.shots.WidgetScreenshotTest" time="0.196"/>
+  <testcase name="genis" classname="com.alideniz.adtmusic.shots.WidgetScreenshotTest" time="0.118"/>
+  <testcase name="satirVeKare" classname="com.alideniz.adtmusic.shots.WidgetScreenshotTest" time="0.115"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>
