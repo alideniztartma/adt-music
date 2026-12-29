@@ -1,0 +1,43 @@
+Performing Streamed Install
+Success
+çökme yok: eski ilk açılış
+şema (5,) ['id', 'title', 'artist', 'thumbnail', 'duration', 'artistUrl', 'likedAt', 'playCount', 'lastPlayedAt', 'totalPlayMs', 'addedAt']
+HIZ eski ana kaydırma: kare 55 takılan 53 (96.36%) p50 101ms p90 200ms p99 1000ms
+HIZ eski kütüphane kaydırma: kare 46 takılan 44 (95.65%) p50 150ms p90 200ms p99 450ms
+HIZ eski liste kaydırma: kare 77 takılan 73 (94.81%) p50 105ms p90 150ms p99 200ms
+HIZ eski oynatıcı aç/kapat: kare 50 takılan 50 (100.00%) p50 129ms p90 200ms p99 450ms
+  BULUNAMADI: Oynatıcıyı aç
+çökme yok: eski gezinti
+HIZ eski soğuk açılış ms: [1668, 1668, 1668, 1600, 1694, 1706] ortanca 1668
+eski gerçek çalma: ('ERROR(7)', '0')
+exo tabloları ['android_metadata', 'ExoPlayerVersions', 'ExoPlayerCacheIndex57dbac605589e22a', 'ExoPlayerDownloads', 'ExoPlayerCacheFileMetadata57dbac605589e22a', 'ExoPlayerCacheIndex40e0e7958ded4f00', 'ExoPlayerCacheFileMetadata40e0e7958ded4f00'] uid 40e0e7958ded4f00
+eski indirilen çalıyor: ('PLAYING(3)', '3083') -> ('PLAYING(3)', '6101')
+eski sonraki: ('PLAYING(3)', '12093') başlık: Gece Vapuru, Lale Sokağı, null
+ÖNCE  {'songs': 72, 'playlists': 5, 'playlist_songs': 40, 'history': 123, 'moments': 1, 'followed_artists': 1, 'lyrics': 2, 'search_history': 1, 'liked': 36, 'plays': 144, 'ayar': {'theme': (None, 'light'), 'corner_style': (None, 'soft'), 'font_scale': ('1.0', None), 'player_style': (None, 'minimal'), 'accent_color': ('-42465', None), 'crossfade_sec': ('3', None)}, 'hesap': True, 'indirme': 2}
+Performing Streamed Install
+Success
+çökme yok: yeni ilk açılış (güncelleme)
+SONRA {'songs': 72, 'playlists': 5, 'playlist_songs': 40, 'history': 123, 'moments': 1, 'followed_artists': 1, 'lyrics': 2, 'search_history': 1, 'liked': 36, 'plays': 144, 'ayar': {'theme': (None, 'light'), 'corner_style': (None, 'soft'), 'font_scale': ('1.0', None), 'player_style': (None, 'minimal'), 'accent_color': ('-42465', None), 'crossfade_sec': ('3', None)}, 'hesap': True, 'indirme': 2}
+VERİ KORUNDU
+yeni indirilen çalıyor: ('PLAYING(3)', '3058') -> ('PLAYING(3)', '6086')
+yeni sonraki: ('PLAYING(3)', '12121') başlık: Gece Vapuru, Lale Sokağı, null
+yeni widget öncesi süreç: 8835 ('ERROR(7)', '0')
+com.alideniz.adtmusic/.playback.NowPlayingWidget }
+Broadcast completed: result=0
+yeni widget çal sonrası: ('PLAYING(3)', '27925')
+yeni widget sonraki: ('PLAYING(3)', '33922')
+çökme yok: yeni çevrimdışı ve widget
+HIZ yeni ana kaydırma: kare 8 takılan 7 (87.50%) p50 17ms p90 18ms p99 18ms
+HIZ yeni kütüphane kaydırma: kare 51 takılan 47 (92.16%) p50 121ms p90 200ms p99 700ms
+HIZ yeni liste kaydırma: kare 53 takılan 49 (92.45%) p50 69ms p90 150ms p99 150ms
+HIZ yeni oynatıcı aç/kapat: kare 40 takılan 40 (100.00%) p50 129ms p90 200ms p99 250ms
+  BULUNAMADI: Oynatıcıyı aç
+çökme yok: yeni gezinti
+HIZ yeni soğuk açılış ms: [1931, 1875, 1477, 2106, 1838, 1719] ortanca 1875
+yeni gerçek çalma: ('ERROR(7)', '0')
+çökme yok: yeni gerçek çalma
+HIZ koyu ana kaydırma: kare 51 takılan 48 (94.12%) p50 81ms p90 113ms p99 850ms
+HIZ koyu kütüphane kaydırma: kare 64 takılan 61 (95.31%) p50 129ms p90 150ms p99 350ms
+HIZ koyu liste kaydırma: kare 57 takılan 55 (96.49%) p50 81ms p90 121ms p99 150ms
+  BULUNAMADI: Gece Vapuru
+çökme yok: koyu
