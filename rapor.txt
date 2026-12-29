@@ -1,0 +1,11 @@
+Performing Streamed Install
+Success
+şema (5,) ['id', 'title', 'artist', 'thumbnail', 'duration', 'artistUrl', 'likedAt', 'playCount', 'lastPlayedAt', 'totalPlayMs', 'addedAt']
+exo tabloları ['android_metadata', 'ExoPlayerVersions', 'ExoPlayerCacheIndex18b1042ff9792813', 'ExoPlayerDownloads', 'ExoPlayerCacheFileMetadata18b1042ff9792813', 'ExoPlayerCacheIndex1b95af9b581c70a0', 'ExoPlayerCacheFileMetadata1b95af9b581c70a0'] uid 1b95af9b581c70a0
+klip boyları {}
+ffmpeg 0 
+sonuç 1 ['Geri', 'Biraz daha dinlemen lazım.', '1 / 10 doğru', 'PUAN', '840', 'En çabuk: Rüzgâr Gülü, 2,0 sn', 'Rekorun 840', 'YENİDEN OYNA', 'PAYLAŞ', 'Sorulan şarkılar', 'ÇAL', 'Bilemedin', 'Uzak Yıldız', 'Yörünge · 3:33', 'Seçenekler', 'Bildin']
+sonuç 2 ['Geri', 'Biraz daha dinlemen lazım.', '1 / 10 doğru', 'PUAN', '840', 'En çabuk: Sessiz Film, 1,9 sn', 'Rekorun 840', 'YENİDEN OYNA', 'PAYLAŞ', 'Sorulan şarkılar', 'ÇAL', 'Bilemedin', 'Portakal Bahçesi', 'Asi Kıyısı · 2:58', 'Seçenekler', 'Bildin']
+paylaş ['Sharing text', "ADT Music'te şarkı tahmininde 840 puan aldım, 10 sorudan 1 doğru. Sen kaç yaparsın?", 'Copy', 'No recommended people to share with', 'Nearby Share', 'ADT Music', 'Chrome', 'Drive', 'Copy to clipboard', 'Drive']
+rekor satırı ['Geri', 'Şarkıyı tahmin et', '10 soru. Parça başlar, doğru şıkkı ne kadar çabuk bulursan o kadar puan.', 'Rekorun', '840', 'Nereden sorayım?', 'Dinlediklerim', '72 şarkı']
+çökme yok: hızlı oyun
