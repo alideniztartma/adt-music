@@ -314,7 +314,7 @@ class ScreenshotTest {
     @Test fun lyricsChoices() {
         val r = app.lyrics.choices(
             """[{"trackName":"a","artistName":"x","duration":200,"plainLyrics":"p","syncedLyrics":null},
-               {"trackName":"b","artistName":"x","duration":260,"plainLyrics":"p","syncedLyrics":"[00:01.00]s"},
+               {"trackName":"b","artistName":"x","duration":260,"plainLyrics":"p","syncedLyrics":"[00:01.00]uzun"},
                {"trackName":"c","artistName":"x","duration":201,"plainLyrics":null,"syncedLyrics":"[00:01.00]s"},
                {"trackName":"d","artistName":"x","duration":200,"plainLyrics":null,"syncedLyrics":null}]""",
             Samples.songs[0].copy(durationSec = 200),
@@ -343,8 +343,8 @@ class ScreenshotTest {
         shot("19o-soz-ayni-ad", openPlayer = true) {
             tap("Sözler"); settle(); tap("SÖZ ARA"); settle(); tap("Söz ara")
             repeat(20) { settle(2); Thread.sleep(50) }
+            assertEquals(1, rule.onAllNodes(androidx.compose.ui.test.hasText("17 sn uzun", substring = true)).fetchSemanticsNodes().size)
         }
-        assertEquals(1, rule.onAllNodes(androidx.compose.ui.test.hasText("17 sn uzun", substring = true)).fetchSemanticsNodes().size)
     }
     @Test fun queue() { playing(shuffle = true); shot("20-sira", openPlayer = true) { tap("Sıra") } }
 
