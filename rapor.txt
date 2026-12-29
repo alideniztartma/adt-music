@@ -1,0 +1,42 @@
+Performing Streamed Install
+Success
+şema (5,) ['id', 'title', 'artist', 'thumbnail', 'duration', 'artistUrl', 'likedAt', 'playCount', 'lastPlayedAt', 'totalPlayMs', 'addedAt']
+exo tabloları ['android_metadata', 'ExoPlayerVersions', 'ExoPlayerCacheIndex45fd2a7b1115f4ae', 'ExoPlayerDownloads', 'ExoPlayerCacheFileMetadata45fd2a7b1115f4ae', 'ExoPlayerCacheIndex7052fd1fce8ba16a', 'ExoPlayerCacheFileMetadata7052fd1fce8ba16a'] uid 7052fd1fce8ba16a
+klip boyları {}
+ffmpeg 0 
+  BULUNAMADI: Gece Vapuru
+arka plan işlemci %: (1.8, 0.0) çalma ('PLAYING(3)', '45474') bellek 88
+uyku modunda: IDLE ('PLAYING(3)', '48515') -> ('PLAYING(3)', '93543') işlemci % (1.5, 0.0)
+kilitler: ["PARTIAL_WAKE_LOCK              'ExoPlayer:WakeLockManager' ACQ=-2m5s962ms LONG (uid=10192 pid=6474)", "PARTIAL_WAKE_LOCK              'AudioMix' ACQ=-2m5s935ms LONG (uid=1041 ws=WorkSource{10192})"]
+ekran kapalı şarkı geçişi: Rüzgâr Gülü, Kuzey Işığı, null -> Portakal Bahçesi, Asi Kıyısı, null ('PLAYING(3)', '33718')
+duraklatılmış arka plan işlemci %: (1.5, 0.0) kilit ["PARTIAL_WAKE_LOCK              'ExoPlayer:WakeLockManager' ACQ=-3m59s305ms LONG (uid=10192"]
+çökme yok: arka plan
+ANR 0, atlanan []
+  BULUNAMADI: Kütüphane
+  BULUNAMADI: İndirilenler
+  BULUNAMADI: Gece Vapuru
+0 null, null, null ('ERROR(7)', '0') bellek 30
+1 null, null, null ('ERROR(7)', '0') bellek 30
+2 null, null, null ('ERROR(7)', '0') bellek 30
+3 null, null, null ('ERROR(7)', '0') bellek 30
+4 null, null, null ('ERROR(7)', '0') bellek 30
+5 null, null, null ('ERROR(7)', '0') bellek 30
+6 null, null, null ('ERROR(7)', '0') bellek 30
+7 null, null, null ('ERROR(7)', '0') bellek 31
+8 null, null, null ('ERROR(7)', '0') bellek 31
+dönünce: !!! DURUYOR (0) çalma ('ERROR(7)', '0') -> ('ERROR(7)', '0')
+çökme yok: üç kat
+ANR 0, atlanan []
+  BULUNAMADI: Gece Vapuru
+  BULUNAMADI: Sözler
+sözler 0 AKIYOR (117) çalma ('PLAYING(3)', '3132') -> ('PLAYING(3)', '9167') bellek 87
+sözler 1 AKIYOR (110) çalma ('PLAYING(3)', '33290') -> ('PLAYING(3)', '36396') bellek 90
+sözler 2 AKIYOR (110) çalma ('PLAYING(3)', '60774') -> ('PLAYING(3)', '63854') bellek 62
+sözler 3 AKIYOR (110) çalma ('PLAYING(3)', '88171') -> ('PLAYING(3)', '91172') bellek 60
+sözler 4 AKIYOR (102) çalma ('PLAYING(3)', '114242') -> ('PLAYING(3)', '117246') bellek 57
+çökme yok: sözler uzun
+ANR 0, atlanan []
+inmemiş şarkı: ('BUFFERING(6)', '0') Deneme Şarkısı 0, Sanatçı 0, null
+internet gelince: ('ERROR(7)', '0') Deneme Şarkısı 6, Sanatçı 6, null
+çökme yok: internetsiz
+ANR 0, atlanan []
