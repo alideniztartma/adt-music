@@ -1,0 +1,59 @@
+öykünücüler False
+  ✓ Ada'nın profili 
+  ✓ Ada'nın kullanıcı adı 
+== yayındaki sürüm
+Performing Streamed Install
+Success
+şema (5,) ['id', 'title', 'artist', 'thumbnail', 'duration', 'artistUrl', 'likedAt', 'playCount', 'lastPlayedAt', 'totalPlayMs', 'addedAt']
+exo tabloları ['android_metadata', 'ExoPlayerVersions', 'ExoPlayerCacheIndex5e417d32ed9f837d', 'ExoPlayerCacheFileMetadata5e417d32ed9f837d', 'ExoPlayerDownloads', 'ExoPlayerCacheIndex26736fd6f6a0267e', 'ExoPlayerCacheFileMetadata26736fd6f6a0267e'] uid 26736fd6f6a0267e
+Deniz deniz
+  ✓ Ada istek gönderir 
+  ✓ eski sürümde kabul 
+çökme yok: eski
+== güncelleme
+Performing Streamed Install
+Success
+  ✓ ad ve kullanıcı adı durur 
+  ✓ buluttaki profil aynı 
+  ✓ boş kart yazılmaz 
+== favori seçme
+  BULUNAMADI: Gece Vapuru
+  BULUNAMADI: Kırık Plak
+  BULUNAMADI: Işıklar Sönünce
+  !!! HATA üç şarkı Ada'ya gider geldi: False beklenen: True
+  !!! HATA sıra Ada'ya gider geldi: False beklenen: True
+['Dolunay']
+== düzenleme
+  ✓ söz Ada'ya gider 
+renk 3
+  ✓ yabancı okuyamaz 
+== gizleme
+  ✓ gizleyince Ada'nınki boşalır 
+  !!! HATA liste sahibinde durur geldi: 1 beklenen: 4
+  ✓ Ada gizli belgeyi okuyamaz 
+  !!! HATA açınca geri gelir geldi: False beklenen: True
+== internetsiz
+  !!! HATA internetsiz profil dolu geldi: False beklenen: True
+  !!! HATA henüz gitmedi geldi: 1 beklenen: 4
+  !!! HATA bağlanınca kendiliğinden gider geldi: False beklenen: True
+[]
+çökme yok: profil
+== şarkı menüsü
+  ✓ menüden eklenir 
+çökme yok: hesap
+== Ada'nın telefonu
+  ✓ çıkınca kart görünmez 
+  ✓ Ada kendi boş profilini görür 
+  ✓ Deniz'in sözü görünür 
+Deniz'in favorileri ['Portakal Bahçesi']
+çalma ('ERROR(7)', '0') Portakal Bahçesi, Asi Kıyısı, null
+çökme yok: Ada
+== hesap silme
+  ✓ yeniden girişte kart geri gelir 
+  ✓ silindi profiles/deniz 
+  ✓ silindi profiles/deniz/songs/_kart 
+  ✓ silindi users/deniz/data/profile 
+  ✓ silindi users/deniz/data/library 
+  ✓ silindi friends/ada_deniz 
+çökme yok: silme
+SONUÇ 7 HATA
