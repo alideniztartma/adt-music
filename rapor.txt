@@ -1,0 +1,37 @@
+Performing Streamed Install
+Success
+şema (5,) ['id', 'title', 'artist', 'thumbnail', 'duration', 'artistUrl', 'likedAt', 'playCount', 'lastPlayedAt', 'totalPlayMs', 'addedAt']
+exo tabloları ['android_metadata', 'ExoPlayerVersions', 'ExoPlayerCacheIndex33b9e0f6fcb4a4d8', 'ExoPlayerDownloads', 'ExoPlayerCacheFileMetadata33b9e0f6fcb4a4d8', 'ExoPlayerCacheIndex4d812e9c9f6b5073', 'ExoPlayerCacheFileMetadata4d812e9c9f6b5073'] uid 33b9e0f6fcb4a4d8
+klip boyları {}
+ffmpeg 0 
+--- ekranda ('PLAYING(3)', '3165') Kırık Plak, Mavi Pazartesi, null
+duraklat (durmalı): ('PAUSED(2)', '5374') Kırık Plak, Mavi Pazartesi, null
+çal (çalmalı): ('PLAYING(3)', '5374') Kırık Plak, Mavi Pazartesi, null
+aç/kapa (durmalı): ('PAUSED(2)', '8751') Kırık Plak, Mavi Pazartesi, null
+aç/kapa (çalmalı): ('PLAYING(3)', '8751') Kırık Plak, Mavi Pazartesi, null
+kulaklık (durmalı): ('PAUSED(2)', '11731') Kırık Plak, Mavi Pazartesi, null
+kulaklık (çalmalı): ('PLAYING(3)', '11731') Kırık Plak, Mavi Pazartesi, null
+sonraki: ('PLAYING(3)', '146') Gece Vapuru, Lale Sokağı, null
+önceki: ('PLAYING(3)', '249') Kırık Plak, Mavi Pazartesi, null
+iki dokunuş (sonraki): ('PLAYING(3)', '90') Gece Vapuru, Lale Sokağı, null
+--- ekran kapalı ('PLAYING(3)', '3430') Gece Vapuru, Lale Sokağı, null
+duraklat (durmalı): ('PAUSED(2)', '6319') Gece Vapuru, Lale Sokağı, null
+çal (çalmalı): ('PLAYING(3)', '6319') Gece Vapuru, Lale Sokağı, null
+aç/kapa (durmalı): ('PAUSED(2)', '9415') Gece Vapuru, Lale Sokağı, null
+aç/kapa (çalmalı): ('PLAYING(3)', '9415') Gece Vapuru, Lale Sokağı, null
+kulaklık (durmalı): ('PAUSED(2)', '12111') Gece Vapuru, Lale Sokağı, null
+kulaklık (çalmalı): ('PLAYING(3)', '12111') Gece Vapuru, Lale Sokağı, null
+sonraki: ('PLAYING(3)', '15173') Gece Vapuru, Lale Sokağı, null
+önceki: ('PLAYING(3)', '0') Gece Vapuru, Lale Sokağı, null
+iki dokunuş (sonraki): ('PAUSED(2)', '2968') Gece Vapuru, Lale Sokağı, null
+--- uyku modunda ('PAUSED(2)', '2968') Gece Vapuru, Lale Sokağı, null
+duraklat (durmalı): ('PAUSED(2)', '2968') Gece Vapuru, Lale Sokağı, null
+çal (çalmalı): ('PLAYING(3)', '2968') Gece Vapuru, Lale Sokağı, null
+aç/kapa (durmalı): ('PAUSED(2)', '6160') Gece Vapuru, Lale Sokağı, null
+aç/kapa (çalmalı): ('PLAYING(3)', '6160') Gece Vapuru, Lale Sokağı, null
+kulaklık (durmalı): ('PAUSED(2)', '8813') Gece Vapuru, Lale Sokağı, null
+kulaklık (çalmalı): ('PLAYING(3)', '8813') Gece Vapuru, Lale Sokağı, null
+sonraki: ('PLAYING(3)', '11837') Gece Vapuru, Lale Sokağı, null
+önceki: ('PLAYING(3)', '0') Gece Vapuru, Lale Sokağı, null
+iki dokunuş (sonraki): ('PAUSED(2)', '2985') Gece Vapuru, Lale Sokağı, null
+çökme yok: tuşlar
