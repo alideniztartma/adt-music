@@ -154,6 +154,12 @@ class SocialScreenshotTest {
     @Test fun liveProfile() { moreHistory(); fillCard(); shot("e4-profil", "profile") }
     @Test fun liveProfileDark() { app.settings.theme.set("dark"); moreHistory(); fillCard(); shot("e4k-profil-koyu", "profile") { scrollBy(700f); settle(8) } }
 
+    /** Sevgilim diye işaretlenen: gül kart, Bizim şarkımız ve isteyince Love teması yeni profilde de durur; öbür arkadaş sade kalır. */
+    @Test fun lovedNewProfile() { try { app.listen.setLoved("ada", true, "Ada"); moreHistory(); liveAda(); shot("g1-sevgilim-yeni", "friend:ada") { assertTrue(loveMarks() > 0); assertTrue(rule.onAllNodes(hasText("BİZİM ŞARKIMIZ")).fetchSemanticsNodes().isNotEmpty()) } } finally { app.listen.setLoved("ada", false) } }
+    @Test fun lovedNewProfileTheme() { app.settings.theme.set("love"); try { app.listen.setLoved("ada", true, "Ada"); moreHistory(); liveAda(); shot("g2-sevgilim-love", "friend:ada") } finally { app.listen.setLoved("ada", false) } }
+    @Test fun lovedNewProfileDown() { app.settings.theme.set("love"); try { app.listen.setLoved("ada", true, "Ada"); moreHistory(); liveAda(); shot("g3-sevgilim-alt", "friend:ada") { scrollBy(900f); settle(8) } } finally { app.listen.setLoved("ada", false) } }
+    @Test fun othersStayPlain() { try { app.listen.setLoved("mert", true, "Mert"); moreHistory(); liveAda(); shot("g4-oburleri-sade", "friend:ada") { assertEquals(0, loveMarks()) } } finally { app.listen.setLoved("mert", false) } }
+
     /** Çalan şarkı 15 sn sonra arkadaşın okuduğu belgeye düşer; kapatınca kalkar. */
     @Test fun nowPlayingReachesFriend() {
         val end = System.currentTimeMillis() + 45_000
