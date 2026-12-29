@@ -1,0 +1,25 @@
+Performing Streamed Install
+Success
+şema (5,) ['id', 'title', 'artist', 'thumbnail', 'duration', 'artistUrl', 'likedAt', 'playCount', 'lastPlayedAt', 'totalPlayMs', 'addedAt']
+exo tabloları ['android_metadata', 'ExoPlayerVersions', 'ExoPlayerCacheIndex60f0396f77a1e703', 'ExoPlayerDownloads', 'ExoPlayerCacheIndex142842d583cecc72', 'ExoPlayerCacheFileMetadata142842d583cecc72', 'ExoPlayerCacheFileMetadata60f0396f77a1e703'] uid 60f0396f77a1e703
+klip boyları {}
+ffmpeg 0 
+[minimal/back/light] Events injected: 1500 bellek MB 117
+çökme yok: rastgele minimal
+  BULUNAMADI: Kütüphane
+  BULUNAMADI: İndirilenler
+  BULUNAMADI: Gece Vapuru
+[apple/cover/dark] Events injected: 1500 bellek MB 105
+çökme yok: rastgele apple
+[vinyl/off/light] Events injected: 1500 bellek MB 90
+çökme yok: rastgele vinyl
+[glass/cover/love] Events injected: 1500 bellek MB 98
+çökme yok: rastgele glass
+[neon/cover/dark] Events injected: 1500 bellek MB 102
+çökme yok: rastgele neon
+[ipod/off/light] Events injected: 1500 bellek MB 97
+çökme yok: rastgele ipod
+[brutal/cover/light] Events injected: 1500 bellek MB 107
+çökme yok: rastgele brutal
+[cassette/off/dark] Events injected: 1500 bellek MB 126
+çökme yok: rastgele cassette
