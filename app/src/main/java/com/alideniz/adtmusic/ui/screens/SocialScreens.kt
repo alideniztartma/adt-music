@@ -486,11 +486,6 @@ fun FriendScreen(friendUid: String) {
                         tone = cardTone(d.card.color),
                     )
                     Spacer(Modifier.height(18.dp))
-                    d.p?.top?.takeIf { it.isNotEmpty() }?.let {
-                        TopArtists("${name.uppercase(java.util.Locale("tr"))} EN ÇOK BUNLARI DİNLİYOR", it)
-                        Spacer(Modifier.height(18.dp))
-                    }
-
                     // Birlikte dinleme durumu: her adım açıkça yazsın
                     val l = live
                     val inv = invite
@@ -595,9 +590,13 @@ fun FriendScreen(friendUid: String) {
                     )
                     if (d.card.favs.isNotEmpty()) {
                         Spacer(Modifier.height(16.dp))
-                        FriendFavorites(name, d.card.favs)
-                        Spacer(Modifier.height(12.dp))
+                        FriendFavorites(d.card.favs)
                     }
+                    d.p?.top?.takeIf { it.isNotEmpty() }?.let {
+                        Spacer(Modifier.height(24.dp))
+                        TopArtists("${name.uppercase(java.util.Locale("tr"))} EN ÇOK BUNLARI DİNLİYOR", it)
+                    }
+                    Spacer(Modifier.height(14.dp))
                     Spacer(Modifier.height(14.dp))
                     SectionTitle("Öneriler")
                     Spacer(Modifier.height(6.dp))

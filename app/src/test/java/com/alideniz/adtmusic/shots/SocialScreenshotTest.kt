@@ -9,7 +9,6 @@ import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.media3.common.Player
 import androidx.test.core.app.ActivityScenario
@@ -138,11 +137,11 @@ class SocialScreenshotTest {
     @Test fun profileDark() { app.settings.theme.set("dark"); fillCard(); shot("b0k-profil-koyu", "profile") }
     @Test fun profileEmpty() = shot("b0b-profil-bos", "profile")
     @Test fun profileEdit() { fillCard(); shot("b1-profil-duzenle", "profile") { tap("Profili düzenle"); settle(12) } }
-    @Test fun profileEditEnd() { fillCard(); shot("b1b-profil-kim-gorur", "profile") { tap("Profili düzenle"); settle(12); rule.onAllNodes(hasText("ARKADAŞLARIN NE GÖRSÜN")).onFirst().performScrollTo(); settle(4) } }
+    @Test fun profileEditEnd() { fillCard(); shot("b1b-profil-kim-gorur", "profile") { tap("Profili düzenle"); settle(12); rule.onAllNodes(androidx.compose.ui.test.SemanticsMatcher.keyIsDefined(androidx.compose.ui.semantics.SemanticsActions.ScrollBy)).onFirst().performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.ScrollBy) { it(0f, 4000f) }; settle(16) } }
     @Test fun favorites() { fillCard(); shot("b4-favoriler", "profile") { tap("DÜZENLE"); settle(12) } }
     @Test fun favoritesPick() = shot("b5-favori-sec", "profile") {
         tap("Favori şarkılarını ekle"); settle(16)
-        tap("Gece Vapuru: ekle"); settle(4); tap("Kırık Plak: ekle"); settle(4)
+        tap("Gece Vapuru"); settle(4); tap("Kırık Plak"); settle(4)
         assertEquals(listOf(s[0].id, s[1].id), app.cards.mine.value.favs.map { it.id })
     }
     @Test fun accountPage() = shot("b6-hesap", "profile") { tap("Hesap"); settle(12) }

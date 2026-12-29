@@ -157,7 +157,7 @@ private fun PitchRow(icon: ImageVector, title: String, text: String) {
 
 /** Arkadaşın favorileri: yana kayan kapaklar. Dokununca oradan başlayıp sırayla çalar. */
 @Composable
-internal fun FriendFavorites(name: String, songs: List<Song>) {
+internal fun FriendFavorites(songs: List<Song>) {
     val app = LocalContext.current.container
     val ui = LocalAppUi.current
     val c = AdtTheme.colors
@@ -232,7 +232,7 @@ fun ProfileScreen() {
                     "ARKADAŞLAR VE HESAP",
                     listOf(
                         LibraryEntry(AdtIcons.Following, "Arkadaşlar", "Ara, ekle, birlikte dinle") { ui.navigate(Routes.FRIENDS) },
-                        LibraryEntry(AdtIcons.Settings, "Hesap", user!!.email) { ui.navigate(Routes.account()) },
+                        LibraryEntry(AdtIcons.Account, "Hesap", user!!.email) { ui.navigate(Routes.account()) },
                     ),
                 )
                 Spacer(Modifier.height(LocalBottomInset.current + 24.dp))
