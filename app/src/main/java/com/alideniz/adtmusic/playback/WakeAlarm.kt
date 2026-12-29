@@ -15,6 +15,8 @@ import android.content.pm.ServiceInfo
 import android.media.AudioManager
 import android.media.MediaPlayer
 import android.media.RingtoneManager
+import android.media.ToneGenerator
+import android.net.Uri
 import android.os.Build
 import android.os.IBinder
 import android.os.PowerManager
@@ -63,12 +65,17 @@ class WakeAlarm(private val context: Context, private val settings: Settings) {
     /** Android 12'de kullanıcı "alarm" iznini kapatmış olabilir; o zaman birkaç dakika gecikebilir. */
     val exact: Boolean get() = Build.VERSION.SDK_INT < 31 || manager.canScheduleExactAlarms()
 
+    /** Ertelenmiş, henüz çalmamış alarm var mı? */
+    val snoozed: Boolean get() = settings.snoozeAt.value > System.currentTimeMillis()
+
     fun set(p: WakePlan) {
+        cancelSnooze()
         save(p)
         schedule()
     }
 
     fun turnOff() {
+        cancelSnooze()
         _plan.value?.let { save(it.copy(on = false)) }
         schedule()
     }
@@ -94,6 +101,8 @@ class WakeAlarm(private val context: Context, private val settings: Settings) {
      * Zamanı geçmediyse olduğu gibi yeniden kurulur.
      */
     fun afterBoot() {
+        // Telefon yeniden başlayınca kurulu alarmlar silinir: ertelenen de geri kurulur
+        if (snoozed) armSnooze(settings.snoozeAt.value) else settings.snoozeAt.set(0L)
         val p = _plan.value ?: return
         if (p.on && p.days.isEmpty() && settings.wakeAt.value in 1..System.currentTimeMillis()) save(p.copy(on = false))
         schedule()
@@ -106,9 +115,41 @@ class WakeAlarm(private val context: Context, private val settings: Settings) {
         schedule()
     }
 
-    fun snooze() = arm(Instant.now().plusSeconds(SNOOZE_MIN * 60L), ACTION_SNOOZED)
+    fun snooze() = armSnooze(System.currentTimeMillis() + SNOOZE_MIN * 60_000L)
 
-    fun cancelSnooze() = manager.cancel(ring(ACTION_SNOOZED))
+    private fun armSnooze(at: Long) {
+        settings.snoozeAt.set(at)
+        arm(Instant.ofEpochMilli(at), ACTION_SNOOZED)
+        showSnoozed(at)
+    }
+
+    /** Ertelemeden vazgeçilir ya da ertelenen alarm çaldı: bildirimi de kalkar. */
+    fun cancelSnooze() {
+        manager.cancel(ring(ACTION_SNOOZED))
+        settings.snoozeAt.set(0L)
+        runCatching { context.getSystemService(NotificationManager::class.java).cancel(SNOOZE_ID) }
+    }
+
+    /** Erkenden kalkan, ertelediği alarmı buradan susturabilsin. */
+    private fun showSnoozed(at: Long) = runCatching {
+        val nm = context.getSystemService(NotificationManager::class.java)
+        nm.createNotificationChannel(NotificationChannel(SNOOZE_CHANNEL, "Ertelenen alarm", NotificationManager.IMPORTANCE_LOW).apply {
+            description = "Ertelediğin alarmın ne zaman çalacağını gösterir."
+        })
+        val clock = Instant.ofEpochMilli(at).atZone(ZoneId.systemDefault()).let { "%02d:%02d".format(java.util.Locale.ROOT, it.hour, it.minute) }
+        nm.notify(
+            SNOOZE_ID,
+            NotificationCompat.Builder(context, SNOOZE_CHANNEL)
+                .setSmallIcon(R.drawable.ic_notification)
+                .setContentTitle("Alarm ertelendi")
+                .setContentText("Saat $clock olunca yine çalacak")
+                .setCategory(NotificationCompat.CATEGORY_ALARM)
+                .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+                .setOngoing(true)
+                .addAction(0, "Vazgeç", ring(ACTION_SNOOZE_OFF))
+                .build(),
+        )
+    }
 
     private fun arm(at: Instant, action: String) {
         if (action == ACTION_RING) settings.wakeAt.set(at.toEpochMilli())
@@ -131,7 +172,10 @@ class WakeAlarm(private val context: Context, private val settings: Settings) {
     companion object {
         const val ACTION_RING = "com.alideniz.adtmusic.WAKE_RING"
         const val ACTION_SNOOZED = "com.alideniz.adtmusic.WAKE_SNOOZED"
+        const val ACTION_SNOOZE_OFF = "com.alideniz.adtmusic.WAKE_SNOOZE_OFF"
         const val SNOOZE_MIN = 10
+        private const val SNOOZE_ID = 4108
+        private const val SNOOZE_CHANNEL = "adt_wake_snooze"
 
         internal fun write(p: WakePlan): String = JSONObject()
             .put("on", p.on).put("h", p.hour).put("m", p.minute).put("days", JSONArray(p.days.sorted()))
@@ -157,7 +201,8 @@ class WakeReceiver : BroadcastReceiver() {
         val alarm = context.container.wake
         when (intent.action) {
             WakeAlarm.ACTION_RING -> { alarm.fired(); WakeService.start(context) }
-            WakeAlarm.ACTION_SNOOZED -> WakeService.start(context)
+            WakeAlarm.ACTION_SNOOZED -> { alarm.cancelSnooze(); WakeService.start(context) }
+            WakeAlarm.ACTION_SNOOZE_OFF -> alarm.cancelSnooze()
             Intent.ACTION_TIME_CHANGED, Intent.ACTION_TIMEZONE_CHANGED,
             "android.app.action.SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED" -> alarm.schedule()
         }
@@ -175,6 +220,8 @@ class WakeService : Service() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private var player: ExoPlayer? = null
     private var bell: MediaPlayer? = null
+    /** Telefonda çalınabilir hiçbir alarm sesi yoksa son çare. */
+    private var tone: ToneGenerator? = null
     private var lock: PowerManager.WakeLock? = null
 
     override fun onBind(intent: Intent?): IBinder? = null
@@ -212,7 +259,7 @@ class WakeService : Service() {
             override fun onPlayerError(error: PlaybackException) = fallback()
             override fun onIsPlayingChanged(isPlaying: Boolean) {
                 // Şarkı geç de olsa geldiyse telefonun alarm sesi susar
-                if (isPlaying && bell != null) { quietBell(); _ringing.value = _ringing.value?.copy(fallback = false) }
+                if (isPlaying && (bell != null || tone != null)) { quietBell(); _ringing.value = _ringing.value?.copy(fallback = false) }
             }
         })
         p.repeatMode = Player.REPEAT_MODE_ONE
@@ -234,22 +281,38 @@ class WakeService : Service() {
     }
 
     private fun fallback() {
-        if (bell != null || _ringing.value == null) return
+        if (bell != null || tone != null || _ringing.value == null) return
         _ringing.value = _ringing.value?.copy(fallback = true)
-        val uri = RingtoneManager.getActualDefaultRingtoneUri(this, RingtoneManager.TYPE_ALARM)
-            ?: RingtoneManager.getActualDefaultRingtoneUri(this, RingtoneManager.TYPE_RINGTONE) ?: return
-        bell = runCatching {
-            MediaPlayer().apply {
-                setAudioAttributes(android.media.AudioAttributes.Builder().setUsage(android.media.AudioAttributes.USAGE_ALARM).build())
-                setDataSource(this@WakeService, uri)
-                isLooping = true
-                prepare()
-                start()
-            }
+        // Seçili alarm sesi kullanıcının kendi dosyası olabilir ve ona izin çıkmayabilir: sırayla hepsi denenir
+        bell = bellSounds().firstNotNullOfOrNull(::open)
+        if (bell == null) tone = runCatching {
+            ToneGenerator(AudioManager.STREAM_ALARM, ToneGenerator.MAX_VOLUME).apply { startTone(ToneGenerator.TONE_SUP_RINGTONE) }
         }.getOrNull()
     }
 
-    private fun quietBell() { bell?.let { runCatching { it.stop() }; it.release() }; bell = null }
+    private fun bellSounds(): List<Uri> = listOf(RingtoneManager.TYPE_ALARM, RingtoneManager.TYPE_RINGTONE, RingtoneManager.TYPE_NOTIFICATION)
+        .flatMap { listOf(runCatching { RingtoneManager.getActualDefaultRingtoneUri(this, it) }.getOrNull(), RingtoneManager.getDefaultUri(it)) }
+        .plus(runCatching { RingtoneManager.getValidRingtoneUri(this) }.getOrNull())
+        .filterNotNull().distinct()
+
+    private fun open(uri: Uri): MediaPlayer? {
+        val m = MediaPlayer()
+        return runCatching {
+            m.setAudioAttributes(android.media.AudioAttributes.Builder().setUsage(android.media.AudioAttributes.USAGE_ALARM).build())
+            m.setDataSource(this, uri)
+            m.isLooping = true
+            m.prepare()
+            m.start()
+            m
+        }.onFailure { m.release() }.getOrNull()
+    }
+
+    private fun quietBell() {
+        bell?.let { runCatching { it.stop() }; it.release() }
+        bell = null
+        tone?.let { runCatching { it.stopTone() }; it.release() }
+        tone = null
+    }
 
     private val vibrator get() = getSystemService(Vibrator::class.java)
 

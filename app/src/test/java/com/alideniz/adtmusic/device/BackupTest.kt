@@ -89,6 +89,21 @@ class BackupTest {
         assertEquals(1, new.dao().playlistsOnce().size)
     }
 
+    @Test fun ayniAdliListelerinHepsiGelir() = runBlocking {
+        old.dao().createPlaylistWith("Yeni çalma listesi", listOf(a), null)
+        old.dao().createPlaylistWith("Yeni çalma listesi", listOf(b), null)
+        val text = Backup.export(old.dao(), null, pretty = false)
+        assertEquals(2, Backup.import(new.dao(), text).items)
+        val got = new.dao().playlistsOnce().map { p -> new.dao().playlistSongsOnce(p.id).map { it.id } }
+        assertEquals(setOf(listOf("a"), listOf("b")), got.toSet())
+        assertEquals(0, Backup.import(new.dao(), text).items)
+        assertEquals(2, new.dao().playlistsOnce().size)
+        // Hesap eşitlemesi de ikisini birden görür
+        val shot = com.alideniz.adtmusic.data.cloud.LibrarySync.Snapshot(JSONObject(text))
+        assertEquals(1, shot.playlists.size)
+        assertEquals(2, shot.samePlaylists.values.single().size)
+    }
+
     @Test fun eskiYedekVeYanlisDosya() = runBlocking {
         fill()
         // Hesap eşitlemesinin kullandığı kısa yedek: geçmiş ve ayar taşımaz, eskisi gibi

@@ -62,6 +62,27 @@ class WakeAlarmTest {
         assertEquals(1, shadowOf(manager).scheduledAlarms.size)
     }
 
+    @Test fun ertelenenAlarmdanVazgecilir() {
+        val s = Settings(context); val a = WakeAlarm(context, s)
+        val nm = shadowOf(context.getSystemService(android.app.NotificationManager::class.java))
+        a.set(plan); a.fired(); a.snooze()
+        assertTrue(a.snoozed)
+        assertEquals("ertelenen alarmın bildirimi", 1, nm.size())
+        // Tek seferlik alarm çalınca kapanmış sayılır; "kapat" yine de ertelemeyi susturur
+        a.turnOff()
+        assertFalse(a.snoozed)
+        assertEquals(0, nm.size())
+        assertNull(shadowOf(manager).peekNextScheduledAlarm())
+        // Telefon yeniden başlarsa erteleme geri kurulur, zamanı geçtiyse unutulur
+        a.snooze(); shadowOf(manager).scheduledAlarms.clear()
+        val again = WakeAlarm(context, s)
+        again.afterBoot()
+        assertEquals(1, shadowOf(manager).scheduledAlarms.size)
+        s.snoozeAt.set(System.currentTimeMillis() - 1_000)
+        again.afterBoot()
+        assertEquals(0L, s.snoozeAt.value)
+    }
+
     @Test fun kapaliykenGecenTekSeferlikErtesiGuneSarkmaz() {
         val s = Settings(context); val a = WakeAlarm(context, s)
         a.set(plan); s.wakeAt.set(System.currentTimeMillis() - 60_000)
