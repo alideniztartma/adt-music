@@ -1,0 +1,51 @@
+öykünücüler False
+  ✓ Ada'nın profili 
+  ✓ Ada'nın kullanıcı adı 
+== yayındaki sürüm
+Performing Streamed Install
+Success
+şema (5,) ['id', 'title', 'artist', 'thumbnail', 'duration', 'artistUrl', 'likedAt', 'playCount', 'lastPlayedAt', 'totalPlayMs', 'addedAt']
+exo tabloları ['android_metadata', 'ExoPlayerVersions', 'ExoPlayerCacheIndex105cc2f75d1858d0', 'ExoPlayerDownloads', 'ExoPlayerCacheIndex35eaf78ed2b68e35', 'ExoPlayerCacheFileMetadata105cc2f75d1858d0', 'ExoPlayerCacheFileMetadata35eaf78ed2b68e35'] uid 35eaf78ed2b68e35
+Deniz deniz
+  ✓ Ada'nın kartı 
+  ✓ eski sürümde favoriler 
+çökme yok: eski
+== güncelleme
+Performing Streamed Install
+Success
+  !!! HATA favoriler durur geldi: False beklenen: True
+  ✓ rozetler kendiliğinden paylaşılmaz 
+== haftanın şarkısı
+  ✓ haftanın şarkısı Ada'ya gider 
+  ✓ favoriler bozulmadı 
+== rozet
+  ✓ rozetler Ada'ya gider 
+['first', 'curious', 'night', 'marathon', 'curator', 'streak7']
+  ✓ yabancı kartı okuyamaz 
+  ✓ gizleyince Ada'nınki boşalır 
+çökme yok: profil
+== canlı profil
+  ✓ özetim Ada'ya gider 
+{'min': 351, 'part': -1, 'top': [{'n': 'Lale Sokağı', 'm': 42}, {'n': 'Mavi Pazartesi', 'm': 33}, {'n': 'Ada Rüzgârı', 'm': 27}]} 18 50
+  ✓ yabancı özeti okuyamaz 
+  ✓ ilk üç sanatçı herkese açık profilde yok 
+  ✓ Ada özetini yazar 
+  ✓ Ada çaldığını yazar 
+  ✓ yabancı çalanı okuyamaz 
+  ✓ arkadaşın çaldığı görünür 
+  ✓ gizleyince özet silinir 
+çökme yok: canlı
+== arkadaş sayfası
+  ✓ tepki sohbete düşer 
+{'songId': 'sample00003', 'title': 'Işıklar Sönünce', 'artist': 'Şehir Uykusu', 'thumb': 'https://i.ytimg.com/vi/sample00003/hqdefault.jpg', 'duration': 170, 'from': 'fDFX1YBKdR3y6CEPDEg1Lxor4jJg', 'text': 'Favori şarkın 🔥', 'fav': True, 'at': 1798571336466}
+  ✓ arkadaşın haftası görünür 
+çökme yok: tepki
+== ana sayfa rafı
+  ✓ raf görünür 
+== internetsiz
+  !!! HATA profil dolu geldi: False beklenen: True
+çökme yok: internetsiz
+== çıkış
+  ✓ misafirde raf yok 
+çökme yok: misafir
+SONUÇ 2 HATA
