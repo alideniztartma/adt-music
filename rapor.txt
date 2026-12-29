@@ -1,0 +1,35 @@
+Performing Streamed Install
+Success
+şema (5,) ['id', 'title', 'artist', 'thumbnail', 'duration', 'artistUrl', 'likedAt', 'playCount', 'lastPlayedAt', 'totalPlayMs', 'addedAt']
+exo tabloları ['android_metadata', 'ExoPlayerVersions', 'ExoPlayerDownloads', 'ExoPlayerCacheIndex7f705b564338539', 'ExoPlayerCacheFileMetadata7f705b564338539', 'ExoPlayerCacheIndex443f6de984550e70', 'ExoPlayerCacheFileMetadata443f6de984550e70'] uid 7f705b564338539
+gün 2026-12-29
+  TAMAM ilk açılışta kart yok
+  TAMAM Ara'da da yok
+  TAMAM sistem bildirimi yok
+  TAMAM 1 kişi yazıldı {'gapKey': 'g31', 'appKey': 'v2_10_1', 'osKey': 's34', 'app': {'v2_10_1': 1}, 'os': {'s34': 1}, 'gap': {'g31': 1}, 'opens': 1, 'fresh': 1, 'people': 1}
+  TAMAM başka belge yok
+  TAMAM dinleme yazıldı {'plays': 1, 'min': 1, 'opens': 4}
+  TAMAM özellikler yazıldı {'search': 1, 'game': 1, 'stats': 1, 'desk': 1, 'lyrics': 1, 'friends': 1}
+  TAMAM hâlâ 1 kişi
+çökme yok: sayma
+çökme oldu: True
+  TAMAM çökme sayıldı 1
+  TAMAM internetsizken sunucu değişmedi
+  TAMAM telefonda bekliyor
+  TAMAM internet gelince eklendi 1 -> 2 1 -> 2
+  TAMAM hâlâ 1 kişi
+  TAMAM ertesi gün ayrı belge, 1 gün ara 2026-12-30 {'gapKey': 'g1', 'appKey': 'v2_10_1', 'osKey': 's34', 'app': {'v2_10_1': 1}, 'os': {'s34': 1}, 'gap': {'g1': 1}, 'opens': 1, 'people': 1}
+  TAMAM ayar kapalı
+  TAMAM bekleyen silindi <?xml version='1.0' encoding='utf-8' standalone='yes' ?>
+<map />
+
+  TAMAM kapalıyken hiçbir şey gitmedi
+  TAMAM kapalıyken telefonda da birikmedi
+  TAMAM kapalıyken kart yok
+  TAMAM karşılamada satır var
+  TAMAM sıradan hesap sunucudan okuyamıyor
+  TAMAM sıradan hesaba sayfa kapalı
+  TAMAM tanımlı hesap görüyor
+çökme yok: sayfa
+SON SUNUCU {"2026-12-29": {"appKey": "v2_10_1", "osKey": "s34", "fresh": 1, "feat": {"search": 1, "game": 1, "stats": 1, "desk": 1, "lyrics": 1, "friends": 1}, "crash": 1, "plays": 2, "min": 2, "gapKey": "g1", "app": {"v2_10_1": 2}, "os": {"s34": 2}, "gap": {"g31": 1, "g1": 1}, "opens": 8, "people": 2}, "2026-12-30": {"gapKey": "g1", "appKey": "v2_10_1", "osKey": "s34", "app": {"v2_10_1": 1}, "os": {"s34": 1}, "gap": {"g1": 1}, "opens": 1, "people": 1}}
+SONUÇ: HEPSİ TAMAM
