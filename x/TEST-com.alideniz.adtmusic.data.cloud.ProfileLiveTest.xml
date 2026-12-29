@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.alideniz.adtmusic.data.cloud.ProfileLiveTest" tests="10" skipped="0" failures="0" errors="0" timestamp="2026-12-29T18:58:20.127Z" hostname="runnervmee2he" time="0.02">
+  <properties/>
+  <testcase name="birSarkiBirYazma" classname="com.alideniz.adtmusic.data.cloud.ProfileLiveTest" time="0.001"/>
+  <testcase name="duraklatincaBirKezSilinir" classname="com.alideniz.adtmusic.data.cloud.ProfileLiveTest" time="0.001"/>
+  <testcase name="kapatincaHemenKalkarVeYazilmaz" classname="com.alideniz.adtmusic.data.cloud.ProfileLiveTest" time="0.0"/>
+  <testcase name="tekrarCalanYenilenir" classname="com.alideniz.adtmusic.data.cloud.ProfileLiveTest" time="0.0"/>
+  <testcase name="ozet" classname="com.alideniz.adtmusic.data.cloud.ProfileLiveTest" time="0.001"/>
+  <testcase name="hizliGecilenYazilmaz" classname="com.alideniz.adtmusic.data.cloud.ProfileLiveTest" time="0.001"/>
+  <testcase name="kisaDuraklamaDokunmaz" classname="com.alideniz.adtmusic.data.cloud.ProfileLiveTest" time="0.0"/>
+  <testcase name="bozukBelgeZararVermez" classname="com.alideniz.adtmusic.data.cloud.ProfileLiveTest" time="0.0"/>
+  <testcase name="ardArdaSarkilar" classname="com.alideniz.adtmusic.data.cloud.ProfileLiveTest" time="0.001"/>
+  <testcase name="benzerlik" classname="com.alideniz.adtmusic.data.cloud.ProfileLiveTest" time="0.015"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>
