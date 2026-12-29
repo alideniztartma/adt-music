@@ -249,7 +249,6 @@ class MainActivity : ComponentActivity() {
         super.onStart()
         visibleOwner = java.lang.ref.WeakReference(this)
         container.player.uiVisible.value = true
-        container.usage.opened()
     }
 
     override fun onResume() {
@@ -270,7 +269,7 @@ class MainActivity : ComponentActivity() {
         app.social.foreground = false
         if (!isChangingConfigurations && app.account.signedIn) app.appScope.launch { runCatching { app.social.touchPresence(active = false) } }
         runCatching { app.dataUsage.flush() }
-        if (!isChangingConfigurations) app.usage.left()
+        
         if (!isChangingConfigurations && app.account.signedIn) {
             app.appScope.launch { app.account.autoSync() }
         }

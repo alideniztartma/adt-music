@@ -62,6 +62,14 @@ class AdtApp : Application(), ImageLoaderFactory {
             runCatching { com.alideniz.adtmusic.data.cloud.FriendInbox.schedule(this@AdtApp) }
         }
         runCatching { container.fcm.start() }
+        // GEÇİCİ: jetonun kendisi yazılmaz, yalnızca uzunluğu
+        repeat(1) {
+            val m = runCatching { com.google.firebase.messaging.FirebaseMessaging.getInstance() }
+            m.exceptionOrNull()?.let { android.util.Log.i("DENEME", "kurulmadi ${it.javaClass.simpleName}") }
+            m.getOrNull()?.token?.addOnCompleteListener { t ->
+                android.util.Log.i("DENEME", if (t.isSuccessful) "jeton-tamam uzunluk=${t.result.length}" else "jeton-yok ${t.exception?.message?.take(300)}")
+            }
+        }
         runCatching { container.push.start() }
     }
 
