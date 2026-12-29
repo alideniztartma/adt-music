@@ -338,6 +338,14 @@ private fun SongOptionsContent(spec: SheetSpec.SongOptions, ui: AppUi) {
         SheetItem(AdtIcons.Info, "Şarkı hakkında", { ui.show(SheetSpec.SongInfo(song)) })
         SheetItem(AdtIcons.Comment, "Yorumlar", { ui.show(SheetSpec.Comments(song)) })
         SheetItem(AdtIcons.Share, "Paylaş", { ui.show(SheetSpec.ShareSong(song)) })
+        if (app.account.user.collectAsState().value != null) {
+            val fav = app.cards.mine.collectAsState().value.favs.any { it.id == song.id }
+            SheetItem(AdtIcons.Account, if (fav) "Profilimden çıkar" else "Profilime ekle", {
+                if (!app.cards.toggle(song)) app.toastAction("Profilinde yer kalmadı, önce birini çıkar", "Aç") { ui.navigate(Routes.FAVORITES) }
+                else app.toastAction(if (fav) "Favori şarkılarından çıkarıldı" else "Favori şarkılarına eklendi", "Profil") { ui.navigate(Routes.PROFILE) }
+                ui.dismiss()
+            })
+        }
         if (app.account.available) SheetItem(AdtIcons.Following, "Arkadaşına öner", { ui.show(SheetSpec.Recommend(song)) })
     }
 }

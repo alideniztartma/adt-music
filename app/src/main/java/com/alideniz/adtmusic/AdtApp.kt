@@ -102,6 +102,8 @@ class AppContainer(val context: Context) {
     val account = com.alideniz.adtmusic.data.cloud.Account(context, this)
     val blends = com.alideniz.adtmusic.data.cloud.Blends(context, this)
     val social = com.alideniz.adtmusic.data.cloud.Social(this)
+    /** Profile eklenenler: favori şarkılar, kısa söz, renk. */
+    val cards = com.alideniz.adtmusic.data.cloud.ProfileCards(this)
     val listen = com.alideniz.adtmusic.data.cloud.ListenTogether(this)
     /** Anlık uyandırma (ntfy.sh, ücretsiz): davetler ve birlikte dinleme saniyeler içinde gelsin. */
     val push = com.alideniz.adtmusic.data.cloud.Push(this)

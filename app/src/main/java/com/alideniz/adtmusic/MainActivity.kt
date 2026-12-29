@@ -401,6 +401,7 @@ private fun AdtRoot(
             "desk" -> DeskClockActivity.open(context)
             "guess" -> ui.navigate(Routes.GUESS)
             "friends" -> ui.navigate(Routes.FRIENDS)
+            "profile" -> ui.navigate(Routes.PROFILE)
             else -> when {
                 sc.startsWith("playlist:") -> app.appScope.launch {
                     val id = sc.removePrefix("playlist:").toLongOrNull()
@@ -429,6 +430,7 @@ private fun AdtRoot(
         app.social.startPresence()
         if (app.account.signedIn) app.appScope.launch {
             runCatching { app.social.ensureProfile() }
+            runCatching { app.cards.sync() }
             app.account.autoSync()
             runCatching { app.blends.refreshMyTaste(force = false) }
         }
@@ -597,7 +599,9 @@ private fun AdtRoot(
                     arguments = listOf(navArgument("mode") { type = NavType.StringType; defaultValue = "login" }),
                 ) { e -> com.alideniz.adtmusic.ui.screens.AccountScreen(e.arguments?.getString("mode") ?: "login") }
                 composable(Routes.FRIENDS) { com.alideniz.adtmusic.ui.screens.FriendsScreen() }
-                composable(Routes.PROFILE) { com.alideniz.adtmusic.ui.screens.ProfileEditScreen() }
+                composable(Routes.PROFILE) { com.alideniz.adtmusic.ui.screens.ProfileScreen() }
+                composable(Routes.PROFILE_EDIT) { com.alideniz.adtmusic.ui.screens.ProfileEditScreen() }
+                composable(Routes.FAVORITES) { com.alideniz.adtmusic.ui.screens.FavoritesScreen() }
                 composable(Routes.FRIEND, arguments = listOf(navArgument("uid") { type = NavType.StringType })) { e ->
                     com.alideniz.adtmusic.ui.screens.FriendScreen(e.arguments?.getString("uid").orEmpty())
                 }

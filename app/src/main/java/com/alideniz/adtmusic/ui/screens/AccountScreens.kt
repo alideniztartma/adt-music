@@ -137,7 +137,7 @@ fun AccountScreen(startMode: String) {
             )
         }
         user == null -> AuthForm(startMode)
-        else -> ProfileView(user!!)
+        else -> AccountDetails(user!!)
     }
 }
 
@@ -229,12 +229,12 @@ private fun AuthForm(startMode: String) {
             Spacer(Modifier.height(24.dp))
             Line()
             Spacer(Modifier.height(12.dp))
-            Txt("HESAP ŞART DEĞİL", AdtTheme.type.label, color = c.muted)
+            Txt("BİLMENDE FAYDA VAR", AdtTheme.type.label, color = c.muted)
             Spacer(Modifier.height(6.dp))
             Txt(
-                "• Misafir olarak her şey çalışır; verilerin yalnızca bu cihazda kalır.\n" +
-                    "• Hesap açınca şu ana kadarki beğenilerin, listelerin ve anıların kaybolmaz, hesabına taşınır.\n" +
-                    "• Bulutta kütüphane yedeğin, profilin (ad, kullanıcı adı, resim, son görülme), arkadaşlıkların, mesajların, yorumların ve Mixtape için en çok dinlediğin şarkıların özeti tutulur. Dinleme geçmişin ve istatistiklerin cihazdan çıkmaz.",
+                "• Hesap şart değil: misafirken de müzik, listeler ve indirme çalışır, verilerin bu cihazda kalır.\n" +
+                    "• Hesap açınca beğenilerin, listelerin ve anıların hesabına taşınır.\n" +
+                    "• Bulutta kütüphane ve dinleme geçmişi yedeğin, profilin, arkadaşlıkların, mesajların, yorumların ve Mixtape özetin durur. Favori şarkıların ve kısa sözünü yalnızca arkadaşların görür.",
                 AdtTheme.type.body, color = c.muted,
             )
         }
@@ -253,82 +253,60 @@ private fun ago(ms: Long): String {
     }
 }
 
+/** Giriş yapılmış hesap: yedek, şifre, çıkış ve silme. Ad, resim ve arkadaşlar profil sayfasında. */
 @Composable
-private fun ProfileView(user: FirebaseApi.Session) {
+private fun AccountDetails(user: FirebaseApi.Session) {
     val app = LocalContext.current.container
     val ui = LocalAppUi.current
     val c = AdtTheme.colors
     val scope = rememberCoroutineScope()
     val syncing by app.account.syncing.collectAsState()
     val lastSync by app.account.lastSync.collectAsState()
-    val displayName = user.name.ifBlank { "ADT dinleyicisi" }
+    val me by app.social.shown.collectAsState()
+    val name = user.name.ifBlank { "ADT dinleyicisi" }
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
-        ScreenHeader("Hesabın", null, onBack = { ui.back() })
+        ScreenHeader("Hesap", user.email, onBack = { ui.back() })
         Row(
-            Modifier.fillMaxWidth().press(label = "Profili düzenle") { ui.navigate(Routes.PROFILE) }.padding(horizontal = 20.dp, vertical = 4.dp),
+            Modifier.padding(horizontal = 16.dp).fillMaxWidth().clip(premiumShape(18.dp)).background(c.surface)
+                .press(label = "Profilin") { ui.navigate(Routes.PROFILE) }.padding(14.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            val prof by app.social.me.collectAsState()
-            UserAvatar(displayName, prof?.avatar, 64.dp)
-            Spacer(Modifier.width(16.dp))
+            UserAvatar(me?.display ?: name, me?.avatar, 48.dp)
+            Spacer(Modifier.width(14.dp))
             Column(Modifier.weight(1f)) {
-                Txt(displayName, AdtTheme.type.headline, maxLines = 1)
-                Txt(user.email, AdtTheme.type.caption, color = c.muted, maxLines = 1)
-            }
-        }
-        Spacer(Modifier.height(14.dp))
-        Btn("Profili düzenle", { ui.navigate(Routes.PROFILE) }, Modifier.padding(horizontal = 20.dp).fillMaxWidth(), icon = AdtIcons.Edit, style = BtnStyle.OUTLINE)
-        Spacer(Modifier.height(22.dp))
-        Line()
-
-        // Yedek
-        Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                Txt("Kütüphane yedeği", AdtTheme.type.bodyStrong)
-                Txt(
-                    if (syncing) "Eşitleniyor…" else "Beğeniler, listeler, sanatçılar, anılar · ${ago(lastSync)}",
-                    AdtTheme.type.caption, color = c.muted,
-                )
-            }
-            IconBtn(AdtIcons.Refresh, "Şimdi eşitle", {
-                if (syncing) return@IconBtn
-                scope.launch {
-                    runCatching { app.account.sync(force = true) }
-                        .onSuccess { app.toast("Kütüphanen eşitlendi") }
-                        .onFailure { app.toast(cloudMessage(it)) }
-                }
-            })
-        }
-        Line()
-        Row(
-            Modifier.fillMaxWidth().press(label = "Arkadaşlar") { ui.navigate(Routes.FRIENDS) }.padding(horizontal = 20.dp, vertical = 16.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            AdtIcon(AdtIcons.Following, null, size = 22.dp)
-            Spacer(Modifier.width(16.dp))
-            Column(Modifier.weight(1f)) {
-                Txt("Arkadaşlar", AdtTheme.type.bodyStrong)
-                Txt("Arkadaş ara ve ekle, istekler, sohbet", AdtTheme.type.caption, color = c.muted)
+                Txt(name, AdtTheme.type.title, maxLines = 1)
+                Txt("Profilin, favorilerin ve arkadaşların", AdtTheme.type.caption, color = c.muted, maxLines = 1)
             }
             AdtIcon(AdtIcons.ChevronRight, null, tint = c.faint, size = 18.dp)
         }
-        Line()
-        Row(
-            Modifier.fillMaxWidth().press(label = "Mixtape") { ui.navigate(Routes.BLENDS) }.padding(horizontal = 20.dp, vertical = 16.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            AdtIcon(AdtIcons.Cassette, null, size = 22.dp)
-            Spacer(Modifier.width(16.dp))
-            Column(Modifier.weight(1f)) {
-                Txt("Mixtape", AdtTheme.type.bodyStrong)
-                Txt("Arkadaşınla ortak liste", AdtTheme.type.caption, color = c.muted)
-            }
-            AdtIcon(AdtIcons.ChevronRight, null, tint = c.faint, size = 18.dp)
-        }
-        Line()
-        Spacer(Modifier.height(24.dp))
-        Column(Modifier.padding(horizontal = 20.dp)) {
+        LibraryCluster(
+            "YEDEK VE GÜVENLİK",
+            listOf(
+                LibraryEntry(AdtIcons.Refresh, if (syncing) "Eşitleniyor…" else "Şimdi eşitle", "Son eşitleme: ${ago(lastSync)}") {
+                    if (!syncing) scope.launch {
+                        runCatching { app.account.sync(force = true) }
+                            .onSuccess { app.toast("Kütüphanen eşitlendi") }
+                            .onFailure { app.toast(cloudMessage(it)) }
+                    }
+                },
+                LibraryEntry(AdtIcons.Incognito, "Şifreni değiştir", "E-postana bağlantı gönderilir") {
+                    ui.show(SheetSpec.Confirm("Şifre bağlantısı gönderilsin mi?", "${user.email} adresine şifreni değiştireceğin bir bağlantı gider. Bu telefonda oturumun kapanabilir, yeni şifrenle yeniden girersin.", "Gönder") {
+                        app.appScope.launch {
+                            runCatching { app.account.resetPassword(user.email) }
+                                .onSuccess { app.toast("Bağlantı e-postana gönderildi") }
+                                .onFailure { app.toast(cloudMessage(it)) }
+                        }
+                    })
+                },
+            ),
+        )
+        Txt(
+            "Beğenilerin, listelerin, takip ettiklerin, anıların ve dinleme geçmişin hesabında yedeklenir; başka cihazda giriş yapınca geri gelir.",
+            AdtTheme.type.caption, color = c.muted, modifier = Modifier.padding(horizontal = 28.dp, vertical = 10.dp),
+        )
+        Spacer(Modifier.height(20.dp))
+        Column(Modifier.padding(horizontal = 20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Btn("Çıkış yap", {
                 ui.show(SheetSpec.Confirm(
                     "Çıkış yapılsın mı?",
@@ -336,6 +314,7 @@ private fun ProfileView(user: FirebaseApi.Session) {
                     "Çıkış yap",
                 ) {
                     app.appScope.launch {
+                        runCatching { app.cards.push() }
                         val synced = runCatching { app.account.sync() }.isSuccess // son değişiklikler kaybolmasın
                         app.account.signOut()
                         app.toast(if (synced) "Çıkış yapıldı" else "Çıkış yapıldı. Son değişiklikler buluta yazılamadı (internet yok); bu cihazda duruyor.")
@@ -343,7 +322,7 @@ private fun ProfileView(user: FirebaseApi.Session) {
                 })
             }, Modifier.fillMaxWidth(), style = BtnStyle.OUTLINE)
             Txt(
-                "HESABI SİL", AdtTheme.type.label, color = c.accent,
+                "HESABI SİL", AdtTheme.type.label, color = c.muted,
                 modifier = Modifier.padding(top = 10.dp).press(label = "Hesabı sil") {
                     ui.show(SheetSpec.Confirm(
                         "Hesap silinsin mi?",
@@ -359,7 +338,7 @@ private fun ProfileView(user: FirebaseApi.Session) {
                             }
                         })
                     })
-                }.padding(vertical = 10.dp),
+                }.padding(horizontal = 16.dp, vertical = 12.dp),
             )
         }
         Spacer(Modifier.height(LocalBottomInset.current + 24.dp))

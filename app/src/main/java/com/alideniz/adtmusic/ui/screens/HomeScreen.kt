@@ -258,6 +258,7 @@ fun HomeScreen() {
                 }
                 Spacer(Modifier.weight(1f))
                 IconBtn(AdtIcons.Settings, "Ayarlar", { ui.navigate(Routes.SETTINGS) })
+                ProfileButton()
             }
             if (guard.limited) {
                 Row(

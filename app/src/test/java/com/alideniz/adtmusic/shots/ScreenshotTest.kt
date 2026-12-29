@@ -450,6 +450,8 @@ class ScreenshotTest {
         runBlocking { app.dao.insertMoment(com.alideniz.adtmusic.data.db.MomentEntity(songId = Samples.songs[0].id, positionMs = 60_000, mood = "happy", note = "Sahilde, rüzgâr serin", createdAt = now)) }
         shot("92-anilar") { tap("Kütüphane"); settle(8); tap("Anıların"); settle(8) }
     }
+    @Test fun profileGuest() { shot("93b-profil-misafir") { tap("Profil"); settle(8) } }
+    @Test fun signUpForm() { shot("93c-hesap-ac") { tap("Profil"); settle(8); tap("Hesap aç"); settle(8) } }
     @Test fun friendsGuest() { shot("93-arkadaslar-misafir") { tap("Kütüphane"); settle(8); tap("Arkadaşlar"); settle(8) } }
     @Test fun mixtapeGuest() { shot("94-mixtape-misafir") { tap("Kütüphane"); settle(8); tap("Mixtape"); settle(8) } }
     @Test fun wrapped() { shot("95-wrapped", after = 24) { tap("Kütüphane"); settle(8); rule.onNode(androidx.compose.ui.test.hasText("ADT Wrapped") and hasClickAction()).performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick); settle(12) } }

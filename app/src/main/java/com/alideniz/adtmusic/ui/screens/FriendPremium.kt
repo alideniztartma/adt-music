@@ -96,6 +96,10 @@ fun FriendHero(
     showBadge: Boolean,
     modifier: Modifier = Modifier,
     onBadgePlaced: (Offset) -> Unit = {},
+    /** Arkadaşın profiline yazdığı kısa söz. */
+    bio: String = "",
+    /** Arkadaşın seçtiği kart rengi; yoksa vurgu rengi. */
+    tone: Color? = null,
 ) {
     val c = AdtTheme.colors
     val shape = premiumShape(26.dp)
@@ -113,7 +117,7 @@ fun FriendHero(
             val k = t?.value ?: 0f
             val a = (k * 2 * PI).toFloat()
             val blobs = if (loved) listOf(LoveRoseNight to 0.55f, Blush to 0.35f, Color(0xFFFF7A59) to 0.25f)
-            else listOf(c.accent to 0.22f, c.accent to 0.12f, c.ink to 0.05f)
+            else (tone ?: c.accent).let { listOf(it to if (tone != null) 0.42f else 0.22f, it to if (tone != null) 0.26f else 0.12f, c.ink to 0.05f) }
             blobs.forEachIndexed { i, (col, alpha) ->
                 val ph = a + i * 2.1f
                 val cx = size.width * (0.5f + 0.38f * cos(ph))
@@ -146,6 +150,10 @@ fun FriendHero(
             Spacer(Modifier.height(16.dp))
             Txt(name, AdtTheme.type.headline, color = fg, maxLines = 1)
             if (!subtitle.isNullOrBlank()) Txt(subtitle, AdtTheme.type.caption, color = sub, maxLines = 1)
+            if (bio.isNotBlank()) {
+                Spacer(Modifier.height(8.dp))
+                Txt(bio, AdtTheme.type.body, color = fg, maxLines = 3, align = androidx.compose.ui.text.style.TextAlign.Center)
+            }
         }
     }
 }
