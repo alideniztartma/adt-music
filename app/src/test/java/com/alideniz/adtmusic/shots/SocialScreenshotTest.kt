@@ -284,6 +284,13 @@ class SocialScreenshotTest {
         FakeCloud.signIn(app, "ada", "Ada"); idle(); assertTrue(app.cards.of("ben").badges.isEmpty())
     }
 
+    /** Uygulama girişli açılırken kart kurulum sırasında okunur: alanların hepsi o anda hazır olmalı. */
+    @Test fun cardsLoadAtSignedInStart() {
+        fillCard()
+        val fresh = ProfileCards(app); idle()
+        assertEquals(app.cards.mine.value, fresh.mine.value); assertFalse(fresh.mine.value.isEmpty); assertTrue(fresh.weeks.value.isEmpty())
+    }
+
     @Test fun favoritesStopAtTen() {
         s.take(10).forEach { assertTrue(app.cards.toggle(it)) }
         assertFalse(app.cards.toggle(s[10])); assertEquals(10, app.cards.mine.value.favs.size)

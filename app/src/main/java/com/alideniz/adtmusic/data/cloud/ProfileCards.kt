@@ -147,6 +147,12 @@ class ProfileCards(private val app: AppContainer) {
     /** Kendi kartım; misafirse boş. */
     val mine: StateFlow<ProfileCard> = _mine.asStateFlow()
 
+    // init'ten önce durmalı: aşağıdaki akış girişli kullanıcıda kurulurken hemen çalışır
+    private val _weeks = MutableStateFlow<List<FriendWeek>>(emptyList())
+    /** Ana sayfadaki raf: son yedi günde şarkı seçen arkadaşlar, yeniden eskiye. */
+    val weeks: StateFlow<List<FriendWeek>> = _weeks.asStateFlow()
+    private var weeksAt = 0L
+
     init {
         app.appScope.launch {
             app.account.user.map { it?.uid }.distinctUntilChanged().collect { uid ->
@@ -244,11 +250,6 @@ class ProfileCards(private val app: AppContainer) {
     /** Bir arkadaşın haftanın şarkısı. */
     @Immutable
     data class FriendWeek(val uid: String, val name: String, val song: Song, val at: Long)
-
-    private val _weeks = MutableStateFlow<List<FriendWeek>>(emptyList())
-    /** Ana sayfadaki raf: son yedi günde şarkı seçen arkadaşlar, yeniden eskiye. */
-    val weeks: StateFlow<List<FriendWeek>> = _weeks.asStateFlow()
-    private var weeksAt = 0L
 
     /** Her arkadaş için bir okuma; bu yüzden en çok [WEEKS_TTL]'de bir ve en çok [WEEKS_FRIENDS] arkadaş. */
     suspend fun refreshWeeks(force: Boolean = false) {
