@@ -34,7 +34,7 @@ bak("sistem bildirimi yok", PKG not in sh("dumpsys notification --noredact | gre
 bak("1 kişi yazıldı", d.get("people") == 1 and d.get("gap") == {"g31": 1} and d.get("opens", 0) >= 1, d); bak("başka belge yok", set(s) == {G})
 
 # 2) dinleme ve özellikler
-cal(66); sh("input tap 400 2010"); time.sleep(2); dokun("Sözler", True, 3); resim("s-03-sozler"); sh("input keyevent 127"); time.sleep(2)
+oldur(); ac(); time.sleep(4); cal(66); sh("input tap 400 2010"); time.sleep(2); dokun("Sözler", True, 3); resim("s-03-sozler"); sh("input keyevent 127"); time.sleep(2)
 for k in ("guess", "weekly", "friends", "desk"): sh(f"am force-stop {PKG}") if k == "guess" else None; ac(f"--es shortcut {k}"); time.sleep(4); sh("input keyevent 4"); time.sleep(1)
 gonder(); d = sunucu().get(G, {})
 bak("dinleme yazıldı", d.get("plays", 0) >= 1 and d.get("min", 0) >= 1, {k: d.get(k) for k in ("plays", "min", "opens")})

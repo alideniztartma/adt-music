@@ -106,7 +106,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 45
     # Parçalar aynı anda: güncelleme, tek tek özellikler, eski ve yeni Android'de güncelleme
-    strategy: { fail-fast: false, matrix: { include: [ { bolum: kart, api: 34 } ] } }
+    strategy: { fail-fast: false, matrix: { include: [ { bolum: karta, api: 34 }, { bolum: kartb, api: 34 }, { bolum: sayi, api: 34 } ] } }
     env: { BOLUM: "${{ matrix.bolum }}", API: "${{ matrix.api }}" }
     steps:
       - uses: actions/checkout@v4
