@@ -1,0 +1,19 @@
+Performing Streamed Install
+Success
+şema (5,) ['id', 'title', 'artist', 'thumbnail', 'duration', 'artistUrl', 'likedAt', 'playCount', 'lastPlayedAt', 'totalPlayMs', 'addedAt']
+exo tabloları ['android_metadata', 'ExoPlayerVersions', 'ExoPlayerCacheIndex2a9b577ea6046a1b', 'ExoPlayerDownloads', 'ExoPlayerCacheFileMetadata2a9b577ea6046a1b', 'ExoPlayerCacheIndex50c0dbe9b6c24721', 'ExoPlayerCacheFileMetadata50c0dbe9b6c24721'] uid 50c0dbe9b6c24721
+klip boyları {}
+ffmpeg 0 
+müzik ('PLAYING(3)', '3092')
+düğme: ('PLAYING(3)', '6307') ('PLAYING(3)', '9391') ('PAUSED(2)', '11072')
+çökme yok: masa düğmeleri
+  BULUNAMADI: Kütüphane
+  BULUNAMADI: Geçmiş
+BETİK HATASI Traceback (most recent call last):
+  File "/home/runner/work/adt-music/adt-music/.github/gece/telefon.py", line 298, in <module>
+    if BOLUM in ("", "ek", "eski25", "iki", "uc", "uyan", "ekb", "ikb", "ekc", "ikc", "oyun", "gz"): exec(open(os.path.join(os.path.dirname(__file__), _ek)).read()) if os.path.exists(os.path.join(os.path.dirname(__file__), "ek.py")) else None
+                                                                                                     ~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<string>", line 43, in <module>
+  File "<string>", line 10, in <module>
+TypeError: 'NoneType' object is not subscriptable
+
