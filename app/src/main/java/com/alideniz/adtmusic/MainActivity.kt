@@ -762,11 +762,6 @@ private fun AdtRoot(
                 BackHandler { choose(null) }
                 com.alideniz.adtmusic.ui.screens.WelcomeOverlay(onChoice = { choose(it) })
             }
-            // Kullanım sayıları hakkında bir kerelik bilgi: engellemez, yalnızca sekmelerde ve üstü boşken görünür
-            com.alideniz.adtmusic.ui.screens.UsageNotice(
-                visible = startupDone && !showWelcome && !ui.playerExpanded && ui.sheet == null && TABS.any { it.route == currentRoute },
-                modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = bottomInset + 6.dp),
-            )
             val showFps by app.settings.showFps.flow.collectAsState()
             if (showFps) FpsOverlay(Modifier.align(Alignment.TopEnd))
         }

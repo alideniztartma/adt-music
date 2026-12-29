@@ -851,7 +851,7 @@ fun SettingsScreen() {
                 val usageOn by s.usageStats.flow.collectAsState()
                 SwitchRow(
                     "Kullanım sayılarını gönder",
-                    "Uygulama ne kadar kullanılıyor, isimsiz sayılır. Kapatınca gönderme hemen durur, bekleyen sayılar silinir.",
+                    "Açılış, dinleme süresi, kullanılan özellikler ve hatalar isimsiz sayılır. Kapatınca gönderme hemen durur.",
                     usageOn,
                 ) { s.usageStats.set(it) }
                 Txt(

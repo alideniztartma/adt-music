@@ -114,7 +114,7 @@ fun WelcomeOverlay(onChoice: (String?) -> Unit) {
         Btn("Misafir olarak devam et", { onChoice(null) }, Modifier.fillMaxWidth(), style = BtnStyle.OUTLINE, height = 54.dp)
         Spacer(Modifier.height(10.dp))
         Txt(
-            "Sonra istediğin zaman Ayarlar → Hesap'tan açabilirsin.", AdtTheme.type.caption, color = c.faint,
+            "Sonra istediğin zaman Ayarlar → Hesap'tan açabilirsin.\nKullanım isimsiz sayılır; Ayarlar → Gizlilik'ten kapatılır.", AdtTheme.type.caption, color = c.faint,
             align = TextAlign.Center, modifier = Modifier.fillMaxWidth(),
         )
     }
