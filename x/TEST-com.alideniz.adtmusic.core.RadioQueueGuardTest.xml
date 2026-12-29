@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.alideniz.adtmusic.core.RadioQueueGuardTest" tests="4" skipped="0" failures="0" errors="0" timestamp="2026-12-29T19:23:25.024Z" hostname="ip-10-0-142-32" time="0.002">
+  <properties/>
+  <testcase name="gecYanitAyniSarkiBaskaSirayaGectiyseEklenmez" classname="com.alideniz.adtmusic.core.RadioQueueGuardTest" time="0.001"/>
+  <testcase name="otomatikRadyoSonradanKapananAyarVeUykuyaUyar" classname="com.alideniz.adtmusic.core.RadioQueueGuardTest" time="0.0"/>
+  <testcase name="karistirmadaGercekSiradakiSayisiKullanilir" classname="com.alideniz.adtmusic.core.RadioQueueGuardTest" time="0.001"/>
+  <testcase name="hazirAmaSesOdagiBastirilanOynaticidaDuraklatGosterilir" classname="com.alideniz.adtmusic.core.RadioQueueGuardTest" time="0.0"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

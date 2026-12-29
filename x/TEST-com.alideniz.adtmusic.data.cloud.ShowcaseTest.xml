@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.alideniz.adtmusic.data.cloud.ShowcaseTest" tests="5" skipped="0" failures="0" errors="0" timestamp="2026-12-29T19:23:25.591Z" hostname="ip-10-0-142-32" time="0.009">
+  <properties/>
+  <testcase name="siraEksikleriTamamlar" classname="com.alideniz.adtmusic.data.cloud.ShowcaseTest" time="0.0"/>
+  <testcase name="baskasininAdresi" classname="com.alideniz.adtmusic.data.cloud.ShowcaseTest" time="0.0"/>
+  <testcase name="sinirlar" classname="com.alideniz.adtmusic.data.cloud.ShowcaseTest" time="0.007"/>
+  <testcase name="telefonaYazipOkur" classname="com.alideniz.adtmusic.data.cloud.ShowcaseTest" time="0.0"/>
+  <testcase name="kullanilmayanFotografGitmez" classname="com.alideniz.adtmusic.data.cloud.ShowcaseTest" time="0.0"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

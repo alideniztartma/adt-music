@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.alideniz.adtmusic.core.AudioMathTest" tests="5" skipped="0" failures="0" errors="0" timestamp="2026-12-29T19:23:24.588Z" hostname="ip-10-0-142-32" time="0.01">
+  <properties/>
+  <testcase name="sarkiIcindekiSessizBolumPompalanmaz" classname="com.alideniz.adtmusic.core.AudioMathTest" time="0.003"/>
+  <testcase name="kazancTepeyiKirpmaz" classname="com.alideniz.adtmusic.core.AudioMathTest" time="0.0"/>
+  <testcase name="uykuKisilmasi" classname="com.alideniz.adtmusic.core.AudioMathTest" time="0.005"/>
+  <testcase name="gecisEgrileri" classname="com.alideniz.adtmusic.core.AudioMathTest" time="0.0"/>
+  <testcase name="yuksekVeKisikSarkiAyniSeviyeyeGelir" classname="com.alideniz.adtmusic.core.AudioMathTest" time="0.001"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>
