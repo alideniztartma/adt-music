@@ -185,7 +185,7 @@ class Social(private val app: AppContainer) {
 
     companion object {
         /** Favori şarkıya bırakılabilen ifadeler. */
-        val FAV_REACTIONS = listOf("❤️", "🔥", "😍", "🥹", "💃", "👏")
+        val FAV_REACTIONS = listOf("❤️", "🔥", "😍", "🎶", "💃", "👏")
         private const val FAV_DAILY = 10
 
         fun pairId(a: String, b: String) = if (a < b) "${a}_$b" else "${b}_$a"

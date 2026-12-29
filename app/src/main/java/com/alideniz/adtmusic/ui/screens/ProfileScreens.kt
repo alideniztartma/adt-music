@@ -230,7 +230,7 @@ internal fun WeekCard(song: Song, note: String, onClick: () -> Unit, modifier: M
         Cover(song.thumbnail, Modifier.size(72.dp), shape = AdtTheme.shape)
         Spacer(Modifier.width(14.dp))
         Column(Modifier.weight(1f)) {
-            Txt("HAFTANIN ŞARKISI", AdtTheme.type.label, color = c.accent, maxLines = 1)
+            Txt("HAFTANIN ŞARKISI", AdtTheme.type.label, color = c.accent, maxLines = 2)
             Spacer(Modifier.height(2.dp))
             Txt(song.title, AdtTheme.type.title, maxLines = 1)
             Txt(song.artist, AdtTheme.type.caption, color = c.muted, maxLines = 1)
