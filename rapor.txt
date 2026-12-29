@@ -1,0 +1,11 @@
+Performing Streamed Install
+Success
+şema (5,) ['id', 'title', 'artist', 'thumbnail', 'duration', 'artistUrl', 'likedAt', 'playCount', 'lastPlayedAt', 'totalPlayMs', 'addedAt']
+exo tabloları ['android_metadata', 'ExoPlayerVersions', 'ExoPlayerDownloads', 'ExoPlayerCacheIndex3438b58afdb08e2d', 'ExoPlayerCacheIndex1a1977b5de2dca63', 'ExoPlayerCacheFileMetadata3438b58afdb08e2d', 'ExoPlayerCacheFileMetadata1a1977b5de2dca63'] uid 3438b58afdb08e2d
+klip boyları {}
+ffmpeg 0 
+sonuç 1 ['Geri', 'Biraz daha dinlemen lazım.', '1 / 10 doğru', 'PUAN', '820', 'En çabuk: Gece Vapuru, 2,2 sn', 'Rekorun 820', 'YENİDEN OYNA', 'PAYLAŞ', 'Sorulan şarkılar', 'ÇAL', 'Bilemedin', 'Kırık Plak', 'Mavi Pazartesi · 2:37', 'Seçenekler', 'Bilemedin']
+sonuç 2 ['Geri', 'Biraz daha dinlemen lazım.', '2 / 10 doğru', 'PUAN', 'Yeni rekor', '1.630', 'En çabuk: Rüzgâr Gülü, 2,3 sn', 'YENİDEN OYNA', 'PAYLAŞ', 'Sorulan şarkılar', 'ÇAL', 'Bilemedin', 'Dolunay', 'Lale Sokağı · 3:12', 'Seçenekler', 'Bilemedin']
+paylaş ['Puanını paylaş', 'ADT Music', 'Bluetooth', 'Copy to clipboard', 'Gmail', 'Messages', 'Save to Drive']
+rekor satırı ['Geri', 'Şarkıyı tahmin et', '10 soru. Parça başlar, doğru şıkkı ne kadar çabuk bulursan o kadar puan.', 'Rekorun', '1.630', 'Nereden sorayım?', 'Dinlediklerim', '72 şarkı']
+çökme yok: hızlı oyun
