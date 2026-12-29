@@ -1,0 +1,72 @@
+öykünücüler False
+  ✓ Ada'nın profili 
+  ✓ Ada'nın kullanıcı adı 
+== yayındaki sürüm
+Performing Streamed Install
+Success
+şema (5,) ['id', 'title', 'artist', 'thumbnail', 'duration', 'artistUrl', 'likedAt', 'playCount', 'lastPlayedAt', 'totalPlayMs', 'addedAt']
+exo tabloları ['android_metadata', 'ExoPlayerVersions', 'ExoPlayerCacheIndex55a474744e25f421', 'ExoPlayerDownloads', 'ExoPlayerCacheIndex63050e5fe412dcdd', 'ExoPlayerCacheFileMetadata55a474744e25f421', 'ExoPlayerCacheFileMetadata63050e5fe412dcdd'] uid 55a474744e25f421
+Deniz deniz
+  ✓ Ada istek gönderir 
+  ✓ eski sürümde kabul 
+çökme yok: eski
+== güncelleme
+Performing Streamed Install
+Success
+  ✓ ad ve kullanıcı adı durur 
+  ✓ buluttaki profil aynı 
+  ✓ boş kart yazılmaz 
+== favori seçme
+  ✓ üç şarkı Ada'ya gider 
+  ✓ sıra Ada'ya gider 
+['Işıklar Sönünce', 'Gece Vapuru', 'Kırık Plak', 'Dolunay']
+== düzenleme
+  ✓ söz Ada'ya gider 
+renk 3
+  ✓ yabancı okuyamaz 
+== gizleme
+  ✓ gizleyince Ada'nınki boşalır 
+  ✓ liste sahibinde durur 
+  ✓ Ada gizli belgeyi okuyamaz 
+  ✓ açınca geri gelir 
+== internetsiz
+  ✓ internetsiz profil dolu 
+  ✓ henüz gitmedi 
+  ✓ bağlanınca kendiliğinden gider 
+['Gece Vapuru', 'Kırık Plak', 'Dolunay']
+çökme yok: profil
+== şarkı menüsü
+  ✓ menüden eklenir 
+  BULUNAMADI: Hesap
+  BULUNAMADI: Şimdi eşitle
+çökme yok: hesap
+== Ada'nın telefonu
+  BULUNAMADI: ÇIKIŞ YAP
+  BULUNAMADI: ÇIKIŞ YAP
+  !!! HATA çıkınca kart görünmez geldi: False beklenen: True
+  BULUNAMADI: GİRİŞ YAP
+  BULUNAMADI: E-posta
+  BULUNAMADI: Şifre (en az 6 karakter)
+  BULUNAMADI: GİRİŞ YAP
+  !!! HATA Ada kendi boş profilini görür geldi: False beklenen: True
+  !!! HATA Deniz'in sözü görünür geldi: False beklenen: True
+Deniz'in favorileri ['Gece Vapuru', 'Kırık Plak', 'Dolunay', 'Portakal Bahçesi']
+  BULUNAMADI: ÇAL
+çalma ('ERROR(7)', '0') null, null, null
+çökme yok: Ada
+== hesap silme
+  BULUNAMADI: Hesap
+  BULUNAMADI: ÇIKIŞ YAP
+  BULUNAMADI: ÇIKIŞ YAP
+  BULUNAMADI: GİRİŞ YAP
+  BULUNAMADI: E-posta
+  BULUNAMADI: Şifre (en az 6 karakter)
+  BULUNAMADI: GİRİŞ YAP
+  ✓ yeniden girişte kart geri gelir 
+  ✓ silindi profiles/deniz 
+  ✓ silindi profiles/deniz/songs/_kart 
+  ✓ silindi users/deniz/data/profile 
+  ✓ silindi users/deniz/data/library 
+  ✓ silindi friends/deniz_ada 
+çökme yok: silme
+SONUÇ 3 HATA
