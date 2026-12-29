@@ -105,6 +105,64 @@ service cloud.firestore {
       }
     }
 
+    // Kullanım istatistikleri: her gün için tek belge (stats/2026-12-29), içinde yalnızca toplamlar var.
+    // Uygulama hesap jetonu olmadan, yalnızca "şu sayıyı artır" diye yazar; kimin yazdığı bilinmez, saklanmaz.
+    // Okuma yalnızca admins/{uid} belgesi olan hesaba açık. O belgeyi uygulamadan kimse yazamaz (kuralı yok, yani kapalı):
+    // Firebase Console'dan elle eklenir (bkz. FIREBASE.md).
+    match /stats/{day} {
+      function isAdmin() {
+        return request.auth != null && exists(/databases/$(db)/documents/admins/$(request.auth.uid));
+      }
+      // Bir sayaç tek yazmada en fazla max artabilir, hiç azalamaz
+      function up(n, o, k, max) {
+        return n.get(k, 0) is int && n.get(k, 0) >= o.get(k, 0) && n.get(k, 0) - o.get(k, 0) <= max;
+      }
+      // Dağılım (sürüm, Android, ara): kişi sayıldıysa yalnızca söylenen anahtar 1 artar, sayılmadıysa hiçbiri değişmez
+      function one(n, o, k, people, pattern) {
+        return n.diff(o).affectedKeys().size() == people
+          && (people == 0 || (k.matches(pattern) && n.diff(o).affectedKeys().hasOnly([k])
+            && n[k] is int && n[k] - o.get(k, 0) == 1 && n.size() <= 60));
+      }
+      // Özellikler: o gün kaç kişi kullandı. Değişen her biri tam 1 artar.
+      // Tek yazmada en çok 8: kural motoru istek başına 1000 işlemle sınırlı (uygulama fazlasını ayrı yazmada yollar).
+      function feats(n, o) {
+        let a = n.diff(o).affectedKeys();
+        return a.size() == 0 || (a.size() <= 8 && a.hasOnly(['lyrics', 'karaoke', 'together', 'friends', 'mixtape', 'alarm', 'game', 'desk', 'clip', 'livecover', 'translate', 'eq',
+            'speed', 'sleep', 'download', 'search', 'wrapped', 'stats', 'moments', 'import', 'widget', 'car', 'account'])
+          && (!('lyrics' in a) || n.get('lyrics', 0) - o.get('lyrics', 0) == 1) && (!('karaoke' in a) || n.get('karaoke', 0) - o.get('karaoke', 0) == 1)
+          && (!('together' in a) || n.get('together', 0) - o.get('together', 0) == 1) && (!('friends' in a) || n.get('friends', 0) - o.get('friends', 0) == 1)
+          && (!('mixtape' in a) || n.get('mixtape', 0) - o.get('mixtape', 0) == 1) && (!('alarm' in a) || n.get('alarm', 0) - o.get('alarm', 0) == 1)
+          && (!('game' in a) || n.get('game', 0) - o.get('game', 0) == 1) && (!('desk' in a) || n.get('desk', 0) - o.get('desk', 0) == 1)
+          && (!('clip' in a) || n.get('clip', 0) - o.get('clip', 0) == 1) && (!('livecover' in a) || n.get('livecover', 0) - o.get('livecover', 0) == 1)
+          && (!('translate' in a) || n.get('translate', 0) - o.get('translate', 0) == 1) && (!('eq' in a) || n.get('eq', 0) - o.get('eq', 0) == 1)
+          && (!('speed' in a) || n.get('speed', 0) - o.get('speed', 0) == 1) && (!('sleep' in a) || n.get('sleep', 0) - o.get('sleep', 0) == 1)
+          && (!('download' in a) || n.get('download', 0) - o.get('download', 0) == 1) && (!('search' in a) || n.get('search', 0) - o.get('search', 0) == 1)
+          && (!('wrapped' in a) || n.get('wrapped', 0) - o.get('wrapped', 0) == 1) && (!('stats' in a) || n.get('stats', 0) - o.get('stats', 0) == 1)
+          && (!('moments' in a) || n.get('moments', 0) - o.get('moments', 0) == 1) && (!('import' in a) || n.get('import', 0) - o.get('import', 0) == 1)
+          && (!('widget' in a) || n.get('widget', 0) - o.get('widget', 0) == 1) && (!('car' in a) || n.get('car', 0) - o.get('car', 0) == 1)
+          && (!('account' in a) || n.get('account', 0) - o.get('account', 0) == 1));
+      }
+      // Telefon internetsiz kaldıysa geçmiş günü sonradan yollar: en fazla 15 gün geri (saat dilimi için 1 gün ileri)
+      function dayOk() {
+        return day.matches('^20[0-9]{2}-[0-9]{2}-[0-9]{2}$')
+          && timestamp.date(int(day[0:4]), int(day[5:7]), int(day[8:10])) > request.time - duration.value(16, 'd')
+          && timestamp.date(int(day[0:4]), int(day[5:7]), int(day[8:10])) < request.time + duration.value(1, 'd');
+      }
+      function statOk(n, o) {
+        let people = n.get('people', 0) - o.get('people', 0);
+        return dayOk()
+          && n.keys().hasOnly(['people', 'fresh', 'opens', 'plays', 'min', 'crash', 'err', 'limit', 'gap', 'app', 'os', 'feat', 'gapKey', 'appKey', 'osKey'])
+          && up(n, o, 'people', 1) && up(n, o, 'fresh', people) && up(n, o, 'opens', 200) && up(n, o, 'plays', 1000) && up(n, o, 'min', 1440)
+          && up(n, o, 'crash', 50) && up(n, o, 'err', 500) && up(n, o, 'limit', 200)
+          && one(n.get('gap', {}), o.get('gap', {}), n.get('gapKey', ''), people, '^g([1-9]|[12][0-9]|3[01])$')
+          && one(n.get('app', {}), o.get('app', {}), n.get('appKey', ''), people, '^v[0-9_]{1,14}$')
+          && one(n.get('os', {}), o.get('os', {}), n.get('osKey', ''), people, '^s[0-9]{2}$')
+          && feats(n.get('feat', {}), o.get('feat', {}));
+      }
+      allow read: if isAdmin();
+      allow create, update: if statOk(request.resource.data, resource == null ? {} : resource.data);
+    }
+
     // Blend: iki kişilik ortak liste.
     match /blends/{code} {
       function isMember() {

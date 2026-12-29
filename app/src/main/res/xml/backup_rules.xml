@@ -4,5 +4,7 @@
     <exclude domain="sharedpref" path="adt_account.xml"/>
     <exclude domain="sharedpref" path="adt_social.xml"/>
     <exclude domain="sharedpref" path="adt_chat_seen.xml"/>
+    <!-- Kullanım sayıları bu telefona ait -->
+    <exclude domain="sharedpref" path="adt_usage.xml"/>
     <exclude domain="file"/>
 </full-backup-content>

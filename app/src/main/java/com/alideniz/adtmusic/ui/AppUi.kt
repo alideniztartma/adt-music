@@ -138,6 +138,8 @@ object Routes {
     const val DOWNLOADS = "downloads"
     const val HISTORY = "history"
     const val STATS = "stats"
+    /** Bütün kullanıcıların isimsiz toplamları; sunucu yalnızca geliştiriciye verir. */
+    const val USAGE = "usage"
     const val SETTINGS = "settings"
     const val EQUALIZER = "equalizer"
     const val WRAPPED = "wrapped"

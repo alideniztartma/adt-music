@@ -10,6 +10,7 @@ import coil.ImageLoader
 import coil.ImageLoaderFactory
 import coil.disk.DiskCache
 import coil.memory.MemoryCache
+import com.alideniz.adtmusic.core.UsageFeature
 import com.alideniz.adtmusic.data.LyricsRepository
 import com.alideniz.adtmusic.data.NewPipeDownloader
 import com.alideniz.adtmusic.data.Settings
@@ -29,6 +30,7 @@ import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import okhttp3.Call
@@ -47,6 +49,12 @@ class AdtApp : Application(), ImageLoaderFactory {
         super.onCreate()
         instance = this
         container = AppContainer(this)
+        // Yalnızca "bir çökme oldu" diye sayılır; asıl işleyici (Android'in çökme ekranı) aynen çalışır
+        val system = Thread.getDefaultUncaughtExceptionHandler()
+        Thread.setDefaultUncaughtExceptionHandler { t, e ->
+            runCatching { container.usage.crashed() }
+            system?.uncaughtException(t, e)
+        }
         // Zamanlanmış işler ilk ekranı bekletmesin
         container.appScope.launch(Dispatchers.Default) {
             runCatching { container.httpClient } // ilk istek beklemesin
@@ -107,6 +115,9 @@ class AppContainer(val context: Context) {
     val listen = com.alideniz.adtmusic.data.cloud.ListenTogether(this)
     /** Anlık uyandırma (ntfy.sh, ücretsiz): davetler ve birlikte dinleme saniyeler içinde gelsin. */
     val push = com.alideniz.adtmusic.data.cloud.Push(this)
+
+    /** İsimsiz kullanım sayıları (Ayarlar → Gizlilik'ten kapatılır). */
+    val usage = com.alideniz.adtmusic.data.UsageStats(context, settings, account.api, { network.online.value }, appScope)
 
     val database: AdtDatabase = AdtDatabase.create(context)
     val dao = database.dao()
@@ -213,6 +224,23 @@ class AppContainer(val context: Context) {
     val importer = com.alideniz.adtmusic.data.ListImport(this)
     val offlineLists = com.alideniz.adtmusic.playback.OfflineLists(settings, dao, downloads)
 
+    /** Hangi özelliğin kullanıldığı buradan sayılır; sayfa ve panel olanlar AdtRoot'ta. */
+    private fun watchUsage() {
+        usage.standingFeatures = {
+            buildList {
+                if (wake.plan.value?.on == true) add(UsageFeature.ALARM)
+                if (settings.eqEnabled.value) add(UsageFeature.EQ)
+                if (settings.liveCover.value != "off") add(UsageFeature.LIVE_COVER)
+                if (settings.lyricsTranslate.value) add(UsageFeature.TRANSLATE)
+                if (settings.playbackSpeed.value != 1f || settings.pitchSemitones.value != 0f) add(UsageFeature.SPEED)
+                if (account.signedIn) add(UsageFeature.ACCOUNT)
+            }
+        }
+        appScope.launch { karaoke.collect { if (it) usage.feature(UsageFeature.KARAOKE) } }
+        appScope.launch { sleepTimer.remaining.map { it != null }.distinctUntilChanged().collect { if (it) usage.feature(UsageFeature.SLEEP) } }
+        appScope.launch { listen.session.map { it != null }.distinctUntilChanged().collect { if (it) usage.feature(UsageFeature.TOGETHER) } }
+    }
+
     init {
         // Beğenilenleri otomatik indir (ayar açıksa): yeni beğenilen şarkıyı yakala.
         appScope.launch {
@@ -228,6 +256,7 @@ class AppContainer(val context: Context) {
             }
         }
         offlineLists.start(appScope)
+        watchUsage()
         NewPipe.init(
             NewPipeDownloader(http),
             Localization("tr", "TR"),

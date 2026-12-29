@@ -108,7 +108,7 @@ fun StatsScreen() {
                 Txt("Günde ortalama ${formatListenTime(s.dailyMs)}", AdtTheme.type.caption, color = c.muted)
                 comparison(s, v.period)?.let { Txt(it, AdtTheme.type.caption, color = c.muted) }
                 Spacer(Modifier.height(20.dp))
-                BarChart(s.bars, v.period)
+                BarChart(s.bars, v.period, "dinleme yok") { formatListenTime(it) }
             }
             Spacer(Modifier.height(12.dp))
             Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -170,9 +170,9 @@ private fun comparison(s: ListeningStats, period: StatsPeriod): String? {
     }
 }
 
-/** Günlük ya da aylık sütunlar. Bir sütuna dokununca o günün süresi üstte yazar. */
+/** Günlük ya da aylık sütunlar. Bir sütuna dokununca o günün değeri üstte yazar. [period] değişince seçim sona döner. */
 @Composable
-private fun BarChart(bars: List<StatBar>, period: StatsPeriod) {
+internal fun BarChart(bars: List<StatBar>, period: Any, empty: String, format: (Long) -> String) {
     val c = AdtTheme.colors
     var selected by remember(period) { mutableIntStateOf(bars.lastIndex) }
     val at = selected.coerceIn(0, bars.lastIndex)
@@ -183,14 +183,14 @@ private fun BarChart(bars: List<StatBar>, period: StatsPeriod) {
 
     Row(verticalAlignment = Alignment.CenterVertically) {
         Txt(bars[at].title, AdtTheme.type.bodyStrong, modifier = Modifier.weight(1f))
-        Txt(if (bars[at].ms > 0) formatListenTime(bars[at].ms) else "dinleme yok", AdtTheme.type.bodyStrong, color = if (bars[at].ms > 0) c.ink else c.muted)
+        Txt(if (bars[at].ms > 0) format(bars[at].ms) else empty, AdtTheme.type.bodyStrong, color = if (bars[at].ms > 0) c.ink else c.muted)
     }
     Spacer(Modifier.height(12.dp))
     Row(Modifier.fillMaxWidth().height(132.dp)) {
         bars.forEachIndexed { i, b ->
             Box(
                 Modifier.weight(1f).fillMaxHeight()
-                    .semantics { contentDescription = "${b.title}: ${formatListenTime(b.ms)}" }
+                    .semantics { contentDescription = "${b.title}: ${format(b.ms)}" }
                     .clickable(remember { MutableInteractionSource() }, indication = null) { selected = i }
                     .padding(horizontal = if (bars.size > 14) 1.dp else 4.dp),
                 contentAlignment = Alignment.BottomCenter,
@@ -246,7 +246,7 @@ private fun HourStrip(hours: List<Long>, peak: Int, modifier: Modifier = Modifie
 }
 
 @Composable
-private fun StatTile(value: String, label: String, modifier: Modifier = Modifier) {
+internal fun StatTile(value: String, label: String, modifier: Modifier = Modifier) {
     val c = AdtTheme.colors
     Column(modifier.clip(AdtTheme.shape).background(c.surface).padding(14.dp)) {
         Txt(value, AdtTheme.type.title, maxLines = 1)

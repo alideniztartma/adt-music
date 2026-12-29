@@ -2,7 +2,7 @@
 
 <img src=".github/assets/banner.svg" alt="ADT Music" width="100%"/>
 
-**Reklamsız · Hesapsız · Takipçisiz** YouTube Music istemcisi — Android, Windows ve Linux.
+**Reklamsız · Hesap istemeyen** YouTube Music istemcisi — Android, Windows ve Linux.
 
 [![Sürüm](https://img.shields.io/badge/sürüm-1.5-FF5A1F?style=flat-square&labelColor=111111)](https://github.com/alideniztartma/adt-music/releases)
 [![APK derle](https://img.shields.io/github/actions/workflow/status/alideniztartma/adt-music/build.yml?style=flat-square&label=Android&labelColor=111111)](https://github.com/alideniztartma/adt-music/actions/workflows/build.yml)
@@ -32,6 +32,8 @@
 | Ubuntu / Debian / Mint | `.deb` → `sudo apt install ./adt-music_*.deb` | Ses için: `sudo apt install vlc` |
 | Fedora / diğer Linux | `.rpm` ya da `linux-x64.tar.gz` | Ses için VLC gerekir |
 
+> Android sürümü (2.9 ve sonrası) isimsiz kullanım sayıları gönderir. Varsayılan açıktır; Ayarlar → Gizlilik → *Kullanım sayılarını gönder* ile kapanır. Ne gittiği aşağıda, [Gizlilik](#gizlilik) bölümünde.
+
 ## Neler var
 
 - YouTube Music'te şarkı, albüm, sanatçı ve liste arama; trendler, ruh hali sayfaları, otomatik radyo
@@ -41,12 +43,32 @@
 - Günlük karışımlar, ADT Wrapped, istatistikler, rozetler, Mixtape
 - Şarkıya anı bırakma ve zaman kapsülü
 - Kapaktan renk alan tema, koyu mod, köşe ve yazı boyutu seçenekleri
-- Yedekleme / geri yükleme — bütün veriler yalnızca senin cihazında
+- Yedekleme / geri yükleme; hesap açmazsan kütüphanen ve geçmişin yalnızca senin cihazında
 
 Yalnızca Android'de: ana ekran widget'ı, bildirim ve kilit ekranı kontrolleri, Android Auto, ses görselleştirici, Bluetooth ile otomatik çalma.<br/>
 Masaüstü sürümü kendi arayüzüyle gelir: kenar çubuğu, alt oynatıcı çubuğu, sağda Sıra/Sözler paneli ve iki sütunlu "Şimdi çalıyor" ekranı. Hesapla giriş yapınca dinleme geçmişi telefonla masaüstü arasında senkron olur.
 
 Masaüstü kısayolları: **Ctrl+K** ara · **Esc** geri · **Ctrl+Boşluk** çal/duraklat · **Ctrl+←/→** önceki/sonraki · **Ctrl+↑/↓** ses · **Ctrl+L** sözler · **F11** tam ekran oynatıcı · **Alt+←** geri · medya tuşları.
+
+## Gizlilik
+
+Reklam ve reklam takipçisi yok. Hesap açmazsan kütüphanen, dinleme geçmişin ve aramaların cihazından çıkmaz. Hesap açarsan bunların hangilerinin buluta yedeklendiği uygulamada yazar (Ayarlar → Gizlilik).
+
+**Kullanım sayıları (yalnızca Android, 2.9 ve sonrası).** Uygulamanın ne kadar ve nasıl kullanıldığını görüp doğru yeri düzeltebilmek için toplanır.
+
+| Gönderilen | Gönderilmeyen |
+|---|---|
+| O gün kullanıldı mı, son kullanımdan bu yana kaç gün geçti, yeni kurulum mu | Ad, e-posta, hesap, telefon kimliği |
+| Açılış ve çalınan şarkı sayısı, toplam dinleme dakikası | Hangi şarkı, sanatçı ya da liste dinlendi |
+| Hangi özellikler kullanıldı (sözler, karaoke, alarm gibi) | Aramalar, mesajlar, arkadaşlar |
+| Çökme ve çalma hatası sayısı | Konum, rehber, dosyalar |
+| Uygulama ve Android sürümü | |
+
+- **İsimsiz:** Kişi başı kayıt yok. Telefon yalnızca "bugünün toplamını şu kadar artır" der, hangi sayının kimden geldiği saklanmaz.
+- **Önce bilgi:** İlk açılışta çıkan kart görünmeden hiçbir şey sayılmaz ve gönderilmez.
+- **Kapatma:** Ayarlar → Gizlilik → *Kullanım sayılarını gönder*. Gönderme hemen durur, telefonda bekleyen sayılar silinir. Gizli modda dinlediklerin zaten sayılmaz.
+- **Nerede:** Google Firebase (Firestore). Her internet isteğinde olduğu gibi IP adresin Google'a görünür, sayılara yazılmaz.
+- **Kim görür:** Yalnızca geliştirici. Bunu sunucudaki [kurallar](firestore.rules) sağlar.
 
 ## Kendin derle
 

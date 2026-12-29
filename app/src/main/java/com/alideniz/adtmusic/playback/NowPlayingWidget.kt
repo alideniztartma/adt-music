@@ -53,6 +53,7 @@ class NowPlayingWidget : AppWidgetProvider() {
         if (action !in ACTIONS) return super.onReceive(context, intent)
         work(context) {
             val app = context.container
+            app.usage.feature(com.alideniz.adtmusic.core.UsageFeature.WIDGET)
             when (action) {
                 TOGGLE -> app.player.togglePlay()
                 NEXT -> app.player.next()

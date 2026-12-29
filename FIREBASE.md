@@ -33,9 +33,20 @@ adt.firebase.apiKey=...
 adt.firebase.projectId=...
 ```
 
+## 3. Kullanım sayılarını görmek (yalnızca geliştirici)
+
+Sayılar `stats/{gün}` belgelerinde toplanır ve yalnızca `admins` koleksiyonunda belgesi olan hesap okuyabilir. O belgeyi uygulamadan kimse ekleyemez, bir kez elle eklenir:
+
+1. Uygulamada kendi hesabınla giriş yap. Ayarlar → Güncelleme ve hakkında → **Sürüm** satırına 5 kez dokun → **Uygulamanın kullanımı** → **Kimliği kopyala**.
+   (Aynı kimlik Console → Authentication → Users listesinde *User UID* olarak da yazar.)
+2. Firestore Database → Data → **Start collection** → Collection ID: `admins` → Document ID: kopyaladığın kimlik → **Save** (alan gerekmez; Console isterse `ad` diye boş bir alan bırak).
+3. Uygulamada **Yeniden dene**.
+
+`firestore.rules` yayınlanmadan sayılar sunucuya yazılamaz; telefonlarda 14 gün bekler, kurallar yayınlanınca kendiliğinden gider.
+
 ## Nasıl çalışıyor?
 
-- **Misafir:** Her şey cihazda (Room + SharedPreferences), hiçbir şey dışarı gitmez.
+- **Misafir:** Kütüphane ve geçmiş cihazda (Room + SharedPreferences), dışarı gitmez. İsimsiz kullanım sayıları açıksa yalnızca günlük toplamlar artar.
 - **Hesap:** E-posta + şifre. Kütüphane (beğeniler, listeler, takip edilen sanatçılar, anılar) sıkıştırılıp
   `users/{uid}/data/library` belgesine yazılır. Her eşitlemede bulut ve cihaz birleştirilir, hiçbir şey silinmez.
   Misafirken biriken veriler hesap açılınca hesaba taşınır.
@@ -48,5 +59,9 @@ adt.firebase.projectId=...
 - **Mixtape (Blend):** `blends/{KOD}` belgesi (en fazla 2 üye). Her üye `blends/{KOD}/taste/{uid}` içine kendi zevk özetini
   (en çok dinlediği 25 şarkı + 15 sanatçı) yazar. Liste iki telefonda da aynı kuralla ve aynı günlük tohumla
   hesaplanır, yani ikisi de aynı listeyi görür. Davet linki: `adtmusic://blend/KOD`.
+
+- **Kullanım sayıları:** `stats/2026-12-29` gibi günde tek belge, içinde yalnızca toplamlar. Telefon hesap jetonu olmadan sayaç artırır
+  (Firestore `increment`), kişi başı belge ya da kimlik yoktur. Haftalık ve aylık kişi sayısı `gap` dağılımından hesaplanır (`core/UsageReport.kt`).
+  Kişi başına günde ortalama 2-5 yazma; geliştirici sayfası her açılışta en çok 121 okuma yapar.
 
 Ücretsiz plan sınırları (günde 50.000 okuma / 20.000 yazma) bu kullanım için fazlasıyla yeterli.
