@@ -82,6 +82,8 @@ object Samples {
 
     /** Testler internete çıkmasın: sonuçlar her çalıştırmada aynı olsun. */
     fun blockNetwork() {
+        // Kullanım bilgisi kartı öbür ekranların görüntüsünü örtmesin; kendi sınaması var (UsageScreenshotTest)
+        androidx.test.core.app.ApplicationProvider.getApplicationContext<com.alideniz.adtmusic.AdtApp>().container.usage.closeNotice()
         ProxySelector.setDefault(object : ProxySelector() {
             override fun select(uri: URI?) = listOf(Proxy(Proxy.Type.HTTP, InetSocketAddress("127.0.0.1", 9)))
             override fun connectFailed(uri: URI?, sa: SocketAddress?, e: java.io.IOException?) = Unit

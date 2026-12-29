@@ -6,7 +6,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
-/** Uygulama ayarları. Hepsi yalnızca cihazda (SharedPreferences) saklanır. */
+/** Uygulama ayarları. Yalnızca cihazda (SharedPreferences) saklanır. */
 class Settings(context: Context) {
 
     private val prefs: SharedPreferences = context.getSharedPreferences("adt_settings", Context.MODE_PRIVATE)
@@ -79,6 +79,8 @@ class Settings(context: Context) {
             "watcher_cursor", "artist_urls", "artist_last_seen", "last_weekly_notice", "last_update_check",
             "last_queue", "last_index", "last_position", "last_shuffle", "last_repeat", "last_order",
             "wake_alarm", "wake_at", "snooze_at",
+            // Kapatan birinde, eski bir yedek geri yüklenince kendiliğinden açılmasın
+            "usage_stats",
         )
     }
 
@@ -117,6 +119,8 @@ class Settings(context: Context) {
     val downloadWifiOnly = Pref("download_wifi_only", false)
     val saveSearchHistory = Pref("save_search_history", true)
     val pauseHistory = Pref("pause_history", false)
+    /** İsimsiz kullanım sayıları gönderilsin mi (bkz. [UsageStats]). */
+    val usageStats = Pref("usage_stats", true)
     val lyricsTextSize = Pref("lyrics_text_size", 26)
     val resumeOnStart = Pref("resume_on_start", true)
 

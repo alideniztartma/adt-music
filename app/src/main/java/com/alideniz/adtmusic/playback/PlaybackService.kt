@@ -292,6 +292,7 @@ class PlaybackService : MediaLibraryService() {
                     val now = System.currentTimeMillis()
                     c.dao.markPlayed(song.id, now)
                     c.dao.insertHistory(HistoryEntity(songId = song.id, playedAt = now))
+                    c.usage.played()
                     // Hesap açıksa dinleme öbür cihaza da geçsin (en fazla 2 dakikada bir eşitlenir)
                     if (c.account.signedIn) c.appScope.launch { c.account.autoSync() }
                 }
@@ -397,6 +398,7 @@ class PlaybackService : MediaLibraryService() {
         record {
             c.dao.addPlayTime(id, ms)
             c.dao.addListened(id, ms)
+            c.usage.listened(ms)
         }
     }
 
@@ -439,6 +441,7 @@ class PlaybackService : MediaLibraryService() {
                 c.guard.reportLimited("Akış sunucusu 403 verdi")
                 c.youtube.resetSessionOnly()
             }
+            c.usage.playbackError(limited = true)
             val waitMs = (c.guard.state.value.limitedUntil - System.currentTimeMillis()).coerceAtLeast(30_000)
             c.toast(
                 "YouTube bu ağı kısa süreliğine sınırladı. ${(waitMs / 60_000).coerceAtLeast(1)} dk sonra kendiliğinden " +
@@ -447,6 +450,7 @@ class PlaybackService : MediaLibraryService() {
             scheduleLimitRetry(id, position, waitMs)
             return
         }
+        c.usage.playbackError(limited = false)
         failStreak++
         val goOn = player.hasNextMediaItem() && failStreak < 4
         val next = when {
@@ -868,6 +872,7 @@ class PlaybackService : MediaLibraryService() {
             pageSize: Int,
             params: LibraryParams?,
         ): ListenableFuture<LibraryResult<ImmutableList<MediaItem>>> = scope.future {
+            if (browser.packageName == "com.google.android.projection.gearhead") c.usage.feature(com.alideniz.adtmusic.core.UsageFeature.CAR)
             val items: List<MediaItem> = when {
                 parentId == ROOT -> listOf(
                     browsableItem(NODE_LIKED, "Beğenilenler"),

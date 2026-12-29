@@ -6,5 +6,6 @@
         <include domain="database"/>
         <include domain="sharedpref"/>
         <exclude domain="sharedpref" path="adt_account.xml"/>
+        <exclude domain="sharedpref" path="adt_usage.xml"/>
     </device-transfer>
 </data-extraction-rules>

@@ -80,6 +80,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import com.alideniz.adtmusic.core.UsageFeature
 import com.alideniz.adtmusic.data.CollectionKind
 import com.alideniz.adtmusic.data.YouTubeRepository
 import com.alideniz.adtmusic.ui.AppUi
@@ -248,6 +249,7 @@ class MainActivity : ComponentActivity() {
         super.onStart()
         visibleOwner = java.lang.ref.WeakReference(this)
         container.player.uiVisible.value = true
+        container.usage.opened()
     }
 
     override fun onResume() {
@@ -267,6 +269,7 @@ class MainActivity : ComponentActivity() {
         app.social.foreground = false
         if (!isChangingConfigurations && app.account.signedIn) app.appScope.launch { runCatching { app.social.touchPresence(active = false) } }
         runCatching { app.dataUsage.flush() }
+        if (!isChangingConfigurations) app.usage.left()
         if (!isChangingConfigurations && app.account.signedIn) {
             app.appScope.launch { app.account.autoSync() }
         }
@@ -446,6 +449,10 @@ private fun AdtRoot(
         }
     }
 
+    // İsimsiz kullanım sayıları: hangi sayfa ve panel açıldı
+    LaunchedEffect(currentRoute) { usageOf(currentRoute)?.let(app.usage::feature) }
+    LaunchedEffect(ui.playerExpanded && ui.lyricsMode) { if (ui.playerExpanded && ui.lyricsMode) app.usage.feature(UsageFeature.LYRICS) }
+
     // Sözler açıkken ekran kapanmasın
     val keepScreenOn = keepOnLyrics && ui.playerExpanded && ui.lyricsMode && isPlaying
     DisposableEffect(keepScreenOn) {
@@ -584,6 +591,7 @@ private fun AdtRoot(
                 composable(Routes.DOWNLOADS) { DownloadsScreen() }
                 composable(Routes.HISTORY) { HistoryScreen() }
                 composable(Routes.STATS) { StatsScreen() }
+                composable(Routes.USAGE) { com.alideniz.adtmusic.ui.screens.UsageScreen() }
                 composable(Routes.SETTINGS) { SettingsScreen() }
                 composable(Routes.EQUALIZER) { EqualizerScreen() }
                 composable(Routes.WRAPPED) { WrappedScreen() }
@@ -745,10 +753,27 @@ private fun AdtRoot(
                 BackHandler { choose(null) }
                 com.alideniz.adtmusic.ui.screens.WelcomeOverlay(onChoice = { choose(it) })
             }
+            // Kullanım sayıları hakkında bir kerelik bilgi: engellemez, yalnızca sekmelerde ve üstü boşken görünür
+            com.alideniz.adtmusic.ui.screens.UsageNotice(
+                visible = startupDone && !showWelcome && !ui.playerExpanded && ui.sheet == null && TABS.any { it.route == currentRoute },
+                modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = bottomInset + 6.dp),
+            )
             val showFps by app.settings.showFps.flow.collectAsState()
             if (showFps) FpsOverlay(Modifier.align(Alignment.TopEnd))
         }
     }
+}
+
+private fun usageOf(route: String?): UsageFeature? = when (route) {
+    Routes.SEARCH -> UsageFeature.SEARCH
+    Routes.WRAPPED -> UsageFeature.WRAPPED
+    Routes.GUESS -> UsageFeature.GAME
+    Routes.STATS -> UsageFeature.STATS
+    Routes.MOMENTS -> UsageFeature.MOMENTS
+    Routes.IMPORT -> UsageFeature.IMPORT
+    Routes.BLENDS, Routes.BLEND -> UsageFeature.MIXTAPE
+    Routes.FRIENDS, Routes.FRIEND, Routes.CHAT -> UsageFeature.FRIENDS
+    else -> null
 }
 
 /**

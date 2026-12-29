@@ -471,8 +471,8 @@ fun HomeScreen() {
         item {
             Spacer(Modifier.height(40.dp))
             Txt(
-                // Hesap açıksa yedek bulutta da durur: yanlış söz verme
-                if (app.account.signedIn) "Takipçi yok. Analiz yok." else "Takipçi yok. Analiz yok. Tüm verilerin bu cihazda.",
+                // Yanlış söz verme: hesap açıksa yedek bulutta da durur, kullanım sayıları açıksa toplamlar gider
+                if (app.account.signedIn) "Reklam yok." else "Reklam yok. Kütüphanen ve geçmişin yalnızca bu cihazda.",
                 AdtTheme.type.caption, color = c.faint,
                 modifier = Modifier.padding(horizontal = 20.dp),
             )
