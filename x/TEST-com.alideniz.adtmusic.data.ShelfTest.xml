@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.alideniz.adtmusic.data.ShelfTest" tests="3" skipped="0" failures="0" errors="0" timestamp="2026-12-29T14:33:04.013Z" hostname="ip-10-0-140-230" time="0.002">
+  <properties/>
+  <testcase name="saatGeriAlinirsaTakilmaz" classname="com.alideniz.adtmusic.data.ShelfTest" time="0.001"/>
+  <testcase name="eskiyenVerilmez" classname="com.alideniz.adtmusic.data.ShelfTest" time="0.001"/>
+  <testcase name="enUzunSuredirBakilmayanCikar" classname="com.alideniz.adtmusic.data.ShelfTest" time="0.0"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

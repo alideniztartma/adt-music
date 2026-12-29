@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.alideniz.adtmusic.core.CrossfadeMachineTest" tests="11" skipped="0" failures="0" errors="0" timestamp="2026-12-29T14:33:03.068Z" hostname="ip-10-0-140-230" time="0.022">
+  <properties/>
+  <testcase name="gecisOrtasindaAyniSarkidaSarincaEskiSesSusar" classname="com.alideniz.adtmusic.core.CrossfadeMachineTest" time="0.002"/>
+  <testcase name="hizliCalarkenDeHizalanir" classname="com.alideniz.adtmusic.core.CrossfadeMachineTest" time="0.002"/>
+  <testcase name="duraklatincaGecisSaatiIlerlemiyor" classname="com.alideniz.adtmusic.core.CrossfadeMachineTest" time="0.001"/>
+  <testcase name="uzunTamponSonundaSesHizlicaDoner" classname="com.alideniz.adtmusic.core.CrossfadeMachineTest" time="0.005"/>
+  <testcase name="ikiSarkiUstUsteBiner" classname="com.alideniz.adtmusic.core.CrossfadeMachineTest" time="0.003"/>
+  <testcase name="izinYoksaDokunmaz" classname="com.alideniz.adtmusic.core.CrossfadeMachineTest" time="0.002"/>
+  <testcase name="geriSarincaVazgecer" classname="com.alideniz.adtmusic.core.CrossfadeMachineTest" time="0.0"/>
+  <testcase name="asilOynaticiYuklenirkenIkinciOynaticiBaslamaz" classname="com.alideniz.adtmusic.core.CrossfadeMachineTest" time="0.0"/>
+  <testcase name="kapaliykenVeKisaSarkida" classname="com.alideniz.adtmusic.core.CrossfadeMachineTest" time="0.0"/>
+  <testcase name="ikinciOynaticiYetismezseSadeceKisilir" classname="com.alideniz.adtmusic.core.CrossfadeMachineTest" time="0.005"/>
+  <testcase name="elleGecinceIkinciOynaticiSusar" classname="com.alideniz.adtmusic.core.CrossfadeMachineTest" time="0.0"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>
