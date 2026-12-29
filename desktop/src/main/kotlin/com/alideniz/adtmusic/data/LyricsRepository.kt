@@ -79,7 +79,7 @@ class LyricsRepository(
             .addQueryParameter("artist_name", artist)
             .apply { if (song.durationSec > 0) addQueryParameter("duration", song.durationSec.toString()) }
             .build()
-        val direct = listOfNotNull(request(getUrl.toString())?.let(::JSONObject))
+        val direct = listOfNotNull(request(getUrl.toString())?.let { JSONObject(it) })
         val exact = pick(song, direct)
         // Süresi de tam tutuyorsa daha iyisi yoktur
         if (exact?.first != null && kotlin.math.abs(direct.first().seconds() - song.durationSec) <= 1) return exact
