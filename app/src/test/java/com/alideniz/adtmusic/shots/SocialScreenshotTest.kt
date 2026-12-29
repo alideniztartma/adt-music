@@ -154,6 +154,70 @@ class SocialScreenshotTest {
     @Test fun liveProfile() { moreHistory(); fillCard(); shot("e4-profil", "profile") }
     @Test fun liveProfileDark() { app.settings.theme.set("dark"); moreHistory(); fillCard(); shot("e4k-profil-koyu", "profile") { scrollBy(700f); settle(8) } }
 
+    // ---- vitrin, kapak, bölüm sırası
+    private fun fillShow() {
+        fillCard()
+        app.cards.editShow { com.alideniz.adtmusic.data.cloud.Showcase(
+            listOf(com.alideniz.adtmusic.data.cloud.ShownList(1, "Gece sürüşü", s.take(8)), com.alideniz.adtmusic.data.cloud.ShownList(2, "Ders çalışırken", s.takeLast(3))),
+            listOf("Lale Sokağı", "Şehir Uykusu", "Kuzey Işığı", "Peron Dokuz").map { com.alideniz.adtmusic.data.cloud.ShownArtist(it) },
+        ) }
+    }
+    private fun adaShow(order: List<String> = emptyList(), photo: String? = null) {
+        moreHistory(); liveAda()
+        val v = com.alideniz.adtmusic.data.cloud.Showcase(
+            listOf(com.alideniz.adtmusic.data.cloud.ShownList(1, "Sahil", s.takeLast(6)), com.alideniz.adtmusic.data.cloud.ShownList(2, "Yağmur", s.take(3))),
+            listOf("Asi Kıyısı", "Şehir Uykusu", "Ada Rüzgârı").map { com.alideniz.adtmusic.data.cloud.ShownArtist(it) }, order = order, photo = photo, cover = if (photo != null) "foto" else "kapaklar",
+        )
+        cloud.put("profiles/ada/songs/_vitrin", *v.toCloud(forFriend = true).toList().toTypedArray())
+    }
+    private fun beach(): String = com.alideniz.adtmusic.data.cloud.Showcase.encodeCover(android.graphics.Bitmap.createBitmap(1200, 900, android.graphics.Bitmap.Config.ARGB_8888).also { b ->
+        val cv = android.graphics.Canvas(b); val p = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
+        p.shader = android.graphics.LinearGradient(0f, 0f, 0f, 900f, intArrayOf(0xFF27306B.toInt(), 0xFFE8734A.toInt(), 0xFFF6C177.toInt()), null, android.graphics.Shader.TileMode.CLAMP); cv.drawRect(0f, 0f, 1200f, 900f, p)
+        p.shader = null; p.color = 0xFFFFF1C9.toInt(); cv.drawCircle(820f, 470f, 60f, p); p.color = 0xFF1B4965.toInt(); cv.drawRect(0f, 540f, 1200f, 900f, p)
+    })
+    @Test fun showProfile() { fillShow(); shot("f1-vitrin", "profile") { scrollBy(1500f); settle(8) } }
+    @Test fun showProfileDark() { app.settings.theme.set("dark"); fillShow(); shot("f1k-vitrin-koyu", "profile") { scrollBy(1500f); settle(8) } }
+    @Test fun showFriendPhoto() { val b = beach(); assertTrue(b.length <= com.alideniz.adtmusic.data.cloud.Showcase.MAX_PHOTO); adaShow(photo = b); shot("f2-arkadas-kapak", "friend:ada") }
+    @Test fun showFriendPhotoDark() { app.settings.theme.set("dark"); adaShow(photo = beach()); shot("f2k-arkadas-kapak-koyu", "friend:ada") }
+    @Test fun showFriendOrder() { adaShow(listOf("listeler", "sanatcilar", "simdi")); shot("f3-arkadas-sira", "friend:ada") }
+    @Test fun showList() { adaShow(listOf("listeler")); shot("f4-liste", "friend:ada") { rule.onAllNodes(hasText("Sahil")).onFirst().performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick); settle(16) } }
+    @Test fun sections() { fillShow(); shot("f5-bolumler", "profile") { scrollBy(9000f); settle(10); tap("Bölümler"); settle(16) } }
+    @Test fun showcasePick() { fillShow(); moreHistory(); shot("f6-vitrin-sec", "profile") { scrollBy(9000f); settle(10); tap("Vitrin"); settle(16) } }
+    @Test fun coverChoice() { fillShow(); app.cards.editShow { it.copy(cover = "foto", photo = beach()) }; shot("f7-kapak-sec", "profile") { tap("Profili düzenle"); settle(12); rule.onAllNodes(androidx.compose.ui.test.SemanticsMatcher.keyIsDefined(androidx.compose.ui.semantics.SemanticsActions.ScrollBy)).onFirst().performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.ScrollBy) { it(0f, 900f) }; settle(12) } }
+
+    /** Vitrin arkadaşa gider, telefondaki liste numarası gitmez, boşalınca belge silinir; öbür telefona da gelir. */
+    @Test fun showcaseRoundTrip() {
+        fillShow(); app.cards.editShow { it.copy(order = listOf("rozetler", "simdi")) }
+        runBlocking { app.cards.push() }
+        assertTrue(cloud.has(ProfileCards.showPath("ben")))
+        FakeCloud.signIn(app, "ada", "Ada"); idle()
+        val seen = runBlocking { app.cards.showcaseOf("ben") }
+        assertEquals(listOf("Gece sürüşü", "Ders çalışırken"), seen.lists.map { it.name }); assertEquals(listOf(0L, 0L), seen.lists.map { it.localId })
+        assertEquals(8, seen.lists[0].songs.size); assertEquals(4, seen.artists.size); assertEquals(listOf("rozetler", "simdi", "uyum"), seen.sections.take(3))
+        FakeCloud.signIn(app, "ben", "Deniz"); idle()
+        val before = app.cards.mine.value.show
+        app.context.getSharedPreferences("adt_profile_card", 0).edit().clear().commit()
+        runBlocking { app.cards.sync() }
+        assertEquals(before, app.cards.mine.value.show)
+        app.cards.editShow { com.alideniz.adtmusic.data.cloud.Showcase() }; runBlocking { app.cards.push() }
+        assertFalse(cloud.has(ProfileCards.showPath("ben")))
+    }
+
+    /** Sevgilim diye işaretlenen: gül kart, Bizim şarkımız ve isteyince Love teması yeni profilde de durur; öbür arkadaş sade kalır. */
+    @Test fun lovedNewProfile() { try { app.listen.setLoved("ada", true, "Ada"); moreHistory(); liveAda(); shot("g1-sevgilim-yeni", "friend:ada") { assertTrue(loveMarks() > 0) } } finally { app.listen.setLoved("ada", false) } }
+    @Test fun lovedNewProfileTheme() { app.settings.theme.set("love"); try { app.listen.setLoved("ada", true, "Ada"); moreHistory(); liveAda(); shot("g2-sevgilim-love", "friend:ada") } finally { app.listen.setLoved("ada", false) } }
+    @Test fun lovedNewProfileDown() { app.settings.theme.set("love"); try { app.listen.setLoved("ada", true, "Ada"); moreHistory(); liveAda(); shot("g3-sevgilim-alt", "friend:ada") { scrollBy(900f); settle(8) } } finally { app.listen.setLoved("ada", false) } }
+    @Test fun othersStayPlain() { try { app.listen.setLoved("mert", true, "Mert"); moreHistory(); liveAda(); shot("g4-oburleri-sade", "friend:ada") { assertEquals(0, loveMarks()) } } finally { app.listen.setLoved("mert", false) } }
+
+    @Test fun loveThemeFromMenu() {
+        app.settings.theme.set("dark")
+        try {
+            app.listen.setLoved("ada", true, "Ada")
+            shot("g5-sevgilim-menu", "friend:ada") { tap("Diğer"); settle(14); tap("Love temasını aç"); settle(14); assertEquals("love", app.settings.theme.value); tap("Diğer"); settle(14) }
+            app.settings.toggleLove(); assertEquals("dark", app.settings.theme.value)
+        } finally { app.listen.setLoved("ada", false) }
+    }
+
     /** Çalan şarkı 15 sn sonra arkadaşın okuduğu belgeye düşer; kapatınca kalkar. */
     @Test fun nowPlayingReachesFriend() {
         val end = System.currentTimeMillis() + 45_000
@@ -187,7 +251,7 @@ class SocialScreenshotTest {
     // ---- arkadaş sayfası sevgili gibi durmasın: kalp ve çift görünüm yalnızca "Sevgilim" işaretlenince
     private fun pink() { app.settings.theme.set("dark"); app.settings.pureBlack.set(true); app.settings.dynamicColor.set(false); app.settings.accentColor.set(0xFFC46B84.toInt()) }
     private fun loveMarks() = rule.onAllNodes(hasContentDescription("sevgilim", substring = true, ignoreCase = true) or hasContentDescription("kalp", substring = true, ignoreCase = true) or
-        hasText("sevgilim", substring = true, ignoreCase = true) or hasText("❤", substring = true)).fetchSemanticsNodes().size
+        hasText("sevgilim", substring = true, ignoreCase = true) or hasText("❤", substring = true) or hasText("ŞARKIMIZ", substring = true)).fetchSemanticsNodes().size
     @Test fun friendPlain() { pink(); shot("d1-arkadas-sade", "friend:ada") { assertEquals(0, loveMarks()) } }
     @Test fun friendPlainLoveTheme() { app.settings.theme.set("love"); shot("d2-arkadas-love-temasi", "friend:ada") { assertEquals(0, loveMarks()) } }
     @Test fun friendMenu() { pink(); shot("d3-arkadas-menu", "friend:ada") { tap("Diğer"); settle(16) } }
@@ -219,7 +283,7 @@ class SocialScreenshotTest {
     @Test fun profileEmpty() = shot("b0b-profil-bos", "profile")
     @Test fun profileEdit() { fillCard(); shot("b1-profil-duzenle", "profile") { tap("Profili düzenle"); settle(12) } }
     @Test fun profileEditEnd() { fillCard(); shot("b1b-profil-kim-gorur", "profile") { tap("Profili düzenle"); settle(12); rule.onAllNodes(androidx.compose.ui.test.SemanticsMatcher.keyIsDefined(androidx.compose.ui.semantics.SemanticsActions.ScrollBy)).onFirst().performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.ScrollBy) { it(0f, 4000f) }; settle(16) } }
-    @Test fun favorites() { fillCard(); shot("b4-favoriler", "profile") { rule.onAllNodes(hasText("DÜZENLE") and hasClickAction())[1].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick); settle(12) } }
+    @Test fun favorites() { fillCard(); shot("b4-favoriler", "profile") { scrollBy(700f); settle(8); rule.onAllNodes(hasText("DÜZENLE") and hasClickAction()).let { n -> n[n.fetchSemanticsNodes().size - 1] }.performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick); settle(12) } }
     @Test fun favoritesPick() = shot("b5-favori-sec", "profile") {
         tap("Favori şarkılarını ekle"); settle(16)
         tap("Gece Vapuru"); settle(4); tap("Kırık Plak"); settle(4)

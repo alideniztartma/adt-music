@@ -187,6 +187,7 @@ fun SheetHost(ui: AppUi) {
                     is SheetSpec.PlaylistMenu -> com.alideniz.adtmusic.ui.screens.PlaylistMenuContent(s, ui)
                     is SheetSpec.Confirm -> ConfirmContent(s, ui)
                     is SheetSpec.FriendMenu -> FriendMenuContent(s, ui)
+                    is SheetSpec.SharedList -> com.alideniz.adtmusic.ui.screens.SharedListContent(s, ui)
                     is SheetSpec.EditPlaylist -> com.alideniz.adtmusic.ui.screens.EditPlaylistContent(s, ui)
                     is SheetSpec.SortSongs -> SortSongsContent(s, ui)
                     is SheetSpec.SortPlaylist -> com.alideniz.adtmusic.ui.screens.SortPlaylistContent(s, ui)
@@ -749,6 +750,8 @@ private fun FriendMenuContent(spec: SheetSpec.FriendMenu, ui: AppUi) {
         if (spec.loved) AdtIcons.HeartFilled else AdtIcons.Heart, if (spec.loved) "Sevgilim işaretini kaldır" else "Sevgilim olarak işaretle",
         { ui.dismiss(); spec.onLoved() }, tint = if (spec.loved) AdtTheme.colors.accent else AdtTheme.colors.ink,
     )
+    // Love teması yalnızca işaretlenen kişinin menüsünde: tek dokunuşla açılır, yine tek dokunuşla eski temaya döner
+    if (spec.loved) SheetItem(AdtIcons.Palette, if (spec.loveTheme) "Love temasını kapat" else "Love temasını aç", { ui.dismiss(); spec.onTheme() })
     SheetItem(AdtIcons.Trash, "Arkadaşlıktan çıkar", { spec.onRemove() })
 }
 

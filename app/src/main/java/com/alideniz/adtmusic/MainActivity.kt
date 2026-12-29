@@ -610,6 +610,8 @@ private fun AdtRoot(
                 composable(Routes.FRIENDS) { com.alideniz.adtmusic.ui.screens.FriendsScreen() }
                 composable(Routes.PROFILE) { com.alideniz.adtmusic.ui.screens.ProfileScreen() }
                 composable(Routes.PROFILE_EDIT) { com.alideniz.adtmusic.ui.screens.ProfileEditScreen() }
+                composable(Routes.PROFILE_SECTIONS) { com.alideniz.adtmusic.ui.screens.ProfileSectionsScreen() }
+                composable(Routes.SHOWCASE) { com.alideniz.adtmusic.ui.screens.ShowcaseScreen() }
                 composable(Routes.WEEK) { com.alideniz.adtmusic.ui.screens.WeekPickScreen() }
                 composable(
                     Routes.DUEL,

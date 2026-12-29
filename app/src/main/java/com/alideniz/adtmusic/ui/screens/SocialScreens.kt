@@ -58,6 +58,7 @@ import com.alideniz.adtmusic.data.cloud.PresenceVisibility
 import com.alideniz.adtmusic.data.cloud.Profile
 import com.alideniz.adtmusic.data.cloud.ProfileCard
 import com.alideniz.adtmusic.data.cloud.SharedItem
+import com.alideniz.adtmusic.data.cloud.Showcase
 import com.alideniz.adtmusic.data.cloud.Social
 import com.alideniz.adtmusic.data.cloud.cloudMessage
 import com.alideniz.adtmusic.ui.AppUi
@@ -375,6 +376,7 @@ private data class FriendPage(
     /** Son 30 günün özeti; gizlediyse ya da eski sürümdeyse null */
     val stats: com.alideniz.adtmusic.data.cloud.ListenStats? = null,
     val match: com.alideniz.adtmusic.data.cloud.TasteMatch? = null,
+    val show: com.alideniz.adtmusic.data.cloud.Showcase = com.alideniz.adtmusic.data.cloud.Showcase(),
 )
 
 @Composable
@@ -428,10 +430,11 @@ fun FriendScreen(friendUid: String) {
                 val m = async { runCatching { app.social.moments(f) } }
                 val k = async { runCatching { app.cards.of(friendUid) }.getOrDefault(ProfileCard()) }
                 val st = async { runCatching { app.live.statsOf(friendUid) }.getOrNull() }
+                val v = async { runCatching { app.cards.showcaseOf(friendUid) }.getOrDefault(com.alideniz.adtmusic.data.cloud.Showcase()) }
                 val rr = r.await(); val mm = m.await(); val stats = st.await()
                 FriendPage(
                     f, p.await(), rr.getOrDefault(emptyList()), mm.getOrDefault(emptyList()), rr.isFailure || mm.isFailure, k.await(),
-                    stats, stats?.let { runCatching { app.live.matchWith(it) }.getOrNull() },
+                    stats, stats?.let { runCatching { app.live.matchWith(it) }.getOrNull() }, v.await(),
                 )
             }
         }.fold({ Load.Ok(it) }, { Load.Err(cloudMessage(it)) })
@@ -517,7 +520,7 @@ fun FriendScreen(friendUid: String) {
                     } else {
                         ProfileHeader(
                             name, subtitle, d.p?.avatar, d.card.bio, cardTone(d.card.color), online = d.p?.online == true,
-                            covers = remember(d.card.favs) { d.card.favs.mapNotNull { it.thumbnail }.distinct() },
+                            show = d.show, covers = remember(d.card.favs) { d.card.favs.mapNotNull { it.thumbnail }.distinct() },
                         )
                         Spacer(Modifier.height(16.dp))
                     }
@@ -639,31 +642,55 @@ fun FriendScreen(friendUid: String) {
                         }
                     }
                     Spacer(Modifier.height(16.dp))
-                    playingNow?.takeIf { it.alive() }?.let { n ->
-                        NowCard("ŞU AN DİNLİYOR", n.song, n.from, "", onClick = { app.player.playAt(n.song, n.positionMs()); ui.openPlayer() })
-                        Spacer(Modifier.height(12.dp))
+                    d.show.sections.forEach { sec ->
+                        when (sec) {
+                            Showcase.NOW -> playingNow?.takeIf { it.alive() }?.let { n ->
+                                NowCard("ŞU AN DİNLİYOR", n.song, n.from, "", onClick = { app.player.playAt(n.song, n.positionMs()); ui.openPlayer() })
+                                Spacer(Modifier.height(12.dp))
+                            }
+                            Showcase.MATCH -> d.match?.let { MatchCard(it, name); Spacer(Modifier.height(12.dp)) }
+                            Showcase.STATS -> {
+                                if (d.stats?.hasSummary == true) { StatsCard(d.stats, ""); Spacer(Modifier.height(12.dp)) }
+                                // Eski sürümdeki arkadaşın yalnızca ilk üç sanatçısı var
+                                else d.p?.top?.takeIf { it.isNotEmpty() }?.let {
+                                    Spacer(Modifier.height(8.dp))
+                                    TopArtists("${name.uppercase(java.util.Locale("tr"))} EN ÇOK BUNLARI DİNLİYOR", it)
+                                    Spacer(Modifier.height(16.dp))
+                                }
+                            }
+                            Showcase.WEEK -> d.card.weekSong()?.let { w ->
+                                WeekCard(w, "", onClick = { app.player.playRadio(w) }, modifier = Modifier.padding(horizontal = 16.dp), onLongClick = { ui.show(SheetSpec.SongOptions(w)) })
+                                Spacer(Modifier.height(12.dp))
+                            }
+                            Showcase.FAVS -> if (d.card.favs.isNotEmpty()) {
+                                Spacer(Modifier.height(12.dp))
+                                FriendFavorites(d.card.favs, d.f)
+                                Spacer(Modifier.height(16.dp))
+                            }
+                            Showcase.LISTS -> if (d.show.lists.isNotEmpty()) {
+                                Spacer(Modifier.height(12.dp))
+                                SectionTitle("Listeleri")
+                                Spacer(Modifier.height(10.dp))
+                                ListShelf(d.show.lists, name)
+                                Spacer(Modifier.height(16.dp))
+                            }
+                            Showcase.ARTISTS -> if (d.show.artists.isNotEmpty()) {
+                                Spacer(Modifier.height(12.dp))
+                                SectionTitle("Sanatçıları")
+                                Spacer(Modifier.height(10.dp))
+                                ArtistShelf(d.show.artists)
+                                Spacer(Modifier.height(16.dp))
+                            }
+                            Showcase.BADGES -> if (d.card.badges.isNotEmpty()) {
+                                Spacer(Modifier.height(12.dp))
+                                SectionTitle("Rozetleri")
+                                Spacer(Modifier.height(10.dp))
+                                BadgeStrip(d.card.badges)
+                                Spacer(Modifier.height(16.dp))
+                            }
+                        }
                     }
-                    d.match?.let { MatchCard(it, name); Spacer(Modifier.height(12.dp)) }
-                    d.stats?.takeIf { it.hasSummary }?.let { StatsCard(it, ""); Spacer(Modifier.height(12.dp)) }
-                    d.card.weekSong()?.let { w ->
-                        WeekCard(w, "", onClick = { app.player.playRadio(w) }, modifier = Modifier.padding(horizontal = 16.dp), onLongClick = { ui.show(SheetSpec.SongOptions(w)) })
-                        Spacer(Modifier.height(8.dp))
-                    }
-                    if (d.card.favs.isNotEmpty()) {
-                        Spacer(Modifier.height(16.dp))
-                        FriendFavorites(d.card.favs, d.f)
-                    }
-                    if (d.card.badges.isNotEmpty()) {
-                        Spacer(Modifier.height(26.dp))
-                        SectionTitle("Rozetleri")
-                        Spacer(Modifier.height(10.dp))
-                        BadgeStrip(d.card.badges)
-                    }
-                    d.p?.top?.takeIf { it.isNotEmpty() && d.stats?.hasSummary != true }?.let {
-                        Spacer(Modifier.height(24.dp))
-                        TopArtists("${name.uppercase(java.util.Locale("tr"))} EN ÇOK BUNLARI DİNLİYOR", it)
-                    }
-                    if (d.card.isEmpty && d.stats?.hasSummary != true && d.p?.top.isNullOrEmpty())
+                    if (d.card.isEmpty && d.show.lists.isEmpty() && d.show.artists.isEmpty() && d.stats?.hasSummary != true && d.p?.top.isNullOrEmpty())
                         Txt("$name profiline henüz bir şey eklemedi. Ona bir şarkı öner, sohbet başlasın.", AdtTheme.type.body, color = c.muted, modifier = Modifier.padding(horizontal = 20.dp, vertical = 14.dp))
                     if (d.partialError) Txt("Öneriler ve anılar şu an yüklenemedi. Yenile düğmesine dokunup tekrar dene.", AdtTheme.type.body, color = c.muted, modifier = Modifier.padding(20.dp))
                     if (d.recs.isNotEmpty()) {
@@ -708,7 +735,7 @@ fun FriendScreen(friendUid: String) {
                     AdtIcons.More, "Diğer",
                     {
                         val isLoved = friendUid in lovedSet
-                        ui.show(SheetSpec.FriendMenu(name, isLoved, onLoved = {
+                        ui.show(SheetSpec.FriendMenu(name, isLoved, app.settings.theme.value == "love", onTheme = { app.settings.toggleLove() }, onLoved = {
                             app.listen.setLoved(friendUid, !isLoved, name)
                             if (!isLoved && !reduceMotion) burstKey++
                         }, onRemove = { askRemove() }))
