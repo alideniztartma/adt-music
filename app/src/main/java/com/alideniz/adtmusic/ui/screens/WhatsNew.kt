@@ -45,8 +45,8 @@ object WhatsNew {
     class Item(val icon: ImageVector, val title: String, val text: String)
 
     val items = listOf(
-        Item(AdtIcons.Account, "Profilin yenilendi", "Sağ üstteki resmine dokun. Son 30 günün özeti, favorilerin ve haftanın şarkısı tek sayfada."),
-        Item(AdtIcons.Radio, "Arkadaşın ne dinliyor", "Sayfasına gir, o an çalanı gör, dokun ve sen de aç. Senin çaldığını ve özetini de yalnızca arkadaşların görür; profilinde Düzenle'ye dokunup kapatabilirsin."),
+        Item(AdtIcons.Account, "Profilin yenilendi", "Sağ üstteki resmine dokun. Kapağını seç, listelerini ve sanatçılarını sabitle, bölümleri istediğin gibi sırala."),
+        Item(AdtIcons.Radio, "Arkadaşın ne dinliyor", "Sayfasına gir, o an çalanı gör, dokun ve sen de aç. Senin çaldığını ve özetini de yalnızca arkadaşların görür; profilinde Bölümler'den kapatabilirsin."),
         Item(AdtIcons.Guess, "Arkadaşınla yarış", "Arkadaşının sayfasında Tahmin yarışı'na dokun. Aynı parçaları ikiniz de dinlersiniz, puanlar karşılaşır."),
         Item(AdtIcons.Star, "Haftanın şarkısı", "Profilinden seç, arkadaşların 7 gün ana sayfasında görsün. Favori şarkılarına tepki de bırakabilirsin."),
         Item(AdtIcons.Guess, "Şarkıyı tahmin et", "Kütüphane'de. Kendi müziğinden 10 parça çalar, hangisi olduğunu bul."),

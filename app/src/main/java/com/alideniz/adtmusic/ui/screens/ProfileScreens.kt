@@ -345,7 +345,7 @@ fun ProfileScreen() {
                     }
                     Showcase.STATS -> stats?.takeIf { it.hasSummary }?.let {
                         item(key = sec) {
-                            StatsCard(it, if (app.live.statsAllowed) "Arkadaşların görür. Kapatmak için Düzenle'ye dokun." else "Gizli: yalnızca sen görüyorsun.")
+                            StatsCard(it, if (app.live.statsAllowed) "Arkadaşların görür. Kapatmak için aşağıda Bölümler'e dokun." else "Gizli: yalnızca sen görüyorsun.")
                             Spacer(Modifier.height(12.dp))
                         }
                     }
@@ -912,7 +912,7 @@ fun ShowcaseScreen() {
         item(key = "ust") {
             ScreenHeader("Vitrin", "Seçtiklerini yalnızca arkadaşların görür", onBack = { ui.back() })
             PickLabel("LİSTELER · ${shownLists.size}/${Showcase.MAX_LISTS}")
-            if (lists?.isEmpty() == true) Txt("Henüz listen yok. Kütüphane'den bir liste yapınca burada çıkar.", AdtTheme.type.body, color = c.muted, modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp))
+            if (lists?.isEmpty() == true && shownLists.isEmpty()) Txt("Henüz listen yok. Kütüphane'den bir liste yapınca burada çıkar.", AdtTheme.type.body, color = c.muted, modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp))
         }
         // Başka telefonda sabitlenip burada olmayan liste de çıkarılabilsin
         val here = lists.orEmpty().map { it.playlist.id }.toSet()

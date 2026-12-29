@@ -268,7 +268,7 @@ class SocialScreenshotTest {
     @Test fun profileEmpty() = shot("b0b-profil-bos", "profile")
     @Test fun profileEdit() { fillCard(); shot("b1-profil-duzenle", "profile") { tap("Profili düzenle"); settle(12) } }
     @Test fun profileEditEnd() { fillCard(); shot("b1b-profil-kim-gorur", "profile") { tap("Profili düzenle"); settle(12); rule.onAllNodes(androidx.compose.ui.test.SemanticsMatcher.keyIsDefined(androidx.compose.ui.semantics.SemanticsActions.ScrollBy)).onFirst().performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.ScrollBy) { it(0f, 4000f) }; settle(16) } }
-    @Test fun favorites() { fillCard(); shot("b4-favoriler", "profile") { rule.onAllNodes(hasText("DÜZENLE") and hasClickAction())[1].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick); settle(12) } }
+    @Test fun favorites() { fillCard(); shot("b4-favoriler", "profile") { scrollBy(700f); settle(8); rule.onAllNodes(hasText("DÜZENLE") and hasClickAction()).let { n -> n[n.fetchSemanticsNodes().size - 1] }.performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick); settle(12) } }
     @Test fun favoritesPick() = shot("b5-favori-sec", "profile") {
         tap("Favori şarkılarını ekle"); settle(16)
         tap("Gece Vapuru"); settle(4); tap("Kırık Plak"); settle(4)
