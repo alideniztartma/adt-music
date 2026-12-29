@@ -1,0 +1,156 @@
+rules_version = '2';
+
+// ADT Music: Firestore güvenlik kuralları.
+// Firebase Console → Firestore Database → Rules sekmesine bu dosyanın tamamını yapıştırıp "Publish" de.
+service cloud.firestore {
+  match /databases/{db}/documents {
+
+    // Kişisel kütüphane yedeği: yalnızca sahibi okur ve yazar.
+    match /users/{uid}/{rest=**} {
+      allow read, write: if request.auth != null && request.auth.uid == uid;
+    }
+    match /users/{uid} {
+      allow read, write: if request.auth != null && request.auth.uid == uid;
+    }
+
+    // Herkese açık profil: ad, kullanıcı adı, küçük profil resmi. Giriş yapan herkes okur, yalnızca sahibi yazar.
+    match /profiles/{uid} {
+      // Tek tek okunabilir (arkadaş eklemek için), ama tüm profiller listelenemez
+      allow get: if request.auth != null;
+      allow write: if request.auth != null && request.auth.uid == uid
+        && (!('avatar' in request.resource.data) || request.resource.data.avatar.size() < 60000)
+        && (!('name' in request.resource.data) || request.resource.data.name.size() <= 40)
+        && (!('username' in request.resource.data) || request.resource.data.username.size() <= 20)
+        && (!('top' in request.resource.data) || request.resource.data.top.size() <= 3);
+      allow delete: if request.auth != null && request.auth.uid == uid;
+
+      // Şarkı yorumları: yalnızca sahibi yazar; sahibi ve kabul edilmiş arkadaşları okur.
+      match /songs/{songId} {
+        allow read: if request.auth != null && (
+          request.auth.uid == uid
+          || (exists(/databases/$(db)/documents/friends/$(request.auth.uid + '_' + uid))
+              && get(/databases/$(db)/documents/friends/$(request.auth.uid + '_' + uid)).data.status == 'accepted')
+          || (exists(/databases/$(db)/documents/friends/$(uid + '_' + request.auth.uid))
+              && get(/databases/$(db)/documents/friends/$(uid + '_' + request.auth.uid)).data.status == 'accepted')
+        );
+        allow write: if request.auth != null && request.auth.uid == uid
+          && (!('comments' in request.resource.data) || request.resource.data.comments.size() <= 30);
+        allow delete: if request.auth != null && request.auth.uid == uid;
+      }
+    }
+
+    // Kullanıcı adı → uid (benzersizlik için). Alınmış ad başkasına yazılamaz.
+    match /usernames/{name} {
+      // Tek tek bakılabilir; kullanıcı arama çubuğu için önek sorgusu en fazla 10 sonuç döndürebilir
+      allow get: if request.auth != null;
+      allow list: if request.auth != null && request.query.limit <= 10;
+      allow create: if request.auth != null && request.resource.data.uid == request.auth.uid
+        && name.matches('^[a-z0-9_.]{3,20}$');
+      allow delete: if request.auth != null && resource.data.uid == request.auth.uid;
+    }
+
+    // Arkadaşlık: belge kimliği küçük uid + "_" + büyük uid.
+    match /friends/{pair} {
+      function fMember() {
+        return request.auth != null && request.auth.uid in resource.data.members;
+      }
+      allow get: if request.auth != null && pair.split('_').hasAny([request.auth.uid]);
+      allow list: if fMember();
+      allow create: if request.auth != null
+        && request.resource.data.from == request.auth.uid
+        && request.resource.data.status == 'pending'
+        && request.resource.data.members.size() == 2
+        && request.auth.uid in request.resource.data.members
+        && request.resource.data.members[0] < request.resource.data.members[1]
+        && pair == request.resource.data.members[0] + '_' + request.resource.data.members[1];
+      allow update: if fMember() && (
+        // İsteği yalnızca karşı taraf kabul eder
+        (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status'])
+          && request.resource.data.status == 'accepted' && resource.data.from != request.auth.uid)
+        // Kabul edilmiş arkadaşlıkta Mixtape kodu
+        || (resource.data.status == 'accepted' && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['mixtape']))
+      );
+      allow delete: if fMember();
+
+      // Öneriler, ortak anılar, birlikte dinleme: yalnızca kabul edilmiş arkadaşlar
+      match /{sub}/{doc} {
+        function friendOk() {
+          let f = get(/databases/$(db)/documents/friends/$(pair)).data;
+          return request.auth != null && request.auth.uid in f.members && f.status == 'accepted';
+        }
+        allow read, delete: if friendOk();
+        // Mesaja ifade: yalnızca kendi ifadesini ekler/kaldırır
+        allow update: if friendOk() && sub == 'msgs'
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['reactions'])
+          && request.resource.data.get('reactions', {}).diff(resource.data.get('reactions', {})).affectedKeys().hasOnly([request.auth.uid]);
+        allow create: if friendOk() && sub in ['recs', 'moments', 'live', 'msgs']
+          && (sub != 'msgs' || request.resource.data.text.size() <= 500)
+          && (!('replyText' in request.resource.data) || request.resource.data.replyText.size() <= 120)
+          && (!('note' in request.resource.data) || request.resource.data.note.size() <= 300)
+          && (sub == 'live' || request.resource.data.from == request.auth.uid);
+        // Güncelleme: birlikte dinleme belgeleri ya da yalnızca kendi yazdığın öğe (arkadaşın mesajının üstüne yazılamaz)
+        allow update: if friendOk() && sub in ['recs', 'moments', 'live', 'msgs']
+          && (sub == 'live' || (resource.data.from == request.auth.uid && request.resource.data.from == request.auth.uid))
+          && (sub != 'msgs' || request.resource.data.text.size() <= 500)
+          && (!('note' in request.resource.data) || request.resource.data.note.size() <= 300);
+      }
+    }
+
+    // Blend: iki kişilik ortak liste.
+    match /blends/{code} {
+      function isMember() {
+        return request.auth != null && request.auth.uid in resource.data.members;
+      }
+
+      // Davet koduyla katılabilmek için giriş yapmış herkes tek bir blend'i okuyabilir
+      // (içinde yalnızca üye kimlikleri ve adları var). Liste sorgusu ise yalnızca üyelere.
+      allow get: if request.auth != null;
+      allow list: if isMember();
+
+      // Yeni blend: kuran tek üye olarak başlar.
+      allow create: if request.auth != null
+        && request.resource.data.owner == request.auth.uid
+        && request.resource.data.members == [request.auth.uid]
+        && request.resource.data.keys().hasOnly(['owner', 'members', 'names', 'createdAt']);
+
+      allow update: if request.auth != null && (
+        // Katılma: yalnızca kendini ekleyebilir, en fazla 2 kişi.
+        (
+          !(request.auth.uid in resource.data.members)
+          && resource.data.members.size() < 2
+          && request.resource.data.members == resource.data.members.concat([request.auth.uid])
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['members', 'names'])
+        )
+        // Üye adını güncelleyebilir.
+        || (isMember() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['names']))
+      );
+
+      // Ayrılmak = blend'i silmek (iki kişilik olduğu için).
+      allow delete: if isMember();
+
+      // Mixtape ortak listesi: iki üye de şarkı ekleyip çıkarabilir.
+      match /shared/{songId} {
+        function sharedMember() {
+          return request.auth != null
+            && request.auth.uid in get(/databases/$(db)/documents/blends/$(code)).data.members;
+        }
+        allow read, delete: if sharedMember();
+        allow create, update: if sharedMember() && request.resource.data.from == request.auth.uid;
+      }
+
+      // Her üyenin zevk özeti (en çok dinlediği şarkılar ve sanatçılar).
+      match /taste/{uid} {
+        function parentMember() {
+          return request.auth != null
+            && request.auth.uid in get(/databases/$(db)/documents/blends/$(code)).data.members;
+        }
+        allow read: if parentMember();
+        allow create, update: if parentMember()
+          && request.auth.uid == uid
+          && request.resource.data.mix is string
+          && request.resource.data.mix.size() < 40000;
+        allow delete: if parentMember();
+      }
+    }
+  }
+}
