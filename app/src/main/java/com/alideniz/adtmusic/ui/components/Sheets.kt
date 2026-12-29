@@ -187,6 +187,7 @@ fun SheetHost(ui: AppUi) {
                     is SheetSpec.PlaylistMenu -> com.alideniz.adtmusic.ui.screens.PlaylistMenuContent(s, ui)
                     is SheetSpec.Confirm -> ConfirmContent(s, ui)
                     is SheetSpec.FriendMenu -> FriendMenuContent(s, ui)
+                    is SheetSpec.SharedList -> com.alideniz.adtmusic.ui.screens.SharedListContent(s, ui)
                     is SheetSpec.EditPlaylist -> com.alideniz.adtmusic.ui.screens.EditPlaylistContent(s, ui)
                     is SheetSpec.SortSongs -> SortSongsContent(s, ui)
                     is SheetSpec.SortPlaylist -> com.alideniz.adtmusic.ui.screens.SortPlaylistContent(s, ui)
