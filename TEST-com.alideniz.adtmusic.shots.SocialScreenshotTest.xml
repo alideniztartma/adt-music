@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.alideniz.adtmusic.shots.SocialScreenshotTest" tests="1" skipped="0" failures="0" errors="0" timestamp="2026-12-29T14:23:21.599Z" hostname="ip-10-0-136-0" time="4.658">
+  <properties/>
+  <testcase name="hostingWritesNextAndSeesGuest" classname="com.alideniz.adtmusic.shots.SocialScreenshotTest" time="4.658"/>
+  <system-out><![CDATA[DBG konuk oku uid=ben hata=null g=null basladi=1798554205662 simdi=1798554205831 yerel=1798554205831
+DBG konuk oku uid=ben hata=null g=GuestState(status=joined, at=1798554205889, hearts=0, asks=[]) basladi=1798554205662 simdi=1798554205934 yerel=1798554205934
+]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>
