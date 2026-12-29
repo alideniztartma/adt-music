@@ -32,7 +32,7 @@
 | Ubuntu / Debian / Mint | `.deb` → `sudo apt install ./adt-music_*.deb` | Ses için: `sudo apt install vlc` |
 | Fedora / diğer Linux | `.rpm` ya da `linux-x64.tar.gz` | Ses için VLC gerekir |
 
-> Android sürümü (2.9 ve sonrası) isimsiz kullanım sayıları gönderir. Varsayılan açıktır; Ayarlar → Gizlilik → *Kullanım sayılarını gönder* ile kapanır. Ne gittiği aşağıda, [Gizlilik](#gizlilik) bölümünde.
+> Android sürümünde (2.9 ve sonrası) açılış, dinleme süresi, kullanılan özellikler ve hatalar isimsiz sayılır. Varsayılan açıktır; Ayarlar → Gizlilik → *Kullanım sayılarını gönder* ile kapanır. Ayrıntısı [Gizlilik](#gizlilik) bölümünde.
 
 ## Neler var
 
@@ -65,7 +65,6 @@ Reklam ve reklam takipçisi yok. Hesap açmazsan kütüphanen, dinleme geçmişi
 | Uygulama ve Android sürümü | |
 
 - **İsimsiz:** Kişi başı kayıt yok. Telefon yalnızca "bugünün toplamını şu kadar artır" der, hangi sayının kimden geldiği saklanmaz.
-- **Önce bilgi:** İlk açılışta çıkan kart görünmeden hiçbir şey sayılmaz ve gönderilmez.
 - **Kapatma:** Ayarlar → Gizlilik → *Kullanım sayılarını gönder*. Gönderme hemen durur, telefonda bekleyen sayılar silinir. Gizli modda dinlediklerin zaten sayılmaz.
 - **Nerede:** Google Firebase (Firestore). Her internet isteğinde olduğu gibi IP adresin Google'a görünür, sayılara yazılmaz.
 - **Kim görür:** Yalnızca geliştirici. Bunu sunucudaki [kurallar](firestore.rules) sağlar.

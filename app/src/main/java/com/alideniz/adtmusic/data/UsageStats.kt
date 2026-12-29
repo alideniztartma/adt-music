@@ -8,9 +8,6 @@ import com.alideniz.adtmusic.data.cloud.FirebaseApi
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -24,7 +21,7 @@ import java.time.ZoneId
 /**
  * İsimsiz kullanım sayıları (Ayarlar → Gizlilik'ten kapatılır, varsayılan açık).
  *
- * - Bilgi kartı ([notice]) ekranda görünmeden hiçbir şey sayılmaz ve gönderilmez.
+ * - Sayma yalnızca ayara bağlıdır. Ne sayıldığı ayarın altında, karşılama ekranında ve README'de yazar.
  * - Gönderilen: o gün kullanıldı mı, açılış, çalınan şarkı sayısı, dinleme dakikası, hangi özelliklerin kullanıldığı,
  *   çökme ve çalma hatası sayısı, uygulama ve Android sürümü. Şarkı, arama, ad, e-posta, hesap ya da telefon kimliği gitmez.
  * - Sunucuda kişi başı kayıt yok: istek hesapsız gider ve yalnızca günün toplamlarını artırır (bkz. firestore.rules, stats).
@@ -46,14 +43,7 @@ class UsageStats(
     private val sending = Mutex()
     @Volatile private var call: Call? = null
 
-    /** Bilgi kartı en az bir kez ekranda göründü mü. */
-    @Volatile private var told = prefs.getBoolean("told", false)
-
-    private val _notice = MutableStateFlow(api.configured && !prefs.getBoolean("closed", false))
-    /** Bilgi kartı gösterilsin mi (kapatılana kadar). */
-    val notice: StateFlow<Boolean> = _notice.asStateFlow()
-
-    private val active: Boolean get() = told && settings.usageStats.value && api.configured
+    private val active: Boolean get() = settings.usageStats.value && api.configured
 
     init {
         runCatching {
@@ -61,23 +51,6 @@ class UsageStats(
             for (i in 0 until a.length()) UsageDay.fromJson(a.getJSONObject(i)).let { days[it.day] = it }
         }
         scope.launch { settings.usageStats.flow.collect { on -> if (!on) clear() } }
-    }
-
-    // ------------------------------------------------------------ bilgi kartı
-
-    /** Kart ekranda göründü: sayma buradan sonra başlar. */
-    fun noticeSeen() {
-        if (told) return
-        told = true
-        prefs.edit().putBoolean("told", true).apply()
-        edit { it.copy(opens = it.opens + 1) }
-        standing()
-    }
-
-    fun closeNotice() {
-        noticeSeen()
-        prefs.edit().putBoolean("closed", true).apply()
-        _notice.value = false
     }
 
     /** Bu telefonda toplamlar sayfası en az bir kez açılabildi (geliştirici): ayarlardaki satır görünür kalsın. */
