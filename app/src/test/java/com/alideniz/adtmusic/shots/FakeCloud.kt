@@ -30,6 +30,8 @@ class FakeCloud : Interceptor {
 
     /** Düz Kotlin değerleriyle belge ekler. */
     fun put(path: String, vararg fields: Pair<String, Any?>) { docs[path] = Entry(JSONObject().apply { fields.forEach { put(it.first, enc(it.second)) } }, stamp()) }
+    /** Açıkken her istek "bağlantı yok" der. */
+    @Volatile var offline = false
     fun has(path: String) = path in docs
     /** Sıradan kullanıcı: kullanım toplamlarını okuyamaz. */
     var denyStats = false
@@ -58,7 +60,7 @@ class FakeCloud : Interceptor {
 
     override fun intercept(chain: Interceptor.Chain): Response {
         val req = chain.request()
-        if (req.url.host != "firestore.googleapis.com") throw java.io.IOException("çevrimdışı deneme: ${req.url.host}")
+        if (offline || req.url.host != "firestore.googleapis.com") throw java.io.IOException("çevrimdışı deneme: ${req.url.host}")
         val body = req.body?.let { b -> Buffer().also { b.writeTo(it) }.readUtf8() }?.takeIf { it.isNotBlank() }?.let(::JSONObject)
         val path = java.net.URLDecoder.decode(req.url.encodedPath.substringAfter("/documents", ""), "UTF-8").trimStart('/')
         fun reply(code: Int, text: String) = Response.Builder().request(req).protocol(Protocol.HTTP_1_1).code(code).message("x")

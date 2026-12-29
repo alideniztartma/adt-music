@@ -119,6 +119,7 @@ object AdtIcons {
     )
     val Trash = stroke("trash", "M4 7h16", "M10 11v6", "M14 11v6", "M5 7l1 13h12l1-13", "M9 7V4h6v3")
     val Edit = stroke("edit", "M4 20h4L19 9l-4-4L4 16z", "M14 6l4 4")
+    val Lock = stroke("lock", "M5 11h14v9H5z", "M8 11V8a4 4 0 0 1 8 0v3", "M12 14.5v2")
     val History = stroke("history", "M12 3a9 9 0 1 1 0 18a9 9 0 1 1 0-18z", "M12 7v5l3 2")
     val Stats = stroke("stats", "M5 20V10", "M12 20V4", "M19 20v-7")
     val Offline = stroke("offline", "M2 2l20 20", "M8.5 16.5a5 5 0 0 1 7 0", "M5 12.9a10 10 0 0 1 5.2-2.7", "M16.8 10.4A10 10 0 0 1 19 12.9", "M12 20h.01")

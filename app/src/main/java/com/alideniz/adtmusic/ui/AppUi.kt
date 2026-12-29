@@ -152,7 +152,10 @@ object Routes {
     const val BLENDS = "blends"
     const val BLEND = "blend/{code}"
     const val FRIENDS = "friends"
+    /** Kendi profilim; misafire hesabın ne işe yaradığını anlatır. */
     const val PROFILE = "profile"
+    const val PROFILE_EDIT = "profile/edit"
+    const val FAVORITES = "profile/favorites"
     const val FRIEND = "friend/{uid}"
     fun friend(uid: String) = "friend/$uid"
     const val CHAT = "chat/{uid}"

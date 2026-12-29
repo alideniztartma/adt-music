@@ -145,6 +145,7 @@ class Account(context: Context, private val app: AppContainer) {
         runCatching { app.social.deleteProfile() }
         runCatching { api.delete(token(), "users/$uid/data/library") }
         runCatching { api.delete(token(), "users/$uid/data/history") }
+        runCatching { app.cards.delete(uid) }
         runCatching { api.delete(token(), "users/$uid") }
         try {
             api.deleteAccount(token())
@@ -157,6 +158,7 @@ class Account(context: Context, private val app: AppContainer) {
 
     private suspend fun afterSignIn() {
         runCatching { app.social.ensureProfile() }
+        runCatching { app.cards.sync() }
         runCatching { sync(force = true) }
         runCatching { app.blends.refreshMyTaste() }
     }

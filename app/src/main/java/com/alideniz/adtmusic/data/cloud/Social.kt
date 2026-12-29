@@ -155,6 +155,25 @@ class Social(private val app: AppContainer) {
     private val _me = MutableStateFlow<Profile?>(null)
     val me: StateFlow<Profile?> = _me.asStateFlow()
 
+    // Son görülen kendi profilim: açılışta ve internetsizken resim ile ad boş kalmasın.
+    // Yalnızca göstermek için; yazarken her zaman [me] (buluttan gelen) kullanılır.
+    private val mePrefs by lazy { app.context.getSharedPreferences("adt_me", android.content.Context.MODE_PRIVATE) }
+    private val _shown by lazy {
+        MutableStateFlow(mePrefs.getString("uid", null)?.takeIf { it == account.uid }?.let { id ->
+            Profile(id, mePrefs.getString("name", "").orEmpty(), mePrefs.getString("username", "").orEmpty(), mePrefs.getString("avatar", null)?.ifBlank { null },
+                top = mePrefs.getString("top", "").orEmpty().split("\n").filter { it.isNotBlank() })
+        })
+    }
+    val shown: StateFlow<Profile?> get() = _shown
+
+    private fun setMe(p: Profile?) {
+        _me.value = p
+        _shown.value = p
+        mePrefs.edit().clear().apply {
+            if (p != null) { putString("uid", p.uid); putString("name", p.name); putString("username", p.username); putString("avatar", p.avatar.orEmpty()); putString("top", p.top.joinToString("\n")) }
+        }.apply()
+    }
+
     private fun uid(): String = account.uid ?: throw FirebaseApi.CloudException("NOT_SIGNED_IN", 401, "Önce giriş yap.")
     private suspend fun t() = account.token()
 
@@ -188,14 +207,14 @@ class Social(private val app: AppContainer) {
             }.getOrNull()?.also { avatarCache[key] = it }
         }
 
-        private fun Song.fields(): Map<String, Any?> = mapOf(
+        internal fun Song.fields(): Map<String, Any?> = mapOf(
             "songId" to id, "title" to title, "artist" to artist,
             "thumb" to (thumbnail ?: ""), "duration" to durationSec,
         )
 
         private fun FirebaseApi.Doc.song(): Song? = songOf(fields)
 
-        private fun songOf(f: Map<String, Any?>): Song? {
+        internal fun songOf(f: Map<String, Any?>): Song? {
             fun str(k: String) = f[k] as? String ?: ""
             val id = str("songId").ifBlank { return null }
             return Song(id, str("title"), str("artist"), str("thumb").ifBlank { "https://i.ytimg.com/vi/$id/hqdefault.jpg" }, (f["duration"] as? Long)?.takeIf { it > 0 } ?: -1)
@@ -226,7 +245,7 @@ class Social(private val app: AppContainer) {
         val uid = uid()
         api.get(t(), "profiles/$uid")?.toProfile()?.let { p ->
             val fixed = if (p.username.isBlank()) claimFresh(p.name) else p
-            profileCache[uid] = fixed; _me.value = fixed
+            profileCache[uid] = fixed; setMe(fixed)
             return fixed
         }
         val name = account.user.value?.name?.ifBlank { null } ?: "ADT dinleyicisi"
@@ -271,7 +290,7 @@ class Social(private val app: AppContainer) {
         } catch (e: FirebaseApi.CloudException) {
             if (e.status == 404 || e.code == "NOT_FOUND") api.set(t(), "profiles/$uid", fields) else throw e
         }
-        return Profile(uid, name, username, avatar, top = _me.value?.top.orEmpty()).also { profileCache[uid] = it; _me.value = it }
+        return Profile(uid, name, username, avatar, top = _me.value?.top.orEmpty()).also { profileCache[uid] = it; setMe(it) }
     }
 
     suspend fun setUsername(raw: String): Profile {
@@ -332,10 +351,10 @@ class Social(private val app: AppContainer) {
         runCatching { deleteAll("profiles/$uid/songs") }
         p?.username?.takeIf { it.isNotBlank() }?.let { runCatching { api.delete(t(), "usernames/$it") } }
         runCatching { api.delete(t(), "profiles/$uid") }
-        _me.value = null
+        setMe(null)
     }
 
-    fun clear() { _me.value = null; profileCache.clear(); friendsCache = null; _now.value = null }
+    fun clear() { setMe(null); profileCache.clear(); friendsCache = null; _now.value = null }
 
     // ============================================================ arkadaşlık
 
@@ -765,7 +784,7 @@ class Social(private val app: AppContainer) {
         val me = _me.value ?: ensureProfile()
         if (top != me.top || force) {
             api.update(t(), "profiles/${uid()}", mapOf("top" to top), maskPaths = listOf("top"))
-            _me.value = me.copy(top = top).also { profileCache[it.uid] = it }
+            setMe(me.copy(top = top).also { profileCache[it.uid] = it })
         }
         vitrinPrefs.edit().putLong("at", now).apply()
     }

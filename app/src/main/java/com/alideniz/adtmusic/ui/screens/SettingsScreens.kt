@@ -486,10 +486,12 @@ fun SettingsScreen() {
             // ------------------------------------------------------------ kategori listesi
             if (app.account.available) {
                 val account by app.account.user.collectAsState()
+                val me by app.social.shown.collectAsState()
                 AccountCard(
                     account?.name?.ifBlank { null } ?: if (account != null) "Hesabın" else "Misafir",
-                    account?.email ?: "Giriş yap ya da hesap aç: kütüphanen yedeklensin, Mixtape yap",
-                ) { ui.navigate(if (account != null) Routes.account() else Routes.account("signup")) }
+                    if (account != null) "Hesap, yedek ve şifre" else "Profil, arkadaşlar ve yedek için hesap aç",
+                    guest = account == null, avatar = me?.avatar,
+                ) { ui.navigate(if (account != null) Routes.account() else Routes.PROFILE) }
             }
             var find by rememberSaveable { mutableStateOf("") }
             com.alideniz.adtmusic.ui.components.TextInput(
@@ -1073,18 +1075,18 @@ private val SETTINGS_CLUSTERS = listOf(
     "UYGULAMA" to listOf("bildirimler", "gizlilik", "hakkinda"),
 )
 
-/** Üstte hesap kartı: baş harf, ad ve e-posta. */
+/** Üstte hesap kartı: profil resmi ve ad; misafirken hesap simgesi. */
 @Composable
-private fun AccountCard(title: String, subtitle: String, onClick: () -> Unit) {
+private fun AccountCard(title: String, subtitle: String, guest: Boolean, avatar: String?, onClick: () -> Unit) {
     val c = AdtTheme.colors
     Row(
         Modifier.padding(horizontal = 16.dp).padding(top = 8.dp).fillMaxWidth().clip(premiumShape(18.dp)).background(c.surface)
             .press(label = "Hesap", onClick = onClick).padding(16.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(Modifier.size(48.dp).clip(CircleShape).background(c.accent), contentAlignment = Alignment.Center) {
-            Txt(title.take(1).uppercase(java.util.Locale("tr")), AdtTheme.type.title, color = c.onAccent)
-        }
+        if (guest) Box(Modifier.size(48.dp).clip(CircleShape).background(c.accent.copy(alpha = 0.14f)), contentAlignment = Alignment.Center) {
+            AdtIcon(AdtIcons.Account, null, tint = c.accent, size = 26.dp)
+        } else UserAvatar(title, avatar, 48.dp)
         Spacer(Modifier.width(14.dp))
         Column(Modifier.weight(1f)) {
             Txt(title, AdtTheme.type.title, maxLines = 1)

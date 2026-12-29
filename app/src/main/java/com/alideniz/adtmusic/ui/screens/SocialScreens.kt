@@ -1,8 +1,5 @@
 package com.alideniz.adtmusic.ui.screens
 
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.PickVisualMediaRequest
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -59,6 +56,7 @@ import com.alideniz.adtmusic.data.cloud.Friendship
 import com.alideniz.adtmusic.data.cloud.LiveState
 import com.alideniz.adtmusic.data.cloud.PresenceVisibility
 import com.alideniz.adtmusic.data.cloud.Profile
+import com.alideniz.adtmusic.data.cloud.ProfileCard
 import com.alideniz.adtmusic.data.cloud.SharedItem
 import com.alideniz.adtmusic.data.cloud.Social
 import com.alideniz.adtmusic.data.cloud.cloudMessage
@@ -85,7 +83,6 @@ import com.alideniz.adtmusic.ui.components.press
 import com.alideniz.adtmusic.ui.icons.AdtIcon
 import com.alideniz.adtmusic.ui.icons.AdtIcons
 import com.alideniz.adtmusic.ui.theme.AdtTheme
-import com.alideniz.adtmusic.util.shareText
 import com.alideniz.adtmusic.util.tamlayan
 import com.alideniz.adtmusic.util.yonelme
 import kotlinx.coroutines.Dispatchers
@@ -94,7 +91,6 @@ import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 
 // ================================================================== ortak parçalar
 
@@ -136,9 +132,10 @@ private fun mmss(ms: Long): String = "%d:%02d".format(ms / 60_000, (ms / 1000) %
 @Composable
 internal fun NeedAccount(title: String, message: String) {
     val ui = LocalAppUi.current
-    Column(Modifier.fillMaxSize()) {
-        ScreenHeader(title, null, onBack = { ui.back() })
-        MessageBlock(title, message, icon = AdtIcons.Account, action = "Hesap aç / giriş yap", onAction = { ui.navigate(Routes.account("signup")) })
+    Column(Modifier.fillMaxSize().verticalScroll(androidx.compose.foundation.rememberScrollState())) {
+        ScreenHeader(title, message, onBack = { ui.back() })
+        AccountPitch()
+        Spacer(Modifier.height(LocalBottomInset.current + 24.dp))
     }
 }
 
@@ -154,7 +151,7 @@ fun FriendsScreen() {
     val c = AdtTheme.colors
     val scope = rememberCoroutineScope()
     val user by app.account.user.collectAsState()
-    val me by app.social.me.collectAsState()
+    val me by app.social.shown.collectAsState()
     var reload by remember { mutableIntStateOf(0) }
     var query by rememberSaveable { mutableStateOf("") }
     var busy by remember { mutableStateOf(false) }
@@ -249,25 +246,19 @@ fun FriendsScreen() {
             return@LazyColumn
         }
         item {
-            // Profilim: tek dokunuşla düzenleme ekranı
+            // Profilim: dokununca profil sayfası
             Row(
-                Modifier.fillMaxWidth().press(label = "Profilini düzenle") { ui.navigate(Routes.PROFILE) }.padding(horizontal = 20.dp, vertical = 6.dp),
+                Modifier.padding(horizontal = 16.dp).fillMaxWidth().clip(premiumShape(18.dp)).background(c.surface)
+                    .press(label = "Profilin") { ui.navigate(Routes.PROFILE) }.padding(start = 14.dp, end = 6.dp, top = 12.dp, bottom = 12.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                UserAvatar(me?.display ?: user!!.name, me?.avatar, 56.dp)
+                UserAvatar(me?.display ?: user!!.name, me?.avatar, 48.dp)
                 Spacer(Modifier.width(14.dp))
                 Column(Modifier.weight(1f)) {
-                    Txt(me?.display ?: user!!.name, AdtTheme.type.title, maxLines = 1)
+                    Txt("Profilin", AdtTheme.type.title, maxLines = 1)
                     Txt(me?.let { "@${it.username}" } ?: "…", AdtTheme.type.caption, color = c.muted, maxLines = 1)
                 }
-                Btn("Düzenle", { ui.navigate(Routes.PROFILE) }, height = 38.dp, style = BtnStyle.OUTLINE)
-                IconBtn(AdtIcons.Share, "Kullanıcı adını paylaş", {
-                    me?.let { shareText(context, "ADT Music", "ADT Music'te beni arkadaş olarak ekle: @${it.username}\n(Kütüphane → Arkadaşlar → arama çubuğuna yaz)") }
-                })
-            }
-            me?.top?.takeIf { it.isNotEmpty() }?.let {
-                Spacer(Modifier.height(12.dp))
-                TopArtists("VİTRİNİN", it)
+                IconBtn(AdtIcons.Share, "Kullanıcı adını paylaş", { me?.let { shareUsername(context, it.username) } }, iconSize = 22.dp)
             }
             Spacer(Modifier.height(16.dp))
         }
@@ -378,6 +369,8 @@ private data class FriendPage(
     val moments: List<SharedItem>,
     /** Öneri ya da anılar okunamadıysa (boş liste ile karışmasın) */
     val partialError: Boolean = false,
+    /** Profiline ekledikleri (favori şarkılar, kısa söz, renk) */
+    val card: ProfileCard = ProfileCard(),
 )
 
 @Composable
@@ -387,7 +380,7 @@ fun FriendScreen(friendUid: String) {
     val ui = LocalAppUi.current
     val c = AdtTheme.colors
     val user by app.account.user.collectAsState()
-    val me by app.social.me.collectAsState()
+    val me by app.social.shown.collectAsState()
     val session by app.listen.session.collectAsState()
     val lovedSet by app.listen.loved.collectAsState()
     val player by app.player.state.collectAsState()
@@ -429,8 +422,9 @@ fun FriendScreen(friendUid: String) {
                 val p = async { app.social.profile(friendUid, fresh = true) }
                 val r = async { runCatching { app.social.recs(f) } }
                 val m = async { runCatching { app.social.moments(f) } }
+                val k = async { runCatching { app.cards.of(friendUid) }.getOrDefault(ProfileCard()) }
                 val rr = r.await(); val mm = m.await()
-                FriendPage(f, p.await(), rr.getOrDefault(emptyList()), mm.getOrDefault(emptyList()), rr.isFailure || mm.isFailure)
+                FriendPage(f, p.await(), rr.getOrDefault(emptyList()), mm.getOrDefault(emptyList()), rr.isFailure || mm.isFailure, k.await())
             }
         }.fold({ Load.Ok(it) }, { Load.Err(cloudMessage(it)) })
     }
@@ -488,13 +482,10 @@ fun FriendScreen(friendUid: String) {
                         // Kalp uçarken kartta henüz görünmesin; uçuşun sonunda yerine "oturur"
                         showBadge = !bursting || burst.value > 0.86f,
                         onBadgePlaced = { badgeCenter = it },
+                        bio = d.card.bio,
+                        tone = cardTone(d.card.color),
                     )
                     Spacer(Modifier.height(18.dp))
-                    d.p?.top?.takeIf { it.isNotEmpty() }?.let {
-                        TopArtists("${name.uppercase(java.util.Locale("tr"))} EN ÇOK BUNLARI DİNLİYOR", it)
-                        Spacer(Modifier.height(18.dp))
-                    }
-
                     // Birlikte dinleme durumu: her adım açıkça yazsın
                     val l = live
                     val inv = invite
@@ -597,6 +588,15 @@ fun FriendScreen(friendUid: String) {
                         "Birlikte dinlerken şarkıyı sen seçersin, ${name.tamlayan()} telefonunda da aynı anda çalar.",
                         AdtTheme.type.caption, color = c.muted, modifier = Modifier.padding(horizontal = 20.dp, vertical = 12.dp),
                     )
+                    if (d.card.favs.isNotEmpty()) {
+                        Spacer(Modifier.height(16.dp))
+                        FriendFavorites(d.card.favs)
+                    }
+                    d.p?.top?.takeIf { it.isNotEmpty() }?.let {
+                        Spacer(Modifier.height(24.dp))
+                        TopArtists("${name.uppercase(java.util.Locale("tr"))} EN ÇOK BUNLARI DİNLİYOR", it)
+                    }
+                    Spacer(Modifier.height(14.dp))
                     Spacer(Modifier.height(14.dp))
                     SectionTitle("Öneriler")
                     Spacer(Modifier.height(6.dp))
@@ -1000,169 +1000,26 @@ internal fun TopArtists(title: String, artists: List<String>, modifier: Modifier
     if (artists.isEmpty()) return
     val ui = LocalAppUi.current
     val c = AdtTheme.colors
+    val narrow = androidx.compose.ui.platform.LocalConfiguration.current.let { it.screenWidthDp / it.fontScale < 340f }
     Column(modifier.padding(horizontal = 20.dp)) {
         Txt(title, AdtTheme.type.label, color = c.muted)
         Spacer(Modifier.height(8.dp))
         Row(Modifier.height(androidx.compose.foundation.layout.IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             artists.take(3).forEachIndexed { i, a ->
-                Row(
-                    Modifier.weight(1f).fillMaxHeight().clip(AdtTheme.shape).background(if (i == 0) c.accent else c.surface)
-                        .press(label = a) { ui.navigate(Routes.artist(a, null)) }
-                        .padding(horizontal = 10.dp, vertical = 10.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
+                val tone = if (i == 0) c.onAccent else c.ink
+                val box = Modifier.weight(1f).fillMaxHeight().clip(AdtTheme.shape).background(if (i == 0) c.accent else c.surface)
+                    .press(label = a) { ui.navigate(Routes.artist(a, null)) }
+                    .padding(horizontal = 10.dp, vertical = 10.dp)
+                // Dar ekranda ya da büyük yazıda numara üste çıkar, yoksa sanatçı adı hece hece bölünür
+                if (narrow) Column(box) {
+                    Txt("${i + 1}", AdtTheme.type.headline, color = if (i == 0) c.onAccent else c.accent)
+                    Txt(a, AdtTheme.type.bodyStrong, color = tone, maxLines = 2)
+                } else Row(box, verticalAlignment = Alignment.CenterVertically) {
                     Txt("${i + 1}", AdtTheme.type.headline, color = if (i == 0) c.onAccent else c.accent)
                     Spacer(Modifier.width(8.dp))
-                    Txt(a, AdtTheme.type.bodyStrong, color = if (i == 0) c.onAccent else c.ink, maxLines = 2)
+                    Txt(a, AdtTheme.type.bodyStrong, color = tone, maxLines = 2)
                 }
             }
         }
-    }
-}
-
-// ================================================================== profil düzenleme
-
-/** Profil resmi, ad ve kullanıcı adı tek yerde; "Kaydet" ile hepsi birlikte kaydedilir. */
-@Composable
-fun ProfileEditScreen() {
-    val context = LocalContext.current
-    val app = context.container
-    val ui = LocalAppUi.current
-    val c = AdtTheme.colors
-    val scope = rememberCoroutineScope()
-    val user by app.account.user.collectAsState()
-    val me by app.social.me.collectAsState()
-
-    if (!app.account.available || user == null) {
-        NeedAccount("Profil", "Profil resmi ve kullanıcı adı için hesap gerekiyor.")
-        return
-    }
-    LaunchedEffect(Unit) {
-        if (app.social.me.value == null) runCatching { app.social.ensureProfile() }
-        runCatching { app.social.updateTopArtists(force = true) }
-    }
-    var showTop by remember { mutableStateOf(app.social.showTop) }
-    var showActivity by remember { mutableStateOf(app.social.showActivity) }
-
-    val startName = user!!.name.ifBlank { me?.name.orEmpty() }
-    var name by rememberSaveable(startName) { mutableStateOf(startName) }
-    var username by rememberSaveable(me?.username) { mutableStateOf(me?.username.orEmpty()) }
-    var saving by remember { mutableStateOf(false) }
-    var photoBusy by remember { mutableStateOf(false) }
-    var err by remember { mutableStateOf<String?>(null) }
-
-    val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
-        if (uri == null) return@rememberLauncherForActivityResult
-        photoBusy = true
-        app.appScope.launch {
-            runCatching {
-                val bmp = withContext(Dispatchers.IO) {
-                    com.alideniz.adtmusic.util.readPhoto(context, uri, 720)
-                } ?: error("Fotoğraf okunamadı")
-                app.social.setAvatar(bmp)
-            }.onSuccess { app.toast("Profil resmin güncellendi") }.onFailure { app.toast(cloudMessage(it)) }
-            photoBusy = false
-        }
-    }
-    fun pick() = picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
-
-    val cleanU = Social.cleanUsername(username.removePrefix("@"))
-    val changed = name.trim() != startName.trim() || (me != null && cleanU != me!!.username)
-
-    fun save() {
-        if (saving) return
-        err = null
-        if (name.isBlank()) { err = "Adın boş olamaz."; return }
-        if (cleanU.length < 3) { err = "Kullanıcı adı en az 3 karakter olmalı (harf, rakam, _ ya da .)."; return }
-        saving = true
-        scope.launch {
-            runCatching {
-                if (name.trim() != startName.trim()) app.account.rename(name)
-                if (me != null && cleanU != me!!.username) app.social.setUsername(cleanU)
-            }.onSuccess { app.toast("Profilin kaydedildi"); ui.back() }.onFailure { err = cloudMessage(it) }
-            saving = false
-        }
-    }
-
-    Column(Modifier.fillMaxSize().verticalScroll(androidx.compose.foundation.rememberScrollState())) {
-        ScreenHeader("Profili düzenle", "Arkadaşların seni böyle görür", onBack = { ui.back() })
-        Spacer(Modifier.height(8.dp))
-        // Büyük profil resmi: dokununca fotoğraf seç
-        Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-            Box(Modifier.press(label = "Profil resmini değiştir") { pick() }) {
-                UserAvatar(name.ifBlank { me?.display ?: "?" }, me?.avatar, 112.dp)
-                Box(
-                    Modifier.align(Alignment.BottomEnd).size(34.dp).clip(CircleShape).background(c.accent).border(3.dp, c.paper, CircleShape),
-                    contentAlignment = Alignment.Center,
-                ) { AdtIcon(AdtIcons.Edit, null, tint = c.onAccent, size = 16.dp) }
-            }
-            Spacer(Modifier.height(12.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Btn(if (photoBusy) "…" else "Fotoğraf seç", { pick() }, height = 40.dp, style = BtnStyle.OUTLINE)
-                if (me?.avatar != null) Btn("Kaldır", {
-                    app.appScope.launch { runCatching { app.social.setAvatar(null) }.onFailure { app.toast(cloudMessage(it)) } }
-                }, height = 40.dp, style = BtnStyle.OUTLINE)
-            }
-        }
-        Spacer(Modifier.height(28.dp))
-        Column(Modifier.padding(horizontal = 20.dp)) {
-            Txt("AD", AdtTheme.type.label, color = c.muted)
-            Spacer(Modifier.height(8.dp))
-            TextInput(name, { name = it.take(24) }, "Adın", style = AdtTheme.type.bodyStrong)
-            Spacer(Modifier.height(20.dp))
-            Txt("KULLANICI ADI", AdtTheme.type.label, color = c.muted)
-            Spacer(Modifier.height(8.dp))
-            TextInput(
-                username, { username = Social.cleanUsername(it.removePrefix("@")) }, "kullaniciadi",
-                style = AdtTheme.type.bodyStrong,
-                leading = { Txt("@", AdtTheme.type.bodyStrong, color = c.muted) },
-                keyboardType = androidx.compose.ui.text.input.KeyboardType.Ascii,
-            )
-            Spacer(Modifier.height(6.dp))
-            Txt("Arkadaşların seni bununla arar. Küçük harf, rakam, _ ve . kullanabilirsin.", AdtTheme.type.caption, color = c.muted)
-            Spacer(Modifier.height(24.dp))
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
-                    Txt("Vitrin", AdtTheme.type.bodyStrong)
-                    Txt("En çok dinlediğin 3 sanatçı profilinde görünsün", AdtTheme.type.caption, color = c.muted)
-                }
-                com.alideniz.adtmusic.ui.components.Toggle(showTop, { v ->
-                    showTop = v
-                    app.social.showTop = v
-                    app.appScope.launch { runCatching { app.social.updateTopArtists(force = true) }.onFailure { app.toast(cloudMessage(it)) } }
-                })
-            }
-            Spacer(Modifier.height(18.dp))
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
-                    Txt("Etkinlik durumu", AdtTheme.type.bodyStrong)
-                    Txt(
-                        if (showActivity) "Arkadaşların çevrimiçi olduğunu ve son görülmeni görür"
-                        else "Kapalı: kimse durumunu görmez, sen de başkalarınınkini göremezsin",
-                        AdtTheme.type.caption, color = c.muted,
-                    )
-                }
-                com.alideniz.adtmusic.ui.components.Toggle(showActivity, { v ->
-                    showActivity = v
-                    app.social.showActivity = v
-                    app.appScope.launch { runCatching { app.social.touchPresence() } }
-                })
-            }
-        }
-        if (showTop) me?.top?.takeIf { it.isNotEmpty() }?.let {
-            Spacer(Modifier.height(12.dp))
-            TopArtists("ARKADAŞLARIN BUNU GÖRÜR", it)
-        }
-        Column(Modifier.padding(horizontal = 20.dp)) {
-            err?.let { Spacer(Modifier.height(12.dp)); Txt(it, AdtTheme.type.bodyStrong, color = c.accent) }
-            Spacer(Modifier.height(24.dp))
-            Btn(if (saving) "Kaydediliyor…" else "Kaydet", { save() }, Modifier.fillMaxWidth(), style = if (changed) BtnStyle.ACCENT else BtnStyle.OUTLINE)
-            Spacer(Modifier.height(14.dp))
-            Txt(
-                "E-posta, şifre ve hesap silme: Ayarlar → Hesap", AdtTheme.type.caption, color = c.muted,
-                modifier = Modifier.press(label = "Hesap ayarları") { ui.navigate(Routes.account()) }.padding(vertical = 8.dp),
-            )
-        }
-        Spacer(Modifier.height(LocalBottomInset.current + 32.dp))
     }
 }

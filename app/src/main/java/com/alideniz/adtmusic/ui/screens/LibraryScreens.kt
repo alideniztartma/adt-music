@@ -128,6 +128,7 @@ fun LibraryScreen() {
                     tint = if (incognito) c.accent else c.ink,
                 )
                 IconBtn(AdtIcons.Settings, "Ayarlar", { ui.navigate(Routes.SETTINGS) })
+                ProfileButton()
             }
             if (incognito) {
                 Row(
@@ -278,11 +279,11 @@ private fun LibraryTile(icon: ImageVector, label: String, count: String, modifie
     }
 }
 
-private class LibraryEntry(val icon: ImageVector, val title: String, val subtitle: String, val count: String = "", val onClick: () -> Unit)
+internal class LibraryEntry(val icon: ImageVector, val title: String, val subtitle: String, val count: String = "", val onClick: () -> Unit)
 
 /** Küçük başlık ve altında yuvarlak köşeli bir kart içinde satırlar (Ayarlar'daki gibi). */
 @Composable
-private fun LibraryCluster(label: String, entries: List<LibraryEntry>) {
+internal fun LibraryCluster(label: String, entries: List<LibraryEntry>) {
     val c = AdtTheme.colors
     Txt(label, AdtTheme.type.label, color = c.accent, modifier = Modifier.padding(start = 28.dp, end = 20.dp, top = 26.dp, bottom = 8.dp))
     Column(Modifier.padding(horizontal = 16.dp).fillMaxWidth().clip(premiumShape(18.dp)).background(c.surface)) {
