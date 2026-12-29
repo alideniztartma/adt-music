@@ -15,7 +15,9 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
       - name: APK
         env: { FIREBASE_API_KEY: "${{ secrets.FIREBASE_API_KEY }}", FIREBASE_PROJECT_ID: "${{ secrets.FIREBASE_PROJECT_ID }}" }
-        run: chmod +x gradlew && ./gradlew :app:assembleRelease 2>&1 | grep -E "^e: |error:|FAILED|BUILD"
+        run: |
+          chmod +x gradlew
+          ./gradlew :app:assembleRelease 2>&1 | grep -E "^e: |error:|FAILED|BUILD"
       - run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
