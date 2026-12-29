@@ -1,0 +1,73 @@
+API 35 öykünücüler False aracı True
+kurulum Performing Streamed Install
+Success
+şema (5,) ['id', 'title', 'artist', 'thumbnail', 'duration', 'artistUrl', 'likedAt', 'playCount', 'lastPlayedAt', 'totalPlayMs', 'addedAt']
+exo tabloları ['android_metadata', 'ExoPlayerVersions', 'ExoPlayerCacheIndex791a0ba048ac0c4', 'ExoPlayerCacheIndex69b63498df0c7267', 'ExoPlayerDownloads', 'ExoPlayerCacheFileMetadata791a0ba048ac0c4', 'ExoPlayerCacheFileMetadata69b63498df0c7267'] uid 69b63498df0c7267
+Deniz ZXfjjW
+  ✓ eski sürüm hazır 
+  ✓ dokunmayanda kayıt yok 
+ÖNCE {'songs': 72, 'playlists': 5, 'playlist_songs': 40, 'history': 117, 'moments': 1, 'followed_artists': 1, 'lyrics': 1, 'search_history': 1, 'liked': 36, 'plays': 138, 'ayar': {'theme': (None, 'light'), 'corner_style': (None, 'soft'), 'font_scale': ('1.0', None), 'player_style': (None, 'minimal'), 'accent_color': ('-42465', None), 'crossfade_sec': ('3', None)}, 'hesap': False, 'indirme': 2}
+== güncelleme, aracı daha kurulmamış
+kurulum Performing Streamed Install
+Success
+  ✓ servis yok 
+  ✓ duran bildirim yok 
+  ✓ cihaz yazılmadı 
+SONRA {'songs': 72, 'playlists': 5, 'playlist_songs': 40, 'history': 117, 'moments': 1, 'followed_artists': 1, 'lyrics': 1, 'search_history': 1, 'liked': 36, 'plays': 138, 'ayar': {'theme': (None, 'light'), 'corner_style': (None, 'soft'), 'font_scale': ('1.0', None), 'player_style': (None, 'minimal'), 'accent_color': ('-42465', None), 'crossfade_sec': ('3', None)}, 'hesap': False, 'indirme': 2}
+  ✓ veri korundu 
+  ✓ hesap durdu 
+çökme yok: güncelleme
+  ✓ eski yol sürüyor (uygulama arka planda) 
+== aracı kurulur, uygulama güncellenmeden öğrenir
+  ✓ cihaz arkadaşa yazılır 
+   {'dMgd9r6eqU9vy': 'sahte-dMg'}
+  ✓ servis yok 
+  ✓ arkadaş olmayan tetikleyemez 
+  ✓ sahte jeton tetikleyemez 
+== uygulama kapalı
+  ✓ süreç kapalı 
+  ✓ kapalı uygulama: mesaj 
+     aracı 200 | süre 1.0 | önce süreç kapalı
+  içerik {'token': 'sahte-dMgd9r6eqU9vy', 'data': {'k': 'i', 'f': 'HRwLF5eESbDSQcJBqxOrEy1WMuDo'}, 'android': {'priority': 'HIGH', 'ttl': '86400s', 'collapse_key': 'HRwLF5eESbDSQcJBqxOrEy1WMuDo'}}
+  ✓ içerikte mesaj ve ad yok 
+  ✓ kapalı uygulama: davet 
+     aracı 200 | süre 1.0 | önce süreç kapalı
+  ✓ kapalı uygulama: oneri 
+     aracı 200 | süre 1.0 | önce süreç kapalı
+  ✓ hemen arkasından: mesaj 
+     aracı 200 | süre 0.5 | önce süreç 5832
+  ✓ duran bildirim yok 
+çökme yok: kapalı
+== uyku
+   Now forced in to deep idle mode
+  ✓ derin uykuda: mesaj 
+     aracı 200 | süre 1.0 | önce süreç kapalı
+çökme yok: uyku
+== arka planda açık kalan sayfa
+  Firestore isteği 45 sn: (0, [])
+  ✓ arka planda sorgulamaz 
+  ✓ sohbet açık kalmış, arka planda: mesaj 
+     aracı 200 | süre 0.4 | önce süreç 5987
+== gönderen taraf
+  BULUNAMADI: Gönder
+  ✓ mesajda arkadaşa bildirim gider 
+   gönderen doğru: True
+  BULUNAMADI: Gönder
+  BULUNAMADI: Gönder
+  3 mesaj, 3 bildirim
+  ✓ sonrakiler de haber verilir 
+  ✓ eski yola gerek kalmadı 
+  BULUNAMADI: Gönder
+  ✓ aracı çökükse eski yoldan gider 
+çökme yok: gönderen
+== ayarı kapatıp açma
+  ✓ kayıt 
+  ✓ ayar kapalı: mesaj 
+     aracı 200 | süre gelmedi | önce süreç kapalı
+  ✓ ayar yeniden açık: mesaj 
+     aracı 200 | süre 1.1 | önce süreç kapalı
+== yeniden başlatma
+  ✓ açıldı 
+  ✓ yeniden başladı, uygulama açılmadı: mesaj 
+     aracı 200 | süre 0.7 | önce süreç 1530
+== çıkış
