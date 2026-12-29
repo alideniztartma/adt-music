@@ -1,0 +1,44 @@
+Performing Streamed Install
+Success
+şema (5,) ['id', 'title', 'artist', 'thumbnail', 'duration', 'artistUrl', 'likedAt', 'playCount', 'lastPlayedAt', 'totalPlayMs', 'addedAt']
+exo tabloları ['android_metadata', 'ExoPlayerVersions', 'ExoPlayerCacheIndex78d8f8a5d99f1be4', 'ExoPlayerDownloads', 'ExoPlayerCacheIndexaef34ed4cf05b6f', 'ExoPlayerCacheFileMetadata78d8f8a5d99f1be4', 'ExoPlayerCacheFileMetadataaef34ed4cf05b6f'] uid aef34ed4cf05b6f
+klip boyları {}
+ffmpeg 0 
+oynatıcı: AKIYOR (1236) çalma ('PLAYING(3)', '3075') -> ('PLAYING(3)', '9181')
+[ana-ekran-donus] AKIYOR (1231) çalma ('PLAYING(3)', '15372') -> ('PLAYING(3)', '18397')
+[ekran-kapandi-acildi] AKIYOR (1186) çalma ('PLAYING(3)', '30294') -> ('PLAYING(3)', '36383')
+[hizli-gidis-gelis] AKIYOR (4325) çalma ('PLAYING(3)', '42545') -> ('PLAYING(3)', '48563')
+[dondurme] AKIYOR (128587) çalma ('PLAYING(3)', '54867') -> ('PLAYING(3)', '60765')
+[gece-modu] AKIYOR (1248) çalma ('PLAYING(3)', '63894') -> ('PLAYING(3)', '69848')
+masa saati ('PLAYING(3)', '79095')
+[masa-saatinden] !!! DURUYOR (0) çalma ('PLAYING(3)', '82086') -> ('PLAYING(3)', '85091')
+  BULUNAMADI: Gece Vapuru
+[bildirimden] AKIYOR (4606) çalma ('PLAYING(3)', '126135') -> ('PLAYING(3)', '129133')
+  BULUNAMADI: Sözler
+[sozler] AKIYOR (7123) çalma ('PLAYING(3)', '168339') -> ('STOPPED(1)', '170007')
+[sozler-donus] !!! DURUYOR (0) çalma ('STOPPED(1)', '170007') -> ('STOPPED(1)', '170007')
+[sozler-ekran] !!! DURUYOR (0) çalma ('STOPPED(1)', '170007') -> ('STOPPED(1)', '170007')
+[baska-uygulamadan] !!! DURUYOR (0) çalma ('STOPPED(1)', '170007') -> ('STOPPED(1)', '170007')
+duraklat: ('STOPPED(1)', '170007')
+[sozler-devam] AKIYOR (1356) çalma ('PLAYING(3)', '3022') -> ('PLAYING(3)', '6049')
+[etkinlik-yeniden] AKIYOR (1488) çalma ('PLAYING(3)', '18092') -> ('PLAYING(3)', '21086')
+çökme yok: geçişler
+ANR 0, atlanan []
+önce: ('PLAYING(3)', '27112') Gece Vapuru, Lale Sokağı, null
+tuş kulaklık 1: ('PLAYING(3)', '27112') Gece Vapuru, Lale Sokağı, null
+tuş kulaklık 1: ('PLAYING(3)', '30089') Gece Vapuru, Lale Sokağı, null
+tuş kulaklık 2: ('PLAYING(3)', '33094') Gece Vapuru, Lale Sokağı, null
+tuş kulaklık 3: ('PLAYING(3)', '36093') Gece Vapuru, Lale Sokağı, null
+tuş uzun basış: ('PLAYING(3)', '39092') Gece Vapuru, Lale Sokağı, null
+tuş sonraki: ('PLAYING(3)', '42091') Gece Vapuru, Lale Sokağı, null
+tuş önceki: ('PLAYING(3)', '0') Gece Vapuru, Lale Sokağı, null
+tuş önceki: ('PLAYING(3)', '0') Kırık Plak, Mavi Pazartesi, null
+tuş durdur: ('NONE(0)', '2457') Kırık Plak, Mavi Pazartesi, null
+tuş çal: ('PLAYING(3)', '2457') Kırık Plak, Mavi Pazartesi, null
+kulaklık çıktı (durmalı): ('PAUSED(2)', '4915')
+tuş yeniden çal: ('PAUSED(2)', '4915') Kırık Plak, Mavi Pazartesi, null
+son uygulamalardan atıldı: ('PAUSED(2)', '4915') Kırık Plak, Mavi Pazartesi, null
+tuş süreç öldükten sonra çal: ('PLAYING(3)', '7906') Kırık Plak, Mavi Pazartesi, null
+[olumden-sonra] AKIYOR (1544) çalma ('PLAYING(3)', '16966') -> ('PLAYING(3)', '20007')
+çökme yok: tuşlar
+ANR 0, atlanan []
