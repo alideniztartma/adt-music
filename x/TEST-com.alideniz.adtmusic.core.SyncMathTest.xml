@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.alideniz.adtmusic.core.SyncMathTest" tests="8" skipped="0" failures="0" errors="0" timestamp="2026-12-29T02:34:44.689Z" hostname="runnervmee2he" time="0.003">
+  <properties/>
+  <testcase name="kucukKaymaHizlaKapanir" classname="com.alideniz.adtmusic.core.SyncMathTest" time="0.001"/>
+  <testcase name="buyukKaymadaSarilir" classname="com.alideniz.adtmusic.core.SyncMathTest" time="0.0"/>
+  <testcase name="yuklemePayiOgrenilir" classname="com.alideniz.adtmusic.core.SyncMathTest" time="0.0"/>
+  <testcase name="tamponlanirkenVeDurukenDuzeltmeYok" classname="com.alideniz.adtmusic.core.SyncMathTest" time="0.0"/>
+  <testcase name="duzeltmeAsmadanYakinsar" classname="com.alideniz.adtmusic.core.SyncMathTest" time="0.001"/>
+  <testcase name="ilkFarkBirKezSarilir" classname="com.alideniz.adtmusic.core.SyncMathTest" time="0.0"/>
+  <testcase name="siradakineErkenGecinceGeriDonulmez" classname="com.alideniz.adtmusic.core.SyncMathTest" time="0.001"/>
+  <testcase name="cokYakinsaDokunma" classname="com.alideniz.adtmusic.core.SyncMathTest" time="0.0"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>
