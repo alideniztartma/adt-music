@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.alideniz.adtmusic.shots.UiQualityScreenshotTest" tests="4" skipped="0" failures="0" errors="0" timestamp="2026-12-29T01:02:08.513Z" hostname="runnervmee2he" time="3.607">
+  <properties/>
+  <testcase name="discoveryCardsOnSmallPhone" classname="com.alideniz.adtmusic.shots.UiQualityScreenshotTest" time="0.911"/>
+  <testcase name="likedLabelDoesNotBreakAtLargeFont" classname="com.alideniz.adtmusic.shots.UiQualityScreenshotTest" time="0.889"/>
+  <testcase name="onlyPlaylistIsVisibleOnHome" classname="com.alideniz.adtmusic.shots.UiQualityScreenshotTest" time="0.883"/>
+  <testcase name="controlsFitSmallPhone" classname="com.alideniz.adtmusic.shots.UiQualityScreenshotTest" time="0.923"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>
