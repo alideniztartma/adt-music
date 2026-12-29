@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.alideniz.adtmusic.device.GuessFlowTest" tests="9" skipped="0" failures="0" errors="0" timestamp="2026-12-29T13:20:24.968Z" hostname="ip-10-0-128-63" time="2.59">
+  <properties/>
+  <testcase name="acilmayanSarkilarAtlanir" classname="com.alideniz.adtmusic.device.GuessFlowTest" time="0.885"/>
+  <testcase name="sureDolarsaYanlisSayilir" classname="com.alideniz.adtmusic.device.GuessFlowTest" time="0.232"/>
+  <testcase name="onSoruVePuan" classname="com.alideniz.adtmusic.device.GuessFlowTest" time="0.221"/>
+  <testcase name="parcaDuyulmadanYanitVeSureYok" classname="com.alideniz.adtmusic.device.GuessFlowTest" time="0.25"/>
+  <testcase name="geriTusuEldekilerleBitirir" classname="com.alideniz.adtmusic.device.GuessFlowTest" time="0.213"/>
+  <testcase name="arkayaGecinceSureDurur" classname="com.alideniz.adtmusic.device.GuessFlowTest" time="0.206"/>
+  <testcase name="hicbiriAcilmazsaBasaDonerVeSoyler" classname="com.alideniz.adtmusic.device.GuessFlowTest" time="0.18"/>
+  <testcase name="fotografOrani" classname="com.alideniz.adtmusic.device.GuessFlowTest" time="0.085"/>
+  <testcase name="kaynaklarYeterliOlanlardir" classname="com.alideniz.adtmusic.device.GuessFlowTest" time="0.318"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>
