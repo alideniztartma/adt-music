@@ -1,0 +1,22 @@
+API 34 öykünücüler False aracı True
+kurulum Performing Streamed Install
+Success
+şema (5,) ['id', 'title', 'artist', 'thumbnail', 'duration', 'artistUrl', 'likedAt', 'playCount', 'lastPlayedAt', 'totalPlayMs', 'addedAt']
+exo tabloları ['android_metadata', 'ExoPlayerVersions', 'ExoPlayerCacheIndex4944a8f8f1971b1f', 'ExoPlayerDownloads', 'ExoPlayerCacheFileMetadata4944a8f8f1971b1f', 'ExoPlayerCacheIndex1da39dc2f9a13ed9', 'ExoPlayerCacheFileMetadata1da39dc2f9a13ed9'] uid 1da39dc2f9a13ed9
+Deniz 7HWKbM
+  ✓ eski sürüm hazır 
+  ✓ dokunmayanda kayıt yok 
+ÖNCE {'songs': 72, 'playlists': 5, 'playlist_songs': 40, 'history': 117, 'moments': 1, 'followed_artists': 1, 'lyrics': 1, 'search_history': 1, 'liked': 36, 'plays': 138, 'ayar': {'theme': (None, 'light'), 'corner_style': (None, 'soft'), 'font_scale': ('1.0', None), 'player_style': (None, 'minimal'), 'accent_color': ('-42465', None), 'crossfade_sec': ('3', None)}, 'hesap': False, 'indirme': 2}
+== eskiden elle kapatmış kişi
+  ✓ açıldı 
+  ✓ kapatınca kayıt 
+kurulum Performing Streamed Install
+Success
+  ✓ kayıt değişmedi 
+  ✓ servis yok 
+  ✓ cihaz yazılmadı 
+  ✓ kapatan kişiye anında gelmez: mesaj 
+     aracı 404 | süre gelmedi | önce süreç kapalı
+çökme yok: kapatan
+SONUÇ TEMİZ
+ntfy olayları [(184, 'GET', 'adtmxD', ''), (399, 'GET', 'adtmxD', ''), (408, 'GET', 'adtmxD', ''), (412, 'GET', 'adtmxD', ''), (413, 'GET', 'adtmxD', ''), (424, 'GET', 'adtmxD', '')]
