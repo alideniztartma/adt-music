@@ -1,0 +1,73 @@
+Performing Streamed Install
+Success
+şema (5,) ['id', 'title', 'artist', 'thumbnail', 'duration', 'artistUrl', 'likedAt', 'playCount', 'lastPlayedAt', 'totalPlayMs', 'addedAt']
+exo tabloları ['android_metadata', 'ExoPlayerVersions', 'ExoPlayerDownloads', 'ExoPlayerCacheIndex13bf2b5e44480670', 'ExoPlayerCacheIndex1a146764d112e5d4', 'ExoPlayerCacheFileMetadata13bf2b5e44480670', 'ExoPlayerCacheFileMetadata1a146764d112e5d4'] uid 13bf2b5e44480670
+gün 2026-12-29
+Performing Streamed Install
+Success
+şema (5,) ['id', 'title', 'artist', 'thumbnail', 'duration', 'artistUrl', 'likedAt', 'playCount', 'lastPlayedAt', 'totalPlayMs', 'addedAt']
+exo tabloları ['android_metadata', 'ExoPlayerVersions', 'ExoPlayerCacheIndex7f88c9f9e6c03ade', 'ExoPlayerDownloads', 'ExoPlayerCacheFileMetadata7f88c9f9e6c03ade', 'ExoPlayerCacheIndex6482ede6511b7efe', 'ExoPlayerCacheFileMetadata6482ede6511b7efe'] uid 6482ede6511b7efe
+sürüm 2.9.0
+!!! HATA 2.9.0'da kart vardı
+  BULUNAMADI: Kütüphane
+  BULUNAMADI: İndirilenler
+  BULUNAMADI: Gece Vapuru
+ÖNCE  {'songs': 72, 'playlists': 5, 'playlist_songs': 40, 'history': 117, 'moments': 1, 'followed_artists': 1, 'lyrics': 1, 'search_history': 1, 'liked': 36, 'plays': 138, 'ayar': {'theme': (None, 'light'), 'corner_style': (None, 'soft'), 'font_scale': ('1.0', None), 'player_style': (None, 'minimal'), 'accent_color': ('-42465', None), 'crossfade_sec': ('3', None)}, 'hesap': False, 'indirme': 2}
+Performing Streamed Install
+Success
+sürüm 2.9.1
+  TAMAM güncelleyince kart yok
+SONRA {'songs': 72, 'playlists': 5, 'playlist_songs': 40, 'history': 117, 'moments': 1, 'followed_artists': 1, 'lyrics': 1, 'search_history': 1, 'liked': 36, 'plays': 138, 'ayar': {'theme': (None, 'light'), 'corner_style': (None, 'soft'), 'font_scale': ('1.0', None), 'player_style': (None, 'minimal'), 'accent_color': ('-42465', None), 'crossfade_sec': ('3', None)}, 'hesap': False, 'indirme': 2}
+  TAMAM veri korundu {}
+!!! ÇÖKME güncelleme
+    E/AndroidRuntime( 7182): FATAL EXCEPTION: main
+    E/AndroidRuntime( 7182): Process: com.alideniz.adtmusic, PID: 7182
+    E/AndroidRuntime( 7182): android.database.sqlite.SQLiteCantOpenDatabaseException: Cannot open database '/data/user/0/com.alideniz.adtmusic/databases/adt_music.db' with flags 0x30000000: Unable to deduct failure reason
+    E/AndroidRuntime( 7182): 	at android.database.sqlite.SQLiteConnection.open(SQLiteConnection.java:262)
+    E/AndroidRuntime( 7182): 	at android.database.sqlite.SQLiteConnection.open(SQLiteConnection.java:205)
+    E/AndroidRuntime( 7182): 	at android.database.sqlite.SQLiteConnectionPool.openConnectionLocked(SQLiteConnectionPool.java:528)
+    E/AndroidRuntime( 7182): 	at android.database.sqlite.SQLiteConnectionPool.open(SQLiteConnectionPool.java:215)
+    E/AndroidRuntime( 7182): 	at android.database.sqlite.SQLiteConnectionPool.open(SQLiteConnectionPool.java:207)
+    E/AndroidRuntime( 7182): 	at android.database.sqlite.SQLiteDatabase.openInner(SQLiteDatabase.java:1087)
+    E/AndroidRuntime( 7182): 	at android.database.sqlite.SQLiteDatabase.open(SQLiteDatabase.java:1067)
+    E/AndroidRuntime( 7182): 	at android.database.sqlite.SQLiteDatabase.openDatabase(SQLiteDatabase.java:931)
+    E/AndroidRuntime( 7182): 	at android.database.sqlite.SQLiteDatabase.openDatabase(SQLiteDatabase.java:920)
+    E/AndroidRuntime( 7182): 	at android.database.sqlite.SQLiteOpenHelper.getDatabaseLocked(SQLiteOpenHelper.java:373)
+    E/AndroidRuntime( 7182): 	at android.database.sqlite.SQLiteOpenHelper.getWritableDatabase(SQLiteOpenHelper.java:316)
+    E/AndroidRuntime( 7182): 	at androidx.sqlite.db.framework.FrameworkSQLiteOpenHelper$OpenHelper.getWritableOrReadableDatabase(Unknown Source:4)
+    E/AndroidRuntime( 7182): 	at androidx.sqlite.db.framework.FrameworkSQLiteOpenHelper$OpenHelper.innerGetDatabase(Unknown Source:63)
+    E/AndroidRuntime( 7182): 	at androidx.sqlite.db.framework.FrameworkSQLiteOpenHelper$OpenHelper.getSupportDatabase(Unknown Source:23)
+    E/AndroidRuntime( 7182): 	at androidx.sqlite.db.framework.FrameworkSQLiteOpenHelper.getWritableDatabase(Unknown Source:9)
+    E/AndroidRuntime( 7182): 	at androidx.room.RoomDatabase.assertNotSuspendingTransaction(Unknown Source:4)
+    E/AndroidRuntime( 7182): 	at androidx.room.RoomDatabase.query(Unknown Source:8)
+    E/AndroidRuntime( 7182): 	at kotlin.math.MathKt.query(Unknown Source:11)
+    E/AndroidRuntime( 7182): 	at com.alideniz.adtmusic.data.db.AdtDao_Impl$69.call$com$alideniz$adtmusic$data$db$AdtDao_Impl$93(Unknown Source:6)
+    E/AndroidRuntime( 7182): 	at com.alideniz.adtmusic.data.db.AdtDao_Impl$69.call(Unknown Source:253)
+    E/AndroidRuntime( 7182): 	at androidx.room.CoroutinesRoom$Companion$createFlow$1$1$1.invokeSuspend(Unknown Source:352)
+    E/AndroidRuntime( 7182): 	at kotlin.coroutines.jvm.internal.BaseContinuationImpl.resumeWith(Unknown Source:8)
+    E/AndroidRuntime( 7182): 	at kotlinx.coroutines.DispatchedTask.run(Unknown Source:106)
+    E/AndroidRuntime( 7182): 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
+    E/AndroidRuntime( 7182): 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+    E/AndroidRuntime( 7182): 	at java.lang.Thread.run(Thread.java:1012)
+    E/AndroidRuntime( 7182): 	Suppressed: kotlinx.coroutines.internal.DiagnosticCoroutineContextException: [StandaloneCoroutine{Cancelling}@a49a419, Dispatchers.Main.immediate]
+    E/AndroidRuntime( 7182): Caused by: android.database.sqlite.SQLiteCantOpenDatabaseException: unknown error (code 14 SQLITE_CANTOPEN): Could not open database
+    E/AndroidRuntime( 7182): 	at android.database.sqlite.SQLiteConnection.nativeOpen(Native Method)
+    E/AndroidRuntime( 7182): 	at android.database.sqlite.SQLiteConnection.open(SQLiteConnection.java:224)
+    E/AndroidRuntime( 7182): 	... 25 more
+    E/AndroidRuntime( 7270): FATAL EXCEPTION: main
+    E/AndroidRuntime( 7270): Process: com.alideniz.adtmusic, PID: 7270
+    E/AndroidRuntime( 7270): android.database.sqlite.SQLiteCantOpenDatabaseException: Cannot open database '/data/user/0/com.alideniz.adtmusic/databases/adt_music.db' with flags 0x30000000: Unable to deduct failure reason
+    E/AndroidRuntime( 7270): 	at android.database.sqlite.SQLiteConnection.open(SQLiteConnection.java:262)
+    E/AndroidRuntime( 7270): 	at android.database.sqlite.SQLiteConnection.open(SQLiteConnection.java:205)
+    E/AndroidRuntime( 7270): 	at android.database.sqlite.SQLiteConnectionPool.openConnectionLocked(SQLiteConnectionPool.java:528)
+!!! HATA sayma sürüyor {}
+Performing Streamed Install
+Success
+  BULUNAMADI: Kullanım sayılarını gönder
+!!! HATA eskide kapatıldı
+Performing Streamed Install
+Success
+!!! HATA kapatan kapalı kaldı
+!!! HATA kapatandan hiçbir şey gitmedi
+çökme yok: kapalı güncelleme
+SONUÇ: 5 HATA: ["2.9.0'da kart vardı", 'sayma sürüyor', 'eskide kapatıldı', 'kapatan kapalı kaldı', 'kapatandan hiçbir şey gitmedi']
