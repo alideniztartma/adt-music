@@ -1,6 +1,5 @@
 package com.alideniz.adtmusic.ui.screens
 
-import android.graphics.BitmapFactory
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
@@ -202,7 +201,7 @@ fun FriendsScreen() {
     fun add(p: Profile) {
         if (busy) return
         busy = true
-        scope.launch {
+        app.appScope.launch { // sayfadan çıkınca istek yarıda kalmasın
             runCatching {
                 val f = app.social.addFriend(p)
                 if (f.accepted) "${p.display} artık arkadaşın" else "${p.display} kişisine istek gönderildi"
@@ -870,7 +869,7 @@ fun FriendCommentsPane(song: com.alideniz.adtmusic.data.Song) {
         if (t.isEmpty() || busy) return
         busy = true
         val pos = if (playingThis && withTime) app.player.positionMs() else -1L
-        scope.launch {
+        app.appScope.launch {
             runCatching { app.social.addComment(song, t, pos) }
                 .onSuccess { text = ""; reload++ }
                 .onFailure { app.toast(cloudMessage(it)) }
@@ -928,7 +927,7 @@ fun FriendCommentsPane(song: com.alideniz.adtmusic.data.Song) {
                         Txt(cm.text, AdtTheme.type.body)
                     }
                     if (cm.mine) IconBtn(AdtIcons.Trash, "Sil", {
-                        scope.launch { runCatching { app.social.deleteComment(song, cm.at) }.onSuccess { reload++ } }
+                        app.appScope.launch { runCatching { app.social.deleteComment(song, cm.at) }.onSuccess { reload++ } }
                     }, tint = c.faint, size = 36.dp, iconSize = 16.dp)
                 }
             }
@@ -1055,11 +1054,10 @@ fun ProfileEditScreen() {
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
         if (uri == null) return@rememberLauncherForActivityResult
         photoBusy = true
-        scope.launch {
+        app.appScope.launch {
             runCatching {
                 val bmp = withContext(Dispatchers.IO) {
-                    val opts = BitmapFactory.Options().apply { inSampleSize = 4 }
-                    context.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, opts) }
+                    com.alideniz.adtmusic.util.readPhoto(context, uri, 720)
                 } ?: error("Fotoğraf okunamadı")
                 app.social.setAvatar(bmp)
             }.onSuccess { app.toast("Profil resmin güncellendi") }.onFailure { app.toast(cloudMessage(it)) }

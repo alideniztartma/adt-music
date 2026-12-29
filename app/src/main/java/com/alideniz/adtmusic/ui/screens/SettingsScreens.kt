@@ -373,6 +373,7 @@ fun SettingsScreen() {
     val frameRate by s.frameRate.flow.collectAsState()
     val crossfade by s.crossfadeSec.flow.collectAsState()
     val normalize by s.normalizeVolume.flow.collectAsState()
+    val deskDim by s.deskDim.flow.collectAsState()
     val headset by s.headsetGestures.flow.collectAsState()
     val autoUpdate by s.autoUpdateCheck.flow.collectAsState()
     val showFps by s.showFps.flow.collectAsState()
@@ -754,6 +755,9 @@ fun SettingsScreen() {
                     "Şarkıyla uyan",
                     wake?.takeIf { it.on }?.let { "${it.clock} · ${com.alideniz.adtmusic.core.WakePlan.daysText(it.days)}" } ?: "Kapalı",
                 ) { ui.show(SheetSpec.Wake()) }
+                Line()
+                NavRow("Masa saati", "Büyük saat, çalan şarkı ve sözler") { com.alideniz.adtmusic.DeskClockActivity.open(context) }
+                SwitchRow("Masa saati gece kısılsın", "22.00 ile 07.00 arasında ekran loşlaşır, dokununca açılır.", deskDim) { s.deskDim.set(it) }
             }
 
         }
@@ -773,7 +777,7 @@ fun SettingsScreen() {
                 )
                 NavRow("Önbelleği temizle", "İndirmelerin silinmez") {
                     ui.show(SheetSpec.Confirm("Önbellek temizlensin mi?", "Önbelleğe alınan şarkılar silinir. İndirdiklerin kalır.", "Temizle") {
-                        scope.launch {
+                        app.appScope.launch {
                             withContext(Dispatchers.IO) { app.media.clearPlayerCache() }
                             cacheUsed = app.media.playerCacheBytes()
                             app.toast("Önbellek temizlendi")
@@ -991,6 +995,8 @@ internal val SETTINGS_INDEX = listOf(
     "calma" to "Ekolayzer",
     "calma" to "Uyku zamanlayıcısı",
     "calma" to "Şarkıyla uyan",
+    "calma" to "Masa saati",
+    "calma" to "Masa saati gece kısılsın",
     "depolama" to "Akıllı önbellek",
     "depolama" to "Önbelleği temizle",
     "depolama" to "Yalnızca Wi-Fi ile indir",

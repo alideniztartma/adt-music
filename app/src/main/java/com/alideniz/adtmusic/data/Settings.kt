@@ -153,11 +153,16 @@ class Settings(context: Context) {
     val seenNews = Pref("seen_news", 0)
     /** Wrapped'i en son hangi yıl için açtı: açana kadar yıl sonunda ana sayfanın başında durur. */
     val seenWrapped = Pref("seen_wrapped", 0)
-    /** Kütüphanede başa tutturulan listelerin numaraları, virgülle. */
+    /** "Şarkıyı tahmin et" oyunundaki en yüksek puan. */
+    /** Beğenilenler ve İndirilenler'in sırası ([com.alideniz.adtmusic.core.SongSort]). */
+    val likedSort = Pref("liked_sort", "new")
+    val downloadsSort = Pref("downloads_sort", "new")
+    val guessBest = Pref("guess_best", 0)
     /** Uzun kayıtlarda kalınan yerler (bkz. LongTracks). */
     val longPositions = Pref("long_positions", "")
     /** "Bir daha önerme" denen şarkılar (JSON). */
     val notWanted = Pref("not_wanted", "")
+    /** Kütüphanede başa tutturulan listelerin numaraları, virgülle. */
     val pinnedLists = Pref("pinned_lists", "")
     val searchSuggestions = Pref("search_suggestions", true)
     val haptics = Pref("haptics", true)
@@ -276,6 +281,10 @@ class Settings(context: Context) {
     val lastRepeat = Pref("last_repeat", 0)
     /** Karıştırma açıkken çalma düzeni (virgülle ayrılmış yerler). */
     val lastOrder = Pref("last_order", "")
+
+    /** Masa saatinin son görünümü (0 kapak, 1 dev saat, 2 sözler) ve gece kısılsın mı. */
+    val deskFace = Pref("desk_face", 0)
+    val deskDim = Pref("desk_dim", true)
 
     /** "Şarkıyla uyan" alarmı (JSON) ve kurulduğu an. Bu telefona özgüdür. */
     val wakeAlarm = Pref("wake_alarm", "")

@@ -1,5 +1,6 @@
 package com.alideniz.adtmusic.data
 
+import com.alideniz.adtmusic.core.gatherPages
 import com.alideniz.adtmusic.core.CatalogIdentity
 import com.alideniz.adtmusic.core.StreamFormat
 import com.alideniz.adtmusic.core.StreamUrl
@@ -25,6 +26,9 @@ import org.schabi.newpipe.extractor.stream.DeliveryMethod
 import org.schabi.newpipe.extractor.stream.StreamInfo
 import org.schabi.newpipe.extractor.stream.StreamInfoItem
 import java.util.concurrent.ConcurrentHashMap
+
+/** Liste kaydedilirken ya da aktarılırken okunacak en çok şarkı (YouTube'un kendi sınırı). */
+const val WHOLE_LIST = 5_000
 
 /** Çözülmüş ses akışı (YouTube adresleri birkaç saat geçerlidir). */
 data class ResolvedStream(
@@ -65,6 +69,21 @@ data class CommentPage(
     val total: Int = -1,
 )
 
+/** Son bakılan sayfalar: en çok 30 tane, yarım saat. */
+internal class Shelf<T>(private val max: Int = 30, private val ttlMs: Long = 30 * 60_000L, private val now: () -> Long = System::currentTimeMillis) {
+    private val map = LinkedHashMap<String, Pair<T, Long>>(16, 0.75f, true)
+    @Synchronized operator fun get(key: String): T? {
+        val (v, at) = map[key] ?: return null
+        if (now() - at in 0 until ttlMs) return v
+        map.remove(key)
+        return null
+    }
+    @Synchronized operator fun set(key: String, value: T) {
+        map[key] = value to now()
+        while (map.size > max) map.remove(map.keys.first())
+    }
+}
+
 data class SearchPage(val items: List<SearchItem>, val cursor: SearchCursor?, val correction: String?)
 
 /**
@@ -79,6 +98,8 @@ open class YouTubeRepository(
     private val yt get() = ServiceList.YouTube
     private val streamCache = ConcurrentHashMap<String, Pair<StreamInfo, Long>>()
     private val collectionCache = ConcurrentHashMap<String, Pair<CollectionDetail, Long>>()
+    private val artistCache = Shelf<ArtistDetail>()
+    private val moodCache = Shelf<Pair<List<Song>, List<CollectionRef>>>()
     private val radioCache = ConcurrentHashMap<String, Pair<List<Song>, Long>>()
     private val radioLocks = ConcurrentHashMap<String, kotlinx.coroutines.sync.Mutex>()
 
@@ -196,19 +217,17 @@ open class YouTubeRepository(
 
     // ------------------------------------------------------- albüm / liste
 
+    /** [WHOLE_LIST] ile çağrılınca (kaydetme, aktarma) liste sonuna kadar okunur; sayfa açılırken ilk 300 yeter. */
     open suspend fun collection(url: String, maxSongs: Int = 300): CollectionDetail = withContext(Dispatchers.IO) {
-        collectionCache[url]?.let { (d, at) -> if (System.currentTimeMillis() - at < COLLECTION_TTL) return@withContext d }
-        val info = PlaylistInfo.getInfo(yt, url)
-        val songs = info.relatedItems.mapNotNull { it.toSong() }.toMutableList()
-        var next = info.nextPage
-        var guard = 0
-        while (songs.size < maxSongs && guard < 8) {
-            val page: Page = next ?: break
-            val more = runCatching { PlaylistInfo.getMoreItems(yt, url, page) }.getOrNull() ?: break
-            songs += more.items.mapNotNull { it.toSong() }
-            next = more.nextPage
-            guard++
+        collectionCache[url]?.let { (d, at) ->
+            if (System.currentTimeMillis() - at < COLLECTION_TTL && (d.complete || d.songs.size >= maxSongs)) return@withContext d
         }
+        val info = PlaylistInfo.getInfo(yt, url)
+        val read = gatherPages(info.relatedItems.mapNotNull { it.toSong() }, info.nextPage, maxSongs) { page: Page ->
+            val more = PlaylistInfo.getMoreItems(yt, url, page)
+            more.items.mapNotNull { it.toSong() } to more.nextPage
+        }
+        val songs = read.items
         val distinct = songs.distinctBy { it.id }
         CollectionDetail(
             url = url,
@@ -217,13 +236,29 @@ open class YouTubeRepository(
             thumbnail = bestThumb(info.thumbnails) ?: distinct.firstOrNull()?.thumbnail,
             songs = distinct,
             count = if (info.streamCount > 0) info.streamCount else distinct.size.toLong(),
+            complete = read.complete,
         ).also {
             if (collectionCache.size >= 40) collectionCache.clear()
             collectionCache[url] = it to System.currentTimeMillis()
         }
     }
 
-    suspend fun artist(name: String, thumbnail: String?): ArtistDetail = coroutineScope {
+    /**
+     * Az önce açılmış sayfa bellekteyse hemen verilir: şarkıdan ya da albümden geri dönünce
+     * sayfa baştan yüklenmez ve kaldığı yerde durur.
+     */
+    fun collectionNow(url: String): CollectionDetail? = collectionCache[url]?.takeIf { System.currentTimeMillis() - it.second < COLLECTION_TTL }?.first
+    fun artistNow(name: String): ArtistDetail? = artistCache[name]
+    fun moodNow(query: String): Pair<List<Song>, List<CollectionRef>>? = moodCache[query]
+
+    /** Tür sayfası: şarkılar ve listeler. [load] yalnız bellekte yoksa çağrılır; boş sonuç saklanmaz. */
+    suspend fun mood(query: String, load: suspend () -> Pair<List<Song>, List<CollectionRef>>): Pair<List<Song>, List<CollectionRef>> =
+        moodCache[query] ?: load().also { if (it.first.isNotEmpty()) moodCache[query] = it }
+
+    suspend fun artist(name: String, thumbnail: String?): ArtistDetail =
+        artistCache[name] ?: loadArtist(name, thumbnail).also { if (it.songs.isNotEmpty() && !it.songsUnavailable && !it.albumsUnavailable) artistCache[name] = it }
+
+    private suspend fun loadArtist(name: String, thumbnail: String?): ArtistDetail = coroutineScope {
         // Bölümler bağımsız yüklenir. Bir ağ hatasını gerçek boş katalogla karıştırma.
         suspend fun lookup(filter: SearchFilter): Result<List<SearchItem>> = try {
             Result.success(search(name, filter).items)

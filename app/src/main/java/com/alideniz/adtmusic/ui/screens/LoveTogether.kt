@@ -174,7 +174,6 @@ fun LoveSection(pair: String, friendUid: String, name: String, onListenTogether:
     val isLoved = friendUid in loved
     var reload by remember { mutableIntStateOf(0) }
     var busy by remember { mutableStateOf(false) }
-    val scope = rememberCoroutineScope()
     val ours by produceState<Social.OurSong?>(null, pair, reload, isLoved) {
         value = if (isLoved) runCatching { app.social.ourSong(pair) }.getOrNull() else null
     }
@@ -192,7 +191,7 @@ fun LoveSection(pair: String, friendUid: String, name: String, onListenTogether:
         onSet = if (cur != null && cur.id != o?.song?.id) ({
             if (!busy) {
                 busy = true
-                scope.launch {
+                app.appScope.launch {
                     runCatching { app.social.setOurSong(pair, cur) }
                         .onSuccess { reload++ }
                         .onFailure { app.toast(cloudMessage(it)) }

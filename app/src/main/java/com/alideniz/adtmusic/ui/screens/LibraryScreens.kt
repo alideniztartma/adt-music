@@ -59,6 +59,10 @@ import com.alideniz.adtmusic.ui.icons.AdtIcon
 import com.alideniz.adtmusic.ui.icons.AdtIcons
 import com.alideniz.adtmusic.ui.theme.AdtTheme
 import com.alideniz.adtmusic.util.formatBytes
+import androidx.compose.runtime.produceState
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import com.alideniz.adtmusic.data.sortedAs
 import kotlinx.coroutines.launch
 import androidx.compose.foundation.lazy.rememberLazyListState
 import com.alideniz.adtmusic.ui.components.SkeletonRows
@@ -238,6 +242,7 @@ fun LibraryScreen() {
                 listOf(
                     LibraryEntry(AdtIcons.Following, "Takip ettiğin sanatçılar", "Yeni çıkanlardan haberin olur", followed.size.toString()) { ui.navigate(Routes.FOLLOWING) },
                     LibraryEntry(AdtIcons.Wrapped, "ADT Wrapped", "Dinleme yılın, tek tek") { ui.navigate(Routes.WRAPPED) },
+                    LibraryEntry(AdtIcons.Guess, "Şarkıyı tahmin et", "10 saniye dinle, hangisi olduğunu bul") { ui.navigate(Routes.GUESS) },
                 ),
             )
             Spacer(Modifier.height(28.dp))
@@ -319,6 +324,10 @@ fun SongListScreen(
     groupOf: ((Int) -> String)? = null,
     /** Birden çok seçince, seçilenleri bu listeden kaldıran işlem. */
     remove: RemoveAction? = null,
+    /** Şarkının menüsünde "Geçmişten çıkar" da bulunsun. */
+    fromHistory: Boolean = false,
+    /** Verilirse arama kutusunun altında sıra seçimi görünür. */
+    sort: com.alideniz.adtmusic.data.Settings.Pref<String>? = null,
 ) {
     val app = LocalContext.current.container
     val ui = LocalAppUi.current
@@ -360,8 +369,9 @@ fun SongListScreen(
                 if (songs.size > 1) {
                     Spacer(Modifier.height(12.dp))
                     ListFilterField(query, { query = it }, Modifier.padding(horizontal = 20.dp))
+                    sort?.let { SortLine(it) }
                 }
-                Spacer(Modifier.height(14.dp))
+                Spacer(Modifier.height(if (sort != null && songs.size > 1) 6.dp else 14.dp))
                 Line()
             }
         }
@@ -387,7 +397,7 @@ fun SongListScreen(
                     song = s,
                     // Arama yokken tüm listeyi, varsa yalnızca bulunanları sıraya koy
                     onClick = { if (selection.active) selection.toggle(s.id) else app.player.play(shownSongs, j) },
-                    onMore = { if (selection.active) selection.toggle(s.id) else ui.show(SheetSpec.SongOptions(s, onSelect = { selection.start(s) })) },
+                    onMore = { if (selection.active) selection.toggle(s.id) else ui.show(SheetSpec.SongOptions(s, onSelect = { selection.start(s) }, fromHistory = fromHistory)) },
                     selected = if (selection.active) s.id in selection.ids else null,
                     isCurrent = now.first == s.id,
                     isPlaying = now.second,
@@ -403,6 +413,24 @@ fun SongListScreen(
     }
 }
 
+/** Listenin şimdiki sırası; dokununca değiştirilir. */
+@Composable
+private fun SortLine(pref: com.alideniz.adtmusic.data.Settings.Pref<String>) {
+    val ui = LocalAppUi.current
+    val c = AdtTheme.colors
+    val by = com.alideniz.adtmusic.core.SongSort.of(pref.flow.collectAsState().value)
+    Row(
+        Modifier.padding(start = 12.dp, top = 6.dp).clip(AdtTheme.smallShape)
+            .press(label = "Sırala: ${by.label}") { ui.show(SheetSpec.SortSongs(pref)) }
+            .padding(horizontal = 8.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        AdtIcon(AdtIcons.Sort, null, tint = c.muted, size = 16.dp)
+        Spacer(Modifier.width(8.dp))
+        Txt(by.label, AdtTheme.type.caption, color = c.muted, maxLines = 1)
+    }
+}
+
 @Composable
 fun LikedScreen() {
     val app = LocalContext.current.container
@@ -415,6 +443,7 @@ fun LikedScreen() {
         emptyTitle = "Henüz beğeni yok",
         emptyMessage = "Çalan şarkıda kalbe dokun, burada birikir.",
         emptyIcon = AdtIcons.Heart,
+        sort = app.settings.likedSort,
         extra = {
             val downloads by app.downloads.states.collectAsState()
             DownloadButton(aggregateDownload(songs, downloads), {
@@ -433,12 +462,18 @@ fun DownloadsScreen() {
     val states by app.downloads.states.collectAsState()
     val ids = remember(states) { states.keys.toList() }
     val entities by remember(ids) { app.dao.songsByIdsFlow(ids) }.collectAsState(initial = null)
-    val songs = remember(entities, states) {
-        val found = entities ?: return@remember null
-        val order = states.entries.sortedBy { if (it.value.state == DlState.DONE) 1 else 0 }.map { it.key }
-        val map = found.associateBy { it.id }
-        order.mapNotNull { map[it]?.toSong() }
+    val by by app.settings.downloadsSort.flow.collectAsState()
+    // Durumlar indirildikleri sırada durur: en son indirilen en üstte. İlerleme yüzdesi sırayı yeniden kurdurmaz.
+    val order by produceState<List<Song>?>(null, entities, by) {
+        val found = entities ?: return@produceState
+        value = withContext(Dispatchers.Default) {
+            val map = found.associateBy { it.id }
+            ids.asReversed().mapNotNull { map[it] }.sortedAs(com.alideniz.adtmusic.core.SongSort.of(by)).map { it.toSong() }
+        }
     }
+    // İnenler ve bekleyenler her sırada üstte
+    val unfinished = remember(states) { states.filterValues { it.state != DlState.DONE }.keys.toSet() }
+    val songs = remember(order, unfinished) { order?.sortedBy { if (it.id in unfinished) 0 else 1 } }
     val done = states.count { it.value.state == DlState.DONE }
     val active = states.count { it.value.state == DlState.DOWNLOADING || it.value.state == DlState.QUEUED }
     val failed = states.count { it.value.state == DlState.FAILED }
@@ -453,6 +488,7 @@ fun DownloadsScreen() {
         emptyTitle = "İndirme yok",
         emptyMessage = "Bir şarkının menüsünden \"İndir\"i seç; internetsiz de dinlersin.",
         emptyIcon = AdtIcons.Download,
+        sort = app.settings.downloadsSort,
         extra = {
             if (failed > 0) IconBtn(AdtIcons.Refresh, "İnemeyenleri yeniden dene", {
                 if (app.network.online.value) { app.downloads.retryFailed(); app.toast("$failed şarkı yeniden deneniyor") } else app.toast("İnternet yok; bağlanınca yeniden dene")
@@ -484,7 +520,11 @@ fun HistoryScreen() {
     val days = remember(rows) { rows.map { dayLabel(it.playedAt, dayFormat) } }
     SongListScreen(
         title = "Geçmiş",
-        subtitle = if (paused) "Geçmiş kaydı duraklatıldı" else "Yalnızca bu cihazda saklanır",
+        subtitle = when {
+            paused -> "Geçmiş kaydı duraklatıldı"
+            app.account.signedIn -> "Hesabınla öbür cihazlarına da geçer"
+            else -> "Yalnızca bu cihazda saklanır"
+        },
         songs = songs.takeIf { stored != null },
         emptyTitle = "Geçmiş boş",
         emptyMessage = "Dinlediğin şarkılar burada görünür.",
@@ -497,6 +537,8 @@ fun HistoryScreen() {
             })
         },
         groupOf = { i -> days[i] },
+        fromHistory = true,
+        remove = RemoveAction("Çıkar", AdtIcons.Trash) { picked -> app.forgetPlays(picked) },
     )
 }
 
@@ -554,8 +596,8 @@ fun FollowingScreen() {
                     Txt("${dateFormat.format(Date(a.followedAt))} tarihinden beri", AdtTheme.type.caption, color = c.muted, maxLines = 1)
                 }
                 IconBtn(AdtIcons.Close, "Takibi bırak", {
-                    scope.launch { app.dao.unfollow(a.name) }
-                    app.toast("${a.name} takipten çıkarıldı")
+                    app.appScope.launch { app.dao.unfollow(a.name) }
+                    app.toastUndo("${a.name} takipten çıkarıldı") { app.appScope.launch { app.dao.follow(a) } }
                 }, tint = c.faint, iconSize = 18.dp)
             }
         }

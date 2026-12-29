@@ -745,7 +745,11 @@ class PlaybackService : MediaLibraryService() {
                     tapJob = scope.launch {
                         delay(420)
                         when (tapCount) {
-                            1 -> if (player.playWhenReady && player.playbackState != Player.STATE_IDLE && player.playbackState != Player.STATE_ENDED) player.pause() else { if (player.playbackState == Player.STATE_IDLE) player.prepare(); player.play() }
+                            1 -> if (player.playWhenReady && player.playbackState != Player.STATE_IDLE && player.playbackState != Player.STATE_ENDED) player.pause() else {
+                                if (player.playbackState == Player.STATE_IDLE) player.prepare()
+                                if (player.playbackState == Player.STATE_ENDED) player.seekTo(0) // biten sırada play() tek başına bir şey yapmaz
+                                player.play()
+                            }
                             2 -> player.seekToNextMediaItem()
                             else -> player.seekToPreviousMediaItem()
                         }

@@ -65,8 +65,10 @@ import com.alideniz.adtmusic.ui.icons.AdtIcon
 import com.alideniz.adtmusic.ui.icons.AdtIcons
 import com.alideniz.adtmusic.ui.theme.AdtTheme
 import com.alideniz.adtmusic.util.formatMs
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
@@ -113,7 +115,6 @@ fun MoodPill(mood: MoodTag, selected: Boolean = true, onClick: (() -> Unit)? = n
 fun AddMomentContent(spec: SheetSpec.AddMoment, ui: AppUi) {
     val app = LocalContext.current.container
     val c = AdtTheme.colors
-    val scope = rememberCoroutineScope()
     var mood by remember { mutableStateOf("nostalgic") }
     var note by remember { mutableStateOf("") }
     var capsule by remember { mutableStateOf(0) } // ay
@@ -170,7 +171,8 @@ fun AddMomentContent(spec: SheetSpec.AddMoment, ui: AppUi) {
             "Anıyı kaydet",
             {
                 val revealAt = if (capsule > 0) Calendar.getInstance().apply { add(Calendar.MONTH, capsule) }.timeInMillis else null
-                scope.launch {
+                // Panel kapanınca buradaki kapsam iptal olur: anı kaybolmasın diye uygulama kapsamında yazılır
+                app.appScope.launch {
                     app.dao.ensureSong(spec.song)
                     app.dao.insertMoment(
                         MomentEntity(
@@ -370,28 +372,31 @@ private fun MomentMap() {
     val app = LocalContext.current.container
     val c = AdtTheme.colors
     val months by produceState<List<MonthEntry>?>(null) {
-        val rows = app.dao.historySince(0)
-        val moments = app.dao.moments()
-        val momentList = runCatching { moments.first() }.getOrDefault(emptyList())
-        val keyFmt = SimpleDateFormat("yyyy-MM", trLocale)
-        val labelFmt = SimpleDateFormat("MMMM yyyy", trLocale)
-        val momentsByMonth = momentList.groupBy { keyFmt.format(Date(it.moment.createdAt)) }
-        value = rows
-            .filter { it.listenedMs < 0 || it.listenedMs >= 30_000 }
-            .groupBy { keyFmt.format(Date(it.playedAt)) }
-            .toSortedMap(compareByDescending { it })
-            .map { (key, list) ->
-                val top = list.groupBy { it.song.id }
-                    .map { (_, l) -> l.first().song.toSong() to l.size }
-                    .sortedByDescending { it.second }
-                    .take(3)
-                MonthEntry(
-                    label = labelFmt.format(keyFmt.parse(key) ?: Date()).replaceFirstChar { it.uppercase(java.util.Locale("tr")) },
-                    songs = top,
-                    moments = momentsByMonth[key]?.size ?: 0,
-                    minutes = list.sumOf { it.listenedMs.coerceAtLeast(0) } / 60_000,
-                )
-            }
+        // Yılların geçmişi olabilir: gruplama ekranı bekletmesin
+        value = withContext(Dispatchers.Default) {
+            val rows = app.dao.historySince(0)
+            val moments = app.dao.moments()
+            val momentList = runCatching { moments.first() }.getOrDefault(emptyList())
+            val keyFmt = SimpleDateFormat("yyyy-MM", trLocale)
+            val labelFmt = SimpleDateFormat("MMMM yyyy", trLocale)
+            val momentsByMonth = momentList.groupBy { keyFmt.format(Date(it.moment.createdAt)) }
+            rows
+                .filter { it.listenedMs < 0 || it.listenedMs >= 30_000 }
+                .groupBy { keyFmt.format(Date(it.playedAt)) }
+                .toSortedMap(compareByDescending { it })
+                .map { (key, list) ->
+                    val top = list.groupBy { it.song.id }
+                        .map { (_, l) -> l.first().song.toSong() to l.size }
+                        .sortedByDescending { it.second }
+                        .take(3)
+                    MonthEntry(
+                        label = labelFmt.format(keyFmt.parse(key) ?: Date()).replaceFirstChar { it.uppercase(java.util.Locale("tr")) },
+                        songs = top,
+                        moments = momentsByMonth[key]?.size ?: 0,
+                        minutes = list.sumOf { it.listenedMs.coerceAtLeast(0) } / 60_000,
+                    )
+                }
+        }
     }
     val list = months
     when {

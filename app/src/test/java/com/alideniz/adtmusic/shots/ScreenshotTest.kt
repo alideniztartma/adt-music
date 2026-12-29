@@ -398,6 +398,13 @@ class ScreenshotTest {
     @Test fun playlistDetail() { playing(); shot("70-liste") { tap("Kütüphane"); settle(8); tap("Yolda") } }
     @Test fun playlistDetailDark() { dark(); playing(); shot("71-liste-koyu") { tap("Kütüphane"); settle(8); tap("Yolda") } }
     @Test fun likedList() { playing(); shot("72-begenilenler") { tap("Kütüphane"); settle(8); tap("Beğenilenler") } }
+    @Test fun likedSort() {
+        playing()
+        shot("121-sirala") { tap("Kütüphane"); settle(8); tap("Beğenilenler"); settle(8); tap("En son eklenen"); settle(8) }
+        shot("122-ada-gore") {
+            tap("Kütüphane"); settle(8); tap("Beğenilenler"); settle(8); tap("En son eklenen"); settle(8); tap("Ada göre"); settle(12)
+        }
+    }
     @Test fun songMenu() { playing(); shot("73-sarki-menusu") { tap("Kütüphane"); settle(8); tap("Beğenilenler"); settle(8); tap("Seçenekler") } }
     @Test fun browse() { playing(); shot("74-goz-at") { tap("Ara") } }
     @Test fun browseDark() { dark(); playing(); shot("75-goz-at-koyu") { tap("Ara") } }
@@ -615,4 +622,50 @@ class ScreenshotTest {
     }
     @Test fun wakeRinging() = ringing("91-uyan-caliyor", com.alideniz.adtmusic.playback.WakeService.Ringing(wake))
     @Test fun wakeFallback() = ringing("91b-uyan-yedek", com.alideniz.adtmusic.playback.WakeService.Ringing(wake, fallback = true))
+
+    // Şarkıyı tahmin et
+    private fun guess(name: String, steps: () -> Unit = {}) {
+        app.youtube = FakeYouTube()
+        app.guessSound = { SilentGuessSound() }
+        shot(name, shortcut = "guess", after = 10) {
+            settle(20); steps()
+        }
+    }
+    private fun time(ms: Long) { org.robolectric.shadows.ShadowSystemClock.advanceBy(java.time.Duration.ofMillis(ms)); settle(4) }
+    /** [n]. şıkka basar; hangisinin doğru olduğu rastgeledir. */
+    private fun option(n: Int) { rule.onAllNodes(androidx.compose.ui.test.hasAnyAncestor(androidx.compose.ui.test.hasTestTag("options")) and hasClickAction())[n].performClick(); settle(12) }
+    @Test fun guessSetup() { app.settings.guessBest.set(6480); guess("100-tahmin-basla") }
+    @Test fun guessSetupDark() { dark(); guess("100b-tahmin-basla-koyu") }
+    @Test fun guessListen() = guess("101-tahmin-dinle") { tap("BAŞLA"); settle(4); time(3_500) }
+    @Test fun guessAnswered() = guess("102-tahmin-yanit") { tap("BAŞLA"); settle(4); time(1_500); option(0) }
+    @Test fun guessAnsweredDark() { dark(); guess("102b-tahmin-yanit-koyu") { tap("BAŞLA"); settle(4); time(1_500); option(2) } }
+    @Test fun guessResult() = guess("103-tahmin-sonuc") {
+        tap("BAŞLA"); settle(4)
+        repeat(9) { time(1_200); option(it % 4); option(0) } // ikinci dokunuş sıradakine geçer
+        time(2_000); tap("Oyunu bitir"); settle(16)
+    }
+    @Test @Config(sdk = [34], qualifiers = "w320dp-h568dp-xhdpi") fun guessSmall() { app.settings.fontScale.set(1.2f); guess("104-tahmin-kucuk") { tap("BAŞLA"); settle(4); time(3_000) } }
+    @Test @Config(sdk = [34], qualifiers = "w852dp-h393dp-land-xhdpi") fun guessWide() = guess("105-tahmin-yan") { tap("BAŞLA"); settle(4); time(3_000) }
+
+    // Masa saati
+    private fun desk(name: String, face: Int, song: Boolean = true, at: Long = 80_000) {
+        app.settings.deskFace.set(face)
+        app.wake.set(wake)
+        if (song) { playing(); app.player.showForTest(app.player.state.value, Progress(at, 212_000, 140_000)) }
+        rule.mainClock.autoAdvance = false
+        ActivityScenario.launch(com.alideniz.adtmusic.DeskClockActivity::class.java).use {
+            settle(24)
+            if (face == 1) { rule.mainClock.advanceTimeBy(6_000); settle(6) } // düğmeler kaybolsun
+            rule.onAllNodes(isRoot()).onFirst().captureRoboImage(File("build/shots/$name.png").path, roborazziOptions = RoborazziOptions(recordOptions = RoborazziOptions.RecordOptions(resizeScale = 0.6)))
+        }
+    }
+    @Test fun deskCover() = desk("110-masa-kapak", 0)
+    @Test fun deskBig() = desk("111-masa-dev", 1)
+    @Test fun deskLyric() = desk("112-masa-soz", 2)
+    @Test fun deskEmpty() = desk("113-masa-bos", 0, song = false)
+    @Test @Config(sdk = [34], qualifiers = "w852dp-h393dp-land-xhdpi") fun deskCoverWide() = desk("110y-masa-kapak-yan", 0)
+    @Test @Config(sdk = [34], qualifiers = "w852dp-h393dp-land-xhdpi") fun deskBigWide() = desk("111y-masa-dev-yan", 1)
+    @Test @Config(sdk = [34], qualifiers = "w852dp-h393dp-land-xhdpi") fun deskLyricWide() = desk("112y-masa-soz-yan", 2)
+    @Test @Config(sdk = [34], qualifiers = "w320dp-h568dp-xhdpi") fun deskSmall() = desk("110k-masa-kapak-kucuk", 0)
+    @Test fun historyRemove() { playing(); shot("120-gecmis-menu") { tap("Kütüphane"); settle(8); tap("Geçmiş"); settle(10); rule.onAllNodes(androidx.compose.ui.test.hasText("Dolunay") and hasClickAction()).onFirst().performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnLongClick); settle(10) } }
 }

@@ -18,6 +18,8 @@ sealed interface SheetSpec {
         val queueIndex: Int? = null,
         /** Doluysa menüde "Birden çok seç" görünür. */
         val onSelect: (() -> Unit)? = null,
+        /** Geçmiş ya da "Tekrar dinle"den açıldıysa menüde "Geçmişten çıkar" görünür. */
+        val fromHistory: Boolean = false,
     ) : SheetSpec
     data class AddToPlaylist(val songs: List<Song>, val onDone: () -> Unit = {}) : SheetSpec
     data object SleepTimer : SheetSpec
@@ -35,6 +37,8 @@ sealed interface SheetSpec {
     data class SortPlaylist(val id: Long, val name: String) : SheetSpec
     /** [fromLibrary]: liste sayfası açık değilken çal/karıştır da görünür. */
     data class PlaylistMenu(val id: Long, val fromLibrary: Boolean = false, val onDeleted: () -> Unit = {}) : SheetSpec
+    /** Beğenilenler ve İndirilenler'in sırası; seçilen [pref]'te saklanır. */
+    data class SortSongs(val pref: com.alideniz.adtmusic.data.Settings.Pref<String>) : SheetSpec
     data class EditPlaylist(val id: Long, val name: String, val description: String) : SheetSpec
     data class PlaylistCover(
         val id: Long,
@@ -137,6 +141,7 @@ object Routes {
     const val SETTINGS = "settings"
     const val EQUALIZER = "equalizer"
     const val WRAPPED = "wrapped"
+    const val GUESS = "guess"
     const val FOLLOWING = "following"
     const val MOMENTS = "moments"
     const val BADGES = "badges"

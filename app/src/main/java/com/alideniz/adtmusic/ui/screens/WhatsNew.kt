@@ -40,11 +40,14 @@ import com.alideniz.adtmusic.ui.theme.AdtTheme
 /** Güncellemeden sonra bir kez gösterilen yenilikler. Çoğu bir hareketin arkasında: söylenmezse fark edilmez. */
 object WhatsNew {
     /** Yeni maddeler eklenince artırılır; daha önce görenlere kart yeniden çıkar. */
-    const val EDITION = 4
+    const val EDITION = 5
 
     class Item(val icon: ImageVector, val title: String, val text: String)
 
     val items = listOf(
+        Item(AdtIcons.Guess, "Şarkıyı tahmin et", "Kütüphane'de. Kendi müziğinden 10 parça çalar, hangisi olduğunu bul."),
+        Item(AdtIcons.Clock, "Masa saati", "Oynatıcıda Uyku'ya dokun. Büyük saat, kapak ve sözler; yana kaydırınca görünüm değişir."),
+        Item(AdtIcons.History, "Geçmişten çıkar", "Tekrar dinle'deki ya da Geçmiş'teki şarkıya basılı tut."),
         Item(AdtIcons.Moment, "Hareketli kapak", "Resmî klibi olan şarkılarda kapak canlanır. Ayarlar, Oynatıcı bölümünden aç."),
         Item(AdtIcons.Clip, "Klibi izle", "Şarkının ⋯ menüsünde. Ana ekrana çıkınca küçük pencerede sürer."),
         Item(AdtIcons.Alarm, "Şarkıyla uyan", "Bir şarkının ⋯ menüsünden \"Bununla uyan\"a dokun, sabah onunla uyan."),
@@ -92,7 +95,7 @@ fun NewsCard() {
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f).padding(vertical = 4.dp)) {
                 Txt("Güncellendi: bunları dene", AdtTheme.type.bodyStrong, maxLines = 1)
-                Txt("Hareketli kapak, klip izleme, söz çevirisi…", AdtTheme.type.caption, color = c.muted, maxLines = 1)
+                Txt("Tahmin oyunu, masa saati, hareketli kapak…", AdtTheme.type.caption, color = c.muted, maxLines = 1)
             }
             IconBtn(AdtIcons.Close, "Kapat", { app.settings.seenNews.set(WhatsNew.EDITION) }, tint = c.faint, size = 40.dp, iconSize = 18.dp)
         }

@@ -85,6 +85,7 @@ import com.alideniz.adtmusic.ui.icons.AdtIcons
 import com.alideniz.adtmusic.ui.theme.AdtTheme
 import com.alideniz.adtmusic.util.formatDuration
 import com.alideniz.adtmusic.util.shareText
+import kotlinx.coroutines.async
 import kotlinx.coroutines.launch
 import androidx.compose.animation.togetherWith
 
@@ -147,7 +148,8 @@ fun CollectionScreen(url: String, kind: CollectionKind) {
     val c = AdtTheme.colors
     var saving by remember { mutableStateOf(false) } // çift dokunuş iki kopya oluşturmasın
     var reload by remember { mutableIntStateOf(0) }
-    val state by produceState<Load<CollectionDetail>>(Load.Loading, url, reload) {
+    val state by produceState(app.youtube.collectionNow(url)?.let { Load.Ok(it) } ?: Load.Loading as Load<CollectionDetail>, url, reload) {
+        app.youtube.collectionNow(url)?.let { value = Load.Ok(it); return@produceState }
         value = Load.Loading
         value = runCatching { app.youtube.collection(url) }
             .fold({ Load.Ok(it) }, { Load.Err(com.alideniz.adtmusic.util.friendlyError(it)) })
@@ -179,7 +181,7 @@ fun CollectionScreen(url: String, kind: CollectionKind) {
                         Txt(
                             listOfNotNull(
                                 d.subtitle.ifBlank { null },
-                                "${d.songs.size} şarkı",
+                                if (d.complete || d.count <= d.songs.size) "${d.songs.size} şarkı" else "${d.count} şarkının ilk ${d.songs.size} tanesi",
                                 formatDuration(total).ifBlank { null },
                             ).joinToString(" · "),
                             AdtTheme.type.body, color = c.muted,
@@ -196,7 +198,10 @@ fun CollectionScreen(url: String, kind: CollectionKind) {
                                 saving = true
                                 // Aynı liste ikinci kez kaydedilmesin: varsa ona git
                                 val existing = app.dao.playlistsOnce().firstOrNull { it.sourceUrl == d.url }
-                                val id = existing?.id ?: app.dao.createPlaylistWith(d.title, d.songs, d.url)
+                                // Sayfada uzun listenin yalnızca başı var: kaydederken tamamı alınır
+                                if (existing == null && !d.complete) app.toast("Listenin tamamı alınıyor…")
+                                val whole = if (existing != null || d.complete) d else runCatching { app.youtube.collection(url, com.alideniz.adtmusic.data.WHOLE_LIST) }.getOrDefault(d)
+                                val id = existing?.id ?: app.dao.createPlaylistWith(d.title, whole.songs, d.url)
                                 app.toast(if (existing != null) "Bu liste zaten kütüphanende" else "Kütüphaneye kaydedildi")
                                 ui.navigate(Routes.playlist(id))
                                 saving = false
@@ -239,7 +244,8 @@ fun ArtistScreen(name: String, thumb: String?) {
     val c = AdtTheme.colors
     var reload by remember(name) { mutableIntStateOf(0) }
     var showAll by remember(name) { mutableStateOf(false) }
-    val state by produceState<Load<ArtistDetail>>(Load.Loading, name, thumb, reload) {
+    val state by produceState(app.youtube.artistNow(name)?.let { Load.Ok(it) } ?: Load.Loading as Load<ArtistDetail>, name, thumb, reload) {
+        app.youtube.artistNow(name)?.let { value = Load.Ok(it); return@produceState }
         value = Load.Loading
         value = try {
             Load.Ok(app.youtube.artist(name, thumb))
@@ -385,16 +391,25 @@ fun MoodScreen(label: String, query: String) {
     val app = LocalContext.current.container
     val ui = LocalAppUi.current
     var reload by remember { mutableIntStateOf(0) }
-    val state by produceState<Load<Pair<List<Song>, List<CollectionRef>>>>(Load.Loading, query, reload) {
+    val state by produceState(app.youtube.moodNow(query)?.let { Load.Ok(it) } ?: Load.Loading as Load<Pair<List<Song>, List<CollectionRef>>>, query, reload) {
+        app.youtube.moodNow(query)?.let { value = Load.Ok(it); return@produceState }
         value = Load.Loading
         value = runCatching {
-            if (query == TRENDING_QUERY) {
-                app.youtube.trending() to emptyList()
-            } else {
-                app.youtube.searchSongs(query, 40) to
-                    app.youtube.searchCollections(query, SearchFilter.PLAYLISTS).take(10)
+            app.youtube.mood(query) {
+                if (query == TRENDING_QUERY) app.youtube.trending() to emptyList()
+                else kotlinx.coroutines.coroutineScope {
+                    // İkisi birden aranır: sayfa iki arama kadar değil, en uzunu kadar bekler
+                    val lists = async { app.youtube.searchCollections(query, SearchFilter.PLAYLISTS).take(10) }
+                    app.youtube.searchSongs(query, 40) to lists.await()
+                }
             }
-        }.fold({ Load.Ok(it) }, { Load.Err(com.alideniz.adtmusic.util.friendlyError(it)) })
+        }.fold({ found ->
+            // Aramalar bağlantı hatasında boş döner: sayfa boş kalmasın, nedenini söylesin
+            if (found.first.isEmpty() && found.second.isEmpty()) Load.Err(
+                if (app.network.online.value) "YouTube Music şu an sonuç vermedi. Biraz sonra yeniden dene."
+                else "İnternet yok. İndirdiğin şarkılar Kütüphane'de çalar."
+            ) else Load.Ok(found)
+        }, { Load.Err(com.alideniz.adtmusic.util.friendlyError(it)) })
     }
     val player by app.player.state.collectAsState()
     val likedIds by app.likedIds.collectAsState()

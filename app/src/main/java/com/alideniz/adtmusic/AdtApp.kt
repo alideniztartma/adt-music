@@ -145,6 +145,9 @@ class AppContainer(val context: Context) {
 
     val dataUsage = com.alideniz.adtmusic.playback.DataUsage(context, settings)
     val media = MediaStack(context, settings, youtube, { httpClient }, dataUsage)
+    /** Tahmin oyununun parçaları. Testlerde sessizi konur. */
+    var guessSound: () -> com.alideniz.adtmusic.playback.GuessSound = { com.alideniz.adtmusic.playback.ExoGuessSound(context, media) }
+        @androidx.annotation.VisibleForTesting set
     val downloads = DownloadTracker(context, media, settings, dao, appScope)
     val effects = AudioEffects(settings)
     val spectrum = com.alideniz.adtmusic.playback.Spectrum(context)
@@ -187,6 +190,21 @@ class AppContainer(val context: Context) {
 
     fun toastAction(message: String, label: String, action: () -> Unit) {
         mainHandler.post { _messages.tryEmit(UiMessage(message, label, action)) }
+    }
+
+    /** Şarkıları geçmişten, "Tekrar dinle"den ve istatistiklerden çıkarır; beğeni ve listeler kalır. */
+    fun forgetPlays(songs: List<com.alideniz.adtmusic.data.Song>) {
+        val ids = songs.map { it.id }.distinct()
+        appScope.launch {
+            val removed = dao.forgetPlays(ids)
+            com.alideniz.adtmusic.data.cloud.HistorySync.markForgotten(this@AppContainer, ids)
+            toastUndo(if (ids.size == 1) "Geçmişten çıkarıldı: ${songs.first().title}" else "${ids.size} şarkı geçmişten çıkarıldı") {
+                appScope.launch {
+                    com.alideniz.adtmusic.data.cloud.HistorySync.unforget(this@AppContainer, ids)
+                    dao.restorePlays(removed)
+                }
+            }
+        }
     }
 
     val importer = com.alideniz.adtmusic.data.ListImport(this)
