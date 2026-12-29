@@ -130,6 +130,48 @@ class SocialScreenshotTest {
     @Test fun friendDark() { app.settings.theme.set("dark"); shot("a4-arkadas-koyu", "friend:ada") }
     @Test fun chat() = shot("a5-sohbet", "chat:ada")
 
+    // ---- canlı profil: şu an çalan, 30 günlük özet, benzerlik
+    private fun liveAda() {
+        richAda()
+        val t = com.alideniz.adtmusic.data.cloud.CloudClock.now()
+        cloud.put("profiles/ada/songs/_simdi", *s[4].f(), "from" to t - 70_000L, "until" to t + 100_000L)
+        val mine = runBlocking { app.live.myStats() }
+        cloud.put("profiles/ada/songs/_ozet", "min" to 1240L, "part" to 3L, "top" to listOf(mapOf("n" to "Şehir Uykusu", "m" to 412L), mapOf("n" to "Lale Sokağı", "m" to 233L), mapOf("n" to "Asi Kıyısı", "m" to 96L)),
+            "ka" to (mine.artistKeys.take(3) + (1..9).map { com.alideniz.adtmusic.data.cloud.ListenStats.hash("başka$it") }), "ks" to (mine.songKeys.take(2) + (1..20).map { com.alideniz.adtmusic.data.cloud.ListenStats.hash("öteki$it") }))
+    }
+    /** Benzerlik için iki tarafta da en az 5 sanatçı ve 10 şarkı gerekir. */
+    private fun moreHistory() = runBlocking {
+        (1..14).forEach { i ->
+            val x = Song("gecmis%05d".format(i), "Parça $i", listOf("Lale Sokağı", "Şehir Uykusu", "Asi Kıyısı", "Kuzey Işığı", "Peron Dokuz", "Ada Rüzgârı")[i % 6], null, 210)
+            app.dao.ensureSong(x); app.dao.insertHistory(HistoryEntity(songId = x.id, playedAt = now - i * 5_000_000L, listenedMs = 190_000))
+        }
+    }
+    @Test fun liveFriend() { moreHistory(); liveAda(); shot("e1-arkadas-canli", "friend:ada") }
+    @Test fun liveFriendDown() { moreHistory(); liveAda(); shot("e1b-arkadas-canli-alt", "friend:ada") { scrollBy(1100f); settle(8) } }
+    @Test fun liveFriendDark() { pink(); moreHistory(); liveAda(); shot("e2-arkadas-canli-koyu", "friend:ada") }
+    @Test @Config(sdk = [34], qualifiers = "w320dp-h640dp-xhdpi", fontScale = 1.3f) fun liveFriendSmall() { moreHistory(); liveAda(); shot("e2b-arkadas-canli-dar", "friend:ada") { scrollBy(500f); settle(8) } }
+    @Test fun friendEmpty() { cloud.put("profiles/ada", "name" to "Ada", "username" to "ada.k"); cloud.removeWhere { it.startsWith("friends/$pair/recs") || it.startsWith("friends/$pair/moments") }; shot("e3-arkadas-bos", "friend:ada") }
+    @Test fun liveProfile() { moreHistory(); fillCard(); shot("e4-profil", "profile") }
+    @Test fun liveProfileDark() { app.settings.theme.set("dark"); moreHistory(); fillCard(); shot("e4k-profil-koyu", "profile") { scrollBy(700f); settle(8) } }
+
+    /** Şu an çalan ve özet arkadaşa gider, kapatınca silinir; herkese açık profilde dinleme bilgisi kalmaz. */
+    @Test fun liveReachesFriendAndHides() {
+        moreHistory()
+        runBlocking { app.social.updateTopArtists(force = true) }
+        assertTrue(cloud.has("profiles/ben/songs/_ozet"))
+        assertFalse("ilk üç sanatçı herkese açık profilde kalmasın", cloud.text("profiles/ben").contains("Lale Sokağı"))
+        val text = cloud.text("profiles/ben/songs/_ozet")
+        assertFalse("şarkı adı sızmasın", text.contains("Parça") || text.contains("gecmis"))
+        FakeCloud.signIn(app, "ada", "Ada"); idle()
+        val st = runBlocking { app.live.statsOf("ben") }!!
+        assertTrue(st.hasSummary); assertEquals(3, st.artists.size)
+        FakeCloud.signIn(app, "ben", "Deniz"); idle()
+        app.cards.edit { it.copy(showStats = false) }
+        runBlocking { app.live.publishStats(force = true) }
+        assertFalse(cloud.has("profiles/ben/songs/_ozet"))
+        runBlocking { app.live.publishStats() }; assertFalse(cloud.has("profiles/ben/songs/_ozet"))
+    }
+
     // ---- arkadaş sayfası sevgili gibi durmasın: kalp ve çift görünüm yalnızca "Sevgilim" işaretlenince
     private fun pink() { app.settings.theme.set("dark"); app.settings.pureBlack.set(true); app.settings.dynamicColor.set(false); app.settings.accentColor.set(0xFFC46B84.toInt()) }
     private fun loveMarks() = rule.onAllNodes(hasContentDescription("sevgilim", substring = true, ignoreCase = true) or hasContentDescription("kalp", substring = true, ignoreCase = true) or
@@ -165,7 +207,7 @@ class SocialScreenshotTest {
     @Test fun profileEmpty() = shot("b0b-profil-bos", "profile")
     @Test fun profileEdit() { fillCard(); shot("b1-profil-duzenle", "profile") { tap("Profili düzenle"); settle(12) } }
     @Test fun profileEditEnd() { fillCard(); shot("b1b-profil-kim-gorur", "profile") { tap("Profili düzenle"); settle(12); rule.onAllNodes(androidx.compose.ui.test.SemanticsMatcher.keyIsDefined(androidx.compose.ui.semantics.SemanticsActions.ScrollBy)).onFirst().performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.ScrollBy) { it(0f, 4000f) }; settle(16) } }
-    @Test fun favorites() { fillCard(); shot("b4-favoriler", "profile") { tap("DÜZENLE"); settle(12) } }
+    @Test fun favorites() { fillCard(); shot("b4-favoriler", "profile") { rule.onAllNodes(hasText("DÜZENLE") and hasClickAction())[1].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick); settle(12) } }
     @Test fun favoritesPick() = shot("b5-favori-sec", "profile") {
         tap("Favori şarkılarını ekle"); settle(16)
         tap("Gece Vapuru"); settle(4); tap("Kırık Plak"); settle(4)

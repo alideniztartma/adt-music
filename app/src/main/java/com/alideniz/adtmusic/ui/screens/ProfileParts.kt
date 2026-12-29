@@ -1,0 +1,234 @@
+package com.alideniz.adtmusic.ui.screens
+
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
+import com.alideniz.adtmusic.data.Song
+import com.alideniz.adtmusic.data.cloud.CloudClock
+import com.alideniz.adtmusic.data.cloud.ListenStats
+import com.alideniz.adtmusic.data.cloud.TasteMatch
+import com.alideniz.adtmusic.ui.LocalAppUi
+import com.alideniz.adtmusic.ui.Routes
+import com.alideniz.adtmusic.ui.components.Cover
+import com.alideniz.adtmusic.ui.components.PlayingBars
+import com.alideniz.adtmusic.ui.components.Txt
+import com.alideniz.adtmusic.ui.components.press
+import com.alideniz.adtmusic.ui.icons.AdtIcon
+import com.alideniz.adtmusic.ui.icons.AdtIcons
+import com.alideniz.adtmusic.ui.theme.AdtTheme
+
+/*
+ * Profil sayfasının parçaları. Kendi profilim de arkadaşın sayfası da bunlardan kurulur: aynı düzen, aynı sıra.
+ * Hepsi yalnızca veri alır.
+ */
+
+private val BANNER = 156.dp
+
+/** Üst bant (kapaklardan şerit ya da düz renk), solda resim, altında büyük ad. */
+@Composable
+internal fun ProfileHeader(
+    name: String,
+    subtitle: String?,
+    avatar: String?,
+    bio: String,
+    tone: Color?,
+    covers: List<String>,
+    online: Boolean = false,
+    bioHint: String? = null,
+    onAvatar: (() -> Unit)? = null,
+) {
+    val c = AdtTheme.colors
+    val top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+    Box(Modifier.fillMaxWidth()) {
+        Banner(tone, covers, Modifier.fillMaxWidth().height(top + BANNER))
+        Column(Modifier.padding(start = 20.dp, end = 20.dp, top = top + BANNER - 56.dp)) {
+            Box(
+                Modifier.size(104.dp).background(c.paper, CircleShape).then(if (onAvatar != null) Modifier.press(label = "Profili düzenle", onClick = onAvatar) else Modifier),
+                contentAlignment = Alignment.Center,
+            ) { UserAvatar(name, avatar, 94.dp, online = online) }
+            Spacer(Modifier.height(10.dp))
+            Txt(name, AdtTheme.type.display, maxLines = 2)
+            if (!subtitle.isNullOrBlank()) Txt(subtitle, AdtTheme.type.caption, color = c.muted, maxLines = 1)
+            val line = bio.ifBlank { bioHint.orEmpty() }
+            if (line.isNotBlank()) {
+                Spacer(Modifier.height(10.dp))
+                Txt(line, AdtTheme.type.body, color = if (bio.isBlank()) c.muted else c.ink, maxLines = 3)
+            }
+        }
+    }
+}
+
+@Composable
+private fun Banner(tone: Color?, covers: List<String>, modifier: Modifier) {
+    val c = AdtTheme.colors
+    Box(modifier.clip(RectangleShape).background(c.surface)) {
+        if (covers.size >= 3) {
+            Row(Modifier.fillMaxSize()) {
+                covers.take(4).forEach { Cover(it, Modifier.weight(1f).fillMaxHeight(), shape = RectangleShape) }
+            }
+            // Üstteki düğmeler ve alttaki ad okunsun
+            Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0f to c.paper.copy(alpha = 0.78f), 0.45f to c.paper.copy(alpha = 0.30f), 1f to c.paper)))
+            if (tone != null) Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0f to tone.copy(alpha = 0.34f), 1f to Color.Transparent)))
+        } else {
+            // Henüz kapak yok: plak olukları
+            val col = tone ?: c.ink
+            Canvas(Modifier.fillMaxSize()) {
+                drawRect(Brush.verticalGradient(0f to col.copy(alpha = if (tone != null) 0.55f else 0.10f), 1f to Color.Transparent))
+                val o = Offset(size.width * 0.86f, size.height * 0.62f)
+                repeat(9) { i -> drawCircle(col.copy(alpha = if (tone != null) 0.30f else 0.12f), 26.dp.toPx() + i * 13.dp.toPx(), o, style = Stroke(1.5.dp.toPx())) }
+                drawCircle(col.copy(alpha = if (tone != null) 0.6f else 0.2f), 9.dp.toPx(), o)
+            }
+            Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(70.dp).background(Brush.verticalGradient(listOf(Color.Transparent, c.paper))))
+        }
+    }
+}
+
+/** Şu an çalan şarkı. [from]: şarkının başladığı an; doluysa altta ilerleme çizgisi yürür. */
+@Composable
+internal fun NowCard(label: String, song: Song, from: Long?, hint: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val c = AdtTheme.colors
+    val dur = song.durationSec * 1000
+    var now by remember { mutableLongStateOf(CloudClock.now()) }
+    if (from != null && dur > 0) LaunchedEffect(from) { while (true) { now = CloudClock.now(); kotlinx.coroutines.delay(1_000) } }
+    Column(
+        modifier.padding(horizontal = 16.dp).fillMaxWidth().clip(premiumShape(18.dp)).background(c.surface).press(label = "$label: ${song.title}", onClick = onClick),
+    ) {
+        Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+            Cover(song.thumbnail, Modifier.size(60.dp))
+            Spacer(Modifier.width(14.dp))
+            Column(Modifier.weight(1f)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    PlayingBars(c.accent, playing = true, modifier = Modifier.size(13.dp))
+                    Spacer(Modifier.width(7.dp))
+                    Txt(label, AdtTheme.type.label, color = c.accent, maxLines = 1)
+                }
+                Spacer(Modifier.height(2.dp))
+                Txt(song.title, AdtTheme.type.title, maxLines = 1)
+                Txt(if (hint.isBlank()) song.artist else "${song.artist} · $hint", AdtTheme.type.caption, color = c.muted, maxLines = 1)
+            }
+            Box(Modifier.size(40.dp).clip(CircleShape).background(c.accent), contentAlignment = Alignment.Center) { AdtIcon(AdtIcons.Play, null, tint = c.onAccent, size = 20.dp) }
+            Spacer(Modifier.width(4.dp))
+        }
+        if (from != null && dur > 0) Box(Modifier.fillMaxWidth().height(3.dp).background(c.line)) {
+            Box(Modifier.fillMaxWidth(((now - from).toFloat() / dur).coerceIn(0f, 1f)).fillMaxHeight().background(c.accent))
+        }
+    }
+}
+
+/** Son 30 günün özeti: büyük süre, en çok dinlenen vakit, ilk üç sanatçı ve payları. */
+@Composable
+internal fun StatsCard(s: ListenStats, note: String, modifier: Modifier = Modifier) {
+    val c = AdtTheme.colors
+    val ui = LocalAppUi.current
+    Column(modifier.padding(horizontal = 16.dp).fillMaxWidth().clip(premiumShape(18.dp)).background(c.surface).padding(18.dp)) {
+        Txt("SON 30 GÜN", AdtTheme.type.label, color = c.muted)
+        Spacer(Modifier.height(6.dp))
+        Row(Modifier.semantics(mergeDescendants = true) { contentDescription = "${s.minutes} dakika dinleme" }, verticalAlignment = Alignment.Bottom) {
+            Txt(grouped(s.minutes), AdtTheme.type.hero, maxLines = 1)
+            Spacer(Modifier.width(8.dp))
+            Txt("dakika", AdtTheme.type.title, color = c.muted, modifier = Modifier.padding(bottom = 6.dp))
+        }
+        if (s.part >= 0) Txt("En çok ${ListenStats.PARTS[s.part]} dinliyor".let { if (note.isBlank()) it else it.replace("dinliyor", "dinliyorsun") }, AdtTheme.type.caption, color = c.muted)
+        Spacer(Modifier.height(12.dp))
+        val most = s.artists.maxOf { it.second }.coerceAtLeast(1)
+        s.artists.forEachIndexed { i, (name, min) ->
+            Column(Modifier.fillMaxWidth().press(label = name) { ui.navigate(Routes.artist(name, null)) }.padding(vertical = 6.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Txt("${i + 1}", AdtTheme.type.bodyStrong, color = c.accent, modifier = Modifier.width(22.dp))
+                    Txt(name, AdtTheme.type.bodyStrong, maxLines = 1, modifier = Modifier.weight(1f))
+                    Txt("${grouped(min)} dk", AdtTheme.type.caption, color = c.muted)
+                }
+                Spacer(Modifier.height(6.dp))
+                Box(Modifier.padding(start = 22.dp).fillMaxWidth().height(4.dp).clip(CircleShape).background(c.line)) {
+                    Box(Modifier.fillMaxWidth((min.toFloat() / most).coerceIn(0.03f, 1f)).fillMaxHeight().clip(CircleShape).background(if (i == 0) c.accent else c.accent.copy(alpha = 0.55f)))
+                }
+            }
+        }
+        if (note.isNotBlank()) {
+            Spacer(Modifier.height(8.dp))
+            Txt(note, AdtTheme.type.caption, color = c.muted)
+        }
+    }
+}
+
+/** Zevkimizin ne kadar benzediği. Yalnızca gerçek ortak dinlemeden hesaplanır (bkz. TasteMatch). */
+@Composable
+internal fun MatchCard(m: TasteMatch, friend: String, modifier: Modifier = Modifier) {
+    val c = AdtTheme.colors
+    Row(
+        modifier.padding(horizontal = 16.dp).fillMaxWidth().clip(premiumShape(18.dp)).background(c.surface).padding(18.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (m.percent > 0) {
+            Txt("%${m.percent}", AdtTheme.type.display, color = c.accent, maxLines = 1)
+            Spacer(Modifier.width(16.dp))
+        }
+        Column(Modifier.weight(1f)) {
+            Txt("MÜZİK ZEVKİ", AdtTheme.type.label, color = c.muted)
+            Txt(if (m.percent > 0) com.alideniz.adtmusic.data.Insights.labelFor(m.percent) else "Henüz ortak sanatçınız yok", AdtTheme.type.title)
+            if (m.artists.isNotEmpty()) {
+                val shown = m.artists.take(3).joinToString(", ")
+                Txt("İkiniz de dinliyorsunuz: $shown" + (if (m.artists.size > 3) " ve ${m.artists.size - 3} sanatçı daha" else ""), AdtTheme.type.caption, color = c.muted, maxLines = 3)
+            } else if (m.percent == 0) Txt("Birbirinize şarkı önerin, burası dolsun.", AdtTheme.type.caption, color = c.muted)
+        }
+    }
+}
+
+internal class ProfileStep(val icon: ImageVector, val title: String, val text: String, val onClick: () -> Unit)
+
+/** Boş profil: neyin eksik olduğunu tek kartta sayar, bitince kaybolur. */
+@Composable
+internal fun ProfileSteps(steps: List<ProfileStep>, total: Int, modifier: Modifier = Modifier) {
+    val c = AdtTheme.colors
+    Column(modifier.padding(horizontal = 16.dp).fillMaxWidth().clip(premiumShape(18.dp)).background(c.surface).padding(vertical = 8.dp)) {
+        Row(Modifier.padding(horizontal = 18.dp, vertical = 8.dp)) {
+            Txt("PROFİLİNİ TAMAMLA", AdtTheme.type.label, color = c.muted, modifier = Modifier.weight(1f))
+            Txt("${total - steps.size}/$total", AdtTheme.type.label, color = c.accent)
+        }
+        steps.forEach { s ->
+            Row(Modifier.fillMaxWidth().press(label = s.title, onClick = s.onClick).padding(horizontal = 18.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.size(38.dp).clip(premiumShape(11.dp)).background(c.accent.copy(alpha = 0.14f)), contentAlignment = Alignment.Center) { AdtIcon(s.icon, null, tint = c.accent, size = 20.dp) }
+                Spacer(Modifier.width(14.dp))
+                Column(Modifier.weight(1f)) {
+                    Txt(s.title, AdtTheme.type.bodyStrong, maxLines = 2)
+                    Txt(s.text, AdtTheme.type.caption, color = c.muted, maxLines = 2)
+                }
+                AdtIcon(AdtIcons.ChevronRight, null, tint = c.faint, size = 18.dp)
+            }
+        }
+    }
+}

@@ -173,6 +173,8 @@ class AppContainer(val context: Context) {
     /** Seçilen şarkıyla çalan alarm. */
     val wake = com.alideniz.adtmusic.playback.WakeAlarm(context, settings)
     val player = PlayerConnection(context, appScope)
+    /** Şu an çalan ve müzik özeti: yalnızca arkadaşların gördüğü canlı profil bilgisi. */
+    val live = com.alideniz.adtmusic.data.cloud.ProfileLive(this)
 
     private val _messages = MutableSharedFlow<UiMessage>(extraBufferCapacity = 8)
     /** Kullanıcıya gösterilecek kısa bildirimler (hata, "listeye eklendi" vb.). */

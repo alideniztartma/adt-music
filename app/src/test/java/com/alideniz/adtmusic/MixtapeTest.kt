@@ -40,8 +40,8 @@ class MixtapeTest {
         val ayni = Insights.compare(a, a)
         val benzer = Insights.compare(a, b)
         val farkli = Insights.compare(a, TasteProfile("C", listOf("Metallica"), listOf(song("x", "Metallica"))))
-        // Hiç ortak noktası olmayan da 0 değil (Spotify gibi taban), ama benzerden düşük
-        assertTrue(farkli.percent in 40..55)
+        // Yüzde yalnızca gerçek ortaklıktan gelir: ortak sanatçı ve şarkı yoksa 0
+        assertEquals(0, farkli.percent)
         assertTrue("benzer=${benzer.percent} farkli=${farkli.percent}", benzer.percent > farkli.percent)
         assertTrue(ayni.percent >= 90)
         // "- Topic" eki eşleşmeyi bozmamalı

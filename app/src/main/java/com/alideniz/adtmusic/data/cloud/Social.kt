@@ -896,18 +896,19 @@ class Social(private val app: AppContainer) {
         get() = vitrinPrefs.getBoolean("show", true)
         set(v) { vitrinPrefs.edit().putBoolean("show", v).putLong("at", 0L).apply() }
 
-    /** Profil vitrinini dinleme geçmişinden günceller (en fazla 6 saatte bir; [force] ile hemen). */
+    /**
+     * Müzik özetini yeniler ([ProfileLive]: yalnızca arkadaşlar okur). Eski sürümlerin herkese açık profile yazdığı
+     * ilk üç sanatçı da silinir: dinleme bilgisi arkadaş olmayana görünmesin.
+     */
     suspend fun updateTopArtists(force: Boolean = false) {
         if (!account.signedIn) return
-        val now = System.currentTimeMillis()
-        if (!force && now - vitrinPrefs.getLong("at", 0L) < 6 * 3_600_000L) return
-        val top = if (showTop) com.alideniz.adtmusic.data.Insights.myProfile(app.dao, "").artists.take(3) else emptyList()
         val me = _me.value ?: ensureProfile()
-        if (top != me.top || force) {
-            api.update(t(), "profiles/${uid()}", mapOf("top" to top), maskPaths = listOf("top"))
-            setMe(me.copy(top = top).also { profileCache[it.uid] = it })
+        if (me.top.isNotEmpty() || !vitrinPrefs.getBoolean("moved_${me.uid}", false)) {
+            api.update(t(), "profiles/${uid()}", mapOf("top" to emptyList<String>()), maskPaths = listOf("top"))
+            setMe(me.copy(top = emptyList()).also { profileCache[it.uid] = it })
+            vitrinPrefs.edit().putBoolean("moved_${me.uid}", true).apply()
         }
-        vitrinPrefs.edit().putLong("at", now).apply()
+        app.live.publishStats(force)
     }
 
     /** Mesaja ifade bırak; aynı ifadeye tekrar basınca kaldırılır ([emoji] null). */
