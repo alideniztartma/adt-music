@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.alideniz.adtmusic.shots.UsageScreenshotTest" tests="10" skipped="0" failures="0" errors="0" timestamp="2026-12-29T19:17:53.909Z" hostname="runnervmee2he" time="24.374">
+  <properties/>
+  <testcase name="countsReachCloud" classname="com.alideniz.adtmusic.shots.UsageScreenshotTest" time="1.593"/>
+  <testcase name="noCard" classname="com.alideniz.adtmusic.shots.UsageScreenshotTest" time="1.633"/>
+  <testcase name="report" classname="com.alideniz.adtmusic.shots.UsageScreenshotTest" time="3.018"/>
+  <testcase name="report90" classname="com.alideniz.adtmusic.shots.UsageScreenshotTest" time="2.994"/>
+  <testcase name="reportEmpty" classname="com.alideniz.adtmusic.shots.UsageScreenshotTest" time="2.923"/>
+  <testcase name="reportLower" classname="com.alideniz.adtmusic.shots.UsageScreenshotTest" time="2.956"/>
+  <testcase name="welcomeLine" classname="com.alideniz.adtmusic.shots.UsageScreenshotTest" time="1.549"/>
+  <testcase name="reportDark30" classname="com.alideniz.adtmusic.shots.UsageScreenshotTest" time="3.101"/>
+  <testcase name="reportDenied" classname="com.alideniz.adtmusic.shots.UsageScreenshotTest" time="2.876"/>
+  <testcase name="setting" classname="com.alideniz.adtmusic.shots.UsageScreenshotTest" time="1.73"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>
