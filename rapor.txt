@@ -1,0 +1,59 @@
+öykünücüler False
+  ✓ Ada'nın profili 
+  ✓ Ada'nın kullanıcı adı 
+== yayındaki sürüm
+Performing Streamed Install
+Success
+şema (5,) ['id', 'title', 'artist', 'thumbnail', 'duration', 'artistUrl', 'likedAt', 'playCount', 'lastPlayedAt', 'totalPlayMs', 'addedAt']
+exo tabloları ['android_metadata', 'ExoPlayerVersions', 'ExoPlayerCacheIndex41608d87f5df0efa', 'ExoPlayerDownloads', 'ExoPlayerCacheFileMetadata41608d87f5df0efa', 'ExoPlayerCacheIndex7b60369791a9077d', 'ExoPlayerCacheFileMetadata7b60369791a9077d'] uid 7b60369791a9077d
+Deniz deniz
+  ✓ Ada'nın kartı 
+  ✓ eski sürümde favoriler 
+çökme yok: eski
+== güncelleme
+Performing Streamed Install
+Success
+  ✓ favoriler durur 
+  ✓ rozetler kendiliğinden paylaşılmaz 
+== haftanın şarkısı
+  ✓ haftanın şarkısı Ada'ya gider 
+  ✓ favoriler bozulmadı 
+== rozet
+  ✓ rozetler Ada'ya gider 
+['first', 'curious', 'night', 'marathon', 'curator', 'streak7']
+  ✓ yabancı kartı okuyamaz 
+  ✓ gizleyince Ada'nınki boşalır 
+çökme yok: profil
+== vitrin
+  ✓ vitrin Ada'ya gider 
+  ✓ yabancı vitrini okuyamaz 
+  ✓ kapak seçimi gider 
+çökme yok: vitrin
+  ✓ Ada vitrini 
+== canlı profil
+  ✓ özetim Ada'ya gider 
+{'min': 351, 'part': -1, 'top': [{'n': 'Lale Sokağı', 'm': 42}, {'n': 'Mavi Pazartesi', 'm': 33}, {'n': 'Ada Rüzgârı', 'm': 27}]} 18 50
+  ✓ yabancı özeti okuyamaz 
+  ✓ ilk üç sanatçı herkese açık profilde yok 
+  ✓ Ada özetini yazar 
+  ✓ Ada çaldığını yazar 
+  ✓ yabancı çalanı okuyamaz 
+  ✓ arkadaşın çaldığı görünür 
+  ✓ arkadaşın listesi görünür 
+  ✓ liste açılır 
+  ✓ gizleyince özet silinir 
+çökme yok: canlı
+== arkadaş sayfası
+  ✓ tepki sohbete düşer 
+{'songId': 'sample00003', 'title': 'Işıklar Sönünce', 'artist': 'Şehir Uykusu', 'thumb': 'https://i.ytimg.com/vi/sample00003/hqdefault.jpg', 'duration': 170, 'from': 'b7IRT9J1qF0zEEn4g5okFs8FTSBk', 'text': 'Favori şarkın 🔥', 'fav': True, 'at': 1798572582144}
+  ✓ arkadaşın haftası görünür 
+çökme yok: tepki
+== ana sayfa rafı
+  ✓ raf görünür 
+== internetsiz
+  ✓ profil dolu 
+çökme yok: internetsiz
+== çıkış
+  ✓ misafirde raf yok 
+çökme yok: misafir
+SONUÇ TEMİZ
