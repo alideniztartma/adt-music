@@ -1,0 +1,218 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.alideniz.adtmusic.shots.SocialScreenshotTest" tests="54" skipped="0" failures="3" errors="0" timestamp="2026-12-29T18:41:07.141Z" hostname="runnervmee2he" time="123.411">
+  <properties/>
+  <testcase name="chatDuelWaiting" classname="com.alideniz.adtmusic.shots.SocialScreenshotTest" time="10.023"/>
+  <testcase name="favorites" classname="com.alideniz.adtmusic.shots.SocialScreenshotTest" time="3.138"/>
+  <testcase name="friendDark" classname="com.alideniz.adtmusic.shots.SocialScreenshotTest" time="2.64"/>
+  <testcase name="friendMenu" classname="com.alideniz.adtmusic.shots.SocialScreenshotTest" time="3.176"/>
+  <testcase name="friendRich" classname="com.alideniz.adtmusic.shots.SocialScreenshotTest" time="3.283"/>
+  <testcase name="friendPlainLoveTheme" classname="com.alideniz.adtmusic.shots.SocialScreenshotTest" time="2.79"/>
+  <testcase name="friendRichDark" classname="com.alideniz.adtmusic.shots.SocialScreenshotTest" time="2.773"/>
+  <testcase name="hostingWritesNextAndSeesGuest" classname="com.alideniz.adtmusic.shots.SocialScreenshotTest" time="0.925"/>
+  <testcase name="chatDuelDone" classname="com.alideniz.adtmusic.shots.SocialScreenshotTest" time="2.602"/>
+  <testcase name="friendRequestIsAccepted" classname="com.alideniz.adtmusic.shots.SocialScreenshotTest" time="0.096"/>
+  <testcase name="friend" classname="com.alideniz.adtmusic.shots.SocialScreenshotTest" time="2.265"/>
+  <testcase name="mixtapes" classname="com.alideniz.adtmusic.shots.SocialScreenshotTest" time="3.531"/>
+  <testcase name="offlineEditWaits" classname="com.alideniz.adtmusic.shots.SocialScreenshotTest" time="0.12"/>
+  <testcase name="friendWithCard" classname="com.alideniz.adtmusic.shots.SocialScreenshotTest" time="2.53"/>
+  <testcase name="favoritesPick" classname="com.alideniz.adtmusic.shots.SocialScreenshotTest" time="3.204"/>
+  <testcase name="cardsLoadAtSignedInStart" classname="com.alideniz.adtmusic.shots.SocialScreenshotTest" time="0.075"/>
+  <testcase name="weekPick" classname="com.alideniz.adtmusic.shots.SocialScreenshotTest" time="2.772"/>
+  <testcase name="friends" classname="com.alideniz.adtmusic.shots.SocialScreenshotTest" time="2.194"/>
+  <testcase name="friendScrolled" classname="com.alideniz.adtmusic.shots.SocialScreenshotTest" time="2.246"/>
+  <testcase name="friendRichSmall" classname="com.alideniz.adtmusic.shots.SocialScreenshotTest" time="2.878"/>
+  <testcase name="weekAndBadgesReachFriend" classname="com.alideniz.adtmusic.shots.SocialScreenshotTest" time="0.299"/>
+  <testcase name="profile" classname="com.alideniz.adtmusic.shots.SocialScreenshotTest" time="2.33"/>
+  <testcase name="duelIsAnsweredOnce" classname="com.alideniz.adtmusic.shots.SocialScreenshotTest" time="0.198"/>
+  <testcase name="duelRoundTrip" classname="com.alideniz.adtmusic.shots.SocialScreenshotTest" time="0.07">
+    <failure message="java.lang.AssertionError" type="java.lang.AssertionError">java.lang.AssertionError
+	at org.junit.Assert.fail(Assert.java:87)
+	at org.junit.Assert.assertTrue(Assert.java:42)
+	at org.junit.Assert.assertTrue(Assert.java:53)
+	at com.alideniz.adtmusic.shots.SocialScreenshotTest$duelRoundTrip$1.invokeSuspend(SocialScreenshotTest.kt:255)
+	at kotlin.coroutines.jvm.internal.BaseContinuationImpl.resumeWith(ContinuationImpl.kt:33)
+	at kotlinx.coroutines.DispatchedTask.run(DispatchedTask.kt:101)
+	at kotlinx.coroutines.EventLoopImplBase.processNextEvent(EventLoop.common.kt:263)
+	at kotlinx.coroutines.BlockingCoroutine.joinBlocking(Builders.kt:95)
+	at kotlinx.coroutines.BuildersKt__BuildersKt.runBlocking(Builders.kt:69)
+	at kotlinx.coroutines.BuildersKt.runBlocking(Unknown Source)
+	at kotlinx.coroutines.BuildersKt__BuildersKt.runBlocking$default(Builders.kt:47)
+	at kotlinx.coroutines.BuildersKt.runBlocking$default(Unknown Source)
+	at com.alideniz.adtmusic.shots.SocialScreenshotTest.duelRoundTrip(SocialScreenshotTest.kt:249)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.internal.runners.statements.RunBefores.evaluate(RunBefores.java:26)
+	at androidx.compose.ui.test.junit4.AndroidComposeTestRule$apply$1$evaluate$1.invoke(AndroidComposeTestRule.android.kt:272)
+	at androidx.compose.ui.test.junit4.AndroidComposeTestRule$apply$1$evaluate$1.invoke(AndroidComposeTestRule.android.kt:271)
+	at androidx.compose.ui.test.AndroidComposeUiTestEnvironment$AndroidComposeUiTestImpl.withDisposableContent(ComposeUiTest.android.kt:505)
+	at androidx.compose.ui.test.AndroidComposeUiTestEnvironment$runTest$1$1$1$1$1$1.invoke(ComposeUiTest.android.kt:333)
+	at androidx.compose.ui.test.AndroidComposeUiTestEnvironment.withComposeIdlingResource(ComposeUiTest.android.kt:385)
+	at androidx.compose.ui.test.AndroidComposeUiTestEnvironment.access$withComposeIdlingResource(ComposeUiTest.android.kt:219)
+	at androidx.compose.ui.test.AndroidComposeUiTestEnvironment$runTest$1$1$1$1$1.invoke(ComposeUiTest.android.kt:332)
+	at androidx.compose.ui.test.AndroidComposeUiTestEnvironment.withWindowRecomposer(ComposeUiTest.android.kt:359)
+	at androidx.compose.ui.test.AndroidComposeUiTestEnvironment.access$withWindowRecomposer(ComposeUiTest.android.kt:219)
+	at androidx.compose.ui.test.AndroidComposeUiTestEnvironment$runTest$1$1$1$1.invoke(ComposeUiTest.android.kt:331)
+	at androidx.compose.ui.test.AndroidComposeUiTestEnvironment.withTestCoroutines(ComposeUiTest.android.kt:372)
+	at androidx.compose.ui.test.AndroidComposeUiTestEnvironment.access$withTestCoroutines(ComposeUiTest.android.kt:219)
+	at androidx.compose.ui.test.AndroidComposeUiTestEnvironment$runTest$1$1$1.invoke(ComposeUiTest.android.kt:330)
+	at androidx.compose.ui.test.IdlingStrategy.withStrategy(IdlingStrategy.android.kt:52)
+	at androidx.compose.ui.test.AndroidComposeUiTestEnvironment$runTest$1$1.invoke(ComposeUiTest.android.kt:329)
+	at androidx.compose.ui.test.IdlingResourceRegistry.withRegistry(IdlingResourceRegistry.jvm.kt:155)
+	at androidx.compose.ui.test.AndroidComposeUiTestEnvironment$runTest$1.invoke(ComposeUiTest.android.kt:328)
+	at androidx.compose.ui.test.ComposeRootRegistry.withRegistry(ComposeRootRegistry.android.kt:146)
+	at androidx.compose.ui.test.AndroidComposeUiTestEnvironment.runTest(ComposeUiTest.android.kt:327)
+	at androidx.compose.ui.test.junit4.AndroidComposeTestRule$apply$1.evaluate(AndroidComposeTestRule.android.kt:271)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.robolectric.RobolectricTestRunner$HelperTestRunner$1.evaluate(RobolectricTestRunner.java:502)
+	at org.robolectric.internal.SandboxTestRunner$2.lambda$evaluate$2(SandboxTestRunner.java:285)
+	at org.robolectric.internal.bytecode.Sandbox.lambda$runOnMainThread$0(Sandbox.java:104)
+	at java.base/java.util.concurrent.FutureTask.run(FutureTask.java:264)
+	at java.base/java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1136)
+	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:635)
+	at java.base/java.lang.Thread.run(Thread.java:840)
+	Suppressed: org.robolectric.android.internal.AndroidTestEnvironment$UnExecutedRunnablesException: Main looper has queued unexecuted runnables. This might be the cause of the test failure. You might need a shadowOf(Looper.getMainLooper()).idle() call.
+</failure>
+  </testcase>
+  <testcase name="duelIntro" classname="com.alideniz.adtmusic.shots.SocialScreenshotTest" time="3.043"/>
+  <testcase name="chat" classname="com.alideniz.adtmusic.shots.SocialScreenshotTest" time="2.333"/>
+  <testcase name="favoritesStopAtTen" classname="com.alideniz.adtmusic.shots.SocialScreenshotTest" time="0.081"/>
+  <testcase name="friendInvites" classname="com.alideniz.adtmusic.shots.SocialScreenshotTest" time="2.594"/>
+  <testcase name="profileDark" classname="com.alideniz.adtmusic.shots.SocialScreenshotTest" time="2.439"/>
+  <testcase name="profileEdit" classname="com.alideniz.adtmusic.shots.SocialScreenshotTest" time="2.703"/>
+  <testcase name="profileRich" classname="com.alideniz.adtmusic.shots.SocialScreenshotTest" time="2.473"/>
+  <testcase name="friendWithCardDark" classname="com.alideniz.adtmusic.shots.SocialScreenshotTest" time="2.215"/>
+  <testcase name="settingsCard" classname="com.alideniz.adtmusic.shots.SocialScreenshotTest" time="2.618"/>
+  <testcase name="listeningPlain" classname="com.alideniz.adtmusic.shots.SocialScreenshotTest" time="3.352"/>
+  <testcase name="accountPage" classname="com.alideniz.adtmusic.shots.SocialScreenshotTest" time="2.564"/>
+  <testcase name="recommend" classname="com.alideniz.adtmusic.shots.SocialScreenshotTest" time="2.609"/>
+  <testcase name="mixtapeMatch" classname="com.alideniz.adtmusic.shots.SocialScreenshotTest" time="1.975">
+    <failure message="java.lang.AssertionError: Failed to perform OnClick action.&#10;Can't retrieve node at index '0' of '((ContentDescription = 'Müzik zevkinizi tam ekranda gör' (ignoreCase: false)) || (Text + EditableText contains 'Müzik zevkinizi tam ekranda gör' (ignoreCase: false))) &amp;&amp; (OnClick is defined)'&#10;There are no existing nodes for that selector.&#10;" type="java.lang.AssertionError">java.lang.AssertionError: Failed to perform OnClick action.
+Can't retrieve node at index '0' of '((ContentDescription = 'Müzik zevkinizi tam ekranda gör' (ignoreCase: false)) || (Text + EditableText contains 'Müzik zevkinizi tam ekranda gör' (ignoreCase: false))) &amp;&amp; (OnClick is defined)'
+There are no existing nodes for that selector.
+
+	at androidx.compose.ui.test.SemanticsNodeInteraction.fetchOneOrThrow(SemanticsNodeInteraction.kt:175)
+	at androidx.compose.ui.test.SemanticsNodeInteraction.fetchOneOrThrow$default(SemanticsNodeInteraction.kt:150)
+	at androidx.compose.ui.test.SemanticsNodeInteraction.fetchSemanticsNode(SemanticsNodeInteraction.kt:84)
+	at androidx.compose.ui.test.ActionsKt.performSemanticsAction(Actions.kt:587)
+	at androidx.compose.ui.test.ActionsKt.performSemanticsAction(Actions.kt:629)
+	at com.alideniz.adtmusic.shots.SocialScreenshotTest.tap(SocialScreenshotTest.kt:125)
+	at com.alideniz.adtmusic.shots.SocialScreenshotTest.mixtapeMatch$lambda$12(SocialScreenshotTest.kt:155)
+	at com.alideniz.adtmusic.shots.SocialScreenshotTest.shot(SocialScreenshotTest.kt:119)
+	at com.alideniz.adtmusic.shots.SocialScreenshotTest.shot$default(SocialScreenshotTest.kt:116)
+	at com.alideniz.adtmusic.shots.SocialScreenshotTest.mixtapeMatch(SocialScreenshotTest.kt:155)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.internal.runners.statements.RunBefores.evaluate(RunBefores.java:26)
+	at androidx.compose.ui.test.junit4.AndroidComposeTestRule$apply$1$evaluate$1.invoke(AndroidComposeTestRule.android.kt:272)
+	at androidx.compose.ui.test.junit4.AndroidComposeTestRule$apply$1$evaluate$1.invoke(AndroidComposeTestRule.android.kt:271)
+	at androidx.compose.ui.test.AndroidComposeUiTestEnvironment$AndroidComposeUiTestImpl.withDisposableContent(ComposeUiTest.android.kt:505)
+	at androidx.compose.ui.test.AndroidComposeUiTestEnvironment$runTest$1$1$1$1$1$1.invoke(ComposeUiTest.android.kt:333)
+	at androidx.compose.ui.test.AndroidComposeUiTestEnvironment.withComposeIdlingResource(ComposeUiTest.android.kt:385)
+	at androidx.compose.ui.test.AndroidComposeUiTestEnvironment.access$withComposeIdlingResource(ComposeUiTest.android.kt:219)
+	at androidx.compose.ui.test.AndroidComposeUiTestEnvironment$runTest$1$1$1$1$1.invoke(ComposeUiTest.android.kt:332)
+	at androidx.compose.ui.test.AndroidComposeUiTestEnvironment.withWindowRecomposer(ComposeUiTest.android.kt:359)
+	at androidx.compose.ui.test.AndroidComposeUiTestEnvironment.access$withWindowRecomposer(ComposeUiTest.android.kt:219)
+	at androidx.compose.ui.test.AndroidComposeUiTestEnvironment$runTest$1$1$1$1.invoke(ComposeUiTest.android.kt:331)
+	at androidx.compose.ui.test.AndroidComposeUiTestEnvironment.withTestCoroutines(ComposeUiTest.android.kt:372)
+	at androidx.compose.ui.test.AndroidComposeUiTestEnvironment.access$withTestCoroutines(ComposeUiTest.android.kt:219)
+	at androidx.compose.ui.test.AndroidComposeUiTestEnvironment$runTest$1$1$1.invoke(ComposeUiTest.android.kt:330)
+	at androidx.compose.ui.test.IdlingStrategy.withStrategy(IdlingStrategy.android.kt:52)
+	at androidx.compose.ui.test.AndroidComposeUiTestEnvironment$runTest$1$1.invoke(ComposeUiTest.android.kt:329)
+	at androidx.compose.ui.test.IdlingResourceRegistry.withRegistry(IdlingResourceRegistry.jvm.kt:155)
+	at androidx.compose.ui.test.AndroidComposeUiTestEnvironment$runTest$1.invoke(ComposeUiTest.android.kt:328)
+	at androidx.compose.ui.test.ComposeRootRegistry.withRegistry(ComposeRootRegistry.android.kt:146)
+	at androidx.compose.ui.test.AndroidComposeUiTestEnvironment.runTest(ComposeUiTest.android.kt:327)
+	at androidx.compose.ui.test.junit4.AndroidComposeTestRule$apply$1.evaluate(AndroidComposeTestRule.android.kt:271)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.robolectric.RobolectricTestRunner$HelperTestRunner$1.evaluate(RobolectricTestRunner.java:502)
+	at org.robolectric.internal.SandboxTestRunner$2.lambda$evaluate$2(SandboxTestRunner.java:285)
+	at org.robolectric.internal.bytecode.Sandbox.lambda$runOnMainThread$0(Sandbox.java:104)
+	at java.base/java.util.concurrent.FutureTask.run(FutureTask.java:264)
+	at java.base/java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1136)
+	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:635)
+	at java.base/java.lang.Thread.run(Thread.java:840)
+</failure>
+  </testcase>
+  <testcase name="cardReachesFriendAndHides" classname="com.alideniz.adtmusic.shots.SocialScreenshotTest" time="0.083"/>
+  <testcase name="mixtape" classname="com.alideniz.adtmusic.shots.SocialScreenshotTest" time="3.16"/>
+  <testcase name="liveRoundTrip" classname="com.alideniz.adtmusic.shots.SocialScreenshotTest" time="0.109"/>
+  <testcase name="profileEmpty" classname="com.alideniz.adtmusic.shots.SocialScreenshotTest" time="2.153"/>
+  <testcase name="profileSmall" classname="com.alideniz.adtmusic.shots.SocialScreenshotTest" time="2.17"/>
+  <testcase name="favReactions" classname="com.alideniz.adtmusic.shots.SocialScreenshotTest" time="0.077"/>
+  <testcase name="friendPlain" classname="com.alideniz.adtmusic.shots.SocialScreenshotTest" time="2.282"/>
+  <testcase name="friendSmall" classname="com.alideniz.adtmusic.shots.SocialScreenshotTest" time="2.453"/>
+  <testcase name="chatPlainThumb" classname="com.alideniz.adtmusic.shots.SocialScreenshotTest" time="1.125">
+    <failure message="java.lang.AssertionError: Failed: assertExists.&#10;Can't retrieve node at index '0' of 'ContentDescription = 'Beğeni gönder' (ignoreCase: false)'&#10;There are no existing nodes for that selector.&#10;" type="java.lang.AssertionError">java.lang.AssertionError: Failed: assertExists.
+Can't retrieve node at index '0' of 'ContentDescription = 'Beğeni gönder' (ignoreCase: false)'
+There are no existing nodes for that selector.
+
+	at androidx.compose.ui.test.SemanticsNodeInteraction.fetchOneOrThrow(SemanticsNodeInteraction.kt:175)
+	at androidx.compose.ui.test.SemanticsNodeInteraction.fetchOneOrThrow$default(SemanticsNodeInteraction.kt:150)
+	at androidx.compose.ui.test.SemanticsNodeInteraction.assertExists(SemanticsNodeInteraction.kt:125)
+	at androidx.compose.ui.test.SemanticsNodeInteraction.assertExists$default(SemanticsNodeInteraction.kt:124)
+	at com.alideniz.adtmusic.shots.SocialScreenshotTest.chatPlainThumb$lambda$8(SocialScreenshotTest.kt:144)
+	at com.alideniz.adtmusic.shots.SocialScreenshotTest.shot(SocialScreenshotTest.kt:119)
+	at com.alideniz.adtmusic.shots.SocialScreenshotTest.shot$default(SocialScreenshotTest.kt:116)
+	at com.alideniz.adtmusic.shots.SocialScreenshotTest.chatPlainThumb(SocialScreenshotTest.kt:144)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.internal.runners.statements.RunBefores.evaluate(RunBefores.java:26)
+	at androidx.compose.ui.test.junit4.AndroidComposeTestRule$apply$1$evaluate$1.invoke(AndroidComposeTestRule.android.kt:272)
+	at androidx.compose.ui.test.junit4.AndroidComposeTestRule$apply$1$evaluate$1.invoke(AndroidComposeTestRule.android.kt:271)
+	at androidx.compose.ui.test.AndroidComposeUiTestEnvironment$AndroidComposeUiTestImpl.withDisposableContent(ComposeUiTest.android.kt:505)
+	at androidx.compose.ui.test.AndroidComposeUiTestEnvironment$runTest$1$1$1$1$1$1.invoke(ComposeUiTest.android.kt:333)
+	at androidx.compose.ui.test.AndroidComposeUiTestEnvironment.withComposeIdlingResource(ComposeUiTest.android.kt:385)
+	at androidx.compose.ui.test.AndroidComposeUiTestEnvironment.access$withComposeIdlingResource(ComposeUiTest.android.kt:219)
+	at androidx.compose.ui.test.AndroidComposeUiTestEnvironment$runTest$1$1$1$1$1.invoke(ComposeUiTest.android.kt:332)
+	at androidx.compose.ui.test.AndroidComposeUiTestEnvironment.withWindowRecomposer(ComposeUiTest.android.kt:359)
+	at androidx.compose.ui.test.AndroidComposeUiTestEnvironment.access$withWindowRecomposer(ComposeUiTest.android.kt:219)
+	at androidx.compose.ui.test.AndroidComposeUiTestEnvironment$runTest$1$1$1$1.invoke(ComposeUiTest.android.kt:331)
+	at androidx.compose.ui.test.AndroidComposeUiTestEnvironment.withTestCoroutines(ComposeUiTest.android.kt:372)
+	at androidx.compose.ui.test.AndroidComposeUiTestEnvironment.access$withTestCoroutines(ComposeUiTest.android.kt:219)
+	at androidx.compose.ui.test.AndroidComposeUiTestEnvironment$runTest$1$1$1.invoke(ComposeUiTest.android.kt:330)
+	at androidx.compose.ui.test.IdlingStrategy.withStrategy(IdlingStrategy.android.kt:52)
+	at androidx.compose.ui.test.AndroidComposeUiTestEnvironment$runTest$1$1.invoke(ComposeUiTest.android.kt:329)
+	at androidx.compose.ui.test.IdlingResourceRegistry.withRegistry(IdlingResourceRegistry.jvm.kt:155)
+	at androidx.compose.ui.test.AndroidComposeUiTestEnvironment$runTest$1.invoke(ComposeUiTest.android.kt:328)
+	at androidx.compose.ui.test.ComposeRootRegistry.withRegistry(ComposeRootRegistry.android.kt:146)
+	at androidx.compose.ui.test.AndroidComposeUiTestEnvironment.runTest(ComposeUiTest.android.kt:327)
+	at androidx.compose.ui.test.junit4.AndroidComposeTestRule$apply$1.evaluate(AndroidComposeTestRule.android.kt:271)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.robolectric.RobolectricTestRunner$HelperTestRunner$1.evaluate(RobolectricTestRunner.java:502)
+	at org.robolectric.internal.SandboxTestRunner$2.lambda$evaluate$2(SandboxTestRunner.java:285)
+	at org.robolectric.internal.bytecode.Sandbox.lambda$runOnMainThread$0(Sandbox.java:104)
+	at java.base/java.util.concurrent.FutureTask.run(FutureTask.java:264)
+	at java.base/java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1136)
+	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:635)
+	at java.base/java.lang.Thread.run(Thread.java:840)
+</failure>
+  </testcase>
+  <testcase name="friendsDark" classname="com.alideniz.adtmusic.shots.SocialScreenshotTest" time="2.273"/>
+  <testcase name="chatDark" classname="com.alideniz.adtmusic.shots.SocialScreenshotTest" time="2.189"/>
+  <testcase name="profileBadgesHidden" classname="com.alideniz.adtmusic.shots.SocialScreenshotTest" time="2.449"/>
+  <testcase name="profileEditEnd" classname="com.alideniz.adtmusic.shots.SocialScreenshotTest" time="3.33"/>
+  <testcase name="friendMarkedLoved" classname="com.alideniz.adtmusic.shots.SocialScreenshotTest" time="4.129"/>
+  <testcase name="libraryAvatar" classname="com.alideniz.adtmusic.shots.SocialScreenshotTest" time="2.499"/>
+  <testcase name="duelNew" classname="com.alideniz.adtmusic.shots.SocialScreenshotTest" time="2.909"/>
+  <testcase name="homeWeeks" classname="com.alideniz.adtmusic.shots.SocialScreenshotTest" time="2.862"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>
