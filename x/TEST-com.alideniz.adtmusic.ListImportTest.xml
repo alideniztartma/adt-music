@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.alideniz.adtmusic.ListImportTest" tests="3" skipped="0" failures="0" errors="0" timestamp="2026-12-29T01:37:40.058Z" hostname="runnervmee2he" time="0.028">
+  <properties/>
+  <testcase name="baglantiyiMetindenAyiklar" classname="com.alideniz.adtmusic.ListImportTest" time="0.012"/>
+  <testcase name="ayniListeAyniAnahtar" classname="com.alideniz.adtmusic.ListImportTest" time="0.006"/>
+  <testcase name="sayfadanSarkilar" classname="com.alideniz.adtmusic.ListImportTest" time="0.008"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>
