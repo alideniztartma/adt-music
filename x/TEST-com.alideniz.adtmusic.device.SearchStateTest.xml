@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.alideniz.adtmusic.device.SearchStateTest" tests="1" skipped="0" failures="0" errors="0" timestamp="2026-12-29T02:40:46.184Z" hostname="ip-10-0-129-147" time="0.107">
+  <properties/>
+  <testcase name="clearedQueryCannotBringBackOldResults" classname="com.alideniz.adtmusic.device.SearchStateTest" time="0.107"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>
