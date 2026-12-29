@@ -1,0 +1,57 @@
+Performing Streamed Install
+Success
+şema (5,) ['id', 'title', 'artist', 'thumbnail', 'duration', 'artistUrl', 'likedAt', 'playCount', 'lastPlayedAt', 'totalPlayMs', 'addedAt']
+exo tabloları ['android_metadata', 'ExoPlayerVersions', 'ExoPlayerCacheIndex66c2cae9c726b913', 'ExoPlayerDownloads', 'ExoPlayerCacheFileMetadata66c2cae9c726b913', 'ExoPlayerCacheIndex79707a14487e3234', 'ExoPlayerCacheFileMetadata79707a14487e3234'] uid 79707a14487e3234
+klip boyları {}
+ffmpeg 0 
+--- ekranda ('PLAYING(3)', '3230') Kırık Plak, Mavi Pazartesi, null
+1 dokunuş (durmalı): ('PAUSED(2)', '6315') Kırık Plak, Mavi Pazartesi, null
+1 dokunuş (çalmalı): ('PLAYING(3)', '6315') Kırık Plak, Mavi Pazartesi, null
+2 dokunuş (sonraki): ('PLAYING(3)', '141') Gece Vapuru, Lale Sokağı, null
+3 dokunuş (önceki): ('PLAYING(3)', '194') Kırık Plak, Mavi Pazartesi, null
+85 (durmalı): ('PAUSED(2)', '3051') Kırık Plak, Mavi Pazartesi, null
+85 (çalmalı): ('PLAYING(3)', '3051') Kırık Plak, Mavi Pazartesi, null
+127 (durmalı): ('PAUSED(2)', '6100') Kırık Plak, Mavi Pazartesi, null
+126 (çalmalı): ('PLAYING(3)', '6100') Kırık Plak, Mavi Pazartesi, null
+--- arkada ('PLAYING(3)', '9090') Kırık Plak, Mavi Pazartesi, null
+1 dokunuş (durmalı): ('PAUSED(2)', '12294') Kırık Plak, Mavi Pazartesi, null
+1 dokunuş (çalmalı): ('PLAYING(3)', '12294') Kırık Plak, Mavi Pazartesi, null
+2 dokunuş (sonraki): ('PLAYING(3)', '0') Gece Vapuru, Lale Sokağı, null
+3 dokunuş (önceki): ('PLAYING(3)', '20') Kırık Plak, Mavi Pazartesi, null
+85 (durmalı): ('PAUSED(2)', '2595') Kırık Plak, Mavi Pazartesi, null
+85 (çalmalı): ('PLAYING(3)', '2595') Kırık Plak, Mavi Pazartesi, null
+127 (durmalı): ('PAUSED(2)', '4878') Kırık Plak, Mavi Pazartesi, null
+126 (çalmalı): ('PLAYING(3)', '4878') Kırık Plak, Mavi Pazartesi, null
+--- ekran kapalı ('PLAYING(3)', '7925') Kırık Plak, Mavi Pazartesi, null
+1 dokunuş (durmalı): ('PLAYING(3)', '22938') Kırık Plak, Mavi Pazartesi, null
+1 dokunuş (çalmalı): ('PLAYING(3)', '34944') Kırık Plak, Mavi Pazartesi, null
+2 dokunuş (sonraki): ('PLAYING(3)', '57526') Kırık Plak, Mavi Pazartesi, null
+3 dokunuş (önceki): ('PLAYING(3)', '90538') Kırık Plak, Mavi Pazartesi, null
+85 (durmalı): ('PLAYING(3)', '102552') Kırık Plak, Mavi Pazartesi, null
+85 (çalmalı): ('PLAYING(3)', '114118') Kırık Plak, Mavi Pazartesi, null
+127 (durmalı): ('PLAYING(3)', '129130') Kırık Plak, Mavi Pazartesi, null
+126 (çalmalı): ('PLAYING(3)', '141136') Kırık Plak, Mavi Pazartesi, null
+uzun basış 85: ('PLAYING(3)', '153138') Kırık Plak, Mavi Pazartesi, null
+çalma sürüyor mu ('PLAYING(3)', '153138')
+kulaklık çıktı (durmalı): ('PAUSED(2)', '155737')
+85 (çalmalı): ('PAUSED(2)', '155737') Kırık Plak, Mavi Pazartesi, null
+süreç 7190
+kapalıyken 85 (çalmalı): ('ERROR(7)', '0') ?
+çökme yok: tuşlar
+ANR 0, atlanan []
+[masa-saatinden] AKIYOR (1506) çalma ('PLAYING(3)', '9488') -> ('PLAYING(3)', '15604')
+[sozler] AKIYOR (214982) çalma ('PLAYING(3)', '24859') -> ('PLAYING(3)', '28862')
+[sozler-donus] AKIYOR (160934) çalma ('PLAYING(3)', '39648') -> ('PLAYING(3)', '42884')
+[sozler-ekran] AKIYOR (317755) çalma ('PLAYING(3)', '55195') -> ('PLAYING(3)', '61326')
+[sozler-devam] AKIYOR (172044) çalma ('PLAYING(3)', '64581') -> ('PLAYING(3)', '70913')
+çökme yok: sözler
+ANR 0, atlanan []
+bildirim önce: ('PLAYING(3)', '79846') Gece Vapuru, Lale Sokağı, null
+bildirimde BULUNAMADI
+ (durmalı) ('PLAYING(3)', '156258')
+bildirimde Play
+ (çalmalı) ('PLAYING(3)', '0')
+bildirimde BULUNAMADI
+ (önceki/başa) ('PLAYING(3)', '156302') Gece Vapuru, Lale Sokağı, null
+düğmeler: ['Internet,AndroidWifi', 'Bluetooth.', 'Do Not Disturb.', 'Gece Vapuru by Lale Sokağı is playing from ADT Music', 'This phone', 'Play', 'Previous track', '02:50 of 02:50', 'Beğenmekten vazgeç', 'Expand', 'Manage', '2:52\u202fAM']
+çökme yok: bildirim
