@@ -721,40 +721,36 @@ class PlaybackService : MediaLibraryService() {
             intent: Intent,
         ): Boolean {
             if (!c.settings.headsetGestures.value) return false
+            // Bildirimdeki düğme de aynı tuş olarak gelir (Android 12 ve öncesi): beklemeden Media3 işlesin
+            if (session.isMediaNotificationController(controllerInfo)) return false
             // Uygulama kapalıyken tuşa basıldı: sıra boş, son sırayı Media3 geri yükleyip çalsın
             if (player.mediaItemCount == 0) return false
             @Suppress("DEPRECATION")
             val event = intent.getParcelableExtra<KeyEvent>(Intent.EXTRA_KEY_EVENT) ?: return false
             val code = event.keyCode
             if (code != KeyEvent.KEYCODE_HEADSETHOOK && code != KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE) return false
-            when (event.action) {
-                KeyEvent.ACTION_DOWN -> {
-                    if (event.repeatCount >= 2 && !longPressHandled) {
-                        longPressHandled = true
-                        tapJob?.cancel(); tapCount = 0
-                        toggleLikeCurrent()
+            // Media3 yalnızca basma olayını buraya iletir, bırakma hiç gelmez: dokunuşlar basınca sayılır
+            if (event.action != KeyEvent.ACTION_DOWN) return true
+            if (event.repeatCount > 0) {
+                tapJob?.cancel(); tapCount = 0
+                if (!longPressHandled) { longPressHandled = true; toggleLikeCurrent() }
+                return true
+            }
+            longPressHandled = false
+            tapCount++
+            tapJob?.cancel()
+            tapJob = scope.launch {
+                delay(420)
+                val taps = tapCount
+                tapCount = 0
+                when (taps) {
+                    1 -> if (player.playWhenReady && player.playbackState != Player.STATE_IDLE && player.playbackState != Player.STATE_ENDED) player.pause() else {
+                        if (player.playbackState == Player.STATE_IDLE) player.prepare()
+                        if (player.playbackState == Player.STATE_ENDED) player.seekTo(0) // biten sırada play() tek başına bir şey yapmaz
+                        player.play()
                     }
-                }
-                KeyEvent.ACTION_UP -> {
-                    if (longPressHandled) {
-                        longPressHandled = false
-                        return true
-                    }
-                    tapCount++
-                    tapJob?.cancel()
-                    tapJob = scope.launch {
-                        delay(420)
-                        when (tapCount) {
-                            1 -> if (player.playWhenReady && player.playbackState != Player.STATE_IDLE && player.playbackState != Player.STATE_ENDED) player.pause() else {
-                                if (player.playbackState == Player.STATE_IDLE) player.prepare()
-                                if (player.playbackState == Player.STATE_ENDED) player.seekTo(0) // biten sırada play() tek başına bir şey yapmaz
-                                player.play()
-                            }
-                            2 -> player.seekToNextMediaItem()
-                            else -> player.seekToPreviousMediaItem()
-                        }
-                        tapCount = 0
-                    }
+                    2 -> player.seekToNextMediaItem()
+                    else -> player.seekToPreviousMediaItem()
                 }
             }
             return true
