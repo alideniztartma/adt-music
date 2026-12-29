@@ -372,6 +372,9 @@ private data class FriendPage(
     val partialError: Boolean = false,
     /** Profiline ekledikleri (favori şarkılar, kısa söz, renk) */
     val card: ProfileCard = ProfileCard(),
+    /** Son 30 günün özeti; gizlediyse ya da eski sürümdeyse null */
+    val stats: com.alideniz.adtmusic.data.cloud.ListenStats? = null,
+    val match: com.alideniz.adtmusic.data.cloud.TasteMatch? = null,
 )
 
 @Composable
@@ -424,8 +427,12 @@ fun FriendScreen(friendUid: String) {
                 val r = async { runCatching { app.social.recs(f) } }
                 val m = async { runCatching { app.social.moments(f) } }
                 val k = async { runCatching { app.cards.of(friendUid) }.getOrDefault(ProfileCard()) }
-                val rr = r.await(); val mm = m.await()
-                FriendPage(f, p.await(), rr.getOrDefault(emptyList()), mm.getOrDefault(emptyList()), rr.isFailure || mm.isFailure, k.await())
+                val st = async { runCatching { app.live.statsOf(friendUid) }.getOrNull() }
+                val rr = r.await(); val mm = m.await(); val stats = st.await()
+                FriendPage(
+                    f, p.await(), rr.getOrDefault(emptyList()), mm.getOrDefault(emptyList()), rr.isFailure || mm.isFailure, k.await(),
+                    stats, stats?.let { runCatching { app.live.matchWith(it) }.getOrNull() },
+                )
             }
         }.fold({ Load.Ok(it) }, { Load.Err(cloudMessage(it)) })
     }
@@ -437,6 +444,17 @@ fun FriendScreen(friendUid: String) {
             live = runCatching { app.social.readLive(pair) }.getOrNull()?.takeIf { it.alive }
             invite = runCatching { app.social.readInvite(pair) }.getOrNull()
             delay(8000)
+            app.player.awaitVisible()
+        }
+    }
+
+    // Şu an çalan: sayfa açıkken dakikada bir, şarkı bitince hemen bakılır
+    var playingNow by remember(friendUid) { mutableStateOf<com.alideniz.adtmusic.data.cloud.NowPlaying?>(null) }
+    LaunchedEffect(friendUid, reload) {
+        while (true) {
+            val n = runCatching { app.live.nowOf(friendUid) }
+            n.onSuccess { playingNow = it }.onFailure { if (playingNow?.alive() == false) playingNow = null }
+            delay(((playingNow?.until ?: Long.MAX_VALUE) - com.alideniz.adtmusic.data.cloud.CloudClock.now()).coerceIn(15_000L, 60_000L))
             app.player.awaitVisible()
         }
     }
@@ -478,22 +496,31 @@ fun FriendScreen(friendUid: String) {
             val listState = androidx.compose.foundation.lazy.rememberLazyListState()
             LazyColumn(Modifier.fillMaxSize(), state = listState) {
                 item {
-                    Spacer(Modifier.statusBarsPadding().height(com.alideniz.adtmusic.ui.components.DETAIL_BAR + 6.dp))
-                    FriendHero(
-                        name = name,
-                        subtitle = d.p?.let { listOfNotNull("@${it.username}", it.presence.ifBlank { null }).joinToString(" · ") },
-                        friendAvatar = d.p?.avatar,
-                        online = d.p?.online == true,
-                        myName = me?.display ?: "Sen",
-                        myAvatar = me?.avatar,
-                        loved = friendUid in lovedSet,
-                        // Kalp uçarken kartta henüz görünmesin; uçuşun sonunda yerine "oturur"
-                        showBadge = !bursting || burst.value > 0.86f,
-                        onBadgePlaced = { badgeCenter = it },
-                        bio = d.card.bio,
-                        tone = cardTone(d.card.color),
-                    )
-                    Spacer(Modifier.height(18.dp))
+                    val subtitle = d.p?.let { listOfNotNull("@${it.username}", it.presence.ifBlank { null }).joinToString(" · ") }
+                    if (friendUid in lovedSet) {
+                        Spacer(Modifier.statusBarsPadding().height(com.alideniz.adtmusic.ui.components.DETAIL_BAR + 6.dp))
+                        FriendHero(
+                            name = name,
+                            subtitle = subtitle,
+                            friendAvatar = d.p?.avatar,
+                            online = d.p?.online == true,
+                            myName = me?.display ?: "Sen",
+                            myAvatar = me?.avatar,
+                            loved = true,
+                            // Kalp uçarken kartta henüz görünmesin; uçuşun sonunda yerine "oturur"
+                            showBadge = !bursting || burst.value > 0.86f,
+                            onBadgePlaced = { badgeCenter = it },
+                            bio = d.card.bio,
+                            tone = cardTone(d.card.color),
+                        )
+                        Spacer(Modifier.height(18.dp))
+                    } else {
+                        ProfileHeader(
+                            name, subtitle, d.p?.avatar, d.card.bio, cardTone(d.card.color), online = d.p?.online == true,
+                            covers = remember(d.card.favs) { d.card.favs.mapNotNull { it.thumbnail }.distinct() },
+                        )
+                        Spacer(Modifier.height(16.dp))
+                    }
                     // Birlikte dinleme durumu: her adım açıkça yazsın
                     val l = live
                     val inv = invite
@@ -541,12 +568,18 @@ fun FriendScreen(friendUid: String) {
 
                     // İşlemler
                     Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Btn(if (inSession) (if (session?.hosting == true) "Bitir" else "Ayrıl") else "Birlikte dinle", {
+                        val tight = tightScreen()
+                        val listenBtn: @Composable (Modifier) -> Unit = { m ->
+                            Btn(if (inSession) (if (session?.hosting == true) "Bitir" else "Ayrıl") else "Birlikte dinle", {
                                 if (inSession) { app.listen.stop(); return@Btn }
                                 startInvite(false)
-                            }, Modifier.fillMaxWidth(), icon = AdtIcons.Radio, style = BtnStyle.ACCENT)
-                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            ActionTile(AdtIcons.Cassette, if (mixBusy) "Açılıyor…" else "Mixtape", Modifier.weight(1f)) {
+                            }, m, icon = AdtIcons.Radio, style = BtnStyle.ACCENT)
+                        }
+                        val chatBtn: @Composable (Modifier) -> Unit = { m -> Btn("Mesaj", { ui.navigate(Routes.chat(friendUid)) }, m, icon = AdtIcons.Comment, style = BtnStyle.OUTLINE) }
+                        if (tight) { listenBtn(Modifier.fillMaxWidth()); chatBtn(Modifier.fillMaxWidth()) }
+                        else Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) { listenBtn(Modifier.weight(1.5f)); chatBtn(Modifier.weight(1f)) }
+                        val mixTile: @Composable (Modifier) -> Unit = { m ->
+                            ActionTile(AdtIcons.Cassette, if (mixBusy) "Açılıyor…" else "Mixtape", m) {
                                 if (mixBusy) return@ActionTile
                                 mixBusy = true
                                 app.appScope.launch {
@@ -565,7 +598,9 @@ fun FriendScreen(friendUid: String) {
                                     mixBusy = false
                                 }
                             }
-                            ActionTile(AdtIcons.Share, "Şarkı öner", Modifier.weight(1f)) {
+                        }
+                        val recTile: @Composable (Modifier) -> Unit = { m ->
+                            ActionTile(AdtIcons.Share, "Şarkı öner", m) {
                                 val song = player.current
                                 if (song == null) app.toast("Çalan şarkı yok. Herhangi bir şarkının ⋯ menüsünden \"Arkadaşına öner\"i de kullanabilirsin.")
                                 else ui.show(SheetSpec.Input("${name.yonelme()} öner", "", "Öner", placeholder = "Not ekle (isteğe bağlı)", song = song) { note ->
@@ -576,7 +611,9 @@ fun FriendScreen(friendUid: String) {
                                     }
                                 })
                             }
-                            ActionTile(AdtIcons.Moment, "Anı paylaş", Modifier.weight(1f)) {
+                        }
+                        val momentTile: @Composable (Modifier) -> Unit = { m ->
+                            ActionTile(AdtIcons.Moment, "Anı paylaş", m) {
                                 val song = player.current
                                 if (song == null) { app.toast("Anı için bir şarkı çalıyor olmalı"); return@ActionTile }
                                 val pos = app.player.positionMs()
@@ -589,28 +626,26 @@ fun FriendScreen(friendUid: String) {
                                 })
                             }
                         }
-                    }
-                    Row(
-                        Modifier.padding(horizontal = 16.dp).padding(top = 10.dp).fillMaxWidth().clip(premiumShape(18.dp)).background(c.surface)
-                            .press(label = "Tahmin yarışı") {
+                        val duelTile: @Composable (Modifier) -> Unit = { m ->
+                            ActionTile(AdtIcons.Guess, "Tahmin yarışı", m) {
                                 if (inSession) app.toast("Önce birlikte dinlemeyi bitir, sonra yarışın") else ui.navigate(Routes.duel(friendUid))
-                            }.padding(horizontal = 14.dp, vertical = 12.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        AdtIcon(AdtIcons.Guess, null, tint = c.accent, size = 26.dp)
-                        Spacer(Modifier.width(14.dp))
-                        Column(Modifier.weight(1f)) {
-                            Txt("Tahmin yarışı", AdtTheme.type.bodyStrong, maxLines = 1)
-                            Txt("Aynı 10 parça, kim daha çabuk bilecek?", AdtTheme.type.caption, color = c.muted, maxLines = 1)
+                            }
                         }
-                        AdtIcon(AdtIcons.ChevronRight, null, tint = c.faint, size = 18.dp)
+                        if (tight) {
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { mixTile(Modifier.weight(1f)); recTile(Modifier.weight(1f)) }
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { momentTile(Modifier.weight(1f)); duelTile(Modifier.weight(1f)) }
+                        } else Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            mixTile(Modifier.weight(1f)); recTile(Modifier.weight(1f)); momentTile(Modifier.weight(1f)); duelTile(Modifier.weight(1f))
+                        }
                     }
-                    if (!inSession) Txt(
-                        "Birlikte dinlerken şarkıyı sen seçersin, ${name.tamlayan()} telefonunda da aynı anda çalar.",
-                        AdtTheme.type.caption, color = c.muted, modifier = Modifier.padding(horizontal = 20.dp, vertical = 12.dp),
-                    )
+                    Spacer(Modifier.height(16.dp))
+                    playingNow?.takeIf { it.alive() }?.let { n ->
+                        NowCard("ŞU AN DİNLİYOR", n.song, n.from, "", onClick = { app.player.playAt(n.song, n.positionMs()); ui.openPlayer() })
+                        Spacer(Modifier.height(12.dp))
+                    }
+                    d.match?.let { MatchCard(it, name); Spacer(Modifier.height(12.dp)) }
+                    d.stats?.takeIf { it.hasSummary }?.let { StatsCard(it, ""); Spacer(Modifier.height(12.dp)) }
                     d.card.weekSong()?.let { w ->
-                        Spacer(Modifier.height(8.dp))
                         WeekCard(w, "", onClick = { app.player.playRadio(w) }, modifier = Modifier.padding(horizontal = 16.dp), onLongClick = { ui.show(SheetSpec.SongOptions(w)) })
                         Spacer(Modifier.height(8.dp))
                     }
@@ -624,29 +659,30 @@ fun FriendScreen(friendUid: String) {
                         Spacer(Modifier.height(10.dp))
                         BadgeStrip(d.card.badges)
                     }
-                    d.p?.top?.takeIf { it.isNotEmpty() }?.let {
+                    d.p?.top?.takeIf { it.isNotEmpty() && d.stats?.hasSummary != true }?.let {
                         Spacer(Modifier.height(24.dp))
                         TopArtists("${name.uppercase(java.util.Locale("tr"))} EN ÇOK BUNLARI DİNLİYOR", it)
                     }
-                    Spacer(Modifier.height(14.dp))
-                    Spacer(Modifier.height(14.dp))
-                    SectionTitle("Öneriler")
-                    Spacer(Modifier.height(6.dp))
-                    Line()
-                    if (d.partialError) Txt("Öneriler ve anılar şu an yüklenemedi. Aşağı çekip ya da sayfayı yeniden açıp tekrar dene.", AdtTheme.type.body, color = c.muted, modifier = Modifier.padding(20.dp))
-                    else if (d.recs.isEmpty()) Txt("Henüz öneri yok. Birbirinize şarkı önerin.", AdtTheme.type.body, color = c.muted, modifier = Modifier.padding(20.dp))
+                    if (d.card.isEmpty && d.stats?.hasSummary != true && d.p?.top.isNullOrEmpty())
+                        Txt("$name profiline henüz bir şey eklemedi. Ona bir şarkı öner, sohbet başlasın.", AdtTheme.type.body, color = c.muted, modifier = Modifier.padding(horizontal = 20.dp, vertical = 14.dp))
+                    if (d.partialError) Txt("Öneriler ve anılar şu an yüklenemedi. Yenile düğmesine dokunup tekrar dene.", AdtTheme.type.body, color = c.muted, modifier = Modifier.padding(20.dp))
+                    if (d.recs.isNotEmpty()) {
+                        Spacer(Modifier.height(28.dp))
+                        SectionTitle("Öneriler")
+                        Spacer(Modifier.height(6.dp))
+                        Line()
+                    }
                 }
                 items(d.recs, key = { "r" + it.id }) { r ->
                     SharedRow(r, if (r.from == myUid) "Sen önerdin" else "$name önerdi", onPlay = { app.player.playRadio(r.song) }, mine = r.from == myUid) {
                         app.appScope.launch { runCatching { app.social.deleteItem(d.f, "recs", r.id) }.onSuccess { reload++ } }
                     }
                 }
-                item {
+                if (d.moments.isNotEmpty()) item {
                     Spacer(Modifier.height(24.dp))
                     SectionTitle("Şarkı anıları")
                     Spacer(Modifier.height(6.dp))
                     Line()
-                    if (d.moments.isEmpty() && !d.partialError) Txt("Bir şarkının tam o anını paylaşın: \"Anı paylaş\".", AdtTheme.type.body, color = c.muted, modifier = Modifier.padding(20.dp))
                 }
                 items(d.moments, key = { "m" + it.id }) { m ->
                     SharedRow(m, "${if (m.from == myUid) "Sen" else name} · ${mmss(m.positionMs)}", onPlay = { app.player.playAt(m.song, m.positionMs); ui.openPlayer() }, mine = m.from == myUid) {
@@ -665,7 +701,6 @@ fun FriendScreen(friendUid: String) {
                 }
             }
             DetailBar(name, listState, { ui.back() }, from = 180.dp, fillFrom = 8.dp) {
-                IconBtn(AdtIcons.Comment, "Mesaj", { ui.navigate(Routes.chat(friendUid)) })
                 IconBtn(AdtIcons.Refresh, "Yenile", { reload++ })
                 // Sevgilim işareti (yalnızca bu telefonda) menüde durur: sayfa her arkadaşta sade kalsın.
                 // İşaretlenince ekranda kalp patlar, sonra profil kartındaki yerine uçup oturur.

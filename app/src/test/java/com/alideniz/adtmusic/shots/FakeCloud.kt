@@ -33,6 +33,8 @@ class FakeCloud : Interceptor {
     /** Açıkken her istek "bağlantı yok" der. */
     @Volatile var offline = false
     fun has(path: String) = path in docs
+    fun text(path: String): String = docs[path]?.fields?.toString().orEmpty()
+    fun removeWhere(test: (String) -> Boolean) { docs.keys.filter(test).forEach { docs.remove(it) } }
     /** Sıradan kullanıcı: kullanım toplamlarını okuyamaz. */
     var denyStats = false
     fun count(collection: String) = docs.keys.count { it.substringBeforeLast('/') == collection }

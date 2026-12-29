@@ -40,12 +40,13 @@ import com.alideniz.adtmusic.ui.theme.AdtTheme
 /** Güncellemeden sonra bir kez gösterilen yenilikler. Çoğu bir hareketin arkasında: söylenmezse fark edilmez. */
 object WhatsNew {
     /** Yeni maddeler eklenince artırılır; daha önce görenlere kart yeniden çıkar. */
-    const val EDITION = 7
+    const val EDITION = 8
 
     class Item(val icon: ImageVector, val title: String, val text: String)
 
     val items = listOf(
-        Item(AdtIcons.Account, "Profilin", "Sağ üstteki resmine dokun. Favori şarkılarını, kısa sözünü ve rengini seç, arkadaşların görsün."),
+        Item(AdtIcons.Account, "Profilin yenilendi", "Sağ üstteki resmine dokun. Son 30 günün özeti, favorilerin ve haftanın şarkısı tek sayfada."),
+        Item(AdtIcons.Radio, "Arkadaşın ne dinliyor", "Sayfasına gir, o an çalanı gör, dokun ve sen de aç. Senin çaldığını ve özetini de yalnızca arkadaşların görür; profilinde Düzenle'ye dokunup kapatabilirsin."),
         Item(AdtIcons.Guess, "Arkadaşınla yarış", "Arkadaşının sayfasında Tahmin yarışı'na dokun. Aynı parçaları ikiniz de dinlersiniz, puanlar karşılaşır."),
         Item(AdtIcons.Star, "Haftanın şarkısı", "Profilinden seç, arkadaşların 7 gün ana sayfasında görsün. Favori şarkılarına tepki de bırakabilirsin."),
         Item(AdtIcons.Guess, "Şarkıyı tahmin et", "Kütüphane'de. Kendi müziğinden 10 parça çalar, hangisi olduğunu bul."),
@@ -98,7 +99,7 @@ fun NewsCard() {
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f).padding(vertical = 4.dp)) {
                 Txt("Güncellendi: bunları dene", AdtTheme.type.bodyStrong, maxLines = 1)
-                Txt("Arkadaşla yarış, haftanın şarkısı, profil…", AdtTheme.type.caption, color = c.muted, maxLines = 1)
+                Txt("Yeni profil, arkadaşın ne dinliyor…", AdtTheme.type.caption, color = c.muted, maxLines = 1)
             }
             IconBtn(AdtIcons.Close, "Kapat", { app.settings.seenNews.set(WhatsNew.EDITION) }, tint = c.faint, size = 40.dp, iconSize = 18.dp)
         }

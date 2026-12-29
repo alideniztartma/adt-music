@@ -14,7 +14,6 @@ import java.util.Calendar
 import java.util.TimeZone
 import java.util.zip.GZIPInputStream
 import java.util.zip.GZIPOutputStream
-import kotlin.math.sqrt
 
 @Immutable
 data class Streak(val current: Int, val longest: Int, val listenedToday: Boolean, val totalDays: Int)
@@ -306,53 +305,49 @@ object Insights {
 
     fun labelFor(percent: Int): String = when {
         percent < 0 -> "Henüz yeterli dinleme yok"
-        percent >= 90 -> "Müzik ikizisiniz"
-        percent >= 78 -> "Aynı kaseti paylaşıyorsunuz"
-        percent >= 65 -> "Zevkleriniz çok yakın"
-        percent >= 52 -> "İyi bir karışım"
+        percent >= 80 -> "Müzik ikizisiniz"
+        percent >= 60 -> "Zevkleriniz çok yakın"
+        percent >= 40 -> "İyi bir karışım"
+        percent >= 15 -> "Birkaç ortak noktanız var"
         else -> "Farklı zevkler, yeni şarkılar"
     }
 
     /**
-     * Uyum: ortak sanatçılar, ortak şarkılar ve "birinin şarkısının sanatçısını öbürü de dinliyor mu?"
-     * Spotify'daki gibi tabanı yüksek tutulur: hiç ortak noktası olmayan iki dinleyici bile ~%40 görür,
-     * çünkü ikisi de müzik dinliyor. Veri yoksa yüzde -1 döner (arayüz "veri yok" der).
+     * İki dinleyicinin benzerliği, 0-100. Yalnızca gerçekten ortak olan sayılır: hiç ortak sanatçı ve şarkı yoksa 0.
+     * Sanatçılar sırasına göre ağırlıklıdır (en çok dinlenenin ortak olması daha değerli); iki taraf yer değiştirince sonuç aynıdır.
+     */
+    fun likeness(myArtists: List<String>, mySongs: Collection<String>, theirArtists: List<String>, theirSongs: Collection<String>): Int {
+        fun side(a: List<String>, b: Set<String>): Double {
+            var got = 0.0; var all = 0.0
+            a.forEachIndexed { i, x -> val w = 1.0 / (1 + i * 0.25); all += w; if (x in b) got += w }
+            return if (all > 0) got / all else 0.0
+        }
+        val artists = (side(myArtists, theirArtists.toSet()) + side(theirArtists, myArtists.toSet())) / 2
+        val mine = mySongs.toSet(); val theirs = theirSongs.toSet()
+        val songs = if (mine.isEmpty() || theirs.isEmpty()) 0.0
+        else ((mine intersect theirs).size * 2.0 / minOf(mine.size, theirs.size)).coerceAtMost(1.0)
+        val raw = artists * 0.75 + songs * 0.25
+        return if (raw <= 0.0) 0 else Math.round(100 * Math.pow(raw, 0.7)).toInt().coerceIn(1, 100)
+    }
+
+    /** Karşılaştırmada kullanılan sıralı sanatçı ve şarkı anahtarları. */
+    fun likenessKeys(p: TasteProfile): Pair<List<String>, List<String>> =
+        p.artists.flatMap(::artistsOf).map(::norm).filter { it.isNotEmpty() }.distinct() to p.songs.map(::songKey).distinct()
+
+    /**
+     * Mixtape karşılaştırması: yüzde [likeness]'tan gelir, arkadaş sayfasındakiyle aynı ölçü.
+     * Veri yoksa yüzde -1 döner (arayüz "veri yok" der).
      */
     fun compare(me: TasteProfile, friend: TasteProfile): Compatibility {
         if ((me.songs.isEmpty() && me.artists.isEmpty()) || (friend.songs.isEmpty() && friend.artists.isEmpty())) {
             return Compatibility(-1, "Henüz yeterli dinleme yok", emptyList(), emptyList(), friend.songs.take(12), friend.name)
         }
-        fun artistSet(p: TasteProfile): Set<String> =
-            (p.artists.flatMap(::artistsOf) + p.songs.flatMap { artistsOf(it.artist) }).map(::norm).filter { it.isNotEmpty() }.toSet()
-        val myRanked = me.artists.map(::norm)
-        val theirRanked = friend.artists.map(::norm)
-        val mySet = artistSet(me)
-        val theirSet = artistSet(friend)
-
-        // 1) Sıraya göre ağırlıklı ortak sanatçı (üst sıralar daha değerli)
-        var score = 0.0
-        var max = 0.0
-        myRanked.forEachIndexed { i, a ->
-            val w = 1.0 / (1 + i * 0.5)
-            max += w
-            if (a in theirSet) score += w * if (a in theirRanked.take(10)) 1.0 else 0.7
-        }
-        val artistPart = if (max > 0) score / max else 0.0
-        // 2) Ortak şarkı
+        val mySet = (me.artists.flatMap(::artistsOf) + me.songs.flatMap { artistsOf(it.artist) }).map(::norm).filter { it.isNotEmpty() }.toSet()
         val mySongs = me.songs.map(::songKey).toSet()
         val common = friend.songs.filter { songKey(it) in mySongs }
-        val songPart = if (me.songs.isNotEmpty() && friend.songs.isNotEmpty())
-            (common.size.toDouble() / minOf(me.songs.size, friend.songs.size) * 2.5).coerceAtMost(1.0) else 0.0
-        // 3) Çapraz: onun şarkılarının sanatçısını ben de dinliyor muyum (ve tersi)
-        fun cross(a: TasteProfile, set: Set<String>) =
-            if (a.songs.isEmpty()) 0.0 else a.songs.count { s -> artistsOf(s.artist).any { norm(it) in set } }.toDouble() / a.songs.size
-        val crossPart = (cross(friend, mySet) + cross(me, theirSet)) / 2
-        // 4) Genel örtüşme (Jaccard benzeri, küçük kümeye göre)
-        val overlap = if (mySet.isNotEmpty() && theirSet.isNotEmpty())
-            (mySet intersect theirSet).size.toDouble() / minOf(mySet.size, theirSet.size) else 0.0
-
-        val raw = (artistPart * 0.35 + songPart * 0.2 + crossPart * 0.25 + overlap * 0.2).coerceIn(0.0, 1.0)
-        val percent = (40 + 59 * sqrt(raw)).toInt().coerceIn(40, 99)
+        val (ma, ms) = likenessKeys(me)
+        val (ta, ts) = likenessKeys(friend)
+        val percent = likeness(ma, ms, ta, ts)
         val label = labelFor(percent)
         val commonArtists = friend.artists.filter { a -> artistsOf(a).any { norm(it) in mySet } }.take(8)
         return Compatibility(

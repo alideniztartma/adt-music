@@ -37,6 +37,10 @@ data class ProfileCard(
     /** Haftanın şarkısı: [WEEK_MS] sonra kendiliğinden kalkar. */
     val week: Song? = null,
     val weekAt: Long = 0L,
+    /** Müzik özeti (son 30 gün) ve benzerlik arkadaşlara açık mı; bkz. [ProfileLive]. */
+    val showStats: Boolean = true,
+    /** Şu an çalan şarkı arkadaşlara açık mı. */
+    val showNow: Boolean = true,
     val at: Long = 0L,
 ) {
     val isEmpty: Boolean get() = bio.isBlank() && color == 0 && favs.isEmpty() && !showBadges && week == null
@@ -69,7 +73,8 @@ data class ProfileCard(
 
     /** Yalnızca sahibinin okuduğu belge. */
     fun forMe(): Map<String, Any?> = mapOf(
-        "bio" to bio, "color" to color.toLong(), "favs" to favs.map { it.fields() }, "showFavs" to showFavs, "showBadges" to showBadges, "at" to at,
+        "bio" to bio, "color" to color.toLong(), "favs" to favs.map { it.fields() }, "showFavs" to showFavs, "showBadges" to showBadges,
+        "showStats" to showStats, "showNow" to showNow, "at" to at,
     ) + extras()
 
     fun toJson(): String = JSONObject()
@@ -77,6 +82,7 @@ data class ProfileCard(
         .put("favs", JSONArray().apply { favs.forEach { put(it.json()) } })
         .put("showBadges", showBadges).put("badges", JSONArray(badges))
         .put("week", week?.json()).put("weekAt", weekAt)
+        .put("showStats", showStats).put("showNow", showNow)
         .toString()
 
     companion object {
@@ -99,7 +105,8 @@ data class ProfileCard(
                 (0 until a.length()).map { songFrom(a.getJSONObject(it)) },
                 o.optBoolean("showFavs", true), o.optBoolean("showBadges", false),
                 (o.optJSONArray("badges") ?: JSONArray()).let { b -> (0 until b.length()).map { b.optString(it) } },
-                o.optJSONObject("week")?.let { songFrom(it) }, o.optLong("weekAt"), o.optLong("at"),
+                o.optJSONObject("week")?.let { songFrom(it) }, o.optLong("weekAt"),
+                o.optBoolean("showStats", true), o.optBoolean("showNow", true), o.optLong("at"),
             ).clean()
         }.getOrDefault(ProfileCard())
 
@@ -113,6 +120,8 @@ data class ProfileCard(
             badges = (f["badges"] as? List<*>).orEmpty().filterIsInstance<String>(),
             week = cloudSong(f["week"]),
             weekAt = f["weekAt"] as? Long ?: 0L,
+            showStats = f["showStats"] != false,
+            showNow = f["showNow"] != false,
             at = f["at"] as? Long ?: 0L,
         ).clean()
 
