@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.alideniz.adtmusic.core.ClipMatchTest" tests="10" skipped="0" failures="0" errors="0" timestamp="2026-12-29T14:15:20.765Z" hostname="runnervmee2he" time="0.04">
+  <properties/>
+  <testcase name="tanitimVeUzunFilmSecilmez" classname="com.alideniz.adtmusic.core.ClipMatchTest" time="0.004"/>
+  <testcase name="baskaSanatcininAyniAdliSarkisiSecilmez" classname="com.alideniz.adtmusic.core.ClipMatchTest" time="0.001"/>
+  <testcase name="parcaKlibinIcindeKalir" classname="com.alideniz.adtmusic.core.ClipMatchTest" time="0.002"/>
+  <testcase name="plakSirketininKanali" classname="com.alideniz.adtmusic.core.ClipMatchTest" time="0.002"/>
+  <testcase name="canliSarkininKlibiDeCanliOlmali" classname="com.alideniz.adtmusic.core.ClipMatchTest" time="0.002"/>
+  <testcase name="siyahBantOlculur" classname="com.alideniz.adtmusic.core.ClipMatchTest" time="0.0"/>
+  <testcase name="sabitResimAnlasilir" classname="com.alideniz.adtmusic.core.ClipMatchTest" time="0.001"/>
+  <testcase name="yazimFarkiTakmaz" classname="com.alideniz.adtmusic.core.ClipMatchTest" time="0.002"/>
+  <testcase name="resmiKlipBulunur" classname="com.alideniz.adtmusic.core.ClipMatchTest" time="0.02"/>
+  <testcase name="yanlisKlipSecilmez" classname="com.alideniz.adtmusic.core.ClipMatchTest" time="0.006"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>
