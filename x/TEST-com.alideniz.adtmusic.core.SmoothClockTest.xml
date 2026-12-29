@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.alideniz.adtmusic.core.SmoothClockTest" tests="6" skipped="0" failures="0" errors="0" timestamp="2026-12-29T13:36:38.801Z" hostname="runnervmee2he" time="0.326">
+  <properties/>
+  <testcase name="gercekKonumdanUzaklasmaz" classname="com.alideniz.adtmusic.core.SmoothClockTest" time="0.033"/>
+  <testcase name="sarmaHemenUygulanir" classname="com.alideniz.adtmusic.core.SmoothClockTest" time="0.0"/>
+  <testcase name="duraklatincaGeriSicramaz" classname="com.alideniz.adtmusic.core.SmoothClockTest" time="0.0"/>
+  <testcase name="hicbirHizdaGeriGitmez" classname="com.alideniz.adtmusic.core.SmoothClockTest" time="0.291"/>
+  <testcase name="olcumGecikinceDonmaz" classname="com.alideniz.adtmusic.core.SmoothClockTest" time="0.002"/>
+  <testcase name="hangiKonumGosterilir" classname="com.alideniz.adtmusic.core.SmoothClockTest" time="0.0"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>
