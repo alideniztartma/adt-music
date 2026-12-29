@@ -1,0 +1,57 @@
+Performing Streamed Install
+Success
+şema (5,) ['id', 'title', 'artist', 'thumbnail', 'duration', 'artistUrl', 'likedAt', 'playCount', 'lastPlayedAt', 'totalPlayMs', 'addedAt']
+exo tabloları ['android_metadata', 'ExoPlayerVersions', 'ExoPlayerCacheIndex63abc634739495cb', 'ExoPlayerDownloads', 'ExoPlayerCacheFileMetadata63abc634739495cb', 'ExoPlayerCacheIndex20b4ad36d6da8101', 'ExoPlayerCacheFileMetadata20b4ad36d6da8101'] uid 63abc634739495cb
+klip boyları {}
+ffmpeg 0 
+--- ekranda ('3', '3159') null
+1 dokunuş (durmalı): ('2', '6244') null
+1 dokunuş (çalmalı): ('3', '6244') null
+2 dokunuş (sonraki): ('3', '410') null
+3 dokunuş (önceki): ('3', '197') null
+85 (durmalı): ('2', '2955') null
+85 (çalmalı): ('3', '2955') null
+127 (durmalı): ('2', '5691') null
+126 (çalmalı): ('3', '5691') null
+--- arkada ('3', '8839') null
+1 dokunuş (durmalı): ('2', '11546') null
+1 dokunuş (çalmalı): ('3', '11546') null
+2 dokunuş (sonraki): ('3', '187') null
+3 dokunuş (önceki): ('3', '121') null
+85 (durmalı): ('2', '2646') null
+85 (çalmalı): ('3', '2646') null
+127 (durmalı): ('2', '4970') null
+126 (çalmalı): ('3', '4970') null
+--- ekran kapalı ('3', '8004') null
+1 dokunuş (durmalı): ('3', '11006') null
+1 dokunuş (çalmalı): ('3', '14005') null
+2 dokunuş (sonraki): ('3', '17009') null
+3 dokunuş (önceki): ('3', '20007') null
+85 (durmalı): ('3', '23011') null
+85 (çalmalı): ('3', '26007') null
+127 (durmalı): ('3', '29007') null
+126 (çalmalı): ('3', '32012') null
+uzun basış 85: ('3', '35013') null
+çalma sürüyor mu ('3', '35013')
+kulaklık çıktı (durmalı): ('2', '35914')
+85 (çalmalı): ('2', '35914') null
+süreç 6527
+kapalıyken 85 (çalmalı): ('yok', '0') null
+çökme yok: tuşlar
+ANR 0, atlanan [38]
+[masa-saatinden] AKIYOR (1367) çalma ('3', '8948') -> ('3', '12056')
+[sozler] AKIYOR (182676) çalma ('3', '24285') -> ('3', '27405')
+[sozler-donus] AKIYOR (170521) çalma ('3', '36370') -> ('3', '39478')
+[sozler-ekran] AKIYOR (173427) çalma ('3', '48647') -> ('3', '54705')
+[sozler-devam] AKIYOR (314884) çalma ('3', '56474') -> ('3', '62684')
+çökme yok: sözler
+ANR 0, atlanan []
+bildirim önce: ('3', '68643') null
+bildirimde Pause
+ (durmalı) ('2', '97821')
+bildirimde Play
+ (çalmalı) ('3', '97821')
+bildirimde BULUNAMADI
+ (önceki/başa) ('1', '170010') null
+düğmeler: ['2:46 AM', 'Battery charging, 100 percent.', 'Wi-Fi,Wifi signal full.,AndroidWifi', 'Do not disturb.', 'Auto-rotate screen', 'Mobile data, LTE', 'Airplane mode', 'Seek to previous item', 'Play', 'Beğenmekten vazgeç', 'Collapse', 'Clear all notifications.']
+çökme yok: bildirim
