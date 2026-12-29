@@ -1,0 +1,26 @@
+Performing Streamed Install
+Success
+şema (5,) ['id', 'title', 'artist', 'thumbnail', 'duration', 'artistUrl', 'likedAt', 'playCount', 'lastPlayedAt', 'totalPlayMs', 'addedAt']
+exo tabloları ['android_metadata', 'ExoPlayerVersions', 'ExoPlayerCacheIndex5e60618bf509342', 'ExoPlayerCacheFileMetadata5e60618bf509342', 'ExoPlayerCacheIndex6df0cfbe49e636f5', 'ExoPlayerDownloads', 'ExoPlayerCacheFileMetadata6df0cfbe49e636f5'] uid 6df0cfbe49e636f5
+klip boyları {}
+ffmpeg 0 
+07:00:07 çaldı: True ['edia.AudioTrack u/pid:10192/6252 state:started attr:AudioAttributes: usage=USAGE_ALARM content=CONTENT_TYPE_MUSIC flags=0x800 tags']
+ertelendi: False ('Sat 7:10 AM', '07:10:10') ['android.title=String (Alarm ertelendi)', 'android.text=String (Saat 07:10 olunca yine çalacak)']
+07:09:55 daha erken, çalmamalı: False
+07:11:12 ERTELENEN ÇALDI: True ['media.AudioTrack u/pid:10192/6724 state:started attr:AudioAttributes: usage=USAGE_ALARM content=CONTENT_TYPE_MUSIC flags=0x800 tag'] bildirim kalktı: [] ('', 'erteleme yok')
+kapandı: True ('', 'erteleme yok')
+çökme yok: ertelenen
+07:00:07 çaldı: True ['media.AudioTrack u/pid:10192/6941 state:started attr:AudioAttributes: usage=USAGE_ALARM content=CONTENT_TYPE_MUSIC flags=0x800 tag']
+ertelendi: ('Sun 7:10 AM', '07:10:09') ['android.title=String (Alarm ertelendi)', 'android.text=String (Saat 07:10 olunca yine çalacak)']
+  BULUNAMADI: Vazgeç
+VAZGEÇ: ('Sun 7:10 AM', '07:10:09') ['android.title=String (Alarm ertelendi)', 'android.text=String (Saat 07:10 olunca yine çalacak)']
+07:12:12 ÇALMAMALI: True ['media.AudioTrack u/pid:10192/6941 state:started attr:AudioAttributes: usage=USAGE_ALARM content=CONTENT_TYPE_MUSIC flags=0x800 tag']
+çökme yok: vazgeç
+07:00:07 çaldı: True ['media.AudioTrack u/pid:10192/7673 state:started attr:AudioAttributes: usage=USAGE_ALARM content=CONTENT_TYPE_MUSIC flags=0x800 tag']
+PANELDEN KAPAT: ('', 'erteleme yok') []
+07:12:12 ÇALMAMALI: False []
+çökme yok: panel
+07:00:07 çaldı: True ['media.AudioTrack u/pid:10192/8046 state:started attr:AudioAttributes: usage=USAGE_ALARM content=CONTENT_TYPE_MUSIC flags=0x800 tag']
+AÇILIŞTAN SONRA: ('Tue 7:10 AM', '07:10:10') ['android.title=String (Alarm ertelendi)', 'android.text=String (Saat 07:10 olunca yine çalacak)']
+07:11:12 AÇILIŞTAN SONRA ÇALDI: True ['media.AudioTrack u/pid:10192/8250 state:started attr:AudioAttributes: usage=USAGE_ALARM content=CONTENT_TYPE_MUSIC flags=0x800 tag']
+çökme yok: açılış
