@@ -58,6 +58,10 @@ import com.alideniz.adtmusic.ui.theme.AdtTheme
 
 private val BANNER = 156.dp
 
+/** Dar ekran ya da büyük yazı: yan yana düğmeler alt alta iner, kutular ikişerli dizilir. */
+@Composable
+internal fun tightScreen(): Boolean = androidx.compose.ui.platform.LocalConfiguration.current.let { it.screenWidthDp / it.fontScale < 340f }
+
 /** Üst bant (kapaklardan şerit ya da düz renk), solda resim, altında büyük ad. */
 @Composable
 internal fun ProfileHeader(
@@ -132,8 +136,8 @@ internal fun NowCard(label: String, song: Song, from: Long?, hint: String, onCli
             Spacer(Modifier.width(14.dp))
             Column(Modifier.weight(1f)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    PlayingBars(c.accent, playing = true, modifier = Modifier.size(13.dp))
-                    Spacer(Modifier.width(7.dp))
+                    PlayingBars(c.accent, playing = true)
+                    Spacer(Modifier.width(6.dp))
                     Txt(label, AdtTheme.type.label, color = c.accent, maxLines = 1)
                 }
                 Spacer(Modifier.height(2.dp))

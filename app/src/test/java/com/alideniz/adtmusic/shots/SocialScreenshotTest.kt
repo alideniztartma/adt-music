@@ -154,6 +154,18 @@ class SocialScreenshotTest {
     @Test fun liveProfile() { moreHistory(); fillCard(); shot("e4-profil", "profile") }
     @Test fun liveProfileDark() { app.settings.theme.set("dark"); moreHistory(); fillCard(); shot("e4k-profil-koyu", "profile") { scrollBy(700f); settle(8) } }
 
+    /** Çalan şarkı 15 sn sonra arkadaşın okuduğu belgeye düşer; kapatınca kalkar. */
+    @Test fun nowPlayingReachesFriend() {
+        val end = System.currentTimeMillis() + 45_000
+        while (System.currentTimeMillis() < end && !cloud.has("profiles/ben/songs/_simdi")) { shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(500)); Thread.sleep(500) }
+        assertTrue(cloud.has("profiles/ben/songs/_simdi"))
+        FakeCloud.signIn(app, "ada", "Ada")
+        assertEquals(s[0].id, runBlocking { app.live.nowOf("ben") }!!.song.id)
+        FakeCloud.signIn(app, "ben", "Deniz")
+        app.cards.edit { it.copy(showNow = false) }; runBlocking { app.live.hideNow() }
+        assertFalse(cloud.has("profiles/ben/songs/_simdi"))
+    }
+
     /** Şu an çalan ve özet arkadaşa gider, kapatınca silinir; herkese açık profilde dinleme bilgisi kalmaz. */
     @Test fun liveReachesFriendAndHides() {
         moreHistory()
@@ -213,7 +225,7 @@ class SocialScreenshotTest {
         tap("Gece Vapuru"); settle(4); tap("Kırık Plak"); settle(4)
         assertEquals(listOf(s[0].id, s[1].id), app.cards.mine.value.favs.map { it.id })
     }
-    @Test fun accountPage() = shot("b6-hesap", "profile") { tap("Hesap"); settle(12) }
+    @Test fun accountPage() = shot("b6-hesap", "profile") { scrollBy(3000f); settle(8); tap("Hesap"); settle(12) }
     @Test fun friendWithCard() { fillCard(); adaCard(); shot("a3b-arkadas-profili", "friend:ada") }
     @Test fun friendWithCardDark() { app.settings.theme.set("dark"); adaCard(); shot("a4b-arkadas-profili-koyu", "friend:ada") }
     @Test fun libraryAvatar() = shot("b7-kutuphane", "friends") { rule.onAllNodes(hasText("KÜTÜPHANE") or hasText("Kütüphane")).onFirst().performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick); settle(10) }

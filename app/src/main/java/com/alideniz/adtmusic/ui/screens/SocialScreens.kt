@@ -568,15 +568,18 @@ fun FriendScreen(friendUid: String) {
 
                     // İşlemler
                     Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        val tight = tightScreen()
+                        val listenBtn: @Composable (Modifier) -> Unit = { m ->
                             Btn(if (inSession) (if (session?.hosting == true) "Bitir" else "Ayrıl") else "Birlikte dinle", {
                                 if (inSession) { app.listen.stop(); return@Btn }
                                 startInvite(false)
-                            }, Modifier.weight(1.5f), icon = AdtIcons.Radio, style = BtnStyle.ACCENT)
-                            Btn("Mesaj", { ui.navigate(Routes.chat(friendUid)) }, Modifier.weight(1f), icon = AdtIcons.Comment, style = BtnStyle.OUTLINE)
+                            }, m, icon = AdtIcons.Radio, style = BtnStyle.ACCENT)
                         }
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            ActionTile(AdtIcons.Cassette, if (mixBusy) "Açılıyor…" else "Mixtape", Modifier.weight(1f)) {
+                        val chatBtn: @Composable (Modifier) -> Unit = { m -> Btn("Mesaj", { ui.navigate(Routes.chat(friendUid)) }, m, icon = AdtIcons.Comment, style = BtnStyle.OUTLINE) }
+                        if (tight) { listenBtn(Modifier.fillMaxWidth()); chatBtn(Modifier.fillMaxWidth()) }
+                        else Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) { listenBtn(Modifier.weight(1.5f)); chatBtn(Modifier.weight(1f)) }
+                        val mixTile: @Composable (Modifier) -> Unit = { m ->
+                            ActionTile(AdtIcons.Cassette, if (mixBusy) "Açılıyor…" else "Mixtape", m) {
                                 if (mixBusy) return@ActionTile
                                 mixBusy = true
                                 app.appScope.launch {
@@ -595,7 +598,9 @@ fun FriendScreen(friendUid: String) {
                                     mixBusy = false
                                 }
                             }
-                            ActionTile(AdtIcons.Share, "Şarkı öner", Modifier.weight(1f)) {
+                        }
+                        val recTile: @Composable (Modifier) -> Unit = { m ->
+                            ActionTile(AdtIcons.Share, "Şarkı öner", m) {
                                 val song = player.current
                                 if (song == null) app.toast("Çalan şarkı yok. Herhangi bir şarkının ⋯ menüsünden \"Arkadaşına öner\"i de kullanabilirsin.")
                                 else ui.show(SheetSpec.Input("${name.yonelme()} öner", "", "Öner", placeholder = "Not ekle (isteğe bağlı)", song = song) { note ->
@@ -606,7 +611,9 @@ fun FriendScreen(friendUid: String) {
                                     }
                                 })
                             }
-                            ActionTile(AdtIcons.Moment, "Anı paylaş", Modifier.weight(1f)) {
+                        }
+                        val momentTile: @Composable (Modifier) -> Unit = { m ->
+                            ActionTile(AdtIcons.Moment, "Anı paylaş", m) {
                                 val song = player.current
                                 if (song == null) { app.toast("Anı için bir şarkı çalıyor olmalı"); return@ActionTile }
                                 val pos = app.player.positionMs()
@@ -618,9 +625,17 @@ fun FriendScreen(friendUid: String) {
                                     }
                                 })
                             }
-                            ActionTile(AdtIcons.Guess, "Tahmin yarışı", Modifier.weight(1f)) {
+                        }
+                        val duelTile: @Composable (Modifier) -> Unit = { m ->
+                            ActionTile(AdtIcons.Guess, "Tahmin yarışı", m) {
                                 if (inSession) app.toast("Önce birlikte dinlemeyi bitir, sonra yarışın") else ui.navigate(Routes.duel(friendUid))
                             }
+                        }
+                        if (tight) {
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { mixTile(Modifier.weight(1f)); recTile(Modifier.weight(1f)) }
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { momentTile(Modifier.weight(1f)); duelTile(Modifier.weight(1f)) }
+                        } else Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            mixTile(Modifier.weight(1f)); recTile(Modifier.weight(1f)); momentTile(Modifier.weight(1f)); duelTile(Modifier.weight(1f))
                         }
                     }
                     Spacer(Modifier.height(16.dp))
