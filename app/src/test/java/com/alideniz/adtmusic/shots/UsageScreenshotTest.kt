@@ -113,7 +113,7 @@ class UsageScreenshotTest {
     @Test fun reportDark30() { owner(); fill(); app.settings.theme.set("dark"); shot("u6-rapor-koyu") { openReport(); tap("30 gün"); settle(6); tap("Dinleme") } }
     @Test fun report90() { owner(); fill(); shot("u6b-rapor-90") { openReport(); tap("90 gün") } }
     @Test fun reportLower() { owner(); fill(); shot("u7-rapor-alt") { openReport(); rule.onAllNodes(hasScrollToIndexAction()).onFirst().performSemanticsAction(SemanticsActions.ScrollToIndex) { it(5) } } }
-    @Test fun reportEmpty() { owner(); shot("u8-rapor-bos") { openReport(); assertTrue(there("Bu dönemde sayı yok")) } }
+    @Test fun reportEmpty() { owner(); app.settings.usageStats.set(false); shot("u8-rapor-bos") { openReport(); assertTrue(there("Bu dönemde sayı yok")) } }
     @Test fun reportDenied() { owner(); fill(); cloud.denyStats = true; shot("u9-rapor-izin-yok") { openReport(); assertTrue(there("Bu sayfa geliştiriciye özel")); assertFalse(app.usage.reportOpened) } }
 
     /** Sayılar buluta gerçekten toplam olarak yazılıyor. */
