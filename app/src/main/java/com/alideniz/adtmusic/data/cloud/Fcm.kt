@@ -120,10 +120,10 @@ class Fcm(private val app: AppContainer) {
         }
     }
 
-    /** Jetonu arkadaşlıklara yazar (gerekiyorsa). */
+    /** Jetonu arkadaşlıklara yazar (gerekiyorsa): liste okununca [publish] çağrılır. */
     suspend fun register() {
         if (config == null || !app.account.signedIn) return
-        runCatching { app.social.friendships() }.onSuccess { list -> publish(list.filter { it.accepted }.map { it.id }) }
+        runCatching { app.social.friendships() }
     }
 
     /** Her arkadaşlık için bir kez; jeton değişince ve iki haftada bir yenilenir. */

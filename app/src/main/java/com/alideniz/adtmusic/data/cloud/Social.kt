@@ -373,7 +373,12 @@ class Social(private val app: AppContainer) {
 
     suspend fun friendships(): List<Friendship> =
         api.arrayContains(t(), "friends", "members", uid()).map { it.toFriendship() }.sortedByDescending { it.createdAt }
-            .also { list -> app.push.noteFriends(list.any { it.accepted }) }
+            .also { list ->
+                val ok = list.filter { it.accepted }.map { it.id }
+                app.push.noteFriends(ok.isNotEmpty())
+                // Bu telefona haber verilebilsin diye kanal ve jeton her arkadaşa bir kez yazılır (yazıldıysa istek yok)
+                if (ok.isNotEmpty()) app.appScope.launch { runCatching { app.push.publish(ok) } }
+            }
 
     /** Arkadaşına "yeni bir şey var" der: uygulaması kapalıysa bile bildirimi birkaç saniyede düşer. */
     private fun nudge(pair: String) {
@@ -588,7 +593,6 @@ class Social(private val app: AppContainer) {
         val me = uid()
         val out = mutableListOf<InboxItem>()
         val list = friendships()
-        runCatching { app.push.publish(list.filter { it.accepted }.map { it.id }) }
         for (f in list) collect(f, me, since, out)
         return out
     }
