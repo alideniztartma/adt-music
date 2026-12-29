@@ -67,13 +67,16 @@ val LoveGradient = Brush.horizontalGradient(listOf(LoveRose, LoveRoseNight))
 private class FlyingHeart(val born: Long, val mine: Boolean, val x: Float, val sway: Float, val size: Float, val phase: Float)
 
 /**
- * Birlikte dinlerken gönderilen/gelen kalpler ekranın altından yükselip kaybolur.
+ * Birlikte dinlerken gönderilen/gelen ifadeler ekranın altından yükselip kaybolur: arkadaşta nota, Sevgilim diye işaretliyse kalp.
  * Benimkiler sağdan, arkadaşınkiler soldan çıkar. Dokunmaları engellemez.
  */
 @Composable
 fun LoveHeartsOverlay(modifier: Modifier = Modifier) {
     val app = LocalContext.current.container
     val c = AdtTheme.colors
+    val session by app.listen.session.collectAsState()
+    val lovedSet by app.listen.loved.collectAsState()
+    val love = session?.friendUid in lovedSet
     val reduce = AdtTheme.reduceMotion
     val hearts = remember { mutableStateListOf<FlyingHeart>() }
     var now by remember { mutableLongStateOf(0L) }
@@ -116,7 +119,8 @@ fun LoveHeartsOverlay(modifier: Modifier = Modifier) {
                 else -> 1f
             }.coerceIn(0f, 1f)
             val grow = 0.55f + 0.45f * (t * 6f).coerceAtMost(1f)
-            drawLoveHeart(Offset(x, y), h.size.dp.toPx() * grow, (if (h.mine) mineColor else HeartRed).copy(alpha = alpha))
+            if (love) drawLoveHeart(Offset(x, y), h.size.dp.toPx() * grow, (if (h.mine) mineColor else HeartRed).copy(alpha = alpha))
+            else drawNote(Offset(x, y), h.size.dp.toPx() * grow, (if (h.mine) c.accent else c.ink).copy(alpha = alpha))
         }
     }
 }
@@ -132,20 +136,45 @@ internal fun DrawScope.drawLoveHeart(center: Offset, s: Float, color: Color) {
     drawPath(p, color)
 }
 
-/** Kalp gönder düğmesi: dokununca zıplar, arkadaşın ekranında kalp uçar. */
+/** Sekizlik nota: [s] yaklaşık yarım genişlik. */
+internal fun DrawScope.drawNote(center: Offset, s: Float, color: Color) {
+    val stem = s * 0.22f
+    val head = Offset(center.x - s * 0.25f, center.y + s * 0.6f)
+    val top = center.y - s * 0.95f
+    val p = Path().apply {
+        addOval(androidx.compose.ui.geometry.Rect(head.x - s * 0.5f, head.y - s * 0.38f, head.x + s * 0.5f, head.y + s * 0.38f))
+        val x = head.x + s * 0.5f
+        addRect(androidx.compose.ui.geometry.Rect(x - stem, top, x, head.y))
+        moveTo(x - stem, top)
+        cubicTo(x, top + s * 0.45f, x + s * 0.75f, top + s * 0.5f, x + s * 0.4f, top + s * 1.15f)
+        cubicTo(x + s * 0.45f, top + s * 0.8f, x, top + s * 0.7f, x - stem, top + s * 0.6f)
+        close()
+    }
+    drawPath(p, color)
+}
+
+/** Birlikte dinleme kartındaki "gönder" satırı. */
 @Composable
-fun HeartButton(tint: Color, modifier: Modifier = Modifier, size: Dp = 22.dp) {
+internal fun androidx.compose.foundation.layout.RowScope.CheerRow(love: Boolean) {
+    Txt(if (love) "Kalp gönder" else "Nota gönder", AdtTheme.type.caption, color = Color(0xBFF4F2EE), modifier = Modifier.weight(1f))
+    CheerButton(love, tint = if (love && !AdtTheme.colors.isLove) HeartRed else AdtTheme.colors.accent, size = 26.dp)
+}
+
+/** Birlikte dinlerken küçük selam: dokununca zıplar, arkadaşın ekranında nota (Sevgilim'de kalp) uçar. */
+@Composable
+fun CheerButton(love: Boolean, tint: Color, modifier: Modifier = Modifier, size: Dp = 22.dp) {
+    val label = if (love) "Kalp gönder" else "Nota gönder"
     val app = LocalContext.current.container
     val scope = rememberCoroutineScope()
     val scale = remember { Animatable(1f) }
     Box(
-        modifier.press(label = "Kalp gönder") {
+        modifier.press(label = label) {
             app.listen.sendHeart()
             scope.launch { scale.snapTo(1.4f); scale.animateTo(1f, spring(dampingRatio = 0.35f, stiffness = 500f)) }
         }.padding(6.dp),
         contentAlignment = Alignment.Center,
     ) {
-        AdtIcon(AdtIcons.HeartFilled, "Kalp gönder", Modifier.graphicsLayer { scaleX = scale.value; scaleY = scale.value }, tint = tint, size = size)
+        AdtIcon(if (love) AdtIcons.HeartFilled else AdtIcons.Note, label, Modifier.graphicsLayer { scaleX = scale.value; scaleY = scale.value }, tint = tint, size = size)
     }
 }
 
@@ -162,7 +191,7 @@ fun togetherText(ms: Long): String {
 // ================================================================== arkadaş sayfası: Love bölümü
 
 /**
- * Arkadaş sayfasında, sevgilim olarak işaretliyse (başlıktaki kalp): "Bizim şarkımız" + birlikte dinlenen süre.
+ * Arkadaş sayfasında, sevgilim olarak işaretliyse (⋯ menüsü): "Bizim şarkımız" + birlikte dinlenen süre.
  * Bizim şarkımız iki tarafta da aynı görünür.
  */
 @Composable

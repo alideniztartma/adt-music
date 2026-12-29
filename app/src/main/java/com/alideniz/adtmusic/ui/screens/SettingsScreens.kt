@@ -522,7 +522,7 @@ fun SettingsScreen() {
                 val loveAuto by s.loveAuto.flow.collectAsState()
                 SwitchRow(
                     "Sevgilinle dinlerken Love",
-                    "Arkadaş sayfasında üstteki kalple sevgilin olarak işaretlediğin kişiyle birlikte dinlerken uygulama Love temasına geçer, bitince geri döner.",
+                    "Arkadaş sayfasındaki ⋯ menüsünden sevgilin olarak işaretlediğin kişiyle birlikte dinlerken uygulama Love temasına geçer, bitince geri döner.",
                     loveAuto,
                 ) { s.loveAuto.set(it) }
                 val loveHearts by s.loveHearts.flow.collectAsState()

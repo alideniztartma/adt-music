@@ -186,6 +186,7 @@ fun SheetHost(ui: AppUi) {
                     SheetSpec.Update -> com.alideniz.adtmusic.ui.screens.UpdateContent(ui)
                     is SheetSpec.PlaylistMenu -> com.alideniz.adtmusic.ui.screens.PlaylistMenuContent(s, ui)
                     is SheetSpec.Confirm -> ConfirmContent(s, ui)
+                    is SheetSpec.FriendMenu -> FriendMenuContent(s, ui)
                     is SheetSpec.EditPlaylist -> com.alideniz.adtmusic.ui.screens.EditPlaylistContent(s, ui)
                     is SheetSpec.SortSongs -> SortSongsContent(s, ui)
                     is SheetSpec.SortPlaylist -> com.alideniz.adtmusic.ui.screens.SortPlaylistContent(s, ui)
@@ -739,6 +740,16 @@ private fun SortSongsContent(spec: SheetSpec.SortSongs, ui: AppUi) {
             if (s == now) AdtIcon(AdtIcons.Check, null, tint = c.accent, size = 20.dp)
         }
     }
+}
+
+@Composable
+private fun FriendMenuContent(spec: SheetSpec.FriendMenu, ui: AppUi) {
+    SheetTitle(spec.name)
+    SheetItem(
+        if (spec.loved) AdtIcons.HeartFilled else AdtIcons.Heart, if (spec.loved) "Sevgilim işaretini kaldır" else "Sevgilim olarak işaretle",
+        { ui.dismiss(); spec.onLoved() }, tint = if (spec.loved) AdtTheme.colors.accent else AdtTheme.colors.ink,
+    )
+    SheetItem(AdtIcons.Trash, "Arkadaşlıktan çıkar", { spec.onRemove() })
 }
 
 @Composable

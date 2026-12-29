@@ -135,6 +135,7 @@ private data class ChatColors(
     val themed: Boolean,
 )
 private const val HEART = "❤️"
+private const val THUMB = "👍"
 
 /** Sohbet listesindeki satır: gün ayırıcı ya da mesaj (gruplama bilgisiyle). */
 private sealed interface ChatRow {
@@ -193,6 +194,9 @@ fun ChatScreen(friendUid: String) {
     if (user == null) { NeedAccount("Sohbet", "Mesajlaşmak için giriş yap."); return }
     val myUid = user!!.uid
     val pair = Social.pairId(myUid, friendUid)
+    val lovedSet by app.listen.loved.collectAsState()
+    val love = friendUid in lovedSet
+    val quick = if (love) HEART else THUMB
     var text by rememberSaveable { mutableStateOf("") }
     var msgs by remember { mutableStateOf<List<ChatMessage>?>(null) }
     var pending by remember { mutableStateOf<List<ChatMessage>>(emptyList()) }
@@ -317,7 +321,7 @@ fun ChatScreen(friendUid: String) {
                 .onSuccess { poke++ }
                 .onFailure {
                     pending = pending - temp
-                    if (song == null && body != HEART) text = if (text.isBlank()) body else "$body $text" // bu arada yazılan silinmesin
+                    if (song == null && body != quick) text = if (text.isBlank()) body else "$body $text" // bu arada yazılan silinmesin
                     app.toast(cloudMessage(it))
                 }
             sendingSong = false
@@ -537,7 +541,7 @@ fun ChatScreen(friendUid: String) {
                 style = AdtTheme.type.body, onSubmit = { send() },
             )
             Spacer(Modifier.width(6.dp))
-            // Boşken kalp (tek dokunuşla ❤️ gönder), yazınca gönder düğmesi
+            // Boşken tek dokunuşla 👍 (Sevgilim'de ❤️), yazınca gönder düğmesi
             val empty = text.isBlank()
             AnimatedContent(
                 empty, label = "sendBtn",
@@ -546,10 +550,10 @@ fun ChatScreen(friendUid: String) {
                 Box(
                     Modifier.size(48.dp).clip(CircleShape)
                         .background(androidx.compose.ui.graphics.Brush.linearGradient(if (isEmpty) listOf(Color.Transparent, Color.Transparent) else listOf(cc.mineTop, cc.mineBottom)))
-                        .press(label = if (isEmpty) "Kalp gönder" else "Gönder") { if (isEmpty) send(HEART) else send() },
+                        .press(label = if (!isEmpty) "Gönder" else if (love) "Kalp gönder" else "Beğeni gönder") { if (isEmpty) send(quick) else send() },
                     contentAlignment = Alignment.Center,
                 ) {
-                    if (isEmpty) BasicText(HEART, style = AdtTheme.type.title.copy(fontSize = 24.sp))
+                    if (isEmpty) BasicText(quick, style = AdtTheme.type.title.copy(fontSize = 24.sp))
                     else AdtIcon(AdtIcons.Send, null, tint = cc.mineText, size = 20.dp)
                 }
             }

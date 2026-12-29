@@ -72,6 +72,8 @@ sealed interface SheetSpec {
         val song: Song? = null,
         val onConfirm: (String) -> Unit,
     ) : SheetSpec
+    /** Arkadaş sayfasının ⋯ menüsü. [loved]: Sevgilim diye işaretli mi (yalnızca bu telefonda). */
+    data class FriendMenu(val name: String, val loved: Boolean, val onLoved: () -> Unit, val onRemove: () -> Unit) : SheetSpec
     data class Confirm(
         val title: String,
         val message: String,

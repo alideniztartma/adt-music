@@ -505,6 +505,14 @@ private fun BlendHero() {
 @Composable
 private fun AvatarPair(me: String, friend: String?, size: Dp = 40.dp, meAvatar: String? = null, friendAvatar: String? = null) {
     val c = AdtTheme.colors
+    // Büyükken iki ayrı resim yan yana; yalnızca satır içindeki küçük işaret üst üste biner
+    if (friend != null && size > 24.dp) {
+        Row(horizontalArrangement = Arrangement.spacedBy(size * 0.16f)) {
+            UserAvatar(me, meAvatar, size, beside = friend)
+            UserAvatar(friend, friendAvatar, size)
+        }
+        return
+    }
     Box(Modifier.width(size * 1.6f).height(size)) {
         UserAvatar(me, meAvatar, size, beside = friend)
         if (friend != null) {
@@ -533,7 +541,7 @@ private fun BlendRow(b: BlendInfo, myUid: String) {
             AvatarPair(myName, friend?.let { b.nameOf(it) })
             Spacer(Modifier.width(14.dp))
             Column(Modifier.weight(1f)) {
-                Txt(if (friend != null) "Sen × ${b.nameOf(friend)}" else "Davet bekleniyor", AdtTheme.type.title, maxLines = 1)
+                Txt(if (friend != null) "Sen ve ${b.nameOf(friend)}" else "Davet bekleniyor", AdtTheme.type.title, maxLines = 1)
                 Txt(
                     if (friend != null) "Ortak liste" else "Kod: ${b.code} · arkadaşın katılınca hazır",
                     AdtTheme.type.caption, color = c.muted, maxLines = 1,
@@ -639,19 +647,19 @@ fun BlendScreen(code: String) {
             Box(Modifier.fillMaxSize()) {
             LazyColumn(Modifier.fillMaxSize()) {
                 item {
-                    ScreenHeader("Sen × ${v.friendName}", "${songs.size} şarkı · sıralama her gün değişir", onBack = { ui.back() }) {
+                    ScreenHeader("Sen ve ${v.friendName}", "${songs.size} şarkı · sıralama her gün değişir", onBack = { ui.back() }) {
                         IconBtn(AdtIcons.Refresh, "Yenile", { reload++ })
                         IconBtn(AdtIcons.Trash, "Mixtape'ten ayrıl", { confirmLeave(waiting = false) })
                     }
                     v.match?.let { m ->
                         Column(
                             Modifier.padding(horizontal = 20.dp).fillMaxWidth().clip(premiumShape(22.dp)).background(c.accent)
-                                .press(label = "Uyumu tam ekranda gör") { showMatch = true }.padding(22.dp),
+                                .press(label = "Müzik zevkinizi tam ekranda gör") { showMatch = true }.padding(22.dp),
                             horizontalAlignment = Alignment.CenterHorizontally,
                         ) {
                             AvatarPair(myName, v.friendName, size = 44.dp, meAvatar = avatars[myUid], friendAvatar = avatars[friendUid])
                             Spacer(Modifier.height(10.dp))
-                            Txt("UYUMUNUZ · DOKUN", AdtTheme.type.label, color = c.onAccent)
+                            Txt("MÜZİK ZEVKİNİZ · DOKUN", AdtTheme.type.label, color = c.onAccent)
                             Txt(if (m.percent < 0) "?" else "%${m.percent}", AdtTheme.type.hero.copy(fontSize = 76.sp, lineHeight = 78.sp), color = c.onAccent)
                             Txt(m.label, AdtTheme.type.title, color = c.onAccent, align = TextAlign.Center)
                             if (m.commonArtists.isNotEmpty()) {
@@ -853,7 +861,7 @@ private fun MatchOverlay(
             Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 AvatarPair(myName, friendName, size = 28.dp, meAvatar = myAvatar, friendAvatar = friendAvatar)
                 Spacer(Modifier.width(8.dp))
-                Txt("Sen × $friendName · Mixtape", AdtTheme.type.caption, color = fg.copy(alpha = 0.85f), modifier = Modifier.weight(1f), maxLines = 1)
+                Txt("Sen ve $friendName · Mixtape", AdtTheme.type.caption, color = fg.copy(alpha = 0.85f), modifier = Modifier.weight(1f), maxLines = 1)
                 IconBtn(AdtIcons.Close, "Kapat", onClose, tint = fg)
             }
             androidx.compose.animation.AnimatedContent(
@@ -873,7 +881,7 @@ private fun MatchOverlay(
                             if (m.percent > 0) count.animateTo(m.percent.toFloat(), androidx.compose.animation.core.tween(1500, delayMillis = 200, easing = androidx.compose.animation.core.CubicBezierEasing(0.1f, 0.7f, 0.2f, 1f)))
                         }
                         Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-                            Txt("ZEVK UYUMUNUZ", AdtTheme.type.label, color = fg)
+                            Txt("MÜZİK ZEVKİNİZ NE KADAR YAKIN", AdtTheme.type.label, color = fg)
                             Spacer(Modifier.height(10.dp))
                             AvatarPair(myName, friendName, size = 96.dp, meAvatar = myAvatar, friendAvatar = friendAvatar)
                             Txt(if (m.percent < 0) "?" else "%${count.value.toInt()}", AdtTheme.type.hero.copy(fontSize = 140.sp, lineHeight = 140.sp), color = fg)
@@ -882,7 +890,7 @@ private fun MatchOverlay(
                     }
                     MatchPage.SONG -> Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
                         val h = hero!!
-                        Txt(if (m.commonSongs.isNotEmpty()) "SİZİ BİRLEŞTİREN ŞARKI" else "MIXTAPE'İNİZİN AÇILIŞI", AdtTheme.type.label, color = fg)
+                        Txt(if (m.commonSongs.isNotEmpty()) "İKİNİZİN DE DİNLEDİĞİ" else "MIXTAPE'İNİZİN AÇILIŞI", AdtTheme.type.label, color = fg)
                         Spacer(Modifier.height(18.dp))
                         com.alideniz.adtmusic.ui.components.Cover(h.thumbnail, Modifier.fillMaxWidth(0.82f).aspectRatio(1f))
                         Spacer(Modifier.height(18.dp))
@@ -903,7 +911,7 @@ private fun MatchOverlay(
                         }
                     }
                     MatchPage.ARTISTS -> Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.Center) {
-                        Txt("İKİNİZİN DE SEVDİĞİ SANATÇILAR", AdtTheme.type.label, color = fg)
+                        Txt("ORTAK SANATÇILAR", AdtTheme.type.label, color = fg)
                         Spacer(Modifier.height(16.dp))
                         m.commonArtists.take(6).forEachIndexed { i, a ->
                             val shown = remember { androidx.compose.animation.core.Animatable(0f) }
