@@ -1,0 +1,43 @@
+Performing Streamed Install
+Success
+çökme yok: eski ilk açılış
+şema (5,) ['id', 'title', 'artist', 'thumbnail', 'duration', 'artistUrl', 'likedAt', 'playCount', 'lastPlayedAt', 'totalPlayMs', 'addedAt']
+HIZ eski ana kaydırma: kare 40 takılan 40 (100.00%) p50 200ms p90 450ms p99 1550ms
+HIZ eski kütüphane kaydırma: kare 45 takılan 44 (97.78%) p50 113ms p90 200ms p99 400ms
+HIZ eski liste kaydırma: kare 56 takılan 51 (91.07%) p50 73ms p90 150ms p99 200ms
+HIZ eski oynatıcı aç/kapat: kare 47 takılan 47 (100.00%) p50 150ms p90 250ms p99 300ms
+  BULUNAMADI: Oynatıcıyı aç
+çökme yok: eski gezinti
+HIZ eski soğuk açılış ms: [2022, 1688, 1595, 1674, 1680, 1884] ortanca 1688
+eski gerçek çalma: ('ERROR(7)', '0')
+exo tabloları ['android_metadata', 'ExoPlayerVersions', 'ExoPlayerDownloads', 'ExoPlayerCacheIndex645d8cefad3f7c22', 'ExoPlayerCacheIndex1902295e8ee42510', 'ExoPlayerCacheFileMetadata645d8cefad3f7c22', 'ExoPlayerCacheFileMetadata1902295e8ee42510'] uid 1902295e8ee42510
+eski indirilen çalıyor: ('PLAYING(3)', '3045') -> ('PLAYING(3)', '6070')
+eski sonraki: ('PLAYING(3)', '0') başlık: Kırık Plak, Mavi Pazartesi, null
+ÖNCE  {'songs': 73, 'playlists': 5, 'playlist_songs': 40, 'history': 126, 'moments': 1, 'followed_artists': 1, 'lyrics': 1, 'search_history': 1, 'liked': 36, 'plays': 148, 'ayar': {'theme': (None, 'light'), 'corner_style': (None, 'soft'), 'font_scale': ('1.0', None), 'player_style': (None, 'minimal'), 'accent_color': ('-42465', None), 'crossfade_sec': ('3', None)}, 'hesap': True, 'indirme': 2}
+Performing Streamed Install
+Success
+çökme yok: yeni ilk açılış (güncelleme)
+SONRA {'songs': 73, 'playlists': 5, 'playlist_songs': 40, 'history': 126, 'moments': 1, 'followed_artists': 1, 'lyrics': 1, 'search_history': 1, 'liked': 36, 'plays': 148, 'ayar': {'theme': (None, 'light'), 'corner_style': (None, 'soft'), 'font_scale': ('1.0', None), 'player_style': (None, 'minimal'), 'accent_color': ('-42465', None), 'crossfade_sec': ('3', None)}, 'hesap': True, 'indirme': 2}
+VERİ KORUNDU
+yeni indirilen çalıyor: ('PLAYING(3)', '3100') -> ('PLAYING(3)', '6093')
+yeni sonraki: ('PLAYING(3)', '12145') başlık: Gece Vapuru, Lale Sokağı, null
+yeni widget öncesi süreç: 8747 ('ERROR(7)', '0')
+com.alideniz.adtmusic/.playback.NowPlayingWidget }
+Broadcast completed: result=0
+yeni widget çal sonrası: ('PLAYING(3)', '28541')
+yeni widget sonraki: ('PLAYING(3)', '34547')
+çökme yok: yeni çevrimdışı ve widget
+HIZ yeni ana kaydırma: kare 8 takılan 6 (75.00%) p50 17ms p90 32ms p99 32ms
+HIZ yeni kütüphane kaydırma: kare 47 takılan 45 (95.74%) p50 97ms p90 150ms p99 1000ms
+HIZ yeni liste kaydırma: kare 49 takılan 47 (95.92%) p50 69ms p90 129ms p99 150ms
+HIZ yeni oynatıcı aç/kapat: kare 41 takılan 40 (97.56%) p50 117ms p90 200ms p99 250ms
+  BULUNAMADI: Oynatıcıyı aç
+çökme yok: yeni gezinti
+HIZ yeni soğuk açılış ms: [1846, 1653, 1830, 1864, 1680, 1589] ortanca 1830
+yeni gerçek çalma: ('ERROR(7)', '0')
+çökme yok: yeni gerçek çalma
+HIZ koyu ana kaydırma: kare 54 takılan 53 (98.15%) p50 81ms p90 150ms p99 550ms
+HIZ koyu kütüphane kaydırma: kare 50 takılan 47 (94.00%) p50 113ms p90 150ms p99 250ms
+HIZ koyu liste kaydırma: kare 53 takılan 47 (88.68%) p50 73ms p90 125ms p99 150ms
+  BULUNAMADI: Gece Vapuru
+çökme yok: koyu
