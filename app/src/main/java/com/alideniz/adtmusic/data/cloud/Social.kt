@@ -190,6 +190,9 @@ class Social(private val app: AppContainer) {
 
         fun pairId(a: String, b: String) = if (a < b) "${a}_$b" else "${b}_$a"
 
+        /** Çiftteki öbür kişi. */
+        fun otherOf(pair: String, me: String) = if (pair.startsWith("${me}_")) pair.removePrefix("${me}_") else pair.removeSuffix("_$me")
+
         fun cleanUsername(s: String) = s.lowercase()
             .replace('ı', 'i').replace('ğ', 'g').replace('ü', 'u').replace('ş', 's').replace('ö', 'o').replace('ç', 'c')
             .filter { it in 'a'..'z' || it in '0'..'9' || it == '_' || it == '.' }
@@ -370,6 +373,13 @@ class Social(private val app: AppContainer) {
 
     suspend fun friendships(): List<Friendship> =
         api.arrayContains(t(), "friends", "members", uid()).map { it.toFriendship() }.sortedByDescending { it.createdAt }
+            .also { list -> app.push.noteFriends(list.any { it.accepted }) }
+
+    /** Arkadaşına "yeni bir şey var" der: uygulaması kapalıysa bile bildirimi birkaç saniyede düşer. */
+    private fun nudge(pair: String) {
+        val me = account.uid ?: return
+        app.push.ping(pair, otherOf(pair, me), Push.INBOX)
+    }
 
     suspend fun friendship(otherUid: String): Friendship? = api.get(t(), "friends/${pairId(uid(), otherUid)}")?.toFriendship()
 
@@ -392,7 +402,10 @@ class Social(private val app: AppContainer) {
 
     suspend fun accept(f: Friendship): Friendship {
         friendsCache = null
-        return api.update(t(), "friends/${f.id}", mapOf("status" to "accepted")).toFriendship()
+        return api.update(t(), "friends/${f.id}", mapOf("status" to "accepted")).toFriendship().also {
+            app.push.noteFriends(true)
+            runCatching { app.push.publish(listOf(f.id)) }
+        }
     }
 
     /** İsteği reddet / iptal et ya da arkadaşlıktan çıkar. Öneriler ve anılar da silinir. */
@@ -433,6 +446,7 @@ class Social(private val app: AppContainer) {
         api.add(t(), "friends/${f.id}/moments", song.fields() + mapOf(
             "from" to uid(), "note" to note.take(300), "pos" to positionMs, "at" to CloudClock.now(),
         ))
+        nudge(f.id)
     }
 
     private suspend fun items(f: Friendship, sub: String): List<SharedItem> =
@@ -527,6 +541,7 @@ class Social(private val app: AppContainer) {
         // Sohbette kısa bir bilgi satırı (sohbet teması gibi)
         runCatching {
             api.add(t(), "friends/$pair/msgs", mapOf("from" to uid(), "text" to "♥ Bizim şarkımız artık “${song.title.take(80)}”", "sys" to true, "at" to CloudClock.now()))
+            nudge(pair)
         }
     }
 
@@ -594,15 +609,18 @@ class Social(private val app: AppContainer) {
                 val tag = if (pos >= 0) " (${pos / 60_000}:${"%02d".format((pos / 1000) % 60)})" else ""
                 out += InboxItem("cmt-${song.id}-$at", "$name beğendiğin şarkıya yorum yazdı", "${song.title}$tag: “${c["t"]}”", "friend:$other")
             }
-            if (openChat != f.id) {
+            // Sohbet ekranda açıkken bildirimi gerekmez; uygulama arka plana geçtiyse gerekir
+            if (openChat != f.id || !foreground) {
                 val (favs, newMsgs) = runCatching { messagesAfter(f.id, since) }.getOrDefault(emptyList()).filter { it.from != me && it.at > since }.partition { it.fav }
                 // Favori tepkileri: arkadaş başına günde bir bildirim, kaç şarkıya bırakırsa bıraksın
                 favs.lastOrNull()?.let { m ->
                     out += InboxItem("fav-${f.id}-${m.at / 86_400_000L}", "$name favori şarkına tepki bıraktı", listOfNotNull(m.text.substringAfterLast(' ').takeIf { it in FAV_REACTIONS }, m.song?.title).joinToString(" "), "chat:$other")
                 }
-                if (newMsgs.isNotEmpty()) {
-                    val text = newMsgs.takeLast(3).joinToString("\n") { m -> m.text.ifBlank { "🎵 ${m.song?.title ?: "Şarkı"}" } }
-                    out += InboxItem("msg-${newMsgs.last().id}", name, text, "chat:$other")
+                // Sohbette okuduğum mesaj için sonradan bildirim düşmesin
+                val unread = newMsgs.filter { it.at > lastSeen(f.id) }
+                if (unread.isNotEmpty()) {
+                    val text = unread.takeLast(3).joinToString("\n") { m -> m.text.ifBlank { "🎵 ${m.song?.title ?: "Şarkı"}" } }
+                    out += InboxItem("msg-${unread.last().id}", name, text, "chat:$other")
                 }
             }
             runCatching { itemsAfter(f, "moments", since) }.getOrDefault(emptyList()).filter { it.from != me }.take(1).forEach { m ->
@@ -766,6 +784,7 @@ class Social(private val app: AppContainer) {
             "from" to uid(), "text" to text.trim().take(500), "at" to CloudClock.now(),
         ))
         prefsSeen(pair, CloudClock.now())
+        nudge(pair)
     }
 
     // ---- favori şarkıya tepki: sohbete şarkıyla birlikte düşer, aynı şarkıya bir kişiden bir tepki

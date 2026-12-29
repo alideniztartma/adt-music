@@ -186,6 +186,7 @@ fun FriendsScreen() {
         val ok = state as? Load.Ok ?: return@produceState
         while (true) {
             delay(60_000)
+            app.player.awaitVisible()
             val ids = ok.data.filter { it.f.accepted }.map { it.f.other(myUid) }
             value = coroutineScope { ids.map { id -> async { runCatching { app.social.profile(id, fresh = true) }.getOrNull() } }.awaitAll() }
                 .filterNotNull().associateBy { it.uid }
@@ -436,6 +437,7 @@ fun FriendScreen(friendUid: String) {
             live = runCatching { app.social.readLive(pair) }.getOrNull()?.takeIf { it.alive }
             invite = runCatching { app.social.readInvite(pair) }.getOrNull()
             delay(8000)
+            app.player.awaitVisible()
         }
     }
 
@@ -496,7 +498,7 @@ fun FriendScreen(friendUid: String) {
                                 "joined" -> "$name katıldı · birlikte dinliyorsunuz" to "Sen şarkı seçiyorsun, aynısı onda da çalıyor."
                                 "declined" -> "$name davetini reddetti" to "Bitir'e basıp sonra yeniden davet edebilirsin."
                                 "left" -> "$name ayrıldı" to "Bitir'e basıp yeniden davet edebilirsin."
-                                else -> "Davet gönderildi · bekleniyor" to "${name.yonelme()} bildirim gider: uygulaması açıksa ya da müzik dinliyorsa birkaç saniyede, tamamen kapalıysa en geç ~15 dk'da (onun Ayarlar'ında \"Davetler her zaman anında\" açıksa yine birkaç saniyede). \"Katıl\" deyince burada \"katıldı\" yazar."
+                                else -> "Davet gönderildi · bekleniyor" to "${name.yonelme()} bildirim gider, uygulaması kapalıyken de genelde birkaç saniyede (anında bildirimi kapattıysa en geç ~15 dk'da). \"Katıl\" deyince burada \"katıldı\" yazar."
                             }
                             ListenStatusCard(title, sub, ses.guest == "joined", primary = "Bitir" to { app.listen.stop() }) {
                                 if (ses.guest == "joined") Row(verticalAlignment = Alignment.CenterVertically) {
@@ -992,6 +994,7 @@ fun FriendCommentBubble(modifier: Modifier = Modifier) {
                 if (shown != null && now - shownAt > 4000) shown = null
                 if (shown == null && queue.isNotEmpty()) { shown = queue.removeFirst(); shownAt = now }
                 delay(300)
+                app.player.awaitVisible()
             }
         } finally {
             shown = null

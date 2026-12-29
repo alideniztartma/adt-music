@@ -30,12 +30,12 @@ import java.util.concurrent.TimeUnit
 /**
  * Arkadaş bildirimleri (sunucusuz): Firestore'daki davetlere, önerilere, anılara ve
  * arkadaşlık isteklerine bakar, yenileri telefona bildirim olarak düşer.
- * Anlık: arkadaş davet/öneri gönderince Push (ntfy.sh) sinyali gelir, hemen bakılır (uygulama açıkken
- * ya da müzik çalarken). Yedek olarak uygulama açıkken 2 dk'da bir, kapalıyken WorkManager ile ~15 dk'da bir.
+ * Anlık: arkadaş bir şey gönderince Push (ntfy.sh) sinyali gelir, hemen bakılır (kapalıyken [InstantService] ile).
+ * Yedek olarak uygulama açıkken 2 dk'da bir, kapalıyken WorkManager ile ~15 dk'da bir.
  */
 object FriendInbox {
 
-    private const val CHANNEL = "adt_friends"
+    const val CHANNEL = "adt_friends"
     private const val WORK = "adt_friend_inbox"
     private val lock = Mutex()
     private var loopStarted = false
@@ -119,6 +119,8 @@ object FriendInbox {
 class InboxWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
     override suspend fun doWork(): Result {
         runCatching { FriendInbox.check(applicationContext) }
+        // Sistem süreci kapattıysa (bellek, üretici kısıtı) anında bildirimi geri getir; izin yoksa sessizce geçer
+        runCatching { InstantService.sync(applicationContext) }
         return Result.success()
     }
 }

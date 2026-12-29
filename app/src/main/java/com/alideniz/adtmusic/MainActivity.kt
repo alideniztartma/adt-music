@@ -255,7 +255,7 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         container.social.foreground = true
-        // "Bildirimler her zaman anında" açıksa servis çalışsın (ön plandayken başlatılabilir)
+        // Anında bildirim servisi çalışsın (ön plandayken başlatılabilir; bildirim izni yeni verildiyse de burası yakalar)
         com.alideniz.adtmusic.data.cloud.InstantService.sync(this)
         if (container.account.signedIn) container.appScope.launch { runCatching { container.social.touchPresence() } }
         applyRefreshRate(wantHighRefresh)

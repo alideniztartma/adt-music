@@ -91,8 +91,11 @@ class Settings(context: Context) {
     val loveAuto = Pref("love_auto", true)
     /** Love temasında ekranda arada süzülen kalpler ve beğenince kalp patlaması. */
     val loveHearts = Pref("love_hearts", true)
-    /** Müzik çalmıyorken ve uygulama kapalıyken de davetler anında gelsin (küçük bir ön plan servisiyle) */
-    val instantAlways = Pref("instant_always", false)
+    /**
+     * Müzik çalmıyorken ve uygulama kapalıyken de bildirimler anında gelsin (küçük bir ön plan servisiyle).
+     * 2.12'den beri açık gelir. Daha önce elle kapatanda "false" yazılıdır, onda kapalı kalır.
+     */
+    val instantAlways = Pref("instant_always", true)
     val dynamicColor = Pref("dynamic_color", true)
     /** "high", "normal" veya "low" */
     val audioQuality = Pref("audio_quality", "high")
