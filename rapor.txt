@@ -1,0 +1,29 @@
+öykünücüler False
+  ✓ Ada'nın profili 
+  ✓ Ada'nın kullanıcı adı 
+== yayındaki sürüm
+Performing Streamed Install
+Success
+şema (5,) ['id', 'title', 'artist', 'thumbnail', 'duration', 'artistUrl', 'likedAt', 'playCount', 'lastPlayedAt', 'totalPlayMs', 'addedAt']
+exo tabloları ['android_metadata', 'ExoPlayerVersions', 'ExoPlayerCacheIndex368c835f06a5212e', 'ExoPlayerDownloads', 'ExoPlayerCacheFileMetadata368c835f06a5212e', 'ExoPlayerCacheIndex1999163efbf8e3ad', 'ExoPlayerCacheFileMetadata1999163efbf8e3ad'] uid 1999163efbf8e3ad
+Deniz deniz
+  ✓ Ada'nın kartı 
+  ✓ eski sürümde favoriler 
+çökme yok: eski
+== güncelleme
+Performing Streamed Install
+Success
+  !!! HATA favoriler durur geldi: False beklenen: True
+  ✓ rozetler kendiliğinden paylaşılmaz 
+== yarış: Deniz çağırır
+  ✓ davet sohbette 
+Şarkı tahmininde yarışalım mı? 10 sorudan 2 bildim, 1220 puan. Sıra sende! | soru 10 şık [4, 4, 4, 4, 4, 4, 4, 4, 4, 4] | boyut 5190
+  ✓ Ada yanıtlar 
+  ✓ sonuç görünür 
+== yarış: Ada çağırır
+  ✓ Ada'nın daveti 
+  ✓ yanıt kendiliğinden gider 
+{'from': 'pL2jXfa8z1myxIcigvk3mFtPyJ5e', 'at': 1798571450315, 'game': {'v': 1, 'score': 1150, 'correct': 2, 'total': 10, 'of': 'oyun_BgQjv4rdTWXLzXwn1AGet1suytbH_1'}, 'text': 'Ben de oynadım: 10 sorudan 2, 1150 puan.'}
+  ✓ oynanan davette Oyna kalmaz 
+çökme yok: yarış
+SONUÇ 1 HATA
