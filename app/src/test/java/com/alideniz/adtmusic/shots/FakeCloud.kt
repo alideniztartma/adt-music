@@ -33,6 +33,8 @@ class FakeCloud : Interceptor {
     /** Açıkken her istek "bağlantı yok" der. */
     @Volatile var offline = false
     fun has(path: String) = path in docs
+    /** Sıradan kullanıcı: kullanım toplamlarını okuyamaz. */
+    var denyStats = false
     fun count(collection: String) = docs.keys.count { it.substringBeforeLast('/') == collection }
 
     private fun enc(v: Any?): JSONObject = when (v) {
@@ -65,6 +67,20 @@ class FakeCloud : Interceptor {
             .body(text.toResponseBody("application/json".toMediaType())).build()
         fun fail(code: Int, status: String) = reply(code, JSONObject().put("error", JSONObject().put("status", status).put("message", status)).toString())
 
+        if (path == ":commit") {
+            // Yalnızca sayaç artırma (kullanım sayıları)
+            val w = body!!.getJSONArray("writes").getJSONObject(0)
+            val doc = w.getJSONObject("update").getString("name").substringAfter("/documents/")
+            val f = JSONObject(docs[doc]?.fields?.toString() ?: "{}")
+            val add = w.getJSONArray("updateTransforms")
+            for (i in 0 until add.length()) add.getJSONObject(i).let { a ->
+                val key = a.getString("fieldPath")
+                f.put(key, enc((raw(f.optJSONObject(key)) as? Long ?: 0L) + a.getJSONObject("increment").getString("integerValue").toLong()))
+            }
+            docs[doc] = Entry(f, stamp())
+            return reply(200, "{}")
+        }
+        if (denyStats && body?.toString()?.contains("\"stats\"") == true) return fail(403, "PERMISSION_DENIED")
         if (path.endsWith(":runQuery")) return reply(200, query(path.removeSuffix(":runQuery").trimEnd('/'), body!!.getJSONObject("structuredQuery")).toString())
         val isDoc = path.count { it == '/' } % 2 == 1
         return when (req.method) {

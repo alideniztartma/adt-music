@@ -86,10 +86,11 @@ object CloudClock {
  * Anahtarlar derleme sırasında gelir (FIREBASE_API_KEY, FIREBASE_PROJECT_ID);
  * boşsa hesap özellikleri gizlenir ve uygulama misafir olarak çalışır.
  */
-class FirebaseApi(private val http: Call.Factory) {
-
-    val apiKey: String = BuildConfig.FIREBASE_API_KEY
-    val projectId: String = BuildConfig.FIREBASE_PROJECT_ID
+class FirebaseApi(
+    private val http: Call.Factory,
+    val apiKey: String = BuildConfig.FIREBASE_API_KEY,
+    val projectId: String = BuildConfig.FIREBASE_PROJECT_ID,
+) {
     val configured: Boolean get() = apiKey.isNotBlank() && projectId.isNotBlank()
 
     private val json = "application/json; charset=utf-8".toMediaType()
@@ -273,6 +274,42 @@ class FirebaseApi(private val http: Call.Factory) {
         )
         val arr = requestArray("$docsBase:runQuery", q, token)
         return (0 until arr.length()).mapNotNull { arr.getJSONObject(it).optJSONObject("document")?.let(::parseDoc) }
+    }
+
+    /** Kimliği [first] ya da sonrası olan üst düzey [collection] belgeleri, kimlik sırasıyla (en fazla [limit]). */
+    suspend fun idsFrom(token: String, collection: String, first: String, limit: Int): List<Doc> {
+        val q = JSONObject().put(
+            "structuredQuery", JSONObject()
+                .put("from", JSONArray().put(JSONObject().put("collectionId", collection)))
+                .put(
+                    "where", JSONObject().put(
+                        "fieldFilter", JSONObject()
+                            .put("field", JSONObject().put("fieldPath", "__name__"))
+                            .put("op", "GREATER_THAN_OR_EQUAL")
+                            .put("value", JSONObject().put("referenceValue", "projects/$projectId/databases/(default)/documents/$collection/$first"))
+                    )
+                )
+                .put("orderBy", JSONArray().put(JSONObject().put("field", JSONObject().put("fieldPath", "__name__")).put("direction", "ASCENDING")))
+                .put("limit", limit)
+        )
+        val arr = requestArray("$docsBase:runQuery", q, token)
+        return (0 until arr.length()).mapNotNull { arr.getJSONObject(it).optJSONObject("document")?.let(::parseDoc) }
+    }
+
+    /**
+     * Sayaç artırma: belge yoksa oluşur, [add] alanları sunucuda o kadar artar, [set] alanları yazılır.
+     * Bilerek hesap jetonu olmadan gider: kimin gönderdiği sunucuda bilinmez. Çağıran istediği an iptal edebilsin
+     * diye istek çalıştırılmadan döner.
+     */
+    fun increment(path: String, add: Map<String, Long>, set: Map<String, String>): Call {
+        val write = JSONObject()
+            .put("update", JSONObject().put("name", "projects/$projectId/databases/(default)/documents/$path").put("fields", encodeFields(set)))
+            .put("updateMask", JSONObject().put("fieldPaths", JSONArray(set.keys.toList())))
+            .put("updateTransforms", JSONArray().apply { add.forEach { (k, v) -> put(JSONObject().put("fieldPath", k).put("increment", encode(v))) } })
+        return http.newCall(
+            Request.Builder().url("$docsBase:commit")
+                .post(JSONObject().put("writes", JSONArray().put(write)).toString().toRequestBody(json)).build(),
+        )
     }
 
     /** [field] > [after] olan belgeler, eskiden yeniye (en fazla [limit]). */

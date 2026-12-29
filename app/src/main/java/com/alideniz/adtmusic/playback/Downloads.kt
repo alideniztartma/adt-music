@@ -148,6 +148,7 @@ class DownloadTracker(
     private val lyricsGate = kotlinx.coroutines.sync.Semaphore(3)
 
     fun download(song: Song) {
+        context.container.usage.feature(com.alideniz.adtmusic.core.UsageFeature.DOWNLOAD)
         scope.launch {
             dao.ensureSong(song)
             val request = DownloadRequest.Builder(song.id, MediaStack.uriFor(song.id))
