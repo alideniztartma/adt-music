@@ -1,0 +1,12 @@
+API 30 öykünücüler False aracı True
+== misafir
+kurulum Performing Streamed Install
+Success
+kurulum Performing Streamed Install
+Success
+  ✓ misafir servis yok 
+  ✓ misafir bağlantı açmaz 
+  ✓ jeton alınmaz 
+çökme yok: misafir
+SONUÇ TEMİZ
+ntfy olayları []
