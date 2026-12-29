@@ -87,6 +87,12 @@ class Settings(context: Context) {
     /** "system", "light" veya "dark" */
     /** "system", "light", "dark" ya da "love" (Love: gece/gündüz sisteme uyar) */
     val theme = Pref("theme", "system")
+    /** Love açılmadan önceki tema: arkadaş sayfasından kapatınca ona dönülür. */
+    private val themeBeforeLove = Pref("theme_before_love", "system")
+    fun toggleLove() {
+        if (theme.value == "love") theme.set(themeBeforeLove.value.takeIf { it != "love" } ?: "system")
+        else { themeBeforeLove.set(theme.value); theme.set("love") }
+    }
     /** Sevgilim olarak işaretlenen arkadaşla birlikte dinlerken Love teması kendiliğinden açılsın */
     val loveAuto = Pref("love_auto", true)
     /** Love temasında ekranda arada süzülen kalpler ve beğenince kalp patlaması. */

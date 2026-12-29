@@ -735,7 +735,7 @@ fun FriendScreen(friendUid: String) {
                     AdtIcons.More, "Diğer",
                     {
                         val isLoved = friendUid in lovedSet
-                        ui.show(SheetSpec.FriendMenu(name, isLoved, onLoved = {
+                        ui.show(SheetSpec.FriendMenu(name, isLoved, app.settings.theme.value == "love", onTheme = { app.settings.toggleLove() }, onLoved = {
                             app.listen.setLoved(friendUid, !isLoved, name)
                             if (!isLoved && !reduceMotion) burstKey++
                         }, onRemove = { askRemove() }))

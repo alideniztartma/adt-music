@@ -750,6 +750,8 @@ private fun FriendMenuContent(spec: SheetSpec.FriendMenu, ui: AppUi) {
         if (spec.loved) AdtIcons.HeartFilled else AdtIcons.Heart, if (spec.loved) "Sevgilim işaretini kaldır" else "Sevgilim olarak işaretle",
         { ui.dismiss(); spec.onLoved() }, tint = if (spec.loved) AdtTheme.colors.accent else AdtTheme.colors.ink,
     )
+    // Love teması yalnızca işaretlenen kişinin menüsünde: tek dokunuşla açılır, yine tek dokunuşla eski temaya döner
+    if (spec.loved) SheetItem(AdtIcons.Palette, if (spec.loveTheme) "Love temasını kapat" else "Love temasını aç", { ui.dismiss(); spec.onTheme() })
     SheetItem(AdtIcons.Trash, "Arkadaşlıktan çıkar", { spec.onRemove() })
 }
 

@@ -203,6 +203,21 @@ class SocialScreenshotTest {
         assertFalse(cloud.has(ProfileCards.showPath("ben")))
     }
 
+    /** Sevgilim diye işaretlenen: gül kart, Bizim şarkımız ve isteyince Love teması yeni profilde de durur; öbür arkadaş sade kalır. */
+    @Test fun lovedNewProfile() { try { app.listen.setLoved("ada", true, "Ada"); moreHistory(); liveAda(); shot("g1-sevgilim-yeni", "friend:ada") { assertTrue(loveMarks() > 0); assertTrue(rule.onAllNodes(hasText("BİZİM ŞARKIMIZ")).fetchSemanticsNodes().isNotEmpty()) } } finally { app.listen.setLoved("ada", false) } }
+    @Test fun lovedNewProfileTheme() { app.settings.theme.set("love"); try { app.listen.setLoved("ada", true, "Ada"); moreHistory(); liveAda(); shot("g2-sevgilim-love", "friend:ada") } finally { app.listen.setLoved("ada", false) } }
+    @Test fun lovedNewProfileDown() { app.settings.theme.set("love"); try { app.listen.setLoved("ada", true, "Ada"); moreHistory(); liveAda(); shot("g3-sevgilim-alt", "friend:ada") { scrollBy(900f); settle(8) } } finally { app.listen.setLoved("ada", false) } }
+    @Test fun othersStayPlain() { try { app.listen.setLoved("mert", true, "Mert"); moreHistory(); liveAda(); shot("g4-oburleri-sade", "friend:ada") { assertEquals(0, loveMarks()) } } finally { app.listen.setLoved("mert", false) } }
+
+    @Test fun loveThemeFromMenu() {
+        app.settings.theme.set("dark")
+        try {
+            app.listen.setLoved("ada", true, "Ada")
+            shot("g5-sevgilim-menu", "friend:ada") { tap("Diğer"); settle(14); tap("Love temasını aç"); settle(14); assertEquals("love", app.settings.theme.value); tap("Diğer"); settle(14) }
+            app.settings.toggleLove(); assertEquals("dark", app.settings.theme.value)
+        } finally { app.listen.setLoved("ada", false) }
+    }
+
     /** Çalan şarkı 15 sn sonra arkadaşın okuduğu belgeye düşer; kapatınca kalkar. */
     @Test fun nowPlayingReachesFriend() {
         val end = System.currentTimeMillis() + 45_000

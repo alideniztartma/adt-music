@@ -75,7 +75,7 @@ sealed interface SheetSpec {
     /** Profilde sabitlenmiş liste: şarkıları gösterir, çalar, kendi listelerine ekletir. */
     data class SharedList(val name: String, val owner: String, val songs: List<Song>) : SheetSpec
     /** Arkadaş sayfasının ⋯ menüsü. [loved]: Sevgilim diye işaretli mi (yalnızca bu telefonda). */
-    data class FriendMenu(val name: String, val loved: Boolean, val onLoved: () -> Unit, val onRemove: () -> Unit) : SheetSpec
+    data class FriendMenu(val name: String, val loved: Boolean, val loveTheme: Boolean, val onLoved: () -> Unit, val onTheme: () -> Unit, val onRemove: () -> Unit) : SheetSpec
     data class Confirm(
         val title: String,
         val message: String,
