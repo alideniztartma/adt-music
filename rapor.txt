@@ -1,0 +1,45 @@
+Performing Streamed Install
+Success
+şema (5,) ['id', 'title', 'artist', 'thumbnail', 'duration', 'artistUrl', 'likedAt', 'playCount', 'lastPlayedAt', 'totalPlayMs', 'addedAt']
+exo tabloları ['android_metadata', 'ExoPlayerVersions', 'ExoPlayerCacheIndex6f70c6f007e0b91', 'ExoPlayerDownloads', 'ExoPlayerCacheFileMetadata6f70c6f007e0b91', 'ExoPlayerCacheIndex6855cd45b4314f65', 'ExoPlayerCacheFileMetadata6855cd45b4314f65'] uid 6855cd45b4314f65
+klip boyları {}
+ffmpeg 0 
+alarm sesi açık mı: - STREAM_ALARM:
+   Muted: false
+   Muted Internally: false
+   Min: 1
+Failed to write while dumping service audio: Broken pipe
+
+KURULDU: ['tag=*walarm*:com.alideniz.adtmusic.WAKE_RING', 'tag=*walarm*:com.alideniz.adtmusic.WAKE_RING'] {"on":true,"h":7,"m":0,"days":[],"id":"sample00000","title":"Gece Vapuru","artist":"Lale Sokağı","cover":"file:\/\/\/data\/data\/com.alideniz.adtmusic\/files\/k\/0.png","sec":150,"gentle":true}
+çökme yok: alarm kurma
+sonraki alarm: Tue 7:00 AM ['Next alarm clock information:', 'triggerTime=2026-12-29 07:00:00.000', 'triggerTime=2026-12-29 07:00:00.000']
+süreç: 6265 ekran: ['mWakefulness=Asleep']
+SAAT 07:00: Tue Dec 29 07:00:06 UTC 2026 servis True üstte topResumedActivity=ActivityRecord{797340d u0 com.alideniz.adtmusic/.WakeActivity t10} ses ['AudioPlaybackConfiguration piid:151 deviceId:2 type:android.media.AudioTrack u/pid:10192/6265 state:started attr:AudioAttributes: usage=USAGE_ALARM content=CONTENT_TYPE_M'] ekran: ['mWakefulness=Awake']
+alarm bir kez miydi: {"on":false,"h":7,"m":0,"days":[],"id":"sample00000","title":"Gece Vapuru","artist":"Lale Sokağı","cover":"file:\/\/\/data\/data\/com.alideniz.adtmusic\/files\/k\/0.png","sec":150,"gentle":true} ['*walarm*:com.alideniz.adtmusic.WAKE_RING']
+çökme yok: alarm çalma
+ERTELE: servis False ['tag=*walarm*:com.alideniz.adtmusic.WAKE_SNOOZED', 'tag=*walarm*:com.alideniz.adtmusic.WAKE_SNOOZED', '*walarm*:com.alideniz.adtmusic.WAKE_RING'] yok
+ERTELENEN ÇALDI: False yok
+  BULUNAMADI: Kapat
+KAPAT: servis False ['tag=*walarm*:com.alideniz.adtmusic.WAKE_SNOOZED', 'tag=*walarm*:com.alideniz.adtmusic.WAKE_SNOOZED', '*walarm*:com.alideniz.adtmusic.WAKE_RING'] ses []
+çökme yok: ertele ve kapat
+GÜNLÜ: {"on":true,"h":7,"m":0,"days":[1,2,3,4,5],"id":"sample00000","title":"Gece Vapuru","artist":"Lale Sokağı","cover":"file:\/\/\/data\/data\/com.alideniz.adtmusic\/files\/k\/0.png","sec":150,"gentle":true} ['tag=*walarm*:com.alideniz.adtmusic.WAKE_RING', 'tag=*walarm*:com.alideniz.adtmusic.WAKE_RING', '*walarm*:com.alideniz.adtmusic.WAKE_SNOOZED', '*walarm*:com.alideniz.adtmusic.WAKE_SNOOZED']
+KULLANIRKEN: True ActivityRecord{c4a9813 u0 com.google.android.apps.nexuslauncher/.NexusLauncherActivity t7} {"on":true,"h":7,"m":0,"days":[1,2,3,4,5],"id":"sample00000","title":"Gece Vapuru","artist":"Lale Sokağı","cover":"file:\/\/\/data\/data\/com.alideniz.adtmusic\/files\/k\/0.png","sec":150,"gentle":true}
+bildirimden kapat: False yarına kuruldu mu: ['tag=*walarm*:com.alideniz.adtmusic.WAKE_RING', 'tag=*walarm*:com.alideniz.adtmusic.WAKE_RING', '*walarm*:com.alideniz.adtmusic.WAKE_SNOOZED', '*walarm*:com.alideniz.adtmusic.WAKE_SNOOZED']
+çökme yok: bildirimli alarm
+DEVAM: servis False çalma ('PLAYING(3)', '21474') yok
+çökme yok: devam et
+durdurunca: []
+AÇILIŞTAN SONRA: ['tag=*walarm*:com.alideniz.adtmusic.WAKE_RING', 'tag=*walarm*:com.alideniz.adtmusic.WAKE_RING']
+çökme yok: açılış
+yedek kuruldu: ['tag=*walarm*:com.alideniz.adtmusic.WAKE_RING', 'tag=*walarm*:com.alideniz.adtmusic.WAKE_RING']
+YEDEK SES: True ['AudioPlaybackConfiguration piid:183 deviceId:2 type:android.media.MediaPlayer u/pid:10192/7912 state:started attr:AudioAttributes: usage=USAGE_ALARM content=CONTENT_TYPE_'] topResumedActivity=ActivityRecord{da2906d u0 com.alideniz.adtmusic/.WakeActivity t13}
+kapandı: True
+çökme yok: yedek ses
+alarm sesi önce: content://media/internal/audio/media/135?title=Cesium&canonical=1
+OKUNAMAYAN SES, yine çalıyor mu: True ['AudioPlaybackConfiguration piid:191 deviceId:2 type:android.media.MediaPlayer u/pid:10192/8364 state:started attr:AudioAttributes: usage=USAGE_ALARM content=CONTENT_TYPE_']
+ERTELENDİ: False ['tag=*walarm*:com.alideniz.adtmusic.WAKE_SNOOZED', 'tag=*walarm*:com.alideniz.adtmusic.WAKE_SNOOZED', '*walarm*:com.alideniz.adtmusic.WAKE_RING'] ['android.title=String (Alarm ertelendi)', 'android.text=String (Saat 07:10 olunca yine çalacak)']
+durdurunca: []
+AÇINCA GERİ KURULDU: ['tag=*walarm*:com.alideniz.adtmusic.WAKE_SNOOZED', 'tag=*walarm*:com.alideniz.adtmusic.WAKE_SNOOZED'] ['android.title=String (Alarm ertelendi)', 'android.text=String (Saat 07:10 olunca yine çalacak)']
+VAZGEÇ: ['type=RTC_WAKEUP tag=*walarm*:com.alideniz.adtmusic.WAKE_SNOOZED'] []
+ÇALMAMALI: False []
+çökme yok: erteleme
