@@ -1,0 +1,33 @@
+Performing Streamed Install
+Success
+şema (5,) ['id', 'title', 'artist', 'thumbnail', 'duration', 'artistUrl', 'likedAt', 'playCount', 'lastPlayedAt', 'totalPlayMs', 'addedAt']
+exo tabloları ['android_metadata', 'ExoPlayerVersions', 'ExoPlayerCacheIndex4afd5b47d263ab81', 'ExoPlayerDownloads', 'ExoPlayerCacheIndex3aba1cc274ca3d84', 'ExoPlayerCacheFileMetadata4afd5b47d263ab81', 'ExoPlayerCacheFileMetadata3aba1cc274ca3d84'] uid 3aba1cc274ca3d84
+klip boyları {}
+ffmpeg 0 
+  BULUNAMADI: Portakal Bahçesi
+0 Rüzgâr Gülü, Kuzey Işığı, null ('PLAYING(3)', '65353') bellek 83
+1 Rüzgâr Gülü, Kuzey Işığı, null ('PLAYING(3)', '128176') bellek 83
+2 Portakal Bahçesi, Asi Kıyısı, null ('PLAYING(3)', '32540') bellek 85
+3 Portakal Bahçesi, Asi Kıyısı, null ('PLAYING(3)', '89146') bellek 67
+4 Portakal Bahçesi, Asi Kıyısı, null ('PLAYING(3)', '151736') bellek 68
+5 Işıklar Sönünce, Şehir Uykusu, null ('PLAYING(3)', '47339') bellek 67
+6 Işıklar Sönünce, Şehir Uykusu, null ('PLAYING(3)', '98165') bellek 64
+7 Yarım Kalan Mektup ve Eski Bir Fotoğraf, Ada Rüzgârı, null ('PLAYING(3)', '14562') bellek 67
+8 Yarım Kalan Mektup ve Eski Bir Fotoğraf, Ada Rüzgârı, null ('PLAYING(3)', '65371') bellek 64
+9 Yarım Kalan Mektup ve Eski Bir Fotoğraf, Ada Rüzgârı, null ('PLAYING(3)', '128150') bellek 64
+kilit çalarken ["PARTIAL_WAKE_LOCK              'ExoPlayer:WakeLockManager' ACQ=-3m25s857ms LONG (uid=10192"]
+ekran kapalı 127 sonrası (durmalı): ('PLAYING(3)', '14544') kilit ["PARTIAL_WAKE_LOCK              'ExoPlayer:WakeLockManager' ACQ=-3m40s990ms LONG (uid=10192"] işlemci % (1.7, 0.0)
+126 (çalmalı): ('PLAYING(3)', '119142')
+dönünce: AKIYOR (262) çalma ('PLAYING(3)', '137456') -> ('PLAYING(3)', '137456')
+çökme yok: üç kat
+ANR 0, atlanan []
+  BULUNAMADI: Yarım Kalan
+  BULUNAMADI: Kapak
+sözler ekranı 0 AKIYOR (1385) çalma ('PLAYING(3)', '18278') -> ('PLAYING(3)', '24319') bellek 90
+sözler ekranı 1 AKIYOR (1309) çalma ('PLAYING(3)', '45511') -> ('PLAYING(3)', '48560') bellek 89
+sözler ekranı 2 AKIYOR (1451) çalma ('PLAYING(3)', '69785') -> ('PLAYING(3)', '75905') bellek 73
+sözler ekranı 3 AKIYOR (1648) çalma ('PLAYING(3)', '94233') -> ('PLAYING(3)', '100335') bellek 73
+sözler ekranı 4 AKIYOR (1386) çalma ('PLAYING(3)', '120410') -> ('PLAYING(3)', '123474') bellek 69
+sözler ekranı 5 AKIYOR (1430) çalma ('PLAYING(3)', '144715') -> ('PLAYING(3)', '150800') bellek 69
+çökme yok: sözler uzun
+ANR 0, atlanan []
