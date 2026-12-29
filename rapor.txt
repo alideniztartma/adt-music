@@ -1,0 +1,8 @@
+Performing Streamed Install
+Success
+şema (5,) ['id', 'title', 'artist', 'thumbnail', 'duration', 'artistUrl', 'likedAt', 'playCount', 'lastPlayedAt', 'totalPlayMs', 'addedAt']
+exo tabloları ['android_metadata', 'ExoPlayerVersions', 'ExoPlayerCacheIndex790ce2894a74e691', 'ExoPlayerDownloads', 'ExoPlayerCacheFileMetadata790ce2894a74e691', 'ExoPlayerCacheIndex519bedd4e202313e', 'ExoPlayerCacheFileMetadata519bedd4e202313e'] uid 519bedd4e202313e
+klip boyları {}
+ffmpeg 0 
+  BULUNAMADI: Kütüphane
+  BULUNAMADI: Şarkıyı tahmin et
