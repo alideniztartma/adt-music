@@ -81,7 +81,8 @@ internal fun premiumShape(min: Dp = 22.dp): RoundedCornerShape = when {
 // ================================================================== profil kartı
 
 /**
- * Arkadaşın büyük profil kartı. [loved] ise zemin gül renginde ve iki avatarın arasında kalp durur
+ * Arkadaşın büyük profil kartı: yalnızca onun resmi, kendi profil sayfamızdaki gibi.
+ * [loved] (Sevgilim diye işaretli) ise zemin gül renginde, iki avatar yan yana ve aralarında kalp durur
  * ([showBadge] yanlışken kalp henüz "uçuyor" demektir, gösterilmez). [onBadgePlaced]: kalbin ekrandaki yeri.
  */
 @Composable
@@ -117,7 +118,8 @@ fun FriendHero(
             val k = t?.value ?: 0f
             val a = (k * 2 * PI).toFloat()
             val blobs = if (loved) listOf(LoveRoseNight to 0.55f, Blush to 0.35f, Color(0xFFFF7A59) to 0.25f)
-            else (tone ?: c.accent).let { listOf(it to if (tone != null) 0.42f else 0.22f, it to if (tone != null) 0.26f else 0.12f, c.ink to 0.05f) }
+            else if (tone != null) listOf(tone to 0.42f, tone to 0.26f, c.ink to 0.05f)
+            else listOf(c.ink to 0.08f, c.ink to 0.05f, c.ink to 0.03f) // renk seçmediyse nötr: çalan şarkının rengi karta vurmasın
             blobs.forEachIndexed { i, (col, alpha) ->
                 val ph = a + i * 2.1f
                 val cx = size.width * (0.5f + 0.38f * cos(ph))
@@ -129,24 +131,26 @@ fun FriendHero(
             drawRect(Brush.verticalGradient(listOf(Color.White.copy(alpha = if (loved) 0.14f else 0.06f), Color.Transparent), 0f, size.height * 0.35f))
         }
         Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            val av = 92.dp
-            Box(contentAlignment = Alignment.Center) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    // Ben solda, arkadaş sağda (üstte çizilir: çevrimiçi noktası örtülmesin)
-                    Ringed(av, if (loved) Color.White.copy(alpha = 0.85f) else c.paper) { UserAvatar(myName, myAvatar, av, beside = name) }
-                    Ringed(av, if (loved) Color.White.copy(alpha = 0.85f) else c.paper, Modifier.offset(x = (-20).dp)) { UserAvatar(name, friendAvatar, av, online = online) }
+            if (loved) {
+                val av = 92.dp
+                Box(contentAlignment = Alignment.Center) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        // Ben solda, arkadaş sağda (üstte çizilir: çevrimiçi noktası örtülmesin)
+                        Ringed(av, if (loved) Color.White.copy(alpha = 0.85f) else c.paper) { UserAvatar(myName, myAvatar, av, beside = name) }
+                        Ringed(av, if (loved) Color.White.copy(alpha = 0.85f) else c.paper, Modifier.offset(x = (-20).dp)) { UserAvatar(name, friendAvatar, av, online = online) }
+                    }
+                    // İki avatarın kesiştiği yerde kalp
+                    Box(Modifier.offset(x = (-10).dp, y = 30.dp).size(40.dp).onGloballyPositioned { onBadgePlaced(it.boundsInRoot().center) }, contentAlignment = Alignment.Center) {
+                        // Yerine oturunca yaylanarak büyür (biraz taşıp geri gelir)
+                        val shown by animateFloatAsState(
+                            if (loved && showBadge) 1f else 0f,
+                            if (loved && showBadge) spring(dampingRatio = 0.35f, stiffness = 420f) else tween(180),
+                            label = "badge",
+                        )
+                        if (shown > 0.01f) Box(Modifier.graphicsLayer { scaleX = shown; scaleY = shown; alpha = shown.coerceIn(0f, 1f) }) { HeartBadge(40.dp) }
+                    }
                 }
-                // İki avatarın kesiştiği yerde kalp
-                Box(Modifier.offset(x = (-10).dp, y = 30.dp).size(40.dp).onGloballyPositioned { onBadgePlaced(it.boundsInRoot().center) }, contentAlignment = Alignment.Center) {
-                    // Yerine oturunca yaylanarak büyür (biraz taşıp geri gelir)
-                    val shown by animateFloatAsState(
-                        if (loved && showBadge) 1f else 0f,
-                        if (loved && showBadge) spring(dampingRatio = 0.35f, stiffness = 420f) else tween(180),
-                        label = "badge",
-                    )
-                    if (shown > 0.01f) Box(Modifier.graphicsLayer { scaleX = shown; scaleY = shown; alpha = shown.coerceIn(0f, 1f) }) { HeartBadge(40.dp) }
-                }
-            }
+            } else Ringed(104.dp, c.paper) { UserAvatar(name, friendAvatar, 104.dp, online = online) }
             Spacer(Modifier.height(16.dp))
             Txt(name, AdtTheme.type.headline, color = fg, maxLines = 1)
             if (!subtitle.isNullOrBlank()) Txt(subtitle, AdtTheme.type.caption, color = sub, maxLines = 1)

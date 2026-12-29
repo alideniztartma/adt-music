@@ -129,6 +129,31 @@ class SocialScreenshotTest {
     @Test fun friend() = shot("a3-arkadas", "friend:ada")
     @Test fun friendDark() { app.settings.theme.set("dark"); shot("a4-arkadas-koyu", "friend:ada") }
     @Test fun chat() = shot("a5-sohbet", "chat:ada")
+
+    // ---- arkadaş sayfası sevgili gibi durmasın: kalp ve çift görünüm yalnızca "Sevgilim" işaretlenince
+    private fun pink() { app.settings.theme.set("dark"); app.settings.pureBlack.set(true); app.settings.dynamicColor.set(false); app.settings.accentColor.set(0xFFC46B84.toInt()) }
+    private fun loveMarks() = rule.onAllNodes(hasContentDescription("sevgilim", substring = true, ignoreCase = true) or hasContentDescription("kalp", substring = true, ignoreCase = true) or
+        hasText("sevgilim", substring = true, ignoreCase = true) or hasText("❤", substring = true)).fetchSemanticsNodes().size
+    @Test fun friendPlain() { pink(); shot("d1-arkadas-sade", "friend:ada") { assertEquals(0, loveMarks()) } }
+    @Test fun friendPlainLoveTheme() { app.settings.theme.set("love"); shot("d2-arkadas-love-temasi", "friend:ada") { assertEquals(0, loveMarks()) } }
+    @Test fun friendMenu() { pink(); shot("d3-arkadas-menu", "friend:ada") { tap("Diğer"); settle(16) } }
+    @Test fun friendMarkedLoved() {
+        try { shot("d4-sevgilim", "friend:ada") { tap("Diğer"); settle(12); tap("Sevgilim olarak işaretle"); settle(40); assertTrue("ada" in app.listen.loved.value) } }
+        finally { app.listen.setLoved("ada", false) }
+    }
+    @Test fun chatPlainThumb() = shot("d5-sohbet-sade", "chat:ada") { rule.onAllNodes(hasContentDescription("Beğeni gönder")).onFirst().assertExists() }
+    @Test fun listeningPlain() {
+        app.listen.startHosting(pair, "ada", "Ada")
+        waitFor { runBlocking { app.social.readLive(pair) }?.song != null }
+        Thread.sleep(600)
+        FakeCloud.signIn(app, "ada", "Ada"); runBlocking { app.social.writeGuest(pair, "joined", 0) }; FakeCloud.signIn(app, "ben", "Deniz")
+        app.listen.wake()
+        waitFor { app.listen.session.value?.guest == "joined" }
+        try { shot("d6-birlikte-sade", "friend:ada") { tap("Nota gönder"); settle(6) } }
+        finally { app.listen.stop(silent = true) }
+    }
+    @Test fun mixtapeMatch() = shot("d7-mixtape-zevk", "friend:ada") { tap("Mixtape"); settle(24); tap("Müzik zevkinizi tam ekranda gör"); settle(20) }
+
     @Test fun chatDark() { app.settings.theme.set("dark"); shot("a6-sohbet-koyu", "chat:ada") }
     @Test fun mixtape() = shot("a7-mixtape", "friend:ada") { tap("Mixtape"); settle(24) }
     // ---- profil

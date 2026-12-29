@@ -310,7 +310,7 @@ object Insights {
         percent >= 78 -> "Aynı kaseti paylaşıyorsunuz"
         percent >= 65 -> "Zevkleriniz çok yakın"
         percent >= 52 -> "İyi bir karışım"
-        else -> "Birbirinizi keşfedin"
+        else -> "Farklı zevkler, yeni şarkılar"
     }
 
     /**
