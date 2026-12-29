@@ -1,0 +1,132 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.alideniz.adtmusic.shots.SocialScreenshotTest" tests="78" skipped="0" failures="1" errors="0" timestamp="2026-12-29T19:16:45.470Z" hostname="runnervmee2he" time="218.793">
+  <properties/>
+  <testcase name="lovedNewProfile" classname="com.alideniz.adtmusic.shots.SocialScreenshotTest" time="9.638">
+    <failure message="java.lang.AssertionError" type="java.lang.AssertionError">java.lang.AssertionError
+	at org.junit.Assert.fail(Assert.java:87)
+	at org.junit.Assert.assertTrue(Assert.java:42)
+	at org.junit.Assert.assertTrue(Assert.java:53)
+	at com.alideniz.adtmusic.shots.SocialScreenshotTest.lovedNewProfile$lambda$26(SocialScreenshotTest.kt:207)
+	at com.alideniz.adtmusic.shots.SocialScreenshotTest.shot(SocialScreenshotTest.kt:119)
+	at com.alideniz.adtmusic.shots.SocialScreenshotTest.shot$default(SocialScreenshotTest.kt:116)
+	at com.alideniz.adtmusic.shots.SocialScreenshotTest.lovedNewProfile(SocialScreenshotTest.kt:207)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.internal.runners.statements.RunBefores.evaluate(RunBefores.java:26)
+	at androidx.compose.ui.test.junit4.AndroidComposeTestRule$apply$1$evaluate$1.invoke(AndroidComposeTestRule.android.kt:272)
+	at androidx.compose.ui.test.junit4.AndroidComposeTestRule$apply$1$evaluate$1.invoke(AndroidComposeTestRule.android.kt:271)
+	at androidx.compose.ui.test.AndroidComposeUiTestEnvironment$AndroidComposeUiTestImpl.withDisposableContent(ComposeUiTest.android.kt:505)
+	at androidx.compose.ui.test.AndroidComposeUiTestEnvironment$runTest$1$1$1$1$1$1.invoke(ComposeUiTest.android.kt:333)
+	at androidx.compose.ui.test.AndroidComposeUiTestEnvironment.withComposeIdlingResource(ComposeUiTest.android.kt:385)
+	at androidx.compose.ui.test.AndroidComposeUiTestEnvironment.access$withComposeIdlingResource(ComposeUiTest.android.kt:219)
+	at androidx.compose.ui.test.AndroidComposeUiTestEnvironment$runTest$1$1$1$1$1.invoke(ComposeUiTest.android.kt:332)
+	at androidx.compose.ui.test.AndroidComposeUiTestEnvironment.withWindowRecomposer(ComposeUiTest.android.kt:359)
+	at androidx.compose.ui.test.AndroidComposeUiTestEnvironment.access$withWindowRecomposer(ComposeUiTest.android.kt:219)
+	at androidx.compose.ui.test.AndroidComposeUiTestEnvironment$runTest$1$1$1$1.invoke(ComposeUiTest.android.kt:331)
+	at androidx.compose.ui.test.AndroidComposeUiTestEnvironment.withTestCoroutines(ComposeUiTest.android.kt:372)
+	at androidx.compose.ui.test.AndroidComposeUiTestEnvironment.access$withTestCoroutines(ComposeUiTest.android.kt:219)
+	at androidx.compose.ui.test.AndroidComposeUiTestEnvironment$runTest$1$1$1.invoke(ComposeUiTest.android.kt:330)
+	at androidx.compose.ui.test.IdlingStrategy.withStrategy(IdlingStrategy.android.kt:52)
+	at androidx.compose.ui.test.AndroidComposeUiTestEnvironment$runTest$1$1.invoke(ComposeUiTest.android.kt:329)
+	at androidx.compose.ui.test.IdlingResourceRegistry.withRegistry(IdlingResourceRegistry.jvm.kt:155)
+	at androidx.compose.ui.test.AndroidComposeUiTestEnvironment$runTest$1.invoke(ComposeUiTest.android.kt:328)
+	at androidx.compose.ui.test.ComposeRootRegistry.withRegistry(ComposeRootRegistry.android.kt:146)
+	at androidx.compose.ui.test.AndroidComposeUiTestEnvironment.runTest(ComposeUiTest.android.kt:327)
+	at androidx.compose.ui.test.junit4.AndroidComposeTestRule$apply$1.evaluate(AndroidComposeTestRule.android.kt:271)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.robolectric.RobolectricTestRunner$HelperTestRunner$1.evaluate(RobolectricTestRunner.java:502)
+	at org.robolectric.internal.SandboxTestRunner$2.lambda$evaluate$2(SandboxTestRunner.java:285)
+	at org.robolectric.internal.bytecode.Sandbox.lambda$runOnMainThread$0(Sandbox.java:104)
+	at java.base/java.util.concurrent.FutureTask.run(FutureTask.java:264)
+	at java.base/java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1136)
+	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:635)
+	at java.base/java.lang.Thread.run(Thread.java:840)
+	Suppressed: org.robolectric.android.internal.AndroidTestEnvironment$UnExecutedRunnablesException: Main looper has queued unexecuted runnables. This might be the cause of the test failure. You might need a shadowOf(Looper.getMainLooper()).idle() call.
+</failure>
+  </testcase>
+  <testcase name="chatDuelWaiting" classname="com.alideniz.adtmusic.shots.SocialScreenshotTest" time="3.479"/>
+  <testcase name="showProfileDark" classname="com.alideniz.adtmusic.shots.SocialScreenshotTest" time="3.176"/>
+  <testcase name="favorites" classname="com.alideniz.adtmusic.shots.SocialScreenshotTest" time="3.382"/>
+  <testcase name="friendDark" classname="com.alideniz.adtmusic.shots.SocialScreenshotTest" time="2.539"/>
+  <testcase name="friendMenu" classname="com.alideniz.adtmusic.shots.SocialScreenshotTest" time="3.012"/>
+  <testcase name="friendRich" classname="com.alideniz.adtmusic.shots.SocialScreenshotTest" time="3.128"/>
+  <testcase name="nowPlayingReachesFriend" classname="com.alideniz.adtmusic.shots.SocialScreenshotTest" time="20.629"/>
+  <testcase name="friendPlainLoveTheme" classname="com.alideniz.adtmusic.shots.SocialScreenshotTest" time="2.392"/>
+  <testcase name="friendRichDark" classname="com.alideniz.adtmusic.shots.SocialScreenshotTest" time="2.64"/>
+  <testcase name="hostingWritesNextAndSeesGuest" classname="com.alideniz.adtmusic.shots.SocialScreenshotTest" time="0.978"/>
+  <testcase name="liveProfile" classname="com.alideniz.adtmusic.shots.SocialScreenshotTest" time="2.349"/>
+  <testcase name="chatDuelDone" classname="com.alideniz.adtmusic.shots.SocialScreenshotTest" time="2.348"/>
+  <testcase name="friendRequestIsAccepted" classname="com.alideniz.adtmusic.shots.SocialScreenshotTest" time="20.098"/>
+  <testcase name="friend" classname="com.alideniz.adtmusic.shots.SocialScreenshotTest" time="2.304"/>
+  <testcase name="showcaseRoundTrip" classname="com.alideniz.adtmusic.shots.SocialScreenshotTest" time="0.127"/>
+  <testcase name="loveThemeFromMenu" classname="com.alideniz.adtmusic.shots.SocialScreenshotTest" time="3.925"/>
+  <testcase name="mixtapes" classname="com.alideniz.adtmusic.shots.SocialScreenshotTest" time="3.449"/>
+  <testcase name="showFriendPhotoDark" classname="com.alideniz.adtmusic.shots.SocialScreenshotTest" time="2.336"/>
+  <testcase name="offlineEditWaits" classname="com.alideniz.adtmusic.shots.SocialScreenshotTest" time="0.071"/>
+  <testcase name="friendWithCard" classname="com.alideniz.adtmusic.shots.SocialScreenshotTest" time="2.294"/>
+  <testcase name="showcasePick" classname="com.alideniz.adtmusic.shots.SocialScreenshotTest" time="3.281"/>
+  <testcase name="favoritesPick" classname="com.alideniz.adtmusic.shots.SocialScreenshotTest" time="3.13"/>
+  <testcase name="showFriendOrder" classname="com.alideniz.adtmusic.shots.SocialScreenshotTest" time="2.278"/>
+  <testcase name="showFriendPhoto" classname="com.alideniz.adtmusic.shots.SocialScreenshotTest" time="2.284"/>
+  <testcase name="cardsLoadAtSignedInStart" classname="com.alideniz.adtmusic.shots.SocialScreenshotTest" time="0.088"/>
+  <testcase name="coverChoice" classname="com.alideniz.adtmusic.shots.SocialScreenshotTest" time="3.143"/>
+  <testcase name="weekPick" classname="com.alideniz.adtmusic.shots.SocialScreenshotTest" time="2.853"/>
+  <testcase name="friends" classname="com.alideniz.adtmusic.shots.SocialScreenshotTest" time="2.194"/>
+  <testcase name="friendScrolled" classname="com.alideniz.adtmusic.shots.SocialScreenshotTest" time="2.249"/>
+  <testcase name="friendRichSmall" classname="com.alideniz.adtmusic.shots.SocialScreenshotTest" time="2.826"/>
+  <testcase name="showList" classname="com.alideniz.adtmusic.shots.SocialScreenshotTest" time="2.829"/>
+  <testcase name="weekAndBadgesReachFriend" classname="com.alideniz.adtmusic.shots.SocialScreenshotTest" time="0.076"/>
+  <testcase name="profile" classname="com.alideniz.adtmusic.shots.SocialScreenshotTest" time="2.261"/>
+  <testcase name="duelIsAnsweredOnce" classname="com.alideniz.adtmusic.shots.SocialScreenshotTest" time="0.129"/>
+  <testcase name="duelRoundTrip" classname="com.alideniz.adtmusic.shots.SocialScreenshotTest" time="0.096"/>
+  <testcase name="liveProfileDark" classname="com.alideniz.adtmusic.shots.SocialScreenshotTest" time="2.548"/>
+  <testcase name="duelIntro" classname="com.alideniz.adtmusic.shots.SocialScreenshotTest" time="2.947"/>
+  <testcase name="chat" classname="com.alideniz.adtmusic.shots.SocialScreenshotTest" time="2.238"/>
+  <testcase name="showProfile" classname="com.alideniz.adtmusic.shots.SocialScreenshotTest" time="2.52"/>
+  <testcase name="favoritesStopAtTen" classname="com.alideniz.adtmusic.shots.SocialScreenshotTest" time="0.069"/>
+  <testcase name="friendInvites" classname="com.alideniz.adtmusic.shots.SocialScreenshotTest" time="2.295"/>
+  <testcase name="profileDark" classname="com.alideniz.adtmusic.shots.SocialScreenshotTest" time="2.257"/>
+  <testcase name="profileEdit" classname="com.alideniz.adtmusic.shots.SocialScreenshotTest" time="2.651"/>
+  <testcase name="profileRich" classname="com.alideniz.adtmusic.shots.SocialScreenshotTest" time="2.461"/>
+  <testcase name="friendWithCardDark" classname="com.alideniz.adtmusic.shots.SocialScreenshotTest" time="2.175"/>
+  <testcase name="liveFriend" classname="com.alideniz.adtmusic.shots.SocialScreenshotTest" time="2.224"/>
+  <testcase name="lovedNewProfileTheme" classname="com.alideniz.adtmusic.shots.SocialScreenshotTest" time="2.246"/>
+  <testcase name="settingsCard" classname="com.alideniz.adtmusic.shots.SocialScreenshotTest" time="2.185"/>
+  <testcase name="listeningPlain" classname="com.alideniz.adtmusic.shots.SocialScreenshotTest" time="3.227"/>
+  <testcase name="lovedNewProfileDown" classname="com.alideniz.adtmusic.shots.SocialScreenshotTest" time="2.509"/>
+  <testcase name="accountPage" classname="com.alideniz.adtmusic.shots.SocialScreenshotTest" time="2.868"/>
+  <testcase name="sections" classname="com.alideniz.adtmusic.shots.SocialScreenshotTest" time="3.108"/>
+  <testcase name="recommend" classname="com.alideniz.adtmusic.shots.SocialScreenshotTest" time="2.582"/>
+  <testcase name="liveFriendSmall" classname="com.alideniz.adtmusic.shots.SocialScreenshotTest" time="2.456"/>
+  <testcase name="mixtapeMatch" classname="com.alideniz.adtmusic.shots.SocialScreenshotTest" time="3.913"/>
+  <testcase name="cardReachesFriendAndHides" classname="com.alideniz.adtmusic.shots.SocialScreenshotTest" time="0.062"/>
+  <testcase name="mixtape" classname="com.alideniz.adtmusic.shots.SocialScreenshotTest" time="3.037"/>
+  <testcase name="liveRoundTrip" classname="com.alideniz.adtmusic.shots.SocialScreenshotTest" time="0.068"/>
+  <testcase name="profileEmpty" classname="com.alideniz.adtmusic.shots.SocialScreenshotTest" time="2.187"/>
+  <testcase name="profileSmall" classname="com.alideniz.adtmusic.shots.SocialScreenshotTest" time="2.126"/>
+  <testcase name="favReactions" classname="com.alideniz.adtmusic.shots.SocialScreenshotTest" time="0.076"/>
+  <testcase name="othersStayPlain" classname="com.alideniz.adtmusic.shots.SocialScreenshotTest" time="2.201"/>
+  <testcase name="friendEmpty" classname="com.alideniz.adtmusic.shots.SocialScreenshotTest" time="2.151"/>
+  <testcase name="friendPlain" classname="com.alideniz.adtmusic.shots.SocialScreenshotTest" time="2.146"/>
+  <testcase name="friendSmall" classname="com.alideniz.adtmusic.shots.SocialScreenshotTest" time="2.12"/>
+  <testcase name="chatPlainThumb" classname="com.alideniz.adtmusic.shots.SocialScreenshotTest" time="2.173"/>
+  <testcase name="friendsDark" classname="com.alideniz.adtmusic.shots.SocialScreenshotTest" time="2.132"/>
+  <testcase name="chatDark" classname="com.alideniz.adtmusic.shots.SocialScreenshotTest" time="2.156"/>
+  <testcase name="profileBadgesHidden" classname="com.alideniz.adtmusic.shots.SocialScreenshotTest" time="2.441"/>
+  <testcase name="profileEditEnd" classname="com.alideniz.adtmusic.shots.SocialScreenshotTest" time="3.164"/>
+  <testcase name="friendMarkedLoved" classname="com.alideniz.adtmusic.shots.SocialScreenshotTest" time="4.046"/>
+  <testcase name="liveReachesFriendAndHides" classname="com.alideniz.adtmusic.shots.SocialScreenshotTest" time="0.067"/>
+  <testcase name="liveFriendDark" classname="com.alideniz.adtmusic.shots.SocialScreenshotTest" time="2.173"/>
+  <testcase name="liveFriendDown" classname="com.alideniz.adtmusic.shots.SocialScreenshotTest" time="2.463"/>
+  <testcase name="libraryAvatar" classname="com.alideniz.adtmusic.shots.SocialScreenshotTest" time="2.52"/>
+  <testcase name="duelNew" classname="com.alideniz.adtmusic.shots.SocialScreenshotTest" time="2.937"/>
+  <testcase name="homeWeeks" classname="com.alideniz.adtmusic.shots.SocialScreenshotTest" time="2.854"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>
