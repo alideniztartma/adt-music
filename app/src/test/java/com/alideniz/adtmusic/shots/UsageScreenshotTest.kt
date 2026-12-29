@@ -39,7 +39,7 @@ import org.robolectric.annotation.GraphicsMode
 import java.io.File
 import java.time.LocalDate
 
-/** Kullanım sayıları: ilk açılıştaki kart, ayardaki düğme ve geliştiricinin sayfası. */
+/** Kullanım sayıları: ayardaki düğme ve geliştiricinin sayfası. */
 @RunWith(AndroidJUnit4::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [34], qualifiers = "w393dp-h852dp-xhdpi")
@@ -74,24 +74,17 @@ class UsageScreenshotTest {
         app.player.showForTest(PlayerUiState(connected = true, isPlaying = true, current = s[0], index = 0, queue = s, shuffle = false, repeatMode = Player.REPEAT_MODE_OFF, hasNext = true, hasPrevious = true, playWhenReady = true, order = s.indices.toList()), Progress(80_000, 212_000, 140_000))
     }
 
-    @Test fun card() {
+    /** Hiçbir yerde kart ya da bildirim yok; ayar açık gelir. */
+    @Test fun noCard() {
         playing()
-        shot("u1-kart") { assertTrue(there("Kullanım isimsiz sayılıyor")) }
-        assertTrue(app.usage.notice.value)
-    }
-    @Test fun cardDark() { app.settings.theme.set("dark"); shot("u2-kart-koyu") }
-
-    /** Tamam: kart gider, bir daha çıkmaz. Ayar açık kalır. */
-    @Test fun cardOk() = shot("u3-kart-tamam") {
-        tap("TAMAM"); settle(10)
-        assertFalse(there("Kullanım isimsiz sayılıyor")); assertFalse(app.usage.notice.value); assertTrue(app.settings.usageStats.value)
+        shot("u1-kart-yok") { assertFalse(there("isimsiz")); assertTrue(app.settings.usageStats.value) }
     }
 
-    /** Ayarı aç: gizlilik bölümü açılır, düğme kapatır. */
-    @Test fun cardToSettings() = shot("u4-ayar") {
-        tap("AYARI AÇ"); settle(14)
-        assertTrue(there("Kullanım sayılarını gönder"))
-        take("u4a-ayar-acik")
+    @Test fun welcomeLine() { app.account.onboarded = false; shot("u2-karsilama") { assertTrue(there("Kullanım isimsiz sayılır")) } }
+
+    /** Ayardaki düğme ve altındaki satır; düğme kapatır. */
+    @Test fun setting() = shot("u4-ayar", "settings:gizlilik") {
+        assertTrue(there("isimsiz sayılır")); take("u4a-ayar-acik")
         tap("Kullanım sayılarını gönder"); settle(4); assertFalse(app.settings.usageStats.value)
     }
 
@@ -106,19 +99,19 @@ class UsageScreenshotTest {
             )
         }
     }
-    private fun owner() { app.usage.closeNotice(); FakeCloud.signIn(app, "ali", "Ali Deniz") }
+    private fun owner() { FakeCloud.signIn(app, "ali", "Ali Deniz") }
     private fun openReport() { tap("Ayarlar"); settle(12); tap("Güncelleme ve hakkında"); settle(10); repeat(5) { tap("Sürüm"); settle(1) }; settle(4); tap("Uygulamanın kullanımı"); settle(20) }
 
     @Test fun report() { owner(); fill(); shot("u5-rapor") { openReport(); assertTrue(there("ayrı kişi")); assertTrue(app.usage.reportOpened) } }
     @Test fun reportDark30() { owner(); fill(); app.settings.theme.set("dark"); shot("u6-rapor-koyu") { openReport(); tap("30 gün"); settle(6); tap("Dinleme") } }
     @Test fun report90() { owner(); fill(); shot("u6b-rapor-90") { openReport(); tap("90 gün") } }
     @Test fun reportLower() { owner(); fill(); shot("u7-rapor-alt") { openReport(); rule.onAllNodes(hasScrollToIndexAction()).onFirst().performSemanticsAction(SemanticsActions.ScrollToIndex) { it(5) } } }
-    @Test fun reportEmpty() { owner(); shot("u8-rapor-bos") { openReport(); assertTrue(there("Bu dönemde sayı yok")) } }
+    @Test fun reportEmpty() { owner(); app.settings.usageStats.set(false); shot("u8-rapor-bos") { openReport(); assertTrue(there("Bu dönemde sayı yok")) } }
     @Test fun reportDenied() { owner(); fill(); cloud.denyStats = true; shot("u9-rapor-izin-yok") { openReport(); assertTrue(there("Bu sayfa geliştiriciye özel")); assertFalse(app.usage.reportOpened) } }
 
     /** Sayılar buluta gerçekten toplam olarak yazılıyor. */
     @Test fun countsReachCloud() {
-        shot("u10-kart-gidince") { tap("TAMAM") }
+        shot("u10-acilis")
         val end = System.currentTimeMillis() + 5_000
         while (!cloud.has("stats/${LocalDate.now()}") && System.currentTimeMillis() < end) { shadowOf(Looper.getMainLooper()).idle(); Thread.sleep(40) }
         assertEquals(1, cloud.count("stats"))

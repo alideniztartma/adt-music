@@ -271,7 +271,7 @@ try:
     adb("root"); time.sleep(3); adb("wait-for-device")
     sh("settings put system screen_off_timeout 1800000"); sh("wm dismiss-keyguard"); sh("settings put global hide_error_dialogs 1"); time.sleep(45); sh("settings put secure show_ime_with_hard_keyboard 0")
     BOLUM = os.environ.get("BOLUM", "")
-    HIZLI = BOLUM in ("ek", "eski25", "iki", "uc", "uyan", "ekb", "ikb", "ekc", "ikc", "oyun", "gz", "sayi") or os.path.exists(os.path.join(os.path.dirname(__file__), "hizli"))
+    HIZLI = BOLUM in ("ek", "eski25", "iki", "uc", "uyan", "ekb", "ikb", "ekc", "ikc", "oyun", "gz", "sayi", "kart") or os.path.exists(os.path.join(os.path.dirname(__file__), "hizli"))
     if HIZLI:
         yaz(adb("install", "-r", ESKI if BOLUM == "eski25" else YENI, timeout=240).strip()); sh(f"pm grant {PKG} android.permission.POST_NOTIFICATIONS")
         ac(); time.sleep(6); ayar_koy("adt_settings", AYAR); ayar_koy("adt_account", ['<boolean name="onboarded" value="true" />']); veri_koy(); indirme_koy(12 if BOLUM == "oyun" else 2)
@@ -294,6 +294,7 @@ try:
         ac(); time.sleep(3); gercek("yeni"); cokme("yeni gerçek çalma")
         for t in ("dark",):
             ayar_koy("adt_settings", [a.replace(">light<", f">{t}<") for a in AYAR]); gez("koyu"); oynatici("koyu"); cokme("koyu")
+    if BOLUM == "kart": exec(open(os.path.join(os.path.dirname(__file__), "b_kart.py")).read())
     if BOLUM == "sayi": exec(open(os.path.join(os.path.dirname(__file__), "b_sayi.py")).read())
     _ek = next((x + ".py" for x in ("buyuk", "dayanik", "yalniz") if os.path.exists(os.path.join(os.path.dirname(__file__), x))), "ek.py")
     if BOLUM in ("", "ek", "eski25", "iki", "uc", "uyan", "ekb", "ikb", "ekc", "ikc", "oyun", "gz"): exec(open(os.path.join(os.path.dirname(__file__), _ek)).read()) if os.path.exists(os.path.join(os.path.dirname(__file__), "ek.py")) else None

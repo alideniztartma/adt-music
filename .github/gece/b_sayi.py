@@ -22,19 +22,16 @@ def gonder(): bekletme(); ac(); time.sleep(8); dur()
 def cal(sn):
     dokun("Kütüphane", True, 1.5); dokun("İndirilenler", bekle=2); dokun("Gece Vapuru", bekle=sn)
 def bugun(): return sh("date +%Y-%m-%d").strip()
-kart = lambda: bul("Kullanım isimsiz sayılıyor") is not None
+kart = lambda: bul("isimsiz") is not None or bul("TAMAM", True) is not None
 
 istek("", "DELETE") if False else None
 urllib.request.urlopen(urllib.request.Request("http://127.0.0.1:8080/emulator/v1/projects/demo-adt/databases/(default)/documents", method="DELETE"))
 oldur(); sh(f"rm -f {DATA}/shared_prefs/adt_usage.xml"); G = bugun(); yaz("gün", G)
 
-# 1) ilk açılış: kart çıkar, kart görünmeden sunucuya bir şey gitmez
-ac(); time.sleep(2); bak("kart görünmeden veri yok", sunucu() == {}, sunucu()); time.sleep(6)
-bak("kart ilk açılışta çıktı", kart()); resim("s-01-kart"); bak("uygulamayı engellemiyor", dokun("Ara", True, 2)); geri_klavye(); bak("kart sekme değişince de duruyor", kart()); resim("s-02-kart-ara")
-dokun("Ana sayfa", True, 1.5); dur(); s = sunucu(); d = s.get(G, {})
-bak("kart görününce 1 kişi yazıldı", d.get("people") == 1 and d.get("gap") == {"g31": 1} and d.get("opens", 0) >= 1, d)
-bak("kimlik alanı yok", set(d) <= {"people", "fresh", "opens", "plays", "min", "crash", "err", "limit", "gap", "app", "os", "feat", "gapKey", "appKey", "osKey"}, sorted(d)); bak("başka belge yok", set(s) == {G})
-ac(); time.sleep(4); dokun("TAMAM", True, 1.5); bak("Tamam kartı kapattı", not kart()); oldur(); ac(); time.sleep(7); bak("kart bir daha çıkmadı", not kart()); bak("ayar açık", 'usage_stats" value="false"' not in ayar())
+# 1) ilk açılış: hiçbir kart ya da bildirim yok, sayma ayara bağlı başlar
+ac(); time.sleep(8); resim("s-01-ilk"); bak("ilk açılışta kart yok", not kart()); dokun("Ara", True, 2); geri_klavye(); resim("s-02-ara"); bak("Ara'da da yok", not kart())
+bak("sistem bildirimi yok", PKG not in sh("dumpsys notification --noredact | grep 'NotificationRecord'")); dokun("Ana sayfa", True, 1.5); dur(); s = sunucu(); d = s.get(G, {})
+bak("1 kişi yazıldı", d.get("people") == 1 and d.get("gap") == {"g31": 1} and d.get("opens", 0) >= 1, d); bak("başka belge yok", set(s) == {G})
 
 # 2) dinleme ve özellikler
 cal(66); sh("input tap 400 2010"); time.sleep(2); dokun("Sözler", True, 3); resim("s-03-sozler"); sh("input keyevent 127"); time.sleep(2)
@@ -60,9 +57,8 @@ p = tercih(); bak("ayar kapalı", 'usage_stats" value="false"' in ayar()); bak("
 cal(10); dur(); oldur(); ac(); time.sleep(8); cal(6); dur(); ac("--es shortcut cok"); time.sleep(3); oldur(); ac(); time.sleep(8); dur(); adb("logcat", "-c")
 bak("kapalıyken hiçbir şey gitmedi", sunucu() == once); bak("kapalıyken telefonda da birikmedi", 'name="days"' not in tercih()); bak("kapalıyken kart yok", not kart())
 
-# 7) karttan ayara gidip hemen kapatma: hiç veri gitmez
-oldur(); sh(f"rm -f {DATA}/shared_prefs/adt_usage.xml"); ayar_koy("adt_settings", AYAR); once = sunucu(); ac(); time.sleep(7); dokun("AYARI AÇ", True, bekle=3); resim("s-06-karttan-ayara"); dokun("Kullanım sayılarını gönder", True, 1.5); dur(); oldur(); ac(); time.sleep(8); dur()
-bak("karttan kapatan hiç sayılmadı", sunucu() == once and 'usage_stats" value="false"' in ayar()); bak("kapatınca kart da gitti", not kart())
+# 7) karşılama ekranında tek satır bilgi
+oldur(); ayar_koy("adt_account", []); ac(); time.sleep(6); resim("s-06-karsilama"); bak("karşılamada satır var", bul("Kullanım isimsiz sayılır") is not None); ayar_koy("adt_account", ['<boolean name="onboarded" value="true" />'])
 
 # 8) toplamlar sayfası: sıradan hesap göremez, tanımlı hesap görür
 b64 = lambda o: base64.urlsafe_b64encode(json.dumps(o).encode()).decode().rstrip("=")
