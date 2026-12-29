@@ -190,7 +190,7 @@ private fun ClipLoop(
         val listener = object : Player.Listener {
             override fun onVideoSizeChanged(size: VideoSize) { video = size }
             override fun onRenderedFirstFrame() { drawn = true }
-            override fun onPlayerError(error: PlaybackException) { failed = true }
+            override fun onPlayerError(error: PlaybackException) { failed = true; android.util.Log.e("ADTKLIP", "klip hatası", error) }
         }
         try {
             p.trackSelectionParameters = p.trackSelectionParameters.buildUpon()
@@ -236,6 +236,7 @@ private fun ClipLoop(
         if (!ready) ready = true
         if (frames.size >= 4) {
             bars = ClipLook.bars(frames, LOOK_W, LOOK_H)
+            android.util.Log.i("ADTKLIP", "bant $bars hareket " + frames.zipWithNext { a, b -> ClipLook.change(a, b) })
             if (!ClipLook.moves(frames)) { failed = true; app.clips.markStill(song.id) }
         }
     }
