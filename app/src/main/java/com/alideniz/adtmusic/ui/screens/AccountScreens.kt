@@ -290,7 +290,7 @@ private fun AccountDetails(user: FirebaseApi.Session) {
                             .onFailure { app.toast(cloudMessage(it)) }
                     }
                 },
-                LibraryEntry(AdtIcons.Incognito, "Şifreni değiştir", "E-postana bağlantı gönderilir") {
+                LibraryEntry(AdtIcons.Lock, "Şifreni değiştir", "E-postana bağlantı gönderilir") {
                     ui.show(SheetSpec.Confirm("Şifre bağlantısı gönderilsin mi?", "${user.email} adresine şifreni değiştireceğin bir bağlantı gider. Bu telefonda oturumun kapanabilir, yeni şifrenle yeniden girersin.", "Gönder") {
                         app.appScope.launch {
                             runCatching { app.account.resetPassword(user.email) }
