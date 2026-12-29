@@ -75,6 +75,8 @@ class PlaybackService : MediaLibraryService() {
     private var radioLoading = false
     private var playStartedAt = 0L
     private var currentId: String? = null
+    /** Çalan şarkı kullanım sayılarına yazıldı mı: sıraya konunca değil, sesi gelince sayılır. */
+    private var usageCounted = true
     private val searchResults = mutableMapOf<String, List<Song>>()
 
     /** Arabada gösterilen son listeler (en yenisi sonda): seçilen şarkının hangi listeden olduğu bunlardan anlaşılır. */
@@ -282,7 +284,8 @@ class PlaybackService : MediaLibraryService() {
             retriedFor = null
             if (mediaItem == null) return
             currentId = mediaItem.mediaId
-            if (player.isPlaying) playStartedAt = SystemClock.elapsedRealtime()
+            usageCounted = false
+            if (player.isPlaying) { playStartedAt = SystemClock.elapsedRealtime(); countUsage() }
             val song = mediaItem.toSong()
             // Kuyruk değişti ama çalma başlamadıysa (ör. açılışta kaldığın yeri geri yükleme) dinlenmiş sayma
             val countPlay = !(reason == Player.MEDIA_ITEM_TRANSITION_REASON_PLAYLIST_CHANGED && !player.playWhenReady)
@@ -292,7 +295,6 @@ class PlaybackService : MediaLibraryService() {
                     val now = System.currentTimeMillis()
                     c.dao.markPlayed(song.id, now)
                     c.dao.insertHistory(HistoryEntity(songId = song.id, playedAt = now))
-                    c.usage.played()
                     // Hesap açıksa dinleme öbür cihaza da geçsin (en fazla 2 dakikada bir eşitlenir)
                     if (c.account.signedIn) c.appScope.launch { c.account.autoSync() }
                 }
@@ -353,6 +355,7 @@ class PlaybackService : MediaLibraryService() {
             if (isPlaying) {
                 failStreak = 0
                 playStartedAt = SystemClock.elapsedRealtime()
+                countUsage()
             } else {
                 flushPlayTime()
                 saveQueue()
@@ -387,6 +390,12 @@ class PlaybackService : MediaLibraryService() {
      */
     private fun record(block: suspend () -> Unit) {
         c.appScope.launch { recordLock.withLock { runCatching { block() } } }
+    }
+
+    private fun countUsage() {
+        if (usageCounted) return
+        usageCounted = true
+        if (!c.settings.pauseHistory.value) c.usage.played()
     }
 
     private fun flushPlayTime() {
