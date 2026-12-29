@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.alideniz.adtmusic.shots.LoveScreenshotTest" tests="3" skipped="0" failures="0" errors="0" timestamp="2026-12-29T18:40:57.466Z" hostname="runnervmee2he" time="1.446">
+  <properties/>
+  <testcase name="heroLoved" classname="com.alideniz.adtmusic.shots.LoveScreenshotTest" time="0.267"/>
+  <testcase name="burstFrames" classname="com.alideniz.adtmusic.shots.LoveScreenshotTest" time="1.039"/>
+  <testcase name="hero" classname="com.alideniz.adtmusic.shots.LoveScreenshotTest" time="0.14"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>
