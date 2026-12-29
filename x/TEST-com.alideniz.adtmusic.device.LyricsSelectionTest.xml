@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.alideniz.adtmusic.device.LyricsSelectionTest" tests="3" skipped="0" failures="0" errors="0" timestamp="2026-12-29T02:34:14.111Z" hostname="ip-10-0-135-156" time="0.107">
+  <properties/>
+  <testcase name="belirsizSureVeFarkliSurumDuzMetinKullanir" classname="com.alideniz.adtmusic.device.LyricsSelectionTest" time="0.057"/>
+  <testcase name="otomatikAramadaYanlisSarkiyaBakilmazVeDogruSenkronSecilir" classname="com.alideniz.adtmusic.device.LyricsSelectionTest" time="0.026"/>
+  <testcase name="uzakTamEslesmeYerineDogrudakiSenkronAranir" classname="com.alideniz.adtmusic.device.LyricsSelectionTest" time="0.024"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>
