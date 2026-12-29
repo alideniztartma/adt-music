@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.alideniz.adtmusic.device.ClipsTest" tests="5" skipped="0" failures="0" errors="0" timestamp="2026-12-29T01:51:45.215Z" hostname="runnervmee2he" time="0.174">
+  <properties/>
+  <testcase name="aramaYanitiOkunur" classname="com.alideniz.adtmusic.device.ClipsTest" time="0.041"/>
+  <testcase name="kapatilanKlipGeriGelmez" classname="com.alideniz.adtmusic.device.ClipsTest" time="0.038"/>
+  <testcase name="videoOlanSarkininKlibiKendisi" classname="com.alideniz.adtmusic.device.ClipsTest" time="0.032"/>
+  <testcase name="ceviriYanitiOkunur" classname="com.alideniz.adtmusic.device.ClipsTest" time="0.024"/>
+  <testcase name="dusukPildeOynamaz" classname="com.alideniz.adtmusic.device.ClipsTest" time="0.039"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[Intent = Intent { act=android.intent.action.BATTERY_CHANGED (has extras) }; Matching wrappers: []
+Intent = Intent { act=android.intent.action.BATTERY_CHANGED (has extras) }; Matching wrappers: []
+Intent = Intent { act=android.intent.action.BATTERY_CHANGED (has extras) }; Matching wrappers: []
+]]></system-err>
+</testsuite>
