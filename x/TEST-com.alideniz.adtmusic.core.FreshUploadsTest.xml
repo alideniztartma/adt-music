@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.alideniz.adtmusic.core.FreshUploadsTest" tests="7" skipped="0" failures="0" errors="0" timestamp="2026-12-29T01:19:17.624Z" hostname="runnervmee2he" time="0.002">
+  <properties/>
+  <testcase name="sonGorulenSilinirseEskilerYeniSayilmaz" classname="com.alideniz.adtmusic.core.FreshUploadsTest" time="0.0"/>
+  <testcase name="ilkBakistaBildirimYok" classname="com.alideniz.adtmusic.core.FreshUploadsTest" time="0.0"/>
+  <testcase name="eskiKayitBiciminde" classname="com.alideniz.adtmusic.core.FreshUploadsTest" time="0.0"/>
+  <testcase name="hepsiYeniyseIkisi" classname="com.alideniz.adtmusic.core.FreshUploadsTest" time="0.0"/>
+  <testcase name="yeniSarkiBildirilir" classname="com.alideniz.adtmusic.core.FreshUploadsTest" time="0.0"/>
+  <testcase name="degisiklikYoksaBildirimYok" classname="com.alideniz.adtmusic.core.FreshUploadsTest" time="0.0"/>
+  <testcase name="enCokIkiTane" classname="com.alideniz.adtmusic.core.FreshUploadsTest" time="0.0"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>
