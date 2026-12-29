@@ -20,6 +20,8 @@ import com.alideniz.adtmusic.data.Insights
 import com.alideniz.adtmusic.data.Song
 import com.alideniz.adtmusic.data.TasteProfile
 import com.alideniz.adtmusic.data.cloud.LiveState
+import com.alideniz.adtmusic.data.cloud.ProfileCard
+import com.alideniz.adtmusic.data.cloud.ProfileCards
 import com.alideniz.adtmusic.data.cloud.Social
 import com.alideniz.adtmusic.data.db.HistoryEntity
 import com.alideniz.adtmusic.playback.PlaybackService
@@ -127,7 +129,73 @@ class SocialScreenshotTest {
     @Test fun chat() = shot("a5-sohbet", "chat:ada")
     @Test fun chatDark() { app.settings.theme.set("dark"); shot("a6-sohbet-koyu", "chat:ada") }
     @Test fun mixtape() = shot("a7-mixtape", "friend:ada") { tap("Mixtape"); settle(24) }
-    @Test fun profileEdit() = shot("b1-profil", "friends") { tap("DÜZENLE"); settle(12) }
+    // ---- profil
+    private fun fillCard() { app.cards.edit { ProfileCard("Yağmurda yürürken hep aynı liste", 4, listOf(s[0], s[3], s[7], s[9])) }; runBlocking { app.cards.push() } }
+    private fun adaCard() = cloud.put(ProfileCards.friendPath("ada"), *ProfileCard("Sahilde akşam, kulaklıkta deniz", 3, listOf(s[3], s[4], s[8], s[5], s[1]), at = now).forFriends().toList().toTypedArray())
+
+    @Test fun profile() { fillCard(); shot("b0-profil", "profile") }
+    @Test fun profileDark() { app.settings.theme.set("dark"); fillCard(); shot("b0k-profil-koyu", "profile") }
+    @Test fun profileEmpty() = shot("b0b-profil-bos", "profile")
+    @Test fun profileEdit() { fillCard(); shot("b1-profil-duzenle", "profile") { tap("Profili düzenle"); settle(12) } }
+    @Test fun profileEditEnd() { fillCard(); shot("b1b-profil-kim-gorur", "profile") { tap("Profili düzenle"); settle(12); rule.onAllNodes(androidx.compose.ui.test.SemanticsMatcher.keyIsDefined(androidx.compose.ui.semantics.SemanticsActions.ScrollBy)).onFirst().performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.ScrollBy) { it(0f, 4000f) }; settle(16) } }
+    @Test fun favorites() { fillCard(); shot("b4-favoriler", "profile") { tap("DÜZENLE"); settle(12) } }
+    @Test fun favoritesPick() = shot("b5-favori-sec", "profile") {
+        tap("Favori şarkılarını ekle"); settle(16)
+        tap("Gece Vapuru"); settle(4); tap("Kırık Plak"); settle(4)
+        assertEquals(listOf(s[0].id, s[1].id), app.cards.mine.value.favs.map { it.id })
+    }
+    @Test fun accountPage() = shot("b6-hesap", "profile") { tap("Hesap"); settle(12) }
+    @Test fun friendWithCard() { fillCard(); adaCard(); shot("a3b-arkadas-profili", "friend:ada") }
+    @Test fun friendWithCardDark() { app.settings.theme.set("dark"); adaCard(); shot("a4b-arkadas-profili-koyu", "friend:ada") }
+    @Test fun libraryAvatar() = shot("b7-kutuphane", "friends") { rule.onAllNodes(hasText("KÜTÜPHANE") or hasText("Kütüphane")).onFirst().performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick); settle(10) }
+    @Test fun settingsCard() = shot("b8-ayarlar", "settings")
+    @Test @Config(sdk = [34], qualifiers = "w320dp-h640dp-xhdpi", fontScale = 1.3f) fun profileSmall() { fillCard(); shot("b9-profil-kucuk", "profile") }
+    @Test @Config(sdk = [34], qualifiers = "w320dp-h640dp-xhdpi", fontScale = 1.3f) fun friendSmall() { adaCard(); shot("b9b-arkadas-kucuk", "friend:ada") }
+
+    /** İki hesap: Deniz doldurur, Ada görür; gizleyince Ada'nın okuduğu belgeden de kalkar; öbür cihaza geçer. */
+    @Test fun cardReachesFriendAndHides() = runBlocking {
+        fillCard()
+        FakeCloud.signIn(app, "ada", "Ada"); idle()
+        assertTrue(app.cards.mine.value.isEmpty) // hesap değişince öncekinin kartı görünmez
+        val seen = app.cards.of("ben")
+        assertEquals(listOf(s[0].id, s[3].id, s[7].id, s[9].id), seen.favs.map { it.id }); assertEquals("Yağmurda yürürken hep aynı liste", seen.bio)
+        FakeCloud.signIn(app, "ben", "Deniz"); idle()
+        app.cards.edit { it.copy(favs = listOf(it.favs[2], it.favs[0]), showFavs = false) }; app.cards.push()
+        FakeCloud.signIn(app, "ada", "Ada"); idle()
+        assertTrue(app.cards.of("ben").favs.isEmpty())
+        // Deniz'in yeni telefonu: gizli liste kendisine geri gelir
+        FakeCloud.signIn(app, "ben", "Deniz"); idle()
+        app.context.getSharedPreferences("adt_profile_card", 0).edit().clear().commit()
+        app.cards.sync()
+        assertEquals(listOf(s[7].id, s[0].id), app.cards.mine.value.favs.map { it.id }); assertFalse(app.cards.mine.value.showFavs)
+        // Yorum bildirimleri karttan etkilenmez
+        app.social.addComment(s[1], "Bu nakarat!", 1000)
+        FakeCloud.signIn(app, "ada", "Ada"); idle()
+        assertEquals(listOf(s[1].id), app.social.recentCommentsOf("ben").map { it.first.id })
+    }
+
+    /** İnternetsiz değişiklik telefonda durur, sonra gider; öbür cihazdaki daha yeni değişikliği ezmez. */
+    @Test fun offlineEditWaits() = runBlocking {
+        cloud.offline = true
+        app.cards.edit { it.copy(bio = "Uçakta yazdım", favs = listOf(s[2])) }
+        assertTrue(runCatching { app.cards.push() }.isFailure)
+        assertEquals("Uçakta yazdım", app.cards.mine.value.bio)
+        cloud.offline = false
+        app.cards.sync()
+        assertTrue(cloud.has(ProfileCards.friendPath("ben")))
+        cloud.put(ProfileCards.minePath("ben"), *ProfileCard("Bilgisayardan", at = now + 9_000_000).forMe().toList().toTypedArray())
+        cloud.offline = true; app.cards.edit { it.copy(color = 2) }; runCatching { app.cards.push() }; cloud.offline = false
+        app.cards.sync()
+        assertEquals("Bilgisayardan", app.cards.mine.value.bio)
+    }
+
+    @Test fun favoritesStopAtTen() {
+        s.take(10).forEach { assertTrue(app.cards.toggle(it)) }
+        assertFalse(app.cards.toggle(s[10])); assertEquals(10, app.cards.mine.value.favs.size)
+        assertTrue(app.cards.toggle(s[4])); assertTrue(app.cards.toggle(s[10])); assertEquals(s[10].id, app.cards.mine.value.favs.last().id)
+    }
+
+    private fun idle() = shadowOf(Looper.getMainLooper()).idle()
     @Test fun mixtapes() = shot("b2-mixtape-listesi", "friends") { rule.onAllNodes(hasText("KÜTÜPHANE") or hasText("Kütüphane")).onFirst().performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick); settle(10); tap("Mixtape"); settle(20) }
     @Test fun recommend() = shot("b3-oner", "friend:ada") { tap("Şarkı öner"); settle(10) }
     @Test fun friendScrolled() = shot("a8-arkadas-alt", "friend:ada") {

@@ -53,6 +53,9 @@ Sayılar `stats/{gün}` belgelerinde toplanır ve yalnızca `admins` koleksiyonu
 - **Dinleme geçmişi:** `users/{uid}/data/history` belgesinde en yeni 4000 dinleme (sıkıştırılmış). Telefon ve masaüstü
   aynı hesapla giriş yapınca geçmiş, istatistikler ve Wrapped iki cihazda da aynı olur. Bir cihazda geçmiş temizlenirse
   öbüründe de o ana kadarki dinlemeler silinir.
+- **Profil:** ad, kullanıcı adı ve küçük resim `profiles/{uid}` belgesinde. Favori şarkılar, kısa söz ve kart rengi
+  `profiles/{uid}/songs/_kart` içinde; kurallar bunu yalnızca sahibine ve kabul edilmiş arkadaşlarına okutur. Gizlenen favoriler
+  oraya hiç yazılmaz, yalnızca sahibinin okuduğu `users/{uid}/data/profile` belgesinde kalır.
 - **Mixtape (Blend):** `blends/{KOD}` belgesi (en fazla 2 üye). Her üye `blends/{KOD}/taste/{uid}` içine kendi zevk özetini
   (en çok dinlediği 25 şarkı + 15 sanatçı) yazar. Liste iki telefonda da aynı kuralla ve aynı günlük tohumla
   hesaplanır, yani ikisi de aynı listeyi görür. Davet linki: `adtmusic://blend/KOD`.
