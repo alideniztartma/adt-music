@@ -1,0 +1,17 @@
+Performing Streamed Install
+Success
+şema (5,) ['id', 'title', 'artist', 'thumbnail', 'duration', 'artistUrl', 'likedAt', 'playCount', 'lastPlayedAt', 'totalPlayMs', 'addedAt']
+exo tabloları ['android_metadata', 'ExoPlayerVersions', 'ExoPlayerCacheIndex1157d745cc234ae2', 'ExoPlayerDownloads', 'ExoPlayerCacheFileMetadata1157d745cc234ae2', 'ExoPlayerCacheIndex6bdfef9b08fd4d5', 'ExoPlayerCacheFileMetadata6bdfef9b08fd4d5'] uid 1157d745cc234ae2
+gün 2026-12-29
+sürüm 2.9.0
+  TAMAM 2.9.0'da kart vardı
+ÖNCE  {'songs': 72, 'playlists': 5, 'playlist_songs': 40, 'history': 117, 'moments': 1, 'followed_artists': 1, 'lyrics': 1, 'search_history': 1, 'liked': 36, 'plays': 138, 'ayar': {'theme': (None, 'light'), 'corner_style': (None, 'soft'), 'font_scale': ('1.0', None), 'player_style': (None, 'minimal'), 'accent_color': ('-42465', None), 'crossfade_sec': ('3', None)}, 'hesap': False, 'indirme': 2}
+Performing Streamed Install
+Success
+sürüm 2.10.1
+  TAMAM güncelleyince kart yok
+SONRA {'songs': 72, 'playlists': 5, 'playlist_songs': 40, 'history': 117, 'moments': 1, 'followed_artists': 1, 'lyrics': 1, 'search_history': 1, 'liked': 36, 'plays': 138, 'ayar': {'theme': (None, 'light'), 'corner_style': (None, 'soft'), 'font_scale': ('1.0', None), 'player_style': (None, 'minimal'), 'accent_color': ('-42465', None), 'crossfade_sec': ('3', None)}, 'hesap': False, 'indirme': 2}
+  TAMAM veri korundu {}
+çökme yok: güncelleme
+  TAMAM sayma sürüyor {'2026-12-29': {'gapKey': 'g31', 'appKey': 'v2_10_1', 'osKey': 's34', 'app': {'v2_10_1': 1}, 'plays': 1, 'os': {'s34': 1}, 'gap': {'g31': 1}, 'opens': 2, 'fresh': 1, 'people': 1}}
+SONUÇ: HEPSİ TAMAM
