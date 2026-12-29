@@ -69,6 +69,8 @@ Reklam ve reklam takipçisi yok. Hesap açmazsan kütüphanen, dinleme geçmişi
 - **Nerede:** Google Firebase (Firestore). Her internet isteğinde olduğu gibi IP adresin Google'a görünür, sayılara yazılmaz.
 - **Kim görür:** Yalnızca geliştirici. Bunu sunucudaki [kurallar](firestore.rules) sağlar.
 
+**Anında bildirim (2.12 ve sonrası).** Hesabın ve arkadaşın varsa, arkadaşın bir şey gönderince telefonunu Google'ın bildirim servisi (FCM) uyandırır. Araya giren küçük aracı ([push/worker.js](push/worker.js)) arkadaş olduğunuzu kontrol eder. Bildirimin içinde ad, mesaj ya da şarkı yoktur, yalnızca gönderenin hesap numarası vardır; ne geldiğini telefonun kendisi okur. Ayarlar → Bildirimler → *Bildirimler anında gelsin* ile kapanır.
+
 ## Kendin derle
 
 Bilgisayarına bir şey kurman gerekmez; GitHub Actions derler.

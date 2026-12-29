@@ -16,20 +16,25 @@ import android.os.IBinder
 import android.os.PowerManager
 import android.provider.Settings
 import androidx.core.app.NotificationCompat
+import androidx.core.app.NotificationManagerCompat
 import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
+import com.alideniz.adtmusic.AppContainer
 import com.alideniz.adtmusic.MainActivity
 import com.alideniz.adtmusic.R
 import com.alideniz.adtmusic.container
+import com.alideniz.adtmusic.core.InstantRule
 
 /**
- * "Bildirimler her zaman anında" (isteğe bağlı, Ayarlar > Bildirimler).
+ * "Kapalıyken de anında" (Ayarlar > Bildirimler, isteğe bağlı): Google bildirim servisi ([Fcm]) kullanılamayan
+ * telefonlar için. Fcm çalışmaya başlayınca bu servis ve duran bildirimi kendiliğinden kalkar.
  *
  * Müzik çalmıyorken ve uygulama kapalıyken de Push (ntfy.sh) bağlantısının açık kalması için
  * uygulama sürecini ayakta tutan küçük bir ön plan servisi. Kendisi hiçbir iş yapmaz; Push'un
  * dinleme döngüsü süreç yaşadıkça çalışır. Android bunun için bildirim çubuğunda sessiz,
  * küçük bir "açık" bildirimi göstermeyi şart koşar. Bedeli: pil kullanımı biraz artar
- * (bağlantı ~45 sn'de bir kısa bir "hâlâ buradayım" alır).
+ * (bağlantı ~45 sn'de bir kısa bir "hâlâ buradayım" alır). Kime çalışacağını [InstantRule] söyler:
+ * girişi, arkadaşı ya da bildirim izni olmayan birinde hiç açılmaz.
  *
  * Telefon yeniden başlayınca ya da uygulama güncellenince [BootReceiver] servisi geri açar.
  */
@@ -39,13 +44,55 @@ class InstantService : Service() {
         private const val CHANNEL = "adt_instant"
         private const val ID = 4417
 
-        /** Ayar açıksa ve hesap varsa servisi başlatır (ön plandayken ya da açılışta çağrılmalı). */
+        /** Servis ayakta mı. */
+        @Volatile private var up = false
+        /** Başlatma istendi, servis henüz gelmedi. */
+        @Volatile private var asked = false
+
+        private fun wanted(app: AppContainer): Boolean = InstantRule.wanted(
+            setting = app.settings.instantAlways.value && app.settings.instantService.value,
+            fcm = app.fcm.active.value,
+            signedIn = app.account.available && app.account.signedIn,
+            hasFriends = app.push.hasFriends(),
+            canNotify = canNotify(app.context),
+        )
+
+        /** Bildirimler (ve "Arkadaşlar" kanalı) telefonda açık mı. */
+        fun canNotify(ctx: Context): Boolean {
+            if (!NotificationManagerCompat.from(ctx).areNotificationsEnabled()) return false
+            val ch = ctx.getSystemService(NotificationManager::class.java)?.getNotificationChannel(FriendInbox.CHANNEL)
+            return ch == null || ch.importance != NotificationManager.IMPORTANCE_NONE
+        }
+
+        /**
+         * Servisi duruma göre başlatır ya da durdurur; durum aynıysa hiçbir şey yapmaz (kaydırılıp atılan
+         * bildirim her açılışta geri gelmesin). Android 12+ arka planda başlatmaya çoğu zaman izin vermez:
+         * o zaman sessizce geçer, uygulama açılınca başlar.
+         */
         fun sync(ctx: Context) {
             val app = ctx.applicationContext.container
-            val want = app.settings.instantAlways.value && app.account.available && app.account.signedIn
-            val intent = Intent(ctx, InstantService::class.java)
-            if (want) runCatching { ContextCompat.startForegroundService(ctx, intent) }
-            else runCatching { ctx.stopService(intent) }
+            val intent = Intent(app.context, InstantService::class.java)
+            if (wanted(app)) {
+                if (up || asked) return
+                asked = true
+                if (runCatching { ContextCompat.startForegroundService(app.context, intent) }.isFailure) asked = false
+            } else if (up) {
+                // Yeni istenmiş ama daha gelmemiş servis burada durdurulmaz (Android bunu çökme sayar);
+                // gelince durumu kendisi görüp kapanır
+                runCatching { app.context.stopService(intent) }
+            }
+        }
+
+        /** Duran bildirimin telefon ayarını açar: kullanıcı isterse yalnızca onu gizleyebilir. */
+        fun openNoticeSettings(ctx: Context) {
+            runCatching {
+                ctx.startActivity(
+                    Intent(Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS)
+                        .putExtra(Settings.EXTRA_APP_PACKAGE, ctx.packageName)
+                        .putExtra(Settings.EXTRA_CHANNEL_ID, CHANNEL)
+                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                )
+            }
         }
 
         /** Pil kısıtlaması kalkmış mı (yoksa telefon uyurken bağlantı kesilebilir). */
@@ -67,16 +114,24 @@ class InstantService : Service() {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         val app = applicationContext.container
-        if (!app.settings.instantAlways.value || !app.account.signedIn) {
+        // Önce ön plana geç, sonra karar ver: startForegroundService'ten sonra bunu yapmadan duran servis çökme sayılır
+        val type = if (Build.VERSION.SDK_INT >= 34) ServiceInfo.FOREGROUND_SERVICE_TYPE_REMOTE_MESSAGING else 0
+        val ok = runCatching { ServiceCompat.startForeground(this, ID, notification(), type) }.isSuccess
+        asked = false
+        if (!ok || !wanted(app)) {
+            ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
             stopSelf()
             return START_NOT_STICKY
         }
-        val type = if (Build.VERSION.SDK_INT >= 34) ServiceInfo.FOREGROUND_SERVICE_TYPE_REMOTE_MESSAGING else 0
-        val ok = runCatching { ServiceCompat.startForeground(this, ID, notification(), type) }.isSuccess
-        if (!ok) { stopSelf(); return START_NOT_STICKY }
+        up = true
         app.push.start()
-        app.push.reconnect()
         return START_STICKY
+    }
+
+    override fun onDestroy() {
+        up = false
+        asked = false
+        super.onDestroy()
     }
 
     private fun notification(): Notification {
@@ -84,7 +139,7 @@ class InstantService : Service() {
         if (nm.getNotificationChannel(CHANNEL) == null) {
             nm.createNotificationChannel(
                 NotificationChannel(CHANNEL, "Anlık bildirim bağlantısı", NotificationManager.IMPORTANCE_MIN).apply {
-                    description = "Arkadaş davetlerinin uygulama kapalıyken de anında gelmesi için açık duran bağlantı. Sessizdir."
+                    description = "Arkadaşlarından gelenlerin uygulama kapalıyken de hemen düşmesi için açık duran bağlantı. Bunu kapatırsan yalnızca bu bildirim gizlenir."
                     setShowBadge(false)
                 }
             )
@@ -97,13 +152,14 @@ class InstantService : Service() {
         return NotificationCompat.Builder(this, CHANNEL)
             .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle("Anlık bildirimler açık")
-            .setContentText("Arkadaş davetleri uygulama kapalıyken de hemen gelir. Ayarlar > Bildirimler'den kapatabilirsin.")
+            .setContentText("Kapatmak için dokun")
             .setContentIntent(open)
             .setOngoing(true)
             .setSilent(true)
             .setShowWhen(false)
             .setPriority(NotificationCompat.PRIORITY_MIN)
             .setCategory(NotificationCompat.CATEGORY_SERVICE)
+            .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_DEFERRED)
             .build()
     }
 }

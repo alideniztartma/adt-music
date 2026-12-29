@@ -25,6 +25,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.guava.await
 import kotlinx.coroutines.launch
@@ -123,6 +124,9 @@ class PlayerConnection(private val context: Context, private val scope: Coroutin
 
     /** Arayüz ekranda mı: değilse ilerleme yoklanmaz (arka planda boşuna uyandırma olmasın). */
     val uiVisible = MutableStateFlow(false)
+
+    /** Ekran arka plandayken bekler: anında bildirim süreci ayakta tutar, açık kalan sayfa boşuna sorgu yapmasın. */
+    suspend fun awaitVisible() { uiVisible.first { it } }
 
     fun connect() {
         if (controller != null || connecting) return

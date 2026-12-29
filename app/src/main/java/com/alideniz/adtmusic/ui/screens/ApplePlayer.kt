@@ -625,6 +625,7 @@ private fun AppleVolume() {
         while (true) {
             if (!dragging) level = am.getStreamVolume(AudioManager.STREAM_MUSIC) / max.toFloat()
             delay(400)
+            context.container.player.awaitVisible()
         }
     }
     val height by animateDpAsState(if (dragging) 12.dp else 6.dp, spring(dampingRatio = 0.7f), label = "volH")

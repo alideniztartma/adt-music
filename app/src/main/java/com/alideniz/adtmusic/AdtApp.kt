@@ -61,6 +61,7 @@ class AdtApp : Application(), ImageLoaderFactory {
             runCatching { com.alideniz.adtmusic.playback.Watcher.schedule(this@AdtApp) }
             runCatching { com.alideniz.adtmusic.data.cloud.FriendInbox.schedule(this@AdtApp) }
         }
+        runCatching { container.fcm.start() }
         runCatching { container.push.start() }
     }
 
@@ -115,6 +116,8 @@ class AppContainer(val context: Context) {
     val listen = com.alideniz.adtmusic.data.cloud.ListenTogether(this)
     /** Anlık uyandırma (ntfy.sh, ücretsiz): davetler ve birlikte dinleme saniyeler içinde gelsin. */
     val push = com.alideniz.adtmusic.data.cloud.Push(this)
+    /** Uygulama kapalıyken uyandırma (Google bildirim servisi); kurulu değilse push tek başına sürer. */
+    val fcm = com.alideniz.adtmusic.data.cloud.Fcm(this)
 
     /** İsimsiz kullanım sayıları (Ayarlar → Gizlilik'ten kapatılır). */
     val usage = com.alideniz.adtmusic.data.UsageStats(context, settings, account.api, { network.online.value }, appScope)

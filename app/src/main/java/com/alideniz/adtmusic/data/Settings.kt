@@ -75,7 +75,7 @@ class Settings(context: Context) {
         /** Başka telefona taşınması anlamsız ya da yanlış olan ayarlar. */
         val LOCAL_KEYS = setOf(
             "data_month", "data_mobile_bytes", "data_wifi_bytes", "yt_visitor_data", "yt_visitor_at",
-            "bt_auto_play", "instant_always", "offline_lists", "pinned_lists", "seen_news", "seen_wrapped",
+            "bt_auto_play", "instant_always", "instant_service", "offline_lists", "pinned_lists", "seen_news", "seen_wrapped",
             "watcher_cursor", "artist_urls", "artist_last_seen", "last_weekly_notice", "last_update_check",
             "last_queue", "last_index", "last_position", "last_shuffle", "last_repeat", "last_order",
             "wake_alarm", "wake_at", "snooze_at",
@@ -91,8 +91,20 @@ class Settings(context: Context) {
     val loveAuto = Pref("love_auto", true)
     /** Love temasında ekranda arada süzülen kalpler ve beğenince kalp patlaması. */
     val loveHearts = Pref("love_hearts", true)
-    /** Müzik çalmıyorken ve uygulama kapalıyken de davetler anında gelsin (küçük bir ön plan servisiyle) */
-    val instantAlways = Pref("instant_always", false)
+    init {
+        // 2.12: eskiden tek ayar vardı ve sürekli bağlantı demekti. Elle açanda o da açık kalsın.
+        // (İlk açılışta bir kez yazılır; yeni ayarı sonradan açıp kapatmak bunu etkilemez.)
+        if (!prefs.contains("instant_service")) {
+            prefs.edit().putBoolean("instant_service", prefs.getBoolean("instant_always", false)).apply()
+        }
+    }
+    /**
+     * Uygulama kapalıyken de bildirimler anında gelsin (bkz. Fcm). 2.12'den beri açık gelir;
+     * daha önce elle kapatanda "false" yazılıdır, onda kapalı kalır.
+     */
+    val instantAlways = Pref("instant_always", true)
+    /** Google bildirim servisi kullanılamıyorsa sürekli açık bağlantı (duran bildirimle). İsteğe bağlı. */
+    val instantService = Pref("instant_service", false)
     val dynamicColor = Pref("dynamic_color", true)
     /** "high", "normal" veya "low" */
     val audioQuality = Pref("audio_quality", "high")

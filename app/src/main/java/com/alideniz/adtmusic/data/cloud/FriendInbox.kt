@@ -30,19 +30,20 @@ import java.util.concurrent.TimeUnit
 /**
  * Arkadaş bildirimleri (sunucusuz): Firestore'daki davetlere, önerilere, anılara ve
  * arkadaşlık isteklerine bakar, yenileri telefona bildirim olarak düşer.
- * Anlık: arkadaş davet/öneri gönderince Push (ntfy.sh) sinyali gelir, hemen bakılır (uygulama açıkken
- * ya da müzik çalarken). Yedek olarak uygulama açıkken 2 dk'da bir, kapalıyken WorkManager ile ~15 dk'da bir.
+ * Anlık: arkadaş bir şey gönderince Push (ntfy.sh) sinyali gelir, hemen bakılır (kapalıyken [Fcm] uyandırır).
+ * Yedek olarak uygulama açıkken 2 dk'da bir, kapalıyken WorkManager ile ~15 dk'da bir.
  */
 object FriendInbox {
 
-    private const val CHANNEL = "adt_friends"
+    const val CHANNEL = "adt_friends"
     private const val WORK = "adt_friend_inbox"
     private val lock = Mutex()
     private var loopStarted = false
 
     private fun prefs(ctx: Context) = ctx.getSharedPreferences("adt_social", Context.MODE_PRIVATE)
 
-    suspend fun check(ctx: Context) = lock.withLock {
+    /** [only]: yalnızca bu arkadaştan gelenlere bak (bildirim onun için geldi; bütün arkadaşları okumak kota yer). */
+    suspend fun check(ctx: Context, only: String? = null) = lock.withLock {
         val app = ctx.applicationContext.container
         if (!app.account.available || !app.account.signedIn) return@withLock
         // Bildirim izni yoksa hiçbir şeyi "gösterildi" sayma; izin verilince kaybolmasın
@@ -50,18 +51,20 @@ object FriendInbox {
         // Bildirim izni yoksa zamanı yine ilerlet: izin verilince günlerce biriken bildirim yağmasın
         if (Build.VERSION.SDK_INT >= 33 &&
             ContextCompat.checkSelfPermission(ctx, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
-        ) { p.edit().putLong("inbox_at", CloudClock.now()).apply(); return@withLock }
+        ) { if (only == null) p.edit().putLong("inbox_at", CloudClock.now()).apply(); return@withLock }
         val now = CloudClock.now()
         val last = p.getLong("inbox_at", 0L)
-        if (last == 0L) { p.edit().putLong("inbox_at", now).apply(); return@withLock } // ilk kez: eskiler için bildirim yağmasın
+        if (last == 0L && only == null) { p.edit().putLong("inbox_at", now).apply(); return@withLock } // ilk kez: eskiler için bildirim yağmasın
         // 15 dk geriye bakılır (telefon saatleri farklı olabilir); aynı bildirim iki kez gösterilmez
-        val items = runCatching { app.social.inbox(last - 15 * 60_000) }.getOrNull() ?: return@withLock
+        val since = (if (last == 0L) now else last) - 15 * 60_000
+        val items = runCatching { if (only != null) app.social.inboxFrom(only, since) else app.social.inbox(since) }.getOrNull() ?: return@withLock
         val shown = (p.getString("inbox_keys", "") ?: "").split('|').filter { it.isNotEmpty() }.toMutableList()
         val fresh = items.filter { it.key !in shown }
         fresh.take(8).forEach { notify(ctx, it) }
         if (fresh.size > 8) notify(ctx, Social.InboxItem("more-$now", "ADT Music", "+${fresh.size - 8} yeni bildirim daha", "friends"))
         shown += fresh.map { it.key }
-        p.edit().putLong("inbox_at", now).putString("inbox_keys", shown.takeLast(300).joinToString("|")).apply()
+        // Tek arkadaşa bakıldıysa ötekilerin zamanı ilerlemez
+        p.edit().apply { if (only == null) putLong("inbox_at", now) }.putString("inbox_keys", shown.takeLast(300).joinToString("|")).apply()
     }
 
     /** Uygulama açıkken ön planda bakma döngüsü (bir kez başlar). */
@@ -119,6 +122,8 @@ object FriendInbox {
 class InboxWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
     override suspend fun doWork(): Result {
         runCatching { FriendInbox.check(applicationContext) }
+        // Sistem süreci kapattıysa (bellek, üretici kısıtı) anında bildirimi geri getir; izin yoksa sessizce geçer
+        runCatching { InstantService.sync(applicationContext) }
         return Result.success()
     }
 }

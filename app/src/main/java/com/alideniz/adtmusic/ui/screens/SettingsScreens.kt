@@ -819,28 +819,46 @@ fun SettingsScreen() {
                 if (app.account.available) {
                     val instant by s.instantAlways.flow.collectAsState()
                     var batteryOk by remember { mutableStateOf(com.alideniz.adtmusic.data.cloud.InstantService.batteryFree(context)) }
-                    LaunchedEffect(instant) {
-                        while (instant) {
+                    LaunchedEffect(Unit) {
+                        while (true) {
                             batteryOk = com.alideniz.adtmusic.data.cloud.InstantService.batteryFree(context)
                             kotlinx.coroutines.delay(1500)
+                            app.player.awaitVisible()
                         }
                     }
+                    val reachable = app.account.signedIn && app.push.hasFriends()
+                    val fcm by app.fcm.active.collectAsState()
+                    val service by s.instantService.flow.collectAsState()
                     SwitchRow(
-                        "Davetler her zaman anında",
-                        "Müzik çalmıyorken ve uygulama kapalıyken de arkadaş davetleri birkaç saniyede gelir. Bildirim çubuğunda sessiz bir \"açık\" bildirimi durur, pil kullanımı biraz artar. Kapalıyken: uygulama açıksa ya da müzik çalıyorsa anında, değilse en geç ~15 dk.",
+                        "Bildirimler anında gelsin",
+                        "Arkadaşının daveti, mesajı, önerisi, tepkisi ya da yarış sonucu birkaç saniyede gelir. " + when {
+                            !reachable -> "Giriş yapıp ilk arkadaşını ekleyince başlar."
+                            fcm || service -> "Uygulama kapalıyken de. Kapatırsan 15 dakikayı bulabilir."
+                            else -> "Uygulama kapalıysa şimdilik en geç 15 dakikada."
+                        },
                         instant,
                     ) { on ->
-                        if (on && !app.account.signedIn) { app.toast("Önce giriş yap"); return@SwitchRow }
                         s.instantAlways.set(on)
+                        app.appScope.launch { app.fcm.settingChanged() }
                         com.alideniz.adtmusic.data.cloud.InstantService.sync(context)
-                        if (on && !com.alideniz.adtmusic.data.cloud.InstantService.batteryFree(context)) {
-                            com.alideniz.adtmusic.data.cloud.InstantService.askBattery(context)
+                    }
+                    if (instant && reachable && !fcm) SwitchRow(
+                        "Kapalıyken de anında",
+                        "Uygulama arka planda sürekli bağlı kalır. Android bunun için sessiz bir bildirim gösterir, pil biraz daha fazla gider.",
+                        service,
+                    ) { on ->
+                        s.instantService.set(on)
+                        com.alideniz.adtmusic.data.cloud.InstantService.sync(context)
+                    }
+                    if (instant && reachable && !fcm && service) {
+                        if (!batteryOk) NavRow(
+                            "Pil kısıtlamasını kaldır",
+                            "Bildirim yine de geç geliyorsa dene. Telefon bir kez soracak, \"İzin ver\"e dokun.",
+                        ) { com.alideniz.adtmusic.data.cloud.InstantService.askBattery(context) }
+                        NavRow("Duran bildirimi gizle", "Telefonun ayarı açılır; oradan kapat. Arkadaşlarından gelenler yine gelir.") {
+                            com.alideniz.adtmusic.data.cloud.InstantService.openNoticeSettings(context)
                         }
                     }
-                    if (instant && !batteryOk) NavRow(
-                        "Pil kısıtlamasını kaldır",
-                        "Telefon uyurken bağlantının kesilmemesi için gerekli. Sistem bir kez soracak, \"İzin ver\"e dokun.",
-                    ) { com.alideniz.adtmusic.data.cloud.InstantService.askBattery(context) }
                 }
             }
 
@@ -950,7 +968,7 @@ private val SETTINGS_SECTIONS = listOf(
     SettingsCategory("calma", "Çalma ve ses", "Kalite, geçiş, ekolayzer, uyku ve alarm", AdtIcons.Equalizer),
     SettingsCategory("depolama", "İndirme ve depolama", "Önbellek, indirilenler, Wi-Fi", AdtIcons.Download),
     SettingsCategory("kutuphane", "Kütüphane ve yedek", "İstatistik, rozetler, liste aktar, yedekle", AdtIcons.Library),
-    SettingsCategory("bildirimler", "Bildirimler", "Yeni çıkanlar, haftalık özet, davetler", AdtIcons.Comment),
+    SettingsCategory("bildirimler", "Bildirimler", "Yeni çıkanlar, haftalık özet, arkadaşlar", AdtIcons.Comment),
     SettingsCategory("gizlilik", "Gizlilik", "Geçmiş, gizli mod, kullanım sayıları", AdtIcons.Incognito),
     SettingsCategory("hakkinda", "Güncelleme ve hakkında", "Sürüm, güncelleme, kaynak kod", AdtIcons.Info),
 )
@@ -1026,7 +1044,7 @@ internal val SETTINGS_INDEX = listOf(
     "kutuphane" to "Yedekten geri yükle",
     "bildirimler" to "Yeni çıkanlar",
     "bildirimler" to "Haftalık özet",
-    "bildirimler" to "Davetler her zaman anında",
+    "bildirimler" to "Bildirimler anında gelsin",
     "gizlilik" to "Kullanım sayılarını gönder",
     "gizlilik" to "Arama geçmişini kaydet",
     "gizlilik" to "Arama önerileri",

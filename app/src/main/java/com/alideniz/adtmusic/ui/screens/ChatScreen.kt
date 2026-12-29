@@ -231,6 +231,7 @@ fun ChatScreen(friendUid: String) {
         while (true) {
             runCatching { app.social.profile(friendUid, fresh = true) }.getOrNull()?.let { value = it }
             delay(20_000)
+            app.player.awaitVisible()
         }
     }
     val friendName = friend?.display ?: "Arkadaşın"
