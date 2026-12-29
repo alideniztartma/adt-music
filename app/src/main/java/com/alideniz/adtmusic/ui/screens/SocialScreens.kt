@@ -584,13 +584,39 @@ fun FriendScreen(friendUid: String) {
                             }
                         }
                     }
+                    Row(
+                        Modifier.padding(horizontal = 16.dp).padding(top = 10.dp).fillMaxWidth().clip(premiumShape(18.dp)).background(c.surface)
+                            .press(label = "Tahmin yarışı") {
+                                if (inSession) app.toast("Önce birlikte dinlemeyi bitir, sonra yarışın") else ui.navigate(Routes.duel(friendUid))
+                            }.padding(horizontal = 14.dp, vertical = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        AdtIcon(AdtIcons.Guess, null, tint = c.accent, size = 26.dp)
+                        Spacer(Modifier.width(14.dp))
+                        Column(Modifier.weight(1f)) {
+                            Txt("Tahmin yarışı", AdtTheme.type.bodyStrong, maxLines = 1)
+                            Txt("Aynı 10 parça, kim daha çabuk bilecek?", AdtTheme.type.caption, color = c.muted, maxLines = 1)
+                        }
+                        AdtIcon(AdtIcons.ChevronRight, null, tint = c.faint, size = 18.dp)
+                    }
                     if (!inSession) Txt(
                         "Birlikte dinlerken şarkıyı sen seçersin, ${name.tamlayan()} telefonunda da aynı anda çalar.",
                         AdtTheme.type.caption, color = c.muted, modifier = Modifier.padding(horizontal = 20.dp, vertical = 12.dp),
                     )
+                    d.card.weekSong()?.let { w ->
+                        Spacer(Modifier.height(8.dp))
+                        WeekCard(w, "", onClick = { app.player.playRadio(w) }, modifier = Modifier.padding(horizontal = 16.dp), onLongClick = { ui.show(SheetSpec.SongOptions(w)) })
+                        Spacer(Modifier.height(8.dp))
+                    }
                     if (d.card.favs.isNotEmpty()) {
                         Spacer(Modifier.height(16.dp))
-                        FriendFavorites(d.card.favs)
+                        FriendFavorites(d.card.favs, d.f)
+                    }
+                    if (d.card.badges.isNotEmpty()) {
+                        Spacer(Modifier.height(26.dp))
+                        SectionTitle("Rozetleri")
+                        Spacer(Modifier.height(10.dp))
+                        BadgeStrip(d.card.badges)
                     }
                     d.p?.top?.takeIf { it.isNotEmpty() }?.let {
                         Spacer(Modifier.height(24.dp))

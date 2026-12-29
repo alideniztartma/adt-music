@@ -97,6 +97,12 @@ data class ChatMessage(
     val replyId: String? = null,
     val replyText: String = "",
     val replyFrom: String = "",
+    /** Favori şarkına bırakılan tepki. */
+    val fav: Boolean = false,
+    /** Tahmin yarışı daveti ya da yanıtı. */
+    val duel: com.alideniz.adtmusic.core.Duel? = null,
+    /** Yarıştaki şarkıların kapakları. */
+    val duelCovers: Map<String, String> = emptyMap(),
 )
 
 /** Birlikte dinleme durumu: dinletenin o an çaldığı şarkı ve konumu. */
@@ -178,6 +184,10 @@ class Social(private val app: AppContainer) {
     private suspend fun t() = account.token()
 
     companion object {
+        /** Favori şarkıya bırakılabilen ifadeler. */
+        val FAV_REACTIONS = listOf("❤️", "🔥", "😍", "🥹", "💃", "👏")
+        private const val FAV_DAILY = 10
+
         fun pairId(a: String, b: String) = if (a < b) "${a}_$b" else "${b}_$a"
 
         fun cleanUsername(s: String) = s.lowercase()
@@ -585,7 +595,11 @@ class Social(private val app: AppContainer) {
                 out += InboxItem("cmt-${song.id}-$at", "$name beğendiğin şarkıya yorum yazdı", "${song.title}$tag: “${c["t"]}”", "friend:$other")
             }
             if (openChat != f.id) {
-                val newMsgs = runCatching { messagesAfter(f.id, since) }.getOrDefault(emptyList()).filter { it.from != me && it.at > since }
+                val (favs, newMsgs) = runCatching { messagesAfter(f.id, since) }.getOrDefault(emptyList()).filter { it.from != me && it.at > since }.partition { it.fav }
+                // Favori tepkileri: arkadaş başına günde bir bildirim, kaç şarkıya bırakırsa bıraksın
+                favs.lastOrNull()?.let { m ->
+                    out += InboxItem("fav-${f.id}-${m.at / 86_400_000L}", "$name favori şarkına tepki bıraktı", listOfNotNull(m.text.substringAfterLast(' ').takeIf { it in FAV_REACTIONS }, m.song?.title).joinToString(" "), "chat:$other")
+                }
                 if (newMsgs.isNotEmpty()) {
                     val text = newMsgs.takeLast(3).joinToString("\n") { m -> m.text.ifBlank { "🎵 ${m.song?.title ?: "Şarkı"}" } }
                     out += InboxItem("msg-${newMsgs.last().id}", name, text, "chat:$other")
@@ -730,6 +744,8 @@ class Social(private val app: AppContainer) {
         map("reactions").mapValues { it.value as? String ?: "" }.filterValues { it.isNotEmpty() },
         sys = fields["sys"] == true,
         replyId = str("replyId").ifBlank { null }, replyText = str("replyText"), replyFrom = str("replyFrom"),
+        fav = fields["fav"] == true,
+        duel = com.alideniz.adtmusic.core.Duel.from(fields["game"]), duelCovers = com.alideniz.adtmusic.core.Duel.covers(fields["game"]),
     )
 
     suspend fun messages(pair: String, limit: Int = 60): List<ChatMessage> =
@@ -751,6 +767,70 @@ class Social(private val app: AppContainer) {
         ))
         prefsSeen(pair, CloudClock.now())
     }
+
+    // ---- favori şarkıya tepki: sohbete şarkıyla birlikte düşer, aynı şarkıya bir kişiden bir tepki
+
+    private val reactPrefs by lazy { app.context.getSharedPreferences("adt_fav_react", android.content.Context.MODE_PRIVATE) }
+    private fun reactKey(pair: String, songId: String) = "${account.uid}|$pair|$songId"
+
+    /** Arkadaşımın favorilerine bıraktığım tepkiler: şarkı kimliği → emoji. */
+    fun favReactions(pair: String, songs: List<Song>): Map<String, String> =
+        songs.mapNotNull { s -> reactPrefs.getString(reactKey(pair, s.id), null)?.let { s.id to it.substringBefore('|') } }.toMap()
+
+    /** [emoji] null: geri al. Bir arkadaşa günde en çok [FAV_DAILY] yeni tepki; değiştirmek sayılmaz ve yeniden bildirim göndermez. */
+    suspend fun reactToFav(f: Friendship, song: Song, emoji: String?) {
+        val me = uid()
+        val key = reactKey(f.id, song.id)
+        val path = "friends/${f.id}/msgs/fav_${me}_${song.id}"
+        val old = reactPrefs.getString(key, null)
+        if (emoji == null) {
+            api.delete(t(), path)
+            reactPrefs.edit().remove(key).apply()
+            return
+        }
+        val day = "n|$me|${f.id}|${System.currentTimeMillis() / 86_400_000L}"
+        val used = reactPrefs.getInt(day, 0)
+        if (old == null && used >= FAV_DAILY) throw FirebaseApi.CloudException("LIMIT", 429, "Bugünlük bu kadar tepki yeter, yarın devam edersin.")
+        val at = old?.substringAfter('|')?.toLongOrNull() ?: CloudClock.now()
+        api.set(t(), path, song.fields() + mapOf("from" to me, "text" to "Favori şarkın $emoji", "fav" to true, "at" to at))
+        reactPrefs.edit().putString(key, "$emoji|$at").apply { if (old == null) putInt(day, used + 1) }.apply()
+        if (old == null) app.push.ping(f.id, f.other(me), Push.INBOX)
+    }
+
+    // ---- tahmin yarışı
+
+    /** Yarış daveti: oynadığım soruları ve puanımı sohbete bırakır. */
+    suspend fun sendDuel(friendUid: String, d: com.alideniz.adtmusic.core.Duel, cover: (com.alideniz.adtmusic.core.GuessGame.Track) -> String?) {
+        val me = uid()
+        val pair = pairId(me, friendUid)
+        val now = CloudClock.now()
+        api.set(t(), "friends/$pair/msgs/oyun_${me}_$now", mapOf(
+            "from" to me, "at" to now, "game" to d.toMap(cover),
+            "text" to "Şarkı tahmininde yarışalım mı? ${d.total} sorudan ${d.correct} bildim, ${d.score} puan. Sıra sende!",
+        ))
+        prefsSeen(pair, now)
+        app.push.ping(pair, friendUid, Push.INBOX)
+    }
+
+    /** Davete yanıt; belge adı davetten türediği için aynı yarışa ikinci puan yazılmaz. */
+    suspend fun answerDuel(friendUid: String, d: com.alideniz.adtmusic.core.Duel) {
+        val me = uid()
+        val pair = pairId(me, friendUid)
+        val now = CloudClock.now()
+        try {
+            api.create(t(), "friends/$pair/msgs", "${d.of}_y", mapOf(
+                "from" to me, "at" to now, "game" to d.toMap { null },
+                "text" to "Ben de oynadım: ${d.total} sorudan ${d.correct}, ${d.score} puan.",
+            ))
+        } catch (e: FirebaseApi.CloudException) {
+            if (e.code != "ALREADY_EXISTS" && e.status != 409) throw e
+            return
+        }
+        prefsSeen(pair, now)
+        app.push.ping(pair, friendUid, Push.INBOX)
+    }
+
+    suspend fun message(pair: String, id: String): ChatMessage? = api.get(t(), "friends/$pair/msgs/$id")?.toChat()
 
     /** Kendi mesajını geri al (herkesten silinir). */
     suspend fun deleteMessage(pair: String, msgId: String) = api.delete(t(), "friends/$pair/msgs/$msgId")

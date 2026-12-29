@@ -189,6 +189,101 @@ class SocialScreenshotTest {
         assertEquals("Bilgisayardan", app.cards.mine.value.bio)
     }
 
+    // ---- 2.10: rozet, haftanın şarkısı, tepki, tahmin yarışı
+    private fun richAda() = cloud.put(ProfileCards.friendPath("ada"), *ProfileCard("Sahilde akşam, kulaklıkta deniz", 3, listOf(s[3], s[4], s[8]), showBadges = true, badges = listOf("night", "explorer", "streak7", "loyal"), week = s[6], weekAt = now - 86_400_000L, at = now).forFriends().toList().toTypedArray())
+    private fun scrollTo(i: Int) = rule.onAllNodes(androidx.compose.ui.test.hasScrollToIndexAction()).onFirst().performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.ScrollToIndex) { it(i) }
+    private fun scrollBy(y: Float) = rule.onAllNodes(androidx.compose.ui.test.hasScrollToIndexAction()).onFirst().performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.ScrollBy) { it(0f, y) }
+
+    @Test fun friendRich() { richAda(); shot("c1-arkadas-zengin", "friend:ada") { scrollBy(700f); settle(8); tap("Tepki"); settle(10) } }
+    @Test fun friendRichDark() { app.settings.theme.set("dark"); richAda(); shot("c1k-arkadas-zengin-koyu", "friend:ada") { scrollBy(900f); settle(8) } }
+    @Test @Config(sdk = [34], qualifiers = "w320dp-h640dp-xhdpi", fontScale = 1.3f) fun friendRichSmall() { richAda(); shot("c1d-arkadas-zengin-dar", "friend:ada") { scrollBy(900f); settle(8); tap("Tepki"); settle(10) } }
+    @Test fun profileRich() {
+        fillCard(); app.settings.unlockedBadges.set("first,night,curious"); app.cards.setWeek(s[5]); app.cards.showBadges(true)
+        shot("c2-profil-zengin", "profile") { scrollBy(900f); settle(8) }
+        assertEquals(listOf("first", "night", "curious"), app.cards.mine.value.badges)
+    }
+    @Test fun profileBadgesHidden() { app.settings.unlockedBadges.set("first,night,curious"); shot("c2b-profil-rozet-gizli", "profile") { scrollBy(500f); settle(8) }; assertTrue(app.cards.mine.value.badges.isEmpty()) }
+    @Test fun weekPick() = shot("c3-hafta-sec", "profile") { tap("Haftanın şarkısını seç"); settle(16) }
+    @Test fun homeWeeks() { richAda(); shot("c4-ana-sayfa-hafta", "home") { settle(10); scrollBy(900f); settle(8) } }
+
+    private fun duel(from: String, id: String) = cloud.put("friends/$pair/msgs/$id", "from" to from, "text" to "Yarışalım mı?", "at" to now - 60_000L, "game" to com.alideniz.adtmusic.core.Duel(
+        5400, 7, 10, com.alideniz.adtmusic.core.GuessGame.rounds(s.map { com.alideniz.adtmusic.core.GuessGame.Track(it.id, it.title, it.artist, it.durationSec) }, kotlin.random.Random(3)).take(10),
+    ).toMap { null })
+    @Test fun chatDuelWaiting() { duel("ada", "oyun_ada_1"); shot("c5-sohbet-yaris", "chat:ada") }
+    @Test fun chatDuelDone() {
+        duel("ada", "oyun_ada_1"); cloud.put("friends/$pair/msgs/oyun_ada_1_y", "from" to "ben", "text" to "Ben de oynadım: 10 sorudan 8, 6100 puan.", "at" to now - 30_000L, "game" to com.alideniz.adtmusic.core.Duel(6100, 8, 10, of = "oyun_ada_1").toMap { null })
+        cloud.put("friends/$pair/msgs/fav_ada_${s[0].id}", *s[0].f(), "from" to "ada", "text" to "Favori şarkın 🔥", "fav" to true, "at" to now - 20_000L)
+        app.settings.theme.set("dark"); shot("c5b-sohbet-yaris-bitti", "chat:ada")
+    }
+    @Test fun duelIntro() { duel("ada", "oyun_ada_1"); app.guessSound = { SilentGuessSound() }; shot("c6-yaris-daveti", "chat:ada") { tap("Oyna"); settle(20) } }
+    @Test fun duelNew() { app.guessSound = { SilentGuessSound() }; shot("c7-yaris-kur", "friend:ada") { tap("Tahmin yarışı"); settle(20) } }
+
+    /** Yarış: Deniz çağırır, Ada aynı soruları görür ve bir kez yanıtlar, Deniz sonucu okur. */
+    @Test fun duelRoundTrip() = runBlocking {
+        val rounds = com.alideniz.adtmusic.core.GuessGame.rounds(s.map { com.alideniz.adtmusic.core.GuessGame.Track(it.id, it.title, it.artist, it.durationSec) }, kotlin.random.Random(5)).take(10)
+        app.social.sendDuel("ada", com.alideniz.adtmusic.core.Duel(5400, 7, 10, rounds)) { s.first { x -> x.id == it.id }.thumbnail }
+        FakeCloud.signIn(app, "ada", "Ada"); idle()
+        val m = app.social.messages(pair).last { it.duel != null }
+        assertEquals(rounds.map { it.answer.id }, m.duel!!.rounds.map { it.answer.id }); assertEquals("ben", m.from); assertTrue(m.text.isNotBlank())
+        assertTrue(app.social.inbox(now - 1000).any { it.shortcut == "chat:ben" })
+        app.social.answerDuel("ben", com.alideniz.adtmusic.core.Duel(6100, 8, 10, of = m.id))
+        app.social.answerDuel("ben", com.alideniz.adtmusic.core.Duel(9000, 10, 10, of = m.id)) // ikinci puan sayılmaz
+        FakeCloud.signIn(app, "ben", "Deniz"); idle()
+        assertEquals(listOf(6100), app.social.messages(pair).mapNotNull { it.duel }.filter { it.of == m.id }.map { it.score })
+    }
+
+    /** Davete yanıt: arkadaşın soruları aynı sırayla sorulur, bitince puan kendiliğinden gider; ikinci kez oynanmaz. */
+    @Test fun duelIsAnsweredOnce() {
+        duel("ada", "oyun_ada_1"); app.guessSound = { SilentGuessSound() }
+        val vm = com.alideniz.adtmusic.ui.screens.GuessViewModel(app, "ada", "oyun_ada_1")
+        waitFor { vm.duel != null }
+        val asked = vm.duel!!.rounds.map { it.answer.id }
+        vm.start()
+        val heard = (0 until 10).map { i ->
+            val r = vm.round!!; shadowOf(Looper.getMainLooper()).idleFor(1, java.util.concurrent.TimeUnit.SECONDS)
+            vm.answer(if (i < 9) r.answer else r.options.first { it.id != r.answer.id }); vm.next(); r.answer.id
+        }
+        assertEquals(asked, heard); assertEquals(com.alideniz.adtmusic.ui.screens.GuessViewModel.Phase.RESULT, vm.phase)
+        waitFor { vm.sending == com.alideniz.adtmusic.ui.screens.GuessViewModel.Sending.SENT }
+        val mine = runBlocking { app.social.message(pair, "oyun_ada_1_y") }!!
+        assertEquals(vm.score, mine.duel!!.score); assertEquals(9, mine.duel!!.correct); assertEquals("ben", mine.from)
+        val again = com.alideniz.adtmusic.ui.screens.GuessViewModel(app, "ada", "oyun_ada_1")
+        waitFor { again.duelError != null }; assertNull(again.duel)
+        assertFalse(again.back())
+    }
+
+    /** Tepki sohbete düşer, değişince ikinci mesaj olmaz, geri alınır; günde bir bildirim ve günde en çok on tepki. */
+    @Test fun favReactions() = runBlocking {
+        val f = app.social.friendships().first { "ada" in it.members }
+        app.social.reactToFav(f, s[3], "🔥"); app.social.reactToFav(f, s[3], "❤️"); app.social.reactToFav(f, s[4], "👏")
+        assertEquals(mapOf(s[3].id to "❤️", s[4].id to "👏"), app.social.favReactions(f.id, s))
+        FakeCloud.signIn(app, "ada", "Ada"); idle()
+        val got = app.social.messages(pair).filter { it.fav }
+        assertEquals(2, got.size); assertEquals("Favori şarkın ❤️", got.first { it.song?.id == s[3].id }.text)
+        assertEquals(1, app.social.inbox(now - 1000).count { it.key.startsWith("fav-") })
+        FakeCloud.signIn(app, "ben", "Deniz"); idle()
+        app.social.reactToFav(f, s[3], null); assertFalse(cloud.has("friends/$pair/msgs/fav_ben_${s[3].id}"))
+        (0 until 8).forEach { app.social.reactToFav(f, Song("limit%06d".format(it), "x", "y", null), "🔥") }
+        assertTrue(runCatching { app.social.reactToFav(f, Song("limitxxxxxx", "x", "y", null), "🔥") }.isFailure)
+        app.social.reactToFav(f, s[4], "😍") // değiştirmek her zaman serbest
+    }
+
+    /** Haftanın şarkısı arkadaşın rafına düşer, kaldırınca gider; rozet ancak açılınca görünür. */
+    @Test fun weekAndBadgesReachFriend() = runBlocking {
+        app.settings.unlockedBadges.set("first,night"); app.cards.setWeek(s[2]); app.cards.push()
+        FakeCloud.signIn(app, "ada", "Ada"); idle()
+        app.cards.refreshWeeks(force = true)
+        assertEquals(listOf(s[2].id), app.cards.weeks.value.map { it.song.id }); assertEquals("Deniz", app.cards.weeks.value[0].name)
+        assertTrue(app.cards.of("ben").badges.isEmpty())
+        FakeCloud.signIn(app, "ben", "Deniz"); idle(); app.cards.showBadges(true); app.cards.setWeek(null); app.cards.push()
+        FakeCloud.signIn(app, "ada", "Ada"); idle()
+        assertTrue(app.cards.weeks.value.isEmpty()) // hesap değişince raf temizlenir
+        app.cards.refreshWeeks(force = true); assertTrue(app.cards.weeks.value.isEmpty())
+        assertEquals(listOf("first", "night"), app.cards.of("ben").badges)
+        FakeCloud.signIn(app, "ben", "Deniz"); idle(); app.cards.showBadges(false); app.cards.push()
+        FakeCloud.signIn(app, "ada", "Ada"); idle(); assertTrue(app.cards.of("ben").badges.isEmpty())
+    }
+
     @Test fun favoritesStopAtTen() {
         s.take(10).forEach { assertTrue(app.cards.toggle(it)) }
         assertFalse(app.cards.toggle(s[10])); assertEquals(10, app.cards.mine.value.favs.size)

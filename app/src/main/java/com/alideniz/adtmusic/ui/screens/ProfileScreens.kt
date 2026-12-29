@@ -155,14 +155,27 @@ private fun PitchRow(icon: ImageVector, title: String, text: String) {
     }
 }
 
-/** Arkadaşın favorileri: yana kayan kapaklar. Dokununca oradan başlayıp sırayla çalar. */
+/** Arkadaşın favorileri: yana kayan kapaklar. Dokununca çalar, altındaki düğmeyle tepki bırakılır. */
 @Composable
-internal fun FriendFavorites(songs: List<Song>) {
+internal fun FriendFavorites(songs: List<Song>, friendship: com.alideniz.adtmusic.data.cloud.Friendship) {
     val app = LocalContext.current.container
     val ui = LocalAppUi.current
     val c = AdtTheme.colors
     val mine by app.cards.mine.collectAsState()
     val common = remember(mine, songs) { songs.filter { s -> mine.favs.any { it.id == s.id } } }
+    var given by remember(songs, friendship.id) { mutableStateOf(app.social.favReactions(friendship.id, songs)) }
+    var choosing by remember { mutableStateOf<Song?>(null) }
+
+    fun react(song: Song, emoji: String?) {
+        val before = given
+        given = if (emoji == null) given - song.id else given + (song.id to emoji)
+        choosing = null
+        // Uygulama kapsamında: sayfadan hemen çıkılsa da gitsin
+        app.appScope.launch {
+            runCatching { app.social.reactToFav(friendship, song, emoji) }.onFailure { given = before; app.toast(cloudMessage(it)) }
+        }
+    }
+
     SectionTitle("Favori şarkıları", action = "Çal", onAction = { app.player.play(songs) })
     if (common.isNotEmpty()) Txt(
         if (common.size == 1) "“${common[0].title}” ikinizin de favorisi" else "${common.size} favoriniz ortak",
@@ -171,7 +184,97 @@ internal fun FriendFavorites(songs: List<Song>) {
     Spacer(Modifier.height(12.dp))
     LazyRow(contentPadding = PaddingValues(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         itemsIndexed(songs, key = { _, s -> s.id }) { i, s ->
-            SongCard(s, onClick = { app.player.play(songs, i) }, onLongClick = { ui.show(SheetSpec.SongOptions(s)) }, width = 112.dp)
+            Column(Modifier.width(112.dp)) {
+                SongCard(s, onClick = { app.player.play(songs, i) }, onLongClick = { ui.show(SheetSpec.SongOptions(s)) }, width = 112.dp)
+                Spacer(Modifier.height(8.dp))
+                val e = given[s.id]
+                val open = choosing?.id == s.id
+                Box(
+                    Modifier.height(36.dp).clip(CircleShape).background(if (open || e != null) c.accent.copy(alpha = 0.16f) else c.surface)
+                        .press(label = if (e != null) "Tepkin $e, değiştir: ${s.title}" else "Tepki bırak: ${s.title}") { choosing = if (open) null else s }.padding(horizontal = 12.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    if (e != null) androidx.compose.foundation.text.BasicText(e, style = AdtTheme.type.title)
+                    else Txt("Tepki", AdtTheme.type.caption, color = c.ink, maxLines = 1)
+                }
+            }
+        }
+    }
+    androidx.compose.animation.AnimatedVisibility(choosing != null) {
+        val song = choosing
+        Column(Modifier.padding(horizontal = 16.dp).padding(top = 12.dp).fillMaxWidth().clip(premiumShape(18.dp)).background(c.surface).padding(horizontal = 14.dp, vertical = 12.dp)) {
+            Txt("“${song?.title.orEmpty()}” için tepkin sohbete düşer", AdtTheme.type.caption, color = c.muted, maxLines = 1)
+            Spacer(Modifier.height(6.dp))
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                Social.FAV_REACTIONS.forEach { emoji ->
+                    val on = song != null && given[song.id] == emoji
+                    Box(
+                        Modifier.size(44.dp).clip(CircleShape).background(if (on) c.accent.copy(alpha = 0.25f) else Color.Transparent)
+                            .press(label = if (on) "$emoji, geri al" else emoji) { song?.let { react(it, if (on) null else emoji) } },
+                        contentAlignment = Alignment.Center,
+                    ) { androidx.compose.foundation.text.BasicText(emoji, style = AdtTheme.type.headline) }
+                }
+            }
+        }
+    }
+}
+
+/** Haftanın şarkısı kartı: kapak, ad, çalma düğmesi. */
+@Composable
+internal fun WeekCard(song: Song, note: String, onClick: () -> Unit, modifier: Modifier = Modifier, onLongClick: (() -> Unit)? = null) {
+    val c = AdtTheme.colors
+    Row(
+        modifier.fillMaxWidth().clip(premiumShape(18.dp)).background(c.surface).press(onLongClick = onLongClick, label = "Haftanın şarkısı: ${song.title}", onClick = onClick).padding(12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Cover(song.thumbnail, Modifier.size(72.dp), shape = AdtTheme.shape)
+        Spacer(Modifier.width(14.dp))
+        Column(Modifier.weight(1f)) {
+            Txt("HAFTANIN ŞARKISI", AdtTheme.type.label, color = c.accent, maxLines = 1)
+            Spacer(Modifier.height(2.dp))
+            Txt(song.title, AdtTheme.type.title, maxLines = 1)
+            Txt(song.artist, AdtTheme.type.caption, color = c.muted, maxLines = 1)
+            if (note.isNotBlank()) Txt(note, AdtTheme.type.caption, color = c.muted, maxLines = 1)
+        }
+        Box(Modifier.size(40.dp).clip(CircleShape).background(c.accent), contentAlignment = Alignment.Center) { AdtIcon(AdtIcons.Play, null, tint = c.onAccent, size = 20.dp) }
+        Spacer(Modifier.width(4.dp))
+    }
+}
+
+/** Ana sayfa rafı: arkadaşların bu hafta seçtiği şarkılar. */
+@Composable
+internal fun FriendWeeksShelf(weeks: List<com.alideniz.adtmusic.data.cloud.ProfileCards.FriendWeek>) {
+    val app = LocalContext.current.container
+    val ui = LocalAppUi.current
+    val c = AdtTheme.colors
+    val songs = remember(weeks) { weeks.map { it.song }.distinctBy { it.id } }
+    SectionTitle("Arkadaşların bu hafta", action = "Çal", onAction = { app.player.play(songs) })
+    Spacer(Modifier.height(14.dp))
+    LazyRow(contentPadding = PaddingValues(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+        itemsIndexed(weeks, key = { _, w -> w.uid }) { _, w ->
+            Column(Modifier.width(132.dp)) {
+                SongCard(w.song, onClick = { app.player.play(songs, songs.indexOfFirst { it.id == w.song.id }.coerceAtLeast(0)) }, onLongClick = { ui.show(SheetSpec.SongOptions(w.song)) }, width = 132.dp)
+                Txt(w.name, AdtTheme.type.caption, color = c.accent, maxLines = 1, modifier = Modifier.press(label = "${w.name}, profil") { ui.navigate(Routes.friend(w.uid)) }.padding(vertical = 6.dp))
+            }
+        }
+    }
+}
+
+/** Kazanılmış rozetler, yana kayan küçük kartlar. */
+@Composable
+internal fun BadgeStrip(ids: List<String>) {
+    val c = AdtTheme.colors
+    val badges = remember(ids) { ids.mapNotNull { com.alideniz.adtmusic.data.Insights.badgeInfo(it) } }
+    LazyRow(contentPadding = PaddingValues(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        itemsIndexed(badges, key = { _, b -> b.id }) { _, b ->
+            Column(
+                Modifier.width(92.dp).clip(premiumShape(16.dp)).background(c.accent.copy(alpha = 0.14f)).semantics(mergeDescendants = true) { contentDescription = "${b.title}: ${b.description}" }.padding(horizontal = 8.dp, vertical = 12.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Box(Modifier.size(40.dp).clip(CircleShape).background(c.accent), contentAlignment = Alignment.Center) { Txt(b.icon, AdtTheme.type.title, color = c.onAccent) }
+                Spacer(Modifier.height(8.dp))
+                Txt(b.title, AdtTheme.type.caption, maxLines = 2, align = TextAlign.Center)
+            }
         }
     }
 }
@@ -192,6 +295,8 @@ fun ProfileScreen() {
     }
     val me by app.social.shown.collectAsState()
     val card by app.cards.mine.collectAsState()
+    val unlocked by app.settings.unlockedBadges.flow.collectAsState()
+    val earned = remember(unlocked, card.badges) { (card.badges + unlocked.split(",").filter { it.isNotBlank() }).distinct() }
     val player by app.player.state.collectAsState()
     val listState = rememberLazyListState()
     LaunchedEffect(user!!.uid) {
@@ -224,6 +329,31 @@ fun ProfileScreen() {
                 )
             }
             item(key = "alt") {
+                Spacer(Modifier.height(24.dp))
+                val week = card.weekSong()
+                if (week != null) WeekCard(
+                    week, "${((ProfileCard.WEEK_MS - (com.alideniz.adtmusic.data.cloud.CloudClock.now() - card.weekAt)) / 86_400_000L + 1).coerceIn(1, 7)} gün daha görünür",
+                    onClick = { app.player.playRadio(week) }, modifier = Modifier.padding(horizontal = 16.dp), onLongClick = { ui.show(SheetSpec.SongOptions(week)) },
+                )
+                else AddRow(AdtIcons.Star, "Haftanın şarkısını seç", "Arkadaşların 7 gün boyunca ana sayfasında görür") { ui.navigate(Routes.WEEK) }
+                if (week != null) Row(Modifier.padding(horizontal = 12.dp)) {
+                    TextLink("Değiştir", { ui.navigate(Routes.WEEK) })
+                    TextLink("Kaldır", { app.cards.setWeek(null); app.toast("Haftanın şarkısı kaldırıldı") })
+                }
+                if (earned.isNotEmpty()) {
+                    Spacer(Modifier.height(24.dp))
+                    SectionTitle("Rozetlerin", action = "Tümü", onAction = { ui.navigate(Routes.BADGES) })
+                    Txt(
+                        if (card.showBadges) "Arkadaşların görüyor" else "Şimdilik yalnızca sen görüyorsun",
+                        AdtTheme.type.caption, color = c.muted, modifier = Modifier.padding(horizontal = 20.dp, vertical = 2.dp),
+                    )
+                    Spacer(Modifier.height(10.dp))
+                    BadgeStrip(earned)
+                    if (!card.showBadges) {
+                        Spacer(Modifier.height(12.dp))
+                        Btn("Arkadaşlarıma göster", { app.cards.showBadges(true) }, Modifier.padding(horizontal = 20.dp), style = BtnStyle.OUTLINE, height = 44.dp)
+                    }
+                }
                 if (app.social.showTop) me?.top?.takeIf { it.isNotEmpty() }?.let {
                     Spacer(Modifier.height(24.dp))
                     TopArtists("EN ÇOK DİNLEDİKLERİN", it)
@@ -271,17 +401,21 @@ private fun ProfileHero(name: String, username: String?, avatar: String?, bio: S
 
 /** Henüz favori yokken: ne olduğunu söyleyen, dokununca seçme sayfasını açan kart. */
 @Composable
-private fun AddFavorites(onClick: () -> Unit) {
+private fun AddFavorites(onClick: () -> Unit) =
+    AddRow(AdtIcons.Plus, "Favori şarkılarını ekle", "En çok ${ProfileCard.MAX_FAVS} şarkı. Arkadaşların profilinde görür ve çalar.", onClick)
+
+@Composable
+private fun AddRow(icon: ImageVector, title: String, text: String, onClick: () -> Unit) {
     val c = AdtTheme.colors
     Row(
-        Modifier.padding(horizontal = 16.dp).fillMaxWidth().clip(premiumShape(18.dp)).background(c.surface).press(label = "Favori şarkılarını ekle", onClick = onClick).padding(16.dp),
+        Modifier.padding(horizontal = 16.dp).fillMaxWidth().clip(premiumShape(18.dp)).background(c.surface).press(label = title, onClick = onClick).padding(16.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(Modifier.size(48.dp).clip(CircleShape).background(c.accent), contentAlignment = Alignment.Center) { AdtIcon(AdtIcons.Plus, null, tint = c.onAccent, size = 24.dp) }
+        Box(Modifier.size(48.dp).clip(CircleShape).background(c.accent), contentAlignment = Alignment.Center) { AdtIcon(icon, null, tint = c.onAccent, size = 24.dp) }
         Spacer(Modifier.width(14.dp))
         Column(Modifier.weight(1f)) {
-            Txt("Favori şarkılarını ekle", AdtTheme.type.title)
-            Txt("En çok ${ProfileCard.MAX_FAVS} şarkı. Arkadaşların profilinde görür ve çalar.", AdtTheme.type.caption, color = c.muted)
+            Txt(title, AdtTheme.type.title)
+            Txt(text, AdtTheme.type.caption, color = c.muted)
         }
     }
 }
@@ -331,15 +465,37 @@ fun FavoritesScreen() {
 
 private class PickShelf(val label: String, val songs: List<Song>)
 
+/** Haftanın şarkısını seçme: dokunulan şarkı seçilir ve sayfa kapanır. */
+@Composable
+fun WeekPickScreen() {
+    val app = LocalContext.current.container
+    val ui = LocalAppUi.current
+    val user by app.account.user.collectAsState()
+    if (user == null) { NeedAccount("Haftanın şarkısı", "Arkadaşlarına şarkı göstermek için hesap gerekiyor."); return }
+    val card by app.cards.mine.collectAsState()
+    PickSongs("Haftanın şarkısı", "Arkadaşların 7 gün boyunca ana sayfasında görür", setOfNotNull(card.weekSong()?.id), { ui.back() }) { s ->
+        app.cards.setWeek(s)
+        app.toast("Haftanın şarkısı: ${s.title}")
+        ui.back()
+    }
+}
+
 /** Kütüphaneden ya da YouTube Music'ten şarkı seçme; dokununca işaretlenir. */
 @Composable
 private fun PickFavorites(chosen: List<Song>, onDone: () -> Unit) {
+    val app = LocalContext.current.container
+    PickSongs("Şarkı seç", "${chosen.size}/${ProfileCard.MAX_FAVS} seçildi", remember(chosen) { chosen.mapTo(HashSet()) { it.id } }, onDone, done = chosen.isNotEmpty()) { s ->
+        if (!app.cards.toggle(s)) app.toast("En çok ${ProfileCard.MAX_FAVS} şarkı olur. Önce birini çıkar.")
+    }
+}
+
+@Composable
+private fun PickSongs(title: String, subtitle: String, ids: Set<String>, onBack: () -> Unit, done: Boolean = false, onPick: (Song) -> Unit) {
     val app = LocalContext.current.container
     val c = AdtTheme.colors
     var query by rememberSaveable { mutableStateOf("") }
     val library by produceState<List<SongEntity>?>(null) { value = runCatching { app.dao.allSongsOnce() }.getOrDefault(emptyList()) }
     val words = remember(query) { queryWords(query) }
-    val ids = remember(chosen) { chosen.mapTo(HashSet()) { it.id } }
     // Boşken: en çok dinlenenler ve beğenilenler; yazınca kütüphanede geçenler
     val local = remember(library, words) {
         val all = library.orEmpty()
@@ -362,11 +518,9 @@ private fun PickFavorites(chosen: List<Song>, onDone: () -> Unit) {
             Load.Err(com.alideniz.adtmusic.util.friendlyError(it))
         })
     }
-    fun toggle(s: Song) { if (!app.cards.toggle(s)) app.toast("En çok ${ProfileCard.MAX_FAVS} şarkı olur. Önce birini çıkar.") }
-
     Column(Modifier.fillMaxSize().imePadding()) {
-        ScreenHeader("Şarkı seç", "${chosen.size}/${ProfileCard.MAX_FAVS} seçildi", onBack = onDone) {
-            if (chosen.isNotEmpty()) TextLink("Bitti", onDone, Modifier.padding(end = 8.dp))
+        ScreenHeader(title, subtitle, onBack = onBack) {
+            if (done) TextLink("Bitti", onBack, Modifier.padding(end = 8.dp))
         }
         TextInput(
             query, { query = it.take(60) }, "Şarkı ya da sanatçı ara", Modifier.padding(horizontal = 20.dp), style = AdtTheme.type.bodyStrong,
@@ -380,7 +534,7 @@ private fun PickFavorites(chosen: List<Song>, onDone: () -> Unit) {
             val shown = HashSet<String>()
             local.filter { it.songs.isNotEmpty() }.forEach { shelf ->
                 item(key = "b" + shelf.label) { PickLabel(shelf.label) }
-                items(shelf.songs.filter { shown.add(it.id) }, key = { it.id }) { s -> PickRow(s, s.id in ids) { toggle(s) } }
+                items(shelf.songs.filter { shown.add(it.id) }, key = { it.id }) { s -> PickRow(s, s.id in ids) { onPick(s) } }
             }
             when (val o = online) {
                 null -> if (library != null && local.all { it.songs.isEmpty() }) item(key = "bos") {
@@ -395,7 +549,7 @@ private fun PickFavorites(chosen: List<Song>, onDone: () -> Unit) {
                     val fresh = o.data.filter { shown.add(it.id) }
                     if (fresh.isNotEmpty()) {
                         item(key = "bnet") { PickLabel("YOUTUBE MUSIC") }
-                        items(fresh, key = { it.id }) { s -> PickRow(s, s.id in ids) { toggle(s) } }
+                        items(fresh, key = { it.id }) { s -> PickRow(s, s.id in ids) { onPick(s) } }
                     } else if (local.all { it.songs.isEmpty() }) item(key = "yok") {
                         Txt("“${query.trim()}” için şarkı bulunamadı.", AdtTheme.type.body, color = c.muted, modifier = Modifier.padding(20.dp))
                     }
@@ -566,6 +720,7 @@ fun ProfileEditScreen() {
                 },
                 card.showFavs,
             ) { v -> app.cards.edit { it.copy(showFavs = v) } }
+            VisibilityRow("Rozetlerin", if (card.showBadges) "Kazandıkça profiline eklenir" else "Gizli: yalnızca sen görüyorsun", card.showBadges) { app.cards.showBadges(it) }
             VisibilityRow("En çok dinlediğin 3 sanatçı", "Dinledikçe kendiliğinden güncellenir", showTop) { v ->
                 showTop = v
                 app.social.showTop = v

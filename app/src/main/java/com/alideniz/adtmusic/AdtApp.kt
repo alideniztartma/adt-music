@@ -172,6 +172,7 @@ class AppContainer(val context: Context) {
         val now = badges.filter { it.unlocked }.map { it.id }.toSet()
         val fresh = badges.filter { it.unlocked && it.id !in known }
         if (now != known) settings.unlockedBadges.set(now.joinToString(","))
+        cards.badgesChanged()
         // İlk açılışta eski başarımları tek tek duyurma
         if (announce && known.isNotEmpty()) fresh.take(2).forEach { toast("${it.icon} Yeni rozet: ${it.title}") }
         else if (announce && known.isEmpty() && fresh.size == 1) toast("${fresh.first().icon} Yeni rozet: ${fresh.first().title}")

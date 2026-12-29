@@ -345,6 +345,12 @@ private fun SongOptionsContent(spec: SheetSpec.SongOptions, ui: AppUi) {
                 else app.toastAction(if (fav) "Favori şarkılarından çıkarıldı" else "Favori şarkılarına eklendi", "Profil") { ui.navigate(Routes.PROFILE) }
                 ui.dismiss()
             })
+            if (app.cards.mine.collectAsState().value.weekSong()?.id != song.id) SheetItem(AdtIcons.Star, "Haftanın şarkısı yap", {
+                val old = app.cards.mine.value
+                app.cards.setWeek(song)
+                app.toastUndo("Haftanın şarkısı: ${song.title}. Arkadaşların 7 gün görür.") { app.cards.edit { it.copy(week = old.week, weekAt = old.weekAt) } }
+                ui.dismiss()
+            })
         }
         if (app.account.available) SheetItem(AdtIcons.Following, "Arkadaşına öner", { ui.show(SheetSpec.Recommend(song)) })
     }

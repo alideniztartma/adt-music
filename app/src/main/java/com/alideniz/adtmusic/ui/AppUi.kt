@@ -154,6 +154,11 @@ object Routes {
     const val PROFILE = "profile"
     const val PROFILE_EDIT = "profile/edit"
     const val FAVORITES = "profile/favorites"
+    /** Haftanın şarkısını seçme */
+    const val WEEK = "profile/week"
+    /** Arkadaşla tahmin yarışı; [duel] doluysa onun davetine yanıt */
+    const val DUEL = "duel/{uid}?game={game}"
+    fun duel(uid: String, game: String? = null) = "duel/$uid" + if (game != null) "?game=${Uri.encode(game)}" else ""
     const val FRIEND = "friend/{uid}"
     fun friend(uid: String) = "friend/$uid"
     const val CHAT = "chat/{uid}"
