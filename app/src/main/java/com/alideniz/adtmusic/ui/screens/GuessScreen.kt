@@ -89,6 +89,7 @@ import com.alideniz.adtmusic.ui.icons.AdtIcon
 import com.alideniz.adtmusic.ui.icons.AdtIcons
 import com.alideniz.adtmusic.ui.theme.AdtTheme
 import com.alideniz.adtmusic.util.shareText
+import com.alideniz.adtmusic.util.yonelme
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.sin
@@ -97,12 +98,15 @@ import kotlin.math.sin
 private val RIGHT = Color(0xFF15803D)
 private val WRONG = Color(0xFFC62828)
 
-/** Kendi müziğinden 10 soru: kısa bir parça çalar, dört şıktan hangisi olduğu bulunur. */
+/**
+ * Kendi müziğinden 10 soru: kısa bir parça çalar, dört şıktan hangisi olduğu bulunur.
+ * [rivalUid]: arkadaşla yarış. [duelId]: arkadaşın davetine yanıt, onun soruları sorulur.
+ */
 @Composable
-fun GuessScreen() {
+fun GuessScreen(rivalUid: String? = null, duelId: String? = null) {
     val app = LocalContext.current.container
     val ui = LocalAppUi.current
-    val vm: GuessViewModel = viewModel { GuessViewModel(app) }
+    val vm: GuessViewModel = viewModel { GuessViewModel(app, rivalUid, duelId) }
     LifecycleEventEffect(Lifecycle.Event.ON_STOP) { vm.pause() }
     LifecycleEventEffect(Lifecycle.Event.ON_START) { vm.resume() }
     val leave = { if (!vm.back()) ui.back() }
@@ -111,7 +115,7 @@ fun GuessScreen() {
         when (vm.phase) {
             GuessViewModel.Phase.LISTEN, GuessViewModel.Phase.ANSWERED -> GuessPlay(vm, leave)
             GuessViewModel.Phase.RESULT -> GuessResult(vm, leave)
-            else -> GuessSetup(vm, leave)
+            else -> if (vm.answering) DuelSetup(vm, leave) else GuessSetup(vm, leave)
         }
     }
 }
@@ -125,7 +129,8 @@ private fun GuessSetup(vm: GuessViewModel, onBack: () -> Unit) {
     Column(Modifier.fillMaxSize()) {
         LazyColumn(Modifier.weight(1f).fillMaxWidth()) {
             item(key = "bas") {
-                ScreenHeader("Şarkıyı tahmin et", "10 soru. Parça başlar, doğru şıkkı ne kadar çabuk bulursan o kadar puan.", onBack = onBack)
+                if (vm.rivalUid == null) ScreenHeader("Şarkıyı tahmin et", "10 soru. Parça başlar, doğru şıkkı ne kadar çabuk bulursan o kadar puan.", onBack = onBack)
+                else ScreenHeader("Tahmin yarışı", "Önce sen oyna. Sonra aynı 10 parça sohbetten ${vm.rivalName.yonelme()} gider, puanlar karşılaşır.", onBack = onBack)
                 vm.message?.let {
                     Row(
                         Modifier.padding(horizontal = 20.dp).padding(bottom = 16.dp).fillMaxWidth().clip(AdtTheme.shape).background(c.surface).padding(14.dp),
@@ -196,6 +201,84 @@ private fun SourceRow(source: GuessSource, selected: Boolean, onClick: () -> Uni
         }
         if (selected) AdtIcon(AdtIcons.Check, null, tint = c.accent, size = 22.dp)
         Spacer(Modifier.width(6.dp))
+    }
+}
+
+/** Arkadaşın daveti: kaç yaptığı ve "Oyna". */
+@Composable
+private fun DuelSetup(vm: GuessViewModel, onBack: () -> Unit) {
+    val c = AdtTheme.colors
+    val d = vm.duel
+    Column(Modifier.fillMaxSize()) {
+        ScreenHeader("Tahmin yarışı", "${vm.rivalName} seni çağırdı. Aynı parçalar, aynı şıklar.", onBack = onBack)
+        when {
+            vm.duelError != null -> MessageBlock("Açılamadı", vm.duelError!!, icon = AdtIcons.Guess, action = "Sohbete dön", onAction = onBack)
+            d == null -> SkeletonRows(3)
+            else -> {
+                vm.message?.let { Txt(it, AdtTheme.type.body, color = c.accent, modifier = Modifier.padding(horizontal = 20.dp).padding(bottom = 14.dp)) }
+                Column(Modifier.padding(horizontal = 20.dp).fillMaxWidth().clip(AdtTheme.cardShape).background(c.surface).padding(20.dp)) {
+                    Txt("GEÇMEN GEREKEN PUAN", AdtTheme.type.label, color = c.muted)
+                    Spacer(Modifier.height(6.dp))
+                    Txt(grouped(d.score), AdtTheme.type.hero, maxLines = 1)
+                    Spacer(Modifier.height(6.dp))
+                    Txt("${vm.rivalName} ${d.total} sorudan ${d.correct} bildi", AdtTheme.type.body, color = c.muted)
+                }
+                Spacer(Modifier.height(14.dp))
+                Txt("Bir kez oynanır. Bitince puanın ${vm.rivalName.yonelme()} gider.", AdtTheme.type.caption, color = c.muted, modifier = Modifier.padding(horizontal = 20.dp))
+                Spacer(Modifier.weight(1f))
+                Btn(
+                    "Oyna", { vm.start() },
+                    Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 20.dp, vertical = 12.dp),
+                    icon = AdtIcons.Play, style = BtnStyle.ACCENT, height = 56.dp,
+                )
+            }
+        }
+    }
+}
+
+/** Yarış sonucu: iki puan yan yana, önde olan renkli. */
+@Composable
+internal fun DuelScore(leftName: String, left: com.alideniz.adtmusic.core.Duel, rightName: String, right: com.alideniz.adtmusic.core.Duel, ink: Color, accent: Color, modifier: Modifier = Modifier) {
+    Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        listOf(Triple(leftName, left, left.compare(right)), Triple(rightName, right, right.compare(left))).forEach { (name, d, lead) ->
+            Column(Modifier.weight(1f)) {
+                Txt(name, AdtTheme.type.caption, color = ink.copy(alpha = 0.75f), maxLines = 1)
+                Txt(grouped(d.score), AdtTheme.type.headline, color = if (lead > 0) accent else ink, maxLines = 1)
+                Txt("${d.correct} / ${d.total} doğru", AdtTheme.type.caption, color = ink.copy(alpha = 0.75f), maxLines = 1)
+            }
+        }
+    }
+}
+
+/** Sonuç sayfasındaki yarış kartı: davette gönderme düğmesi, yanıtta karşılaştırma. */
+@Composable
+private fun DuelResult(vm: GuessViewModel, correct: Int) {
+    val c = AdtTheme.colors
+    val mine = com.alideniz.adtmusic.core.Duel(vm.score, correct, vm.answers.size)
+    Column(Modifier.padding(horizontal = 20.dp).padding(top = 12.dp).fillMaxWidth().clip(AdtTheme.cardShape).background(c.surface).padding(18.dp)) {
+        val theirs = vm.duel
+        if (theirs != null) {
+            Txt(when (mine.compare(theirs)) { 1 -> "Kazandın"; 0 -> "Berabere"; else -> "${vm.rivalName} kazandı" }, AdtTheme.type.title)
+            Spacer(Modifier.height(10.dp))
+            DuelScore("Sen", mine, vm.rivalName, theirs, c.ink, c.accent)
+            Spacer(Modifier.height(10.dp))
+            when (vm.sending) {
+                GuessViewModel.Sending.SENT -> Txt("Puanın ${vm.rivalName.yonelme()} gitti", AdtTheme.type.caption, color = c.muted)
+                GuessViewModel.Sending.FAILED -> Btn("Puanımı gönder", { vm.send() }, Modifier.fillMaxWidth(), icon = AdtIcons.Refresh, height = 48.dp)
+                else -> Txt("Puanın gönderiliyor…", AdtTheme.type.caption, color = c.muted)
+            }
+        } else if (vm.answers.size < com.alideniz.adtmusic.core.Duel.MIN_ROUNDS) {
+            Txt("Yarış için en az ${com.alideniz.adtmusic.core.Duel.MIN_ROUNDS} soru yanıtla.", AdtTheme.type.body, color = c.muted)
+        } else {
+            Txt("Sıra onda", AdtTheme.type.title)
+            Txt("${vm.rivalName} aynı ${vm.answers.size} parçayı dinler. Davet, şarkılar ve puanın sohbete düşer.", AdtTheme.type.caption, color = c.muted)
+            Spacer(Modifier.height(12.dp))
+            Btn(
+                when (vm.sending) { GuessViewModel.Sending.BUSY -> "Gönderiliyor…"; GuessViewModel.Sending.SENT -> "Gönderildi"; else -> "Yarışa çağır" },
+                { vm.send() }, Modifier.fillMaxWidth(), icon = if (vm.sending == GuessViewModel.Sending.SENT) AdtIcons.Check else AdtIcons.Guess,
+                style = if (vm.sending == GuessViewModel.Sending.SENT) BtnStyle.OUTLINE else BtnStyle.ACCENT, height = 52.dp,
+            )
+        }
     }
 }
 
@@ -393,8 +476,9 @@ private fun GuessResult(vm: GuessViewModel, onBack: () -> Unit) {
                 )
                 lines.forEach { Txt(it, AdtTheme.type.body, color = c.onAccent, maxLines = 2) }
             }
+            if (vm.rivalUid != null) DuelResult(vm, correct)
             Spacer(Modifier.height(12.dp))
-            Row(Modifier.padding(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            if (!vm.answering) Row(Modifier.padding(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 Btn("Yeniden oyna", { vm.start() }, Modifier.weight(1f), icon = AdtIcons.Refresh, height = 52.dp)
                 Btn("Paylaş", {
                     shareText(context, "Puanını paylaş", "ADT Music'te şarkı tahmininde ${grouped(vm.score)} puan aldım, ${vm.answers.size} sorudan $correct doğru. Sen kaç yaparsın?")
@@ -420,5 +504,5 @@ private fun GuessResult(vm: GuessViewModel, onBack: () -> Unit) {
     }
 }
 
-private fun grouped(n: Int): String = java.text.NumberFormat.getIntegerInstance(java.util.Locale("tr")).format(n)
+internal fun grouped(n: Int): String = java.text.NumberFormat.getIntegerInstance(java.util.Locale("tr")).format(n)
 private fun seconds(ms: Long): String = String.format(java.util.Locale("tr"), "%.1f", ms / 1000.0)

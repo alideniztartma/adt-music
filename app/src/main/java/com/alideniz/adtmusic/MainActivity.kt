@@ -510,7 +510,7 @@ private fun AdtRoot(
 
     val navBarInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     // Wrapped bir hikâye: ekranın tamamını kaplar (alt çubuk Paylaş düğmelerinin üstüne binmesin)
-    val immersive = currentRoute == Routes.WRAPPED || currentRoute == Routes.GUESS
+    val immersive = currentRoute == Routes.WRAPPED || currentRoute == Routes.GUESS || currentRoute == Routes.DUEL
     // Yan tutulan telefonda yükseklik az, tablette genişlik bol: mini oynatıcı sekmelerin yanına, aynı satıra geçer
     val oneRow = androidx.compose.ui.platform.LocalConfiguration.current.let { it.screenWidthDp > it.screenHeightDp && (it.screenHeightDp < 500 || it.screenWidthDp >= 900) }
     val roomy = androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp >= 500
@@ -609,6 +609,11 @@ private fun AdtRoot(
                 composable(Routes.FRIENDS) { com.alideniz.adtmusic.ui.screens.FriendsScreen() }
                 composable(Routes.PROFILE) { com.alideniz.adtmusic.ui.screens.ProfileScreen() }
                 composable(Routes.PROFILE_EDIT) { com.alideniz.adtmusic.ui.screens.ProfileEditScreen() }
+                composable(Routes.WEEK) { com.alideniz.adtmusic.ui.screens.WeekPickScreen() }
+                composable(
+                    Routes.DUEL,
+                    arguments = listOf(navArgument("uid") { type = NavType.StringType }, navArgument("game") { type = NavType.StringType; nullable = true; defaultValue = null }),
+                ) { e -> com.alideniz.adtmusic.ui.screens.GuessScreen(e.arguments?.getString("uid"), e.arguments?.getString("game")) }
                 composable(Routes.FAVORITES) { com.alideniz.adtmusic.ui.screens.FavoritesScreen() }
                 composable(Routes.FRIEND, arguments = listOf(navArgument("uid") { type = NavType.StringType })) { e ->
                     com.alideniz.adtmusic.ui.screens.FriendScreen(e.arguments?.getString("uid").orEmpty())

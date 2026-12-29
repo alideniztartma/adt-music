@@ -45,4 +45,27 @@ class ProfileCardTest {
         assertEquals("https://i.ytimg.com/vi/sample00001/hqdefault.jpg", cover("http://i.ytimg.com/a.jpg"))
         assertEquals("https://lh3.googleusercontent.com/a=w120-h120", cover("https://lh3.googleusercontent.com/a=w120-h120"))
     }
+
+    @Test fun rozetAncakAcilincaGider() {
+        val c = ProfileCard(badges = listOf("night"), showBadges = false).clean()
+        assertTrue(c.badges.isEmpty()); assertFalse("night" in c.forFriends().toString())
+        val acik = ProfileCard(badges = listOf("night", "night", "first"), showBadges = true).clean()
+        assertEquals(listOf("night", "first"), ProfileCard.fromCloud(acik.forFriends()).badges)
+        assertEquals(acik, ProfileCard.fromJson(acik.toJson())); assertEquals(acik, ProfileCard.fromCloud(acik.forMe()))
+        assertFalse("listen" in acik.forFriends().keys)
+    }
+
+    @Test fun haftaninSarkisiYediGunSonraKalkar() {
+        val gun = 86_400_000L
+        val c = ProfileCard(week = s(4), weekAt = 100 * gun, at = 1)
+        assertEquals(s(4), c.weekSong(106 * gun)); assertEquals(null, c.weekSong(107 * gun)); assertEquals(null, c.weekSong(90 * gun))
+        assertEquals(c, ProfileCard.fromJson(c.toJson())); assertEquals(c, ProfileCard.fromCloud(c.forFriends()))
+        assertEquals(null, ProfileCard.fromCloud(c.forFriends() + ("week" to mapOf("songId" to "yol/../x", "title" to "x", "artist" to "y"))).week)
+    }
+
+    /** 2.9'un telefonda sakladığı kart yeni alanlar olmadan da açılır. */
+    @Test fun eskiKartAcilir() {
+        val c = ProfileCard.fromJson("""{"bio":"Söz","color":2,"showFavs":true,"at":5,"favs":[{"id":"sample00001","t":"Şarkı 1","a":"Sanatçı","c":"","d":180}]}""")
+        assertEquals("Söz", c.bio); assertEquals(1, c.favs.size); assertFalse(c.showBadges); assertEquals(null, c.week)
+    }
 }

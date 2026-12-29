@@ -28,8 +28,28 @@ class GuessAnswer(val round: GuessGame.Round, val picked: GuessGame.Track?, val 
 }
 
 /** "Şarkıyı tahmin et" oyununun gidişi. Ekran dönse de sürer; sayfadan çıkınca müzik geri gelir. */
-class GuessViewModel(private val app: AppContainer) : ViewModel() {
+class GuessViewModel(
+    private val app: AppContainer,
+    /** Doluysa oyun bu arkadaşla yarış. */
+    val rivalUid: String? = null,
+    /** Doluysa arkadaşın davetine yanıt: onun soruları sorulur. */
+    private val duelId: String? = null,
+) : ViewModel() {
     enum class Phase { SETUP, LOADING, LISTEN, ANSWERED, RESULT }
+    /** Yarış puanının arkadaşa gidişi. */
+    enum class Sending { IDLE, BUSY, SENT, FAILED }
+
+    var rivalName by mutableStateOf("Arkadaşın")
+        private set
+    /** Yanıtlanan davet; yükleniyorsa ya da davet değilse null. */
+    var duel by mutableStateOf<com.alideniz.adtmusic.core.Duel?>(null)
+        private set
+    /** Davet açılamadıysa nedeni. */
+    var duelError by mutableStateOf<String?>(null)
+        private set
+    var sending by mutableStateOf(Sending.IDLE)
+        private set
+    val answering: Boolean get() = duelId != null
 
     var phase by mutableStateOf(Phase.SETUP)
         private set
@@ -61,7 +81,7 @@ class GuessViewModel(private val app: AppContainer) : ViewModel() {
     val best: Int get() = app.settings.guessBest.value
 
     private val sound = app.guessSound()
-    private var songs: Map<String, Song> = emptyMap()
+    private var songs by mutableStateOf<Map<String, Song>>(emptyMap())
     private val queue = ArrayDeque<GuessGame.Round>()
     private val asked = HashSet<String>()
     private var timer: Job? = null
@@ -72,8 +92,9 @@ class GuessViewModel(private val app: AppContainer) : ViewModel() {
     init {
         sound.onHeard = ::onHeard
         sound.onFailed = ::onFailed
-        refresh()
-        viewModelScope.launch {
+        rivalUid?.let { uid -> viewModelScope.launch { runCatching { app.social.profile(uid) }.getOrNull()?.let { rivalName = it.display } } }
+        if (answering) loadDuel() else refresh()
+        if (!answering) viewModelScope.launch {
             // Trendler internetten gelir: öbür kaynaklar onu beklemesin
             var before: Boolean? = null
             app.network.online.collect { on -> if (before != null && before != on && phase == Phase.SETUP) refresh(); before = on }
@@ -82,7 +103,51 @@ class GuessViewModel(private val app: AppContainer) : ViewModel() {
 
     fun songOf(t: GuessGame.Track): Song? = songs[t.id]
 
+    fun loadDuel() {
+        val uid = rivalUid ?: return
+        val me = app.account.uid ?: return
+        duelError = null
+        viewModelScope.launch {
+            val pair = com.alideniz.adtmusic.data.cloud.Social.pairId(me, uid)
+            runCatching { app.social.message(pair, duelId!!) to app.social.message(pair, "${duelId}_y") }
+                .onFailure { duelError = com.alideniz.adtmusic.data.cloud.cloudMessage(it) }
+                .onSuccess { (m, reply) ->
+                    val d = m?.duel?.takeIf { it.rounds.size >= 2 && m.from == uid }
+                    when {
+                        d == null -> duelError = "Bu yarış artık yok."
+                        reply != null -> duelError = "Bu yarışı zaten oynadın."
+                        else -> {
+                            duel = d
+                            songs = d.rounds.associate { r ->
+                                val s = Song(r.answer.id, r.answer.title, r.answer.artist, m.duelCovers[r.answer.id], r.answer.durationSec)
+                                s.id to s.copy(thumbnail = com.alideniz.adtmusic.data.cloud.ProfileCard.safeCover(s))
+                            }
+                        }
+                    }
+                }
+        }
+    }
+
+    /** Yarış puanını arkadaşa gönderir. Davette düğmeyle, yanıtta oyun bitince kendiliğinden. */
+    fun send() {
+        val uid = rivalUid ?: return
+        if (sending == Sending.BUSY || sending == Sending.SENT || answers.isEmpty()) return
+        sending = Sending.BUSY
+        val result = com.alideniz.adtmusic.core.Duel(
+            score, answers.count { it.correct }, answers.size,
+            rounds = if (answering) emptyList() else answers.map { it.round }, of = duelId,
+        )
+        val covers = answers.associate { it.round.answer.id to songOf(it.round.answer)?.thumbnail }
+        // Uygulama kapsamında: sonuç ekranından hemen çıkılsa da gitsin
+        app.appScope.launch {
+            runCatching { if (answering) app.social.answerDuel(uid, result) else app.social.sendDuel(uid, result) { covers[it.id] } }
+                .onSuccess { sending = Sending.SENT; if (!answering) app.toast("Yarış $rivalName için sohbete bırakıldı") }
+                .onFailure { sending = Sending.FAILED; app.toast(com.alideniz.adtmusic.data.cloud.cloudMessage(it)) }
+        }
+    }
+
     fun refresh() {
+        if (answering) return
         viewModelScope.launch {
             val online = app.network.online.value
             suspend fun source(key: String, label: String, all: List<Song>): GuessSource? {
@@ -116,13 +181,15 @@ class GuessViewModel(private val app: AppContainer) : ViewModel() {
     // ---------------------------------------------------------------- oyun
 
     fun start() {
-        val source = sources?.firstOrNull { it.key == selected } ?: return
-        val rounds = GuessGame.rounds(source.songs.map { it.track() }, Random.Default, asked)
+        val given = duel
+        val source = if (answering) null else sources?.firstOrNull { it.key == selected } ?: return
+        val rounds = if (source == null) given?.rounds.orEmpty() else GuessGame.rounds(source.songs.map { it.track() }, Random.Default, asked)
         if (rounds.isEmpty()) return
         // Birlikte dinlerken müzik iki telefonda birden yürür: oyunun sesiyle karışmasın
         if (app.listen.session.value != null) { app.toast("Önce birlikte dinlemeyi bitir, sonra oynayalım"); return }
         if (app.player.state.value.active) { resumeMusic = true; app.player.pause() }
-        songs = source.songs.associateBy { it.id }
+        if (source != null) songs = source.songs.associateBy { it.id }
+        sending = Sending.IDLE
         answers.clear(); queue.clear(); queue += rounds
         total = minOf(GuessGame.ROUNDS, rounds.size)
         failures = 0; record = false; message = null
@@ -214,12 +281,15 @@ class GuessViewModel(private val app: AppContainer) : ViewModel() {
         record = before > 0 && score > before // ilk oyunda "yeni rekor" demek anlamsız
         if (score > before) app.settings.guessBest.set(score)
         phase = Phase.RESULT
+        if (answering) send()
     }
 
     /** Geri tuşu: oyunun ortasında yanıtlananlarla sonucu gösterir. false: sayfadan çıkılsın. */
     fun back(): Boolean = when (phase) {
-        Phase.LISTEN, Phase.ANSWERED -> { total = maxOf(answers.size, 1); finish(); true }
-        Phase.RESULT -> { phase = Phase.SETUP; refresh(); true }
+        // Davete yanıt yarıda bırakılırsa puan gitmez, sonra baştan oynanabilir
+        Phase.LISTEN, Phase.ANSWERED -> if (answering) { timer?.cancel(); sound.stop(); round = null; answers.clear(); phase = Phase.SETUP; true }
+            else { total = maxOf(answers.size, 1); finish(); true }
+        Phase.RESULT -> if (answering) false else { phase = Phase.SETUP; refresh(); true }
         else -> false
     }
 

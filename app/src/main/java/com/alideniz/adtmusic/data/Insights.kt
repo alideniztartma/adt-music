@@ -117,6 +117,33 @@ object Insights {
         )
     }
 
+    /** Rozetlerin adı, anlamı ve hedefi. [value]: kullanıcının geldiği yer. */
+    private inline fun badgeTable(value: (String) -> Int): List<Badge> = listOf(
+        Badge("first", "İlk Adım", "İlk şarkını dinle", "♪", value("first"), 1),
+        Badge("curious", "Meraklı", "50 farklı şarkı dinle", "🔎", value("curious"), 50),
+        Badge("explorer", "Kâşif", "250 farklı şarkı dinle", "🧭", value("explorer"), 250),
+        Badge("worldwide", "Geniş Ufuk", "50 farklı sanatçı dinle", "🌍", value("worldwide"), 50),
+        Badge("night", "Gece Kuşu", "Gece 00:00–05:00 arası 25 şarkı dinle", "🌙", value("night"), 25),
+        Badge("early", "Erken Kalkan", "Sabah 05:00–09:00 arası 25 şarkı dinle", "🌅", value("early"), 25),
+        Badge("marathon", "Maratoncu", "Toplam 10 saat dinle", "⏱", value("marathon"), 10),
+        Badge("legend", "Efsane", "Toplam 100 saat dinle", "🏆", value("legend"), 100),
+        Badge("loyal", "Sadık", "Aynı şarkıyı 25 kez dinle", "🔁", value("loyal"), 25),
+        Badge("collector", "Koleksiyoncu", "50 şarkı beğen", "♥", value("collector"), 50),
+        Badge("curator", "Liste Ustası", "5 çalma listesi oluştur", "📋", value("curator"), 5),
+        Badge("fan", "Hayran", "5 sanatçı takip et", "⭐", value("fan"), 5),
+        Badge("memories", "Anı Avcısı", "10 anı bırak", "✦", value("memories"), 10),
+        Badge("capsule", "Zaman Yolcusu", "Bir zaman kapsülü mühürle", "💌", value("capsule"), 1),
+        Badge("offline", "Çevrimdışı", "20 şarkı indir", "⬇", value("offline"), 20),
+        Badge("streak7", "Bir Hafta", "7 gün üst üste müzik dinle", "📅", value("streak7"), 7),
+        Badge("streak30", "Alışkanlık", "30 gün üst üste müzik dinle", "🗓", value("streak30"), 30),
+        Badge("streak100", "Durdurulamaz", "100 gün üst üste müzik dinle", "💯", value("streak100"), 100),
+    )
+
+    private val badgeNames by lazy { badgeTable { 0 }.associateBy { it.id } }
+
+    /** Arkadaşın profilindeki rozet yalnızca kimliğiyle gelir; bilinmeyen kimlik gösterilmez. */
+    fun badgeInfo(id: String): Badge? = badgeNames[id]
+
     suspend fun badges(dao: AdtDao, downloads: Int): List<Badge> = withContext(Dispatchers.IO) {
         val rows = dao.historySince(0)
         val valid = rows.filter(::valid)
@@ -133,26 +160,29 @@ object Insights {
         val distinctSongs = valid.map { it.song.id }.distinct().size
         val distinctArtists = valid.map { it.song.artist }.distinct().size
 
-        listOf(
-            Badge("first", "İlk Adım", "İlk şarkını dinle", "♪", valid.size, 1),
-            Badge("curious", "Meraklı", "50 farklı şarkı dinle", "🔎", distinctSongs, 50),
-            Badge("explorer", "Kâşif", "250 farklı şarkı dinle", "🧭", distinctSongs, 250),
-            Badge("worldwide", "Geniş Ufuk", "50 farklı sanatçı dinle", "🌍", distinctArtists, 50),
-            Badge("night", "Gece Kuşu", "Gece 00:00–05:00 arası 25 şarkı dinle", "🌙", hours.count { it in 0..4 }, 25),
-            Badge("early", "Erken Kalkan", "Sabah 05:00–09:00 arası 25 şarkı dinle", "🌅", hours.count { it in 5..8 }, 25),
-            Badge("marathon", "Maratoncu", "Toplam 10 saat dinle", "⏱", listenHours, 10),
-            Badge("legend", "Efsane", "Toplam 100 saat dinle", "🏆", listenHours, 100),
-            Badge("loyal", "Sadık", "Aynı şarkıyı 25 kez dinle", "🔁", maxSong, 25),
-            Badge("collector", "Koleksiyoncu", "50 şarkı beğen", "♥", liked, 50),
-            Badge("curator", "Liste Ustası", "5 çalma listesi oluştur", "📋", playlists, 5),
-            Badge("fan", "Hayran", "5 sanatçı takip et", "⭐", followed, 5),
-            Badge("memories", "Anı Avcısı", "10 anı bırak", "✦", moments.size, 10),
-            Badge("capsule", "Zaman Yolcusu", "Bir zaman kapsülü mühürle", "💌", moments.count { it.moment.revealAt != null }, 1),
-            Badge("offline", "Çevrimdışı", "20 şarkı indir", "⬇", downloads, 20),
-            Badge("streak7", "Bir Hafta", "7 gün üst üste müzik dinle", "📅", streak.longest, 7),
-            Badge("streak30", "Alışkanlık", "30 gün üst üste müzik dinle", "🗓", streak.longest, 30),
-            Badge("streak100", "Durdurulamaz", "100 gün üst üste müzik dinle", "💯", streak.longest, 100),
-        )
+        badgeTable { id ->
+            when (id) {
+                "first" -> valid.size
+                "curious" -> distinctSongs
+                "explorer" -> distinctSongs
+                "worldwide" -> distinctArtists
+                "night" -> hours.count { it in 0..4 }
+                "early" -> hours.count { it in 5..8 }
+                "marathon" -> listenHours
+                "legend" -> listenHours
+                "loyal" -> maxSong
+                "collector" -> liked
+                "curator" -> playlists
+                "fan" -> followed
+                "memories" -> moments.size
+                "capsule" -> moments.count { it.moment.revealAt != null }
+                "offline" -> downloads
+                "streak7" -> streak.longest
+                "streak30" -> streak.longest
+                "streak100" -> streak.longest
+                else -> 0
+            }
+        }
     }
 
     // ------------------------------------------------------------ zevk karşılaştırma

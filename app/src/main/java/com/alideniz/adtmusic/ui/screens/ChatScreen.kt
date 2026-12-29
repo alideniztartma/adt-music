@@ -447,6 +447,8 @@ fun ChatScreen(friendUid: String) {
                                     val mine = m.from == myUid
                                     val isPending = m.id.startsWith("tmp-")
                                     ChatBubble(
+                                        answer = if (m.duel?.isAnswer == false) all.firstOrNull { it.duel?.of == m.id && it.from != m.from }?.duel else null,
+                                        onDuel = { ui.navigate(Routes.duel(friendUid, m.id)) },
                                         m = m, mine = mine, myUid = myUid, friendName = friendName, friend = friend, cc = cc,
                                         top = r.top, bottom = r.bottom, pending = isPending,
                                         animateIn = m.at > openedAt - 3_000,
@@ -556,6 +558,9 @@ fun ChatScreen(friendUid: String) {
 
 @Composable
 private fun ChatBubble(
+    /** Tahmin yarışı davetiyse karşı tarafın puanı; henüz oynamadıysa null. */
+    answer: com.alideniz.adtmusic.core.Duel?,
+    onDuel: () -> Unit,
     m: ChatMessage,
     mine: Boolean,
     myUid: String,
@@ -730,7 +735,33 @@ private fun ChatBubble(
                                 AdtIcon(AdtIcons.Play, "Çal", tint = fg, size = 20.dp)
                             }
                         }
-                        if (big) BasicText(m.text.trim(), style = AdtTheme.type.title.copy(fontSize = 44.sp))
+                        val duel = m.duel?.takeIf { !it.isAnswer }
+                        if (duel != null) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                AdtIcon(AdtIcons.Guess, null, tint = fg, size = 20.dp)
+                                Spacer(Modifier.width(8.dp))
+                                Txt("Tahmin yarışı", AdtTheme.type.bodyStrong, color = fg, maxLines = 1)
+                            }
+                            Spacer(Modifier.height(8.dp))
+                            if (answer != null) {
+                                // Davet eden solda: iki telefonda da aynı sıra
+                                DuelScore(if (mine) "Sen" else friendName, duel, if (mine) friendName else "Sen", answer, fg, fg, Modifier.widthIn(max = 240.dp))
+                                Spacer(Modifier.height(6.dp))
+                                val lead = duel.compare(answer)
+                                Txt(
+                                    when { lead == 0 -> "Berabere"; (lead > 0) == mine -> "Sen kazandın"; else -> "$friendName kazandı" },
+                                    AdtTheme.type.bodyStrong, color = fg, maxLines = 1,
+                                )
+                            } else {
+                                Txt("${grouped(duel.score)} puan · ${duel.correct} / ${duel.total} doğru", AdtTheme.type.body, color = fg, maxLines = 1)
+                                Spacer(Modifier.height(8.dp))
+                                if (mine) Txt("$friendName henüz oynamadı", AdtTheme.type.caption, color = fg.copy(alpha = 0.75f), maxLines = 1)
+                                else Box(Modifier.clip(CircleShape).background(fg).press(label = "Yarışı oyna", onClick = onDuel).padding(horizontal = 22.dp, vertical = 11.dp)) {
+                                    Txt("Oyna", AdtTheme.type.bodyStrong, color = if (cc.themed) cc.theirs else c.surface)
+                                }
+                            }
+                        }
+                        else if (big) BasicText(m.text.trim(), style = AdtTheme.type.title.copy(fontSize = 44.sp))
                         else if (m.text.isNotBlank()) Txt(m.text, AdtTheme.type.body, color = fg)
                         if (bottom && !big) Txt(clock(m.at), AdtTheme.type.caption, color = fg.copy(alpha = 0.6f))
                     }

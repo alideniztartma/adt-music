@@ -204,7 +204,7 @@ private fun AuthForm(startMode: String) {
                 keyboardType = KeyboardType.Email, leading = { AdtIcon(AdtIcons.Comment, null, size = 20.dp) })
             Spacer(Modifier.height(10.dp))
             TextInput(password, { password = it }, "Şifre (en az 6 karakter)", style = AdtTheme.type.bodyStrong,
-                password = true, onSubmit = { submit() }, leading = { AdtIcon(AdtIcons.Incognito, null, size = 20.dp) })
+                password = true, onSubmit = { submit() }, leading = { AdtIcon(AdtIcons.Lock, null, size = 20.dp) })
             Spacer(Modifier.height(16.dp))
             Btn(
                 if (busy) "BEKLE…" else if (signup) "Hesap aç" else "Giriş yap",
@@ -234,7 +234,7 @@ private fun AuthForm(startMode: String) {
             Txt(
                 "• Hesap şart değil: misafirken de her şey çalışır, kütüphanen ve geçmişin yalnızca bu cihazda kalır.\n" +
                     "• Hesap açınca beğenilerin, listelerin ve anıların kaybolmaz, hesabına taşınır.\n" +
-                    "• Bulutta kütüphane ve dinleme geçmişi yedeğin, profilin (ad, kullanıcı adı, resim, son görülme), arkadaşlıkların, mesajların, yorumların ve Mixtape özetin durur. Favori şarkıların ve kısa sözünü yalnızca arkadaşların görür.",
+                    "• Bulutta kütüphane ve dinleme geçmişi yedeğin, profilin (ad, kullanıcı adı, resim, son görülme), arkadaşlıkların, mesajların, yorumların ve Mixtape özetin durur. Favori şarkıların, kısa sözünü ve haftanın şarkısını yalnızca arkadaşların görür, rozetlerini de sen açarsan.",
                 AdtTheme.type.body, color = c.muted,
             )
         }

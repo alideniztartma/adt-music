@@ -222,6 +222,8 @@ fun HomeScreen() {
     // Yılın son günlerinde, bir kez açılana kadar yukarıda
     val seenWrapped by app.settings.seenWrapped.flow.collectAsState()
     val wrappedFirst = wrapped && wrappedNew(seenWrapped)
+    val friendWeeks by app.cards.weeks.collectAsState()
+    androidx.compose.runtime.LaunchedEffect(app.account.user.collectAsState().value?.uid) { runCatching { app.cards.refreshWeeks() } }
     val loading = vm.loading
     val failed = vm.error != null
     val followedShelf = showFollowed
@@ -323,6 +325,11 @@ fun HomeScreen() {
                     }
                 }
             }
+        }
+
+        if (friendWeeks.isNotEmpty()) item(key = "haftanin") {
+            Spacer(Modifier.height(SHELF_GAP))
+            FriendWeeksShelf(friendWeeks)
         }
 
         if (feed != null && feed.quickPicks.isNotEmpty()) {
