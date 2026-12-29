@@ -1,0 +1,28 @@
+name: Tek test (geçici, yayınlamaz)
+on: { push: { branches: [ 'claude/telefon-2.0-profil-tek' ] } }
+permissions: { contents: write }
+concurrency: { group: tek, cancel-in-progress: true }
+jobs:
+  tek:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy: { fail-fast: false, matrix: { ne: [ sosyal, birim ] } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { cache-read-only: true }
+      - uses: actions/cache@v4
+        with:
+          path: ~/.m2/repository/org/robolectric
+          key: robolectric-${{ hashFiles('app/build.gradle.kts', 'app/src/test/resources/robolectric.properties') }}
+          restore-keys: robolectric-
+      - env: { FIREBASE_API_KEY: deneme, FIREBASE_PROJECT_ID: deneme, NE: "${{ matrix.ne }}" }
+        run: |
+          chmod +x gradlew; mkdir -p /tmp/s/x
+          if [ $NE = sosyal ]; then ./gradlew testReleaseUnitTest -Pshots --tests '*.shots.SocialScreenshotTest' --tests '*.shots.LoveScreenshotTest' --continue > /tmp/s/log 2>&1 || true
+          else ./gradlew testReleaseUnitTest --continue > /tmp/s/log 2>&1 || true; fi
+          tail -60 /tmp/s/log; cp app/build/test-results/testReleaseUnitTest/*.xml /tmp/s/x/ || true; cp -r app/build/shots /tmp/s/resim || true
+          cd /tmp/s && git init -q -b gece-tek-$NE && git add -A && git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm "${{ github.sha }}"
+          git push -qf "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" gece-tek-$NE
