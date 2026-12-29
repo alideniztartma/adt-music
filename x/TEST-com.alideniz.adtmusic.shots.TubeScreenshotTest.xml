@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.alideniz.adtmusic.shots.TubeScreenshotTest" tests="12" skipped="0" failures="0" errors="0" timestamp="2026-12-29T13:59:12.827Z" hostname="runnervmee2he" time="33.687">
+  <properties/>
+  <testcase name="sharedLinkBecomesPlaylist" classname="com.alideniz.adtmusic.shots.TubeScreenshotTest" time="3.158"/>
+  <testcase name="secondSharedListWaitsItsTurn" classname="com.alideniz.adtmusic.shots.TubeScreenshotTest" time="1.357"/>
+  <testcase name="spotifyShareImportsList" classname="com.alideniz.adtmusic.shots.TubeScreenshotTest" time="3.395"/>
+  <testcase name="artist" classname="com.alideniz.adtmusic.shots.TubeScreenshotTest" time="2.977"/>
+  <testcase name="albumIsSavedOnce" classname="com.alideniz.adtmusic.shots.TubeScreenshotTest" time="5.251"/>
+  <testcase name="listIdeasAddToPlaylist" classname="com.alideniz.adtmusic.shots.TubeScreenshotTest" time="2.477"/>
+  <testcase name="comments" classname="com.alideniz.adtmusic.shots.TubeScreenshotTest" time="3.57"/>
+  <testcase name="resultsDark" classname="com.alideniz.adtmusic.shots.TubeScreenshotTest" time="1.903"/>
+  <testcase name="album" classname="com.alideniz.adtmusic.shots.TubeScreenshotTest" time="2.881"/>
+  <testcase name="artistDark" classname="com.alideniz.adtmusic.shots.TubeScreenshotTest" time="2.941"/>
+  <testcase name="results" classname="com.alideniz.adtmusic.shots.TubeScreenshotTest" time="1.9"/>
+  <testcase name="offlineSearchFindsLibrary" classname="com.alideniz.adtmusic.shots.TubeScreenshotTest" time="1.877"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>
