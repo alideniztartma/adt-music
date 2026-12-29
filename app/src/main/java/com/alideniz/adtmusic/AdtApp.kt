@@ -146,7 +146,9 @@ class AppContainer(val context: Context) {
     /** Hareketli kapaklar (ayardan açılır). Testlerde taklidi konur. */
     var clips = com.alideniz.adtmusic.data.Clips(context, guard)
         @androidx.annotation.VisibleForTesting set
-    val lyrics = LyricsRepository(http, dao)
+    /** Testlerde ağsız bir taklidi konur. */
+    var lyrics = LyricsRepository(http, dao, appScope, ::playingLength)
+        @androidx.annotation.VisibleForTesting set
     /** Sözlerin Türkçesi (ayardan açılır). Testlerde taklidi konur. */
     var translator = com.alideniz.adtmusic.data.LyricsTranslator(context, http)
         @androidx.annotation.VisibleForTesting set
@@ -173,6 +175,17 @@ class AppContainer(val context: Context) {
     /** Seçilen şarkıyla çalan alarm. */
     val wake = com.alideniz.adtmusic.playback.WakeAlarm(context, settings)
     val player = PlayerConnection(context, appScope)
+
+    /** Çalan şarkının gerçek süresi (sn); süre birkaç saniye içinde belli olmazsa ya da başka şarkı çalıyorsa 0. */
+    private suspend fun playingLength(songId: String): Long {
+        repeat(8) {
+            if (player.state.value.current?.id != songId) return 0L
+            kotlinx.coroutines.delay(500) // ilk bakışta önceki şarkının süresi kalmış olabilir
+            val ms = player.progress.value.duration
+            if (ms > 0 && player.state.value.current?.id == songId) return (ms + 500) / 1000
+        }
+        return 0L
+    }
     /** Şu an çalan ve müzik özeti: yalnızca arkadaşların gördüğü canlı profil bilgisi. */
     val live = com.alideniz.adtmusic.data.cloud.ProfileLive(this)
 

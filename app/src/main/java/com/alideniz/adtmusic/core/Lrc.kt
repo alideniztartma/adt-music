@@ -209,4 +209,47 @@ object Lrc {
         }
         return scored.minByOrNull { it.third }?.let { it.first to it.second }
     }
+
+    // ------------------------------------------------------------ elle seçim listesinin sırası
+
+    /** Bu kadar fark, ölçüm yuvarlamasıdır: iki kayıt aynı uzunlukta sayılır. */
+    const val SAME_LENGTH_SEC = 2L
+
+    /**
+     * Listedeki bir sözün yeri, küçük olan önce: önce adı şarkıya benzeyenler, sonra süresi uyanlar.
+     * Süresi uyan düz metin, süresi tutmayan akan sözün önündedir: o sözler şarkıyla birlikte akmaz.
+     * Süre uyuyorsa (ya da çok yakınsa) birebir aynı ad, sonra akan söz öne geçer; en son fark sayılır.
+     */
+    fun listOrder(
+        title: String, artist: String, songSec: Long,
+        candidateTitle: String, candidateArtist: String, candidateSec: Long, synced: Boolean,
+    ): List<Long> {
+        val own = nameWords(cleanTitle(title, artist))
+        val other = nameWords(cleanTitle(candidateTitle, candidateArtist))
+        val related = own.isNotBlank() && other.isNotBlank() && (own in other || other in own)
+        val name = when {
+            related && CatalogIdentity.overlappingArtists(artist, candidateArtist) -> 0L
+            related -> 1L
+            else -> 2L
+        }
+        val exact = metadataMatches(title, artist, candidateTitle, candidateArtist) && sameRecordingVersion(title, candidateTitle)
+        val gap = lengthGap(songSec, candidateSec)?.let { kotlin.math.abs(it) }
+        val near = when {
+            gap == null -> 3L
+            gap <= SAME_LENGTH_SEC -> 0L
+            gap <= SYNC_TOLERANCE_SEC -> 1L
+            else -> 2L
+        }
+        val tie = listOf(if (exact) 0L else 1L, if (synced) 0L else 1L)
+        // Uzakta kalanlarda fark önce gelir: 20 saniye kısa olan, 60 saniye kısa olandan önce
+        return listOf(name, near) + if (near == 2L) listOf(gap!!) + tie else tie + (gap ?: 0L)
+    }
+
+    /** " kuzu kuzu remix " — bütün kelimeler karşılaştırılır: "Aşk", "Aşkım"ın parçası sayılmaz. */
+    private fun nameWords(s: String): String =
+        s.split(Regex("[^\\p{L}\\p{N}\\p{M}]+")).map(CatalogIdentity::key).filter { it.isNotEmpty() }.joinToString(" ", " ", " ")
+
+    /** Sözün yazıldığı kayıt şarkıdan kaç saniye uzun (artı) ya da kısa (eksi); biri bilinmiyorsa null. */
+    fun lengthGap(songSec: Long, candidateSec: Long): Long? =
+        if (songSec > 0 && candidateSec > 0) candidateSec - songSec else null
 }

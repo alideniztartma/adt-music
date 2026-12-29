@@ -316,9 +316,35 @@ class ScreenshotTest {
             """[{"trackName":"a","artistName":"x","duration":200,"plainLyrics":"p","syncedLyrics":null},
                {"trackName":"b","artistName":"x","duration":260,"plainLyrics":"p","syncedLyrics":"[00:01.00]s"},
                {"trackName":"c","artistName":"x","duration":201,"plainLyrics":null,"syncedLyrics":"[00:01.00]s"},
-               {"trackName":"d","artistName":"x","duration":200,"plainLyrics":null,"syncedLyrics":null}]""", 200,
+               {"trackName":"d","artistName":"x","duration":200,"plainLyrics":null,"syncedLyrics":null}]""",
+            Samples.songs[0].copy(durationSec = 200),
         )
-        assertEquals(listOf("c", "b", "a"), r.map { it.title })
+        // Süresi uyan düz metin, bir dakika uzun olan akan sözün önünde
+        assertEquals(listOf("c", "a", "b"), r.map { it.title })
+        assertEquals(listOf(1L, 0L, 60L), r.map { it.gapSec })
+    }
+    /** Aynı adda, farklı uzunlukta sözler: süresi uyan en üstte ve hangisinin ne kadar uzun olduğu yazıyor. */
+    @Test fun lyricsSameName() {
+        val s = Samples.songs[0]
+        fun one(title: String, artist: String, sec: Long, synced: Boolean, text: String) = org.json.JSONObject().put("trackName", title).put("artistName", artist)
+            .put("duration", sec).put("plainLyrics", text).apply { if (synced) put("syncedLyrics", "[00:01.00]$text") }
+        val body = org.json.JSONArray(listOf(
+            one(s.title, s.artist, s.durationSec + 17, true, "uzun kayıt"), one("${s.title} (Remix)", s.artist, s.durationSec + 57, true, "remix"),
+            one("${s.title} (Akustik)", s.artist, s.durationSec - 4, true, "akustik"), one(s.title, s.artist, s.durationSec, true, "aynı kayıt"),
+            one(s.title, s.artist, s.durationSec + 1, false, "düz"),
+        )).toString()
+        val http = okhttp3.OkHttpClient.Builder().addInterceptor { c ->
+            okhttp3.Response.Builder().request(c.request()).protocol(okhttp3.Protocol.HTTP_1_1).code(200).message("OK")
+                .body(okhttp3.ResponseBody.create(null, body)).build()
+        }.build()
+        app.lyrics = com.alideniz.adtmusic.data.LyricsRepository(http, app.dao)
+        app.settings.playerStyle.set("minimal"); playing()
+        runBlocking { app.dao.saveLyrics(LyricsEntity(s.id, null, null, now)) }
+        shot("19o-soz-ayni-ad", openPlayer = true) {
+            tap("Sözler"); settle(); tap("SÖZ ARA"); settle(); tap("Söz ara")
+            repeat(20) { settle(2); Thread.sleep(50) }
+        }
+        assertEquals(1, rule.onAllNodes(androidx.compose.ui.test.hasText("17 sn uzun", substring = true)).fetchSemanticsNodes().size)
     }
     @Test fun queue() { playing(shuffle = true); shot("20-sira", openPlayer = true) { tap("Sıra") } }
 
