@@ -1,0 +1,43 @@
+Performing Streamed Install
+Success
+şema (5,) ['id', 'title', 'artist', 'thumbnail', 'duration', 'artistUrl', 'likedAt', 'playCount', 'lastPlayedAt', 'totalPlayMs', 'addedAt']
+exo tabloları ['android_metadata', 'ExoPlayerVersions', 'ExoPlayerCacheIndex342a2c1c7ba745ff', 'ExoPlayerCacheFileMetadata342a2c1c7ba745ff', 'ExoPlayerDownloads', 'ExoPlayerCacheIndex14d17a5a1a350084', 'ExoPlayerCacheFileMetadata14d17a5a1a350084'] uid 14d17a5a1a350084
+klip boyları {}
+ffmpeg 0 
+[normal] açılış: ANR 0, atlanan [130] | takılan 8 (100.00%) p90 2700ms p99 2700ms | ('ERROR(7)', '0') bellek 76
+[normal] kütüphane: ANR 0, atlanan [] | takılan 7 (100.00%) p90 400ms p99 400ms | ('ERROR(7)', '0') bellek 72
+[normal] liste aç: ANR 0, atlanan [] | takılan 14 (100.00%) p90 250ms p99 500ms | ('ERROR(7)', '0') bellek 75
+[normal] 5000 şarkıyı çal: ANR 0, atlanan [] | takılan 94 (97.92%) p90 121ms p99 650ms | ('PLAYING(3)', '6218') bellek 94
+başlık Gece Vapuru, Lale Sokağı, null
+[normal] oynatıcı: ANR 0, atlanan [30] | takılan 41 (100.00%) p90 200ms p99 600ms | ('PLAYING(3)', '12389') bellek 95
+AKIYOR (1396) çalma ('PLAYING(3)', '15393') -> ('PLAYING(3)', '18417')
+[normal] sonraki: ANR 0, atlanan [] | takılan 43 (97.73%) p90 250ms p99 350ms | ('PLAYING(3)', '3353') bellek 113
+[normal] önceki: ANR 0, atlanan [] | takılan 44 (100.00%) p90 200ms p99 350ms | ('PLAYING(3)', '3054') bellek 111
+[normal] duraklat/çal: ANR 0, atlanan [] | takılan 50 (100.00%) p90 200ms p99 200ms | ('PLAYING(3)', '8474') bellek 103
+[normal] karıştır: ANR 0, atlanan [] | takılan 131 (100.00%) p90 150ms p99 250ms | ('PLAYING(3)', '17680') bellek 110
+[normal] sözler: ANR 0, atlanan [54, 102] | takılan 113 (97.41%) p90 200ms p99 1050ms | ('PLAYING(3)', '33807') bellek 107
+AKIYOR (176170) çalma ('PLAYING(3)', '33807') -> ('PLAYING(3)', '36869')
+[normal] sözler 10 sn: ANR 0, atlanan [45] | takılan 97 (100.00%) p90 300ms p99 950ms | ('PLAYING(3)', '48895') bellek 102
+[normal] sıra: ANR 0, atlanan [] | takılan 129 (97.73%) p90 150ms p99 150ms | ('PLAYING(3)', '76541') bellek 96
+[normal] ana ekran ve dönüş: ANR 0, atlanan [34, 39] | takılan 51 (96.23%) p90 250ms p99 400ms | ('PLAYING(3)', '85831') bellek 96
+AKIYOR (875) çalma ('PLAYING(3)', '85831') -> ('PLAYING(3)', '91931')
+çökme yok: normal
+çekirdek 4
+[yavaş] açılış: ANR 0, atlanan [54, 231, 90] | takılan 7 (100.00%) p90 4700ms p99 4700ms | ('ERROR(7)', '0') bellek 67
+[yavaş] kütüphane: ANR 0, atlanan [34] | takılan 7 (100.00%) p90 750ms p99 750ms | ('ERROR(7)', '0') bellek 76
+[yavaş] liste aç: ANR 0, atlanan [35] | takılan 12 (100.00%) p90 850ms p99 950ms | ('ERROR(7)', '0') bellek 83
+[yavaş] 5000 şarkıyı çal: ANR 0, atlanan [33, 109, 83, 36] | takılan 23 (100.00%) p90 800ms p99 2150ms | ('PLAYING(3)', '4650') bellek 108
+başlık Gece Vapuru, Lale Sokağı, null
+[yavaş] oynatıcı: ANR 0, atlanan [110] | takılan 21 (100.00%) p90 350ms p99 2000ms | ('PLAYING(3)', '14174') bellek 99
+AKIYOR (1616) çalma ('PLAYING(3)', '19046') -> ('PLAYING(3)', '27270')
+[yavaş] sonraki: ANR 0, atlanan [34, 61] | takılan 23 (100.00%) p90 450ms p99 700ms | ('PLAYING(3)', '3967') bellek 117
+[yavaş] önceki: ANR 0, atlanan [] | takılan 31 (96.88%) p90 300ms p99 550ms | ('PLAYING(3)', '3558') bellek 115
+[yavaş] duraklat/çal: ANR 0, atlanan [] | takılan 53 (100.00%) p90 300ms p99 450ms | ('PLAYING(3)', '11774') bellek 90
+[yavaş] karıştır: ANR 0, atlanan [84, 69, 226, 42, 42] | takılan 170 (98.84%) p90 250ms p99 800ms | ('PLAYING(3)', '38253') bellek 106
+[yavaş] sözler: ANR 0, atlanan [124, 80] | takılan 120 (100.00%) p90 300ms p99 2450ms | ('PLAYING(3)', '58584') bellek 98
+AKIYOR (285400) çalma ('PLAYING(3)', '61686') -> ('PLAYING(3)', '69333')
+[yavaş] sözler 10 sn: ANR 0, atlanan [35, 86] | takılan 62 (100.00%) p90 550ms p99 1150ms | ('PLAYING(3)', '82009') bellek 99
+[yavaş] sıra: ANR 0, atlanan [55, 55] | takılan 158 (100.00%) p90 250ms p99 300ms | ('PLAYING(3)', '128511') bellek 103
+[yavaş] ana ekran ve dönüş: ANR 0, atlanan [43, 31, 59, 71, 65, 31] | takılan 39 (100.00%) p90 500ms p99 1400ms | ('PLAYING(3)', '140328') bellek 90
+AKIYOR (595) çalma ('PLAYING(3)', '145150') -> ('PLAYING(3)', '153249')
+çökme yok: yavaş
