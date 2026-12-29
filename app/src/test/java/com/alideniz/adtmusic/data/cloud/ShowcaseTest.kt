@@ -7,7 +7,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class ShowcaseTest {
-    private fun songs(n: Int) = (1..n).map { Song("s%010d".format(it), "Şarkı $it", "Sanatçı", null, 200) }
+    private fun songs(n: Int) = (1..n).map { Song("s%010d".format(it), "Şarkı $it", "Sanatçı", "https://i.ytimg.com/vi/$it/hqdefault.jpg", 200) }
 
     @Test fun siraEksikleriTamamlar() {
         assertEquals(Showcase.SECTIONS, Showcase().sections)
