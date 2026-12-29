@@ -146,6 +146,8 @@ class PlayerConnection(private val context: Context, private val scope: Coroutin
         scope.launch {
             uiVisible.collectLatest { visible ->
                 while (visible) {
+                    // Bağlantı koptuysa ama servis çalıyorsa ekran yeniden bağlansın (dokunmayı beklemeden)
+                    if (controller == null && PlaybackService.live != null) connect()
                     tick()
                     renewIfStale()
                     delay(if (_state.value.isPlaying) 200 else 600)
@@ -154,9 +156,10 @@ class PlayerConnection(private val context: Context, private val scope: Coroutin
         }
     }
 
-    private suspend fun newController(): MediaController {
+    /** Bağlanma cevapsız kalırsa vazgeçilir: yoksa "bağlanıyor" takılı kalır, ekran bir daha güncellenmezdi. */
+    private suspend fun newController(): MediaController = kotlinx.coroutines.withTimeout(10_000) {
         val token = SessionToken(context, ComponentName(context, PlaybackService::class.java))
-        return MediaController.Builder(context, token)
+        MediaController.Builder(context, token)
             // Servis kapanır/öldürülürse ölü controller'la kalma: bir sonraki komutta yeniden bağlan
             .setListener(object : MediaController.Listener {
                 override fun onDisconnected(c: MediaController) {
