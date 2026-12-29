@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.alideniz.adtmusic.shots.SocialScreenshotTest" tests="47" skipped="0" failures="0" errors="0" timestamp="2026-12-29T14:23:16.986Z" hostname="runnervmee2he" time="103.977">
+  <properties/>
+  <testcase name="chatDuelWaiting" classname="com.alideniz.adtmusic.shots.SocialScreenshotTest" time="10.85"/>
+  <testcase name="favorites" classname="com.alideniz.adtmusic.shots.SocialScreenshotTest" time="3.24"/>
+  <testcase name="friendDark" classname="com.alideniz.adtmusic.shots.SocialScreenshotTest" time="2.696"/>
+  <testcase name="friendRich" classname="com.alideniz.adtmusic.shots.SocialScreenshotTest" time="3.291"/>
+  <testcase name="friendRichDark" classname="com.alideniz.adtmusic.shots.SocialScreenshotTest" time="2.751"/>
+  <testcase name="hostingWritesNextAndSeesGuest" classname="com.alideniz.adtmusic.shots.SocialScreenshotTest" time="0.378"/>
+  <testcase name="chatDuelDone" classname="com.alideniz.adtmusic.shots.SocialScreenshotTest" time="2.524"/>
+  <testcase name="friendRequestIsAccepted" classname="com.alideniz.adtmusic.shots.SocialScreenshotTest" time="0.116"/>
+  <testcase name="friend" classname="com.alideniz.adtmusic.shots.SocialScreenshotTest" time="2.356"/>
+  <testcase name="mixtapes" classname="com.alideniz.adtmusic.shots.SocialScreenshotTest" time="3.532"/>
+  <testcase name="offlineEditWaits" classname="com.alideniz.adtmusic.shots.SocialScreenshotTest" time="0.095"/>
+  <testcase name="friendWithCard" classname="com.alideniz.adtmusic.shots.SocialScreenshotTest" time="2.488"/>
+  <testcase name="favoritesPick" classname="com.alideniz.adtmusic.shots.SocialScreenshotTest" time="3.751"/>
+  <testcase name="cardsLoadAtSignedInStart" classname="com.alideniz.adtmusic.shots.SocialScreenshotTest" time="0.088"/>
+  <testcase name="weekPick" classname="com.alideniz.adtmusic.shots.SocialScreenshotTest" time="2.837"/>
+  <testcase name="friends" classname="com.alideniz.adtmusic.shots.SocialScreenshotTest" time="2.267"/>
+  <testcase name="friendScrolled" classname="com.alideniz.adtmusic.shots.SocialScreenshotTest" time="2.36"/>
+  <testcase name="friendRichSmall" classname="com.alideniz.adtmusic.shots.SocialScreenshotTest" time="2.953"/>
+  <testcase name="weekAndBadgesReachFriend" classname="com.alideniz.adtmusic.shots.SocialScreenshotTest" time="0.09"/>
+  <testcase name="profile" classname="com.alideniz.adtmusic.shots.SocialScreenshotTest" time="2.279"/>
+  <testcase name="duelIsAnsweredOnce" classname="com.alideniz.adtmusic.shots.SocialScreenshotTest" time="0.228"/>
+  <testcase name="duelRoundTrip" classname="com.alideniz.adtmusic.shots.SocialScreenshotTest" time="0.101"/>
+  <testcase name="duelIntro" classname="com.alideniz.adtmusic.shots.SocialScreenshotTest" time="3.05"/>
+  <testcase name="chat" classname="com.alideniz.adtmusic.shots.SocialScreenshotTest" time="2.274"/>
+  <testcase name="favoritesStopAtTen" classname="com.alideniz.adtmusic.shots.SocialScreenshotTest" time="0.083"/>
+  <testcase name="friendInvites" classname="com.alideniz.adtmusic.shots.SocialScreenshotTest" time="2.306"/>
+  <testcase name="profileDark" classname="com.alideniz.adtmusic.shots.SocialScreenshotTest" time="2.214"/>
+  <testcase name="profileEdit" classname="com.alideniz.adtmusic.shots.SocialScreenshotTest" time="2.69"/>
+  <testcase name="profileRich" classname="com.alideniz.adtmusic.shots.SocialScreenshotTest" time="2.464"/>
+  <testcase name="friendWithCardDark" classname="com.alideniz.adtmusic.shots.SocialScreenshotTest" time="2.208"/>
+  <testcase name="settingsCard" classname="com.alideniz.adtmusic.shots.SocialScreenshotTest" time="2.192"/>
+  <testcase name="accountPage" classname="com.alideniz.adtmusic.shots.SocialScreenshotTest" time="2.61"/>
+  <testcase name="recommend" classname="com.alideniz.adtmusic.shots.SocialScreenshotTest" time="2.653"/>
+  <testcase name="cardReachesFriendAndHides" classname="com.alideniz.adtmusic.shots.SocialScreenshotTest" time="0.077"/>
+  <testcase name="mixtape" classname="com.alideniz.adtmusic.shots.SocialScreenshotTest" time="3.139"/>
+  <testcase name="liveRoundTrip" classname="com.alideniz.adtmusic.shots.SocialScreenshotTest" time="0.06"/>
+  <testcase name="profileEmpty" classname="com.alideniz.adtmusic.shots.SocialScreenshotTest" time="2.208"/>
+  <testcase name="profileSmall" classname="com.alideniz.adtmusic.shots.SocialScreenshotTest" time="2.128"/>
+  <testcase name="favReactions" classname="com.alideniz.adtmusic.shots.SocialScreenshotTest" time="0.106"/>
+  <testcase name="friendSmall" classname="com.alideniz.adtmusic.shots.SocialScreenshotTest" time="2.17"/>
+  <testcase name="friendsDark" classname="com.alideniz.adtmusic.shots.SocialScreenshotTest" time="2.126"/>
+  <testcase name="chatDark" classname="com.alideniz.adtmusic.shots.SocialScreenshotTest" time="2.158"/>
+  <testcase name="profileBadgesHidden" classname="com.alideniz.adtmusic.shots.SocialScreenshotTest" time="2.465"/>
+  <testcase name="profileEditEnd" classname="com.alideniz.adtmusic.shots.SocialScreenshotTest" time="3.143"/>
+  <testcase name="libraryAvatar" classname="com.alideniz.adtmusic.shots.SocialScreenshotTest" time="2.503"/>
+  <testcase name="duelNew" classname="com.alideniz.adtmusic.shots.SocialScreenshotTest" time="2.863"/>
+  <testcase name="homeWeeks" classname="com.alideniz.adtmusic.shots.SocialScreenshotTest" time="2.809"/>
+  <system-out><![CDATA[DBG konuk oku uid=ben hata=null g=null basladi=1798554219943 simdi=1798554220048 yerel=1798554220048
+DBG konuk oku uid=ben hata=null g=GuestState(status=joined, at=1798554220102, hearts=0, asks=[]) basladi=1798554219943 simdi=1798554220143 yerel=1798554220143
+]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>
