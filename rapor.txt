@@ -1,0 +1,40 @@
+öykünücüler False
+  ✓ Ada'nın profili 
+  ✓ Ada'nın kullanıcı adı 
+== yayındaki sürüm
+Performing Streamed Install
+Success
+şema (5,) ['id', 'title', 'artist', 'thumbnail', 'duration', 'artistUrl', 'likedAt', 'playCount', 'lastPlayedAt', 'totalPlayMs', 'addedAt']
+exo tabloları ['android_metadata', 'ExoPlayerVersions', 'ExoPlayerCacheIndex288caa9b78458b57', 'ExoPlayerCacheIndexcb6c2c0dc605843', 'ExoPlayerDownloads', 'ExoPlayerCacheFileMetadata288caa9b78458b57', 'ExoPlayerCacheFileMetadatacb6c2c0dc605843'] uid 288caa9b78458b57
+Deniz deniz
+  ✓ Ada'nın kartı 
+  ✓ eski sürümde favoriler 
+çökme yok: eski
+== güncelleme
+Performing Streamed Install
+Success
+  ✓ favoriler durur 
+  ✓ rozetler kendiliğinden paylaşılmaz 
+== haftanın şarkısı
+  ✓ haftanın şarkısı Ada'ya gider 
+  ✓ favoriler bozulmadı 
+== rozet
+  ✓ rozetler Ada'ya gider 
+['first', 'curious', 'night', 'marathon', 'curator', 'streak7']
+  ✓ yabancı kartı okuyamaz 
+  ✓ gizleyince Ada'nınki boşalır 
+çökme yok: profil
+== arkadaş sayfası
+  ✓ tepki sohbete düşer 
+{'songId': 'sample00003', 'title': 'Işıklar Sönünce', 'artist': 'Şehir Uykusu', 'thumb': 'https://i.ytimg.com/vi/sample00003/hqdefault.jpg', 'duration': 170, 'from': 'Ac7MT5uOfazyo6xhK0joScuJPqYz', 'text': 'Favori şarkın 🔥', 'fav': True, 'at': 1798570317863}
+  ✓ arkadaşın haftası görünür 
+çökme yok: tepki
+== ana sayfa rafı
+  ✓ raf görünür 
+== internetsiz
+  ✓ profil dolu 
+çökme yok: internetsiz
+== çıkış
+  ✓ misafirde raf yok 
+çökme yok: misafir
+SONUÇ TEMİZ
