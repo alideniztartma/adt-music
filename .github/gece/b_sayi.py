@@ -34,7 +34,7 @@ bak("kart ilk açılışta çıktı", kart()); resim("s-01-kart"); bak("uygulama
 dokun("Ana sayfa", True, 1.5); dur(); s = sunucu(); d = s.get(G, {})
 bak("kart görününce 1 kişi yazıldı", d.get("people") == 1 and d.get("gap") == {"g31": 1} and d.get("opens", 0) >= 1, d)
 bak("kimlik alanı yok", set(d) <= {"people", "fresh", "opens", "plays", "min", "crash", "err", "limit", "gap", "app", "os", "feat", "gapKey", "appKey", "osKey"}, sorted(d)); bak("başka belge yok", set(s) == {G})
-ac(); time.sleep(4); dokun("Tamam", True, 1.5); bak("Tamam kartı kapattı", not kart()); oldur(); ac(); time.sleep(7); bak("kart bir daha çıkmadı", not kart()); bak("ayar açık", 'usage_stats" value="false"' not in ayar())
+ac(); time.sleep(4); dokun("TAMAM", True, 1.5); bak("Tamam kartı kapattı", not kart()); oldur(); ac(); time.sleep(7); bak("kart bir daha çıkmadı", not kart()); bak("ayar açık", 'usage_stats" value="false"' not in ayar())
 
 # 2) dinleme ve özellikler
 cal(66); sh("input tap 400 2010"); time.sleep(2); dokun("Sözler", True, 3); resim("s-03-sozler"); sh("input keyevent 127"); time.sleep(2)
@@ -61,7 +61,7 @@ cal(10); dur(); oldur(); ac(); time.sleep(8); cal(6); dur(); ac("--es shortcut c
 bak("kapalıyken hiçbir şey gitmedi", sunucu() == once); bak("kapalıyken telefonda da birikmedi", 'name="days"' not in tercih()); bak("kapalıyken kart yok", not kart())
 
 # 7) karttan ayara gidip hemen kapatma: hiç veri gitmez
-oldur(); sh(f"rm -f {DATA}/shared_prefs/adt_usage.xml"); ayar_koy("adt_settings", AYAR); once = sunucu(); ac(); time.sleep(7); dokun("Ayarı aç", bekle=3); resim("s-06-karttan-ayara"); dokun("Kullanım sayılarını gönder", True, 1.5); dur(); oldur(); ac(); time.sleep(8); dur()
+oldur(); sh(f"rm -f {DATA}/shared_prefs/adt_usage.xml"); ayar_koy("adt_settings", AYAR); once = sunucu(); ac(); time.sleep(7); dokun("AYARI AÇ", True, bekle=3); resim("s-06-karttan-ayara"); dokun("Kullanım sayılarını gönder", True, 1.5); dur(); oldur(); ac(); time.sleep(8); dur()
 bak("karttan kapatan hiç sayılmadı", sunucu() == once and 'usage_stats" value="false"' in ayar()); bak("kapatınca kart da gitti", not kart())
 
 # 8) toplamlar sayfası: sıradan hesap göremez, tanımlı hesap görür
@@ -70,7 +70,7 @@ JETON = b64({"alg": "none", "typ": "JWT"}) + "." + b64({"sub": "deneme-uid", "us
 bak("sıradan hesap sunucudan okuyamıyor", istek("stats/" + G, jeton=JETON)[0] == 403 and istek("stats/" + G, jeton=None)[0] == 403)
 ayar_koy("adt_account", [h.replace(">x<", f">{JETON}<") for h in HESAP]); ac("--es shortcut settings:hakkinda"); time.sleep(5)
 for _ in range(5): dokun("Sürüm", True, .3)
-dokun("Uygulamanın kullanımı", bekle=5); resim("s-07-izin-yok"); bak("sıradan hesaba sayfa kapalı", bul("Bu sayfa geliştiriciye özel") is not None and bul("ayrı kişi") is None)
-istek("admins/deneme-uid", "PATCH", {"fields": {}}); dokun("Yeniden dene", bekle=5); resim("s-08-rapor"); bak("tanımlı hesap görüyor", bul("ayrı kişi") is not None)
+sh("input swipe 540 1700 540 1100 300"); time.sleep(1); dokun("Uygulamanın kullanımı", bekle=5); resim("s-07-izin-yok"); bak("sıradan hesaba sayfa kapalı", bul("Bu sayfa geliştiriciye özel") is not None and bul("ayrı kişi") is None)
+istek("admins/deneme-uid", "PATCH", {"fields": {}}); dokun("YENİDEN DENE", True, bekle=5); resim("s-08-rapor"); bak("tanımlı hesap görüyor", bul("ayrı kişi") is not None)
 sh("input swipe 540 1700 540 500 300"); time.sleep(2); resim("s-09-rapor-alt"); sh("input swipe 540 1700 540 300 300"); time.sleep(2); resim("s-10-rapor-son"); cokme("sayfa")
 yaz("SON SUNUCU", json.dumps(sunucu(), ensure_ascii=False)); yaz("SONUÇ:", "HEPSİ TAMAM" if not hatalar else f"{len(hatalar)} HATA: {hatalar}")

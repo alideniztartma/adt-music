@@ -285,7 +285,7 @@ try:
         indirme_koy(); cevrimdisi("eski"); ayar_koy("adt_account", HESAP)
         ac(); time.sleep(5); once = durum(); yaz("ÖNCE ", once)
         yaz(adb("install", "-r", YENI, timeout=240).strip())
-        ac(); time.sleep(6); cokme("yeni ilk açılış (güncelleme)"); resim("yeni-00-guncelleme"); yaz("güncellemeden sonra kart:", bul("Kullanım isimsiz sayılıyor")); dokun("Tamam", True); yaz("kart kapandı:", bul("Kullanım isimsiz sayılıyor") is None)
+        ac(); time.sleep(6); cokme("yeni ilk açılış (güncelleme)"); resim("yeni-00-guncelleme"); yaz("güncellemeden sonra kart:", bul("Kullanım isimsiz sayılıyor")); dokun("TAMAM", True); yaz("kart kapandı:", bul("Kullanım isimsiz sayılıyor") is None)
         son = durum(); yaz("SONRA", son)
         kayip = {k: (once[k], son[k]) for k in once if once[k] != son[k] and not (type(once[k]) is int and son[k] >= once[k])}
         yaz("VERİ KORUNDU" if not kayip else f"!!! VERİ FARKI {kayip}")
