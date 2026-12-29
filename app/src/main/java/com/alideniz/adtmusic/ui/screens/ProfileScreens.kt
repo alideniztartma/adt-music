@@ -320,8 +320,8 @@ fun ProfileScreen() {
                 )
                 Spacer(Modifier.height(16.dp))
                 Row(Modifier.padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Btn("Düzenle", { ui.navigate(Routes.PROFILE_EDIT) }, Modifier.weight(1f), icon = AdtIcons.Edit, style = BtnStyle.ACCENT)
-                    Btn("Paylaş", { me?.let { shareUsername(context, it.username) } }, Modifier.weight(1f), icon = AdtIcons.Share, style = BtnStyle.OUTLINE)
+                    Btn("Düzenle", { ui.navigate(Routes.PROFILE_EDIT) }, Modifier.weight(1f), icon = AdtIcons.Edit.takeUnless { tightScreen() }, style = BtnStyle.ACCENT)
+                    Btn("Paylaş", { me?.let { shareUsername(context, it.username) } }, Modifier.weight(1f), icon = AdtIcons.Share.takeUnless { tightScreen() }, style = BtnStyle.OUTLINE)
                 }
                 Spacer(Modifier.height(16.dp))
                 val steps = buildList {
