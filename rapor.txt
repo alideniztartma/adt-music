@@ -1,0 +1,4 @@
+--------- beginning of main
+12-29 18:42:17.398  3745  3745 I DENEME  : jeton-yok java.util.concurrent.ExecutionException: java.io.IOException: AUTHENTICATION_FAILED
+12-29 18:42:55.895  5241  5241 I DENEME  : jeton-tamam uzunluk=142
+    versionName=23.18.18 (190800-535401451)
