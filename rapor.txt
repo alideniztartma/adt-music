@@ -1,0 +1,13 @@
+Performing Streamed Install
+Success
+şema (5,) ['id', 'title', 'artist', 'thumbnail', 'duration', 'artistUrl', 'likedAt', 'playCount', 'lastPlayedAt', 'totalPlayMs', 'addedAt']
+exo tabloları ['android_metadata', 'ExoPlayerVersions', 'ExoPlayerCacheIndex6ad44965e18af2cb', 'ExoPlayerDownloads', 'ExoPlayerCacheFileMetadata6ad44965e18af2cb', 'ExoPlayerCacheIndex392365d8d27cdf64', 'ExoPlayerCacheFileMetadata392365d8d27cdf64'] uid 6ad44965e18af2cb
+gün 2026-12-29
+sürüm 2.9.0
+  TAMAM eskide kapatıldı
+Performing Streamed Install
+Success
+  TAMAM kapatan kapalı kaldı
+  TAMAM kapatandan hiçbir şey gitmedi
+çökme yok: kapalı güncelleme
+SONUÇ: HEPSİ TAMAM
