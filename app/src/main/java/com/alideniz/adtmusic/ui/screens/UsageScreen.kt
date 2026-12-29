@@ -71,6 +71,8 @@ private enum class UsageMetric(val label: String, val empty: String) {
 
 private val TR = Locale("tr")
 private fun n(v: Long): String = "%,d".format(TR, v)
+/** Dar kutuya sığsın: uzun sürede dakika yazılmaz. */
+private fun hours(min: Long): String = if (min >= 600) "${n(min / 60)} sa" else formatListenTime(min * 60_000)
 
 /**
  * Bütün kullanıcıların isimsiz toplamları. Burada gizlenen bir şey yok: sayıları okuma iznini sunucudaki kural verir
@@ -132,29 +134,30 @@ fun UsageScreen() {
                     }
                     Spacer(Modifier.height(16.dp))
                 }
+                if (r.empty) item(key = "bos") {
+                    Txt(
+                        "Bu dönemde sayı yok. Sayılar, kullanıcılar bu sürüme güncelledikçe gelmeye başlar.",
+                        AdtTheme.type.body, color = AdtTheme.colors.muted, modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp),
+                    )
+                    Spacer(Modifier.height(16.dp))
+                }
                 item(key = "kisi") {
-                    Tiles("Bugün" to n(r.people(1)), "Son 7 gün" to n(r.people(7)), "Son 30 gün" to n(r.people(30)))
-                    Txt("ayrı kişi", AdtTheme.type.caption, color = AdtTheme.colors.muted, modifier = Modifier.padding(horizontal = 20.dp, vertical = 6.dp))
+                    Tiles("Bugün" to n(r.people(1)), "7 gün" to n(r.people(7)), "30 gün" to n(r.people(30)))
+                    Txt("Uygulamayı açan ayrı kişi", AdtTheme.type.caption, color = AdtTheme.colors.muted, modifier = Modifier.padding(horizontal = 20.dp, vertical = 6.dp))
                     Spacer(Modifier.height(10.dp))
                 }
                 item(key = "grafik") { Chart(r, metric) { metric = it } }
                 item(key = "sayilar") {
                     Spacer(Modifier.height(12.dp))
-                    Tiles("Dinleme" to formatListenTime(r.minutes * 60_000), "Şarkı" to n(r.plays), "Açılış" to n(r.opens))
+                    Tiles("Dinleme" to hours(r.minutes), "Şarkı" to n(r.plays), "Açılış" to n(r.opens))
                     Spacer(Modifier.height(12.dp))
                     Tiles("Yeni kurulum" to n(r.fresh), "Kişi başı günde" to formatListenTime(r.minutesPerPerson * 60_000))
                     Spacer(Modifier.height(12.dp))
-                    Tiles("Çökme" to n(r.crashes), "Çalma hatası" to n(r.errors), "YouTube sınırı" to n(r.limits))
+                    Tiles("Çökme" to n(r.crashes), "Hata" to n(r.errors), "YT sınırı" to n(r.limits))
                     downloads?.let { (last, all) ->
                         Spacer(Modifier.height(12.dp))
-                        Tiles("Son sürüm indirme" to n(last), "Son 100 sürüm" to n(all))
+                        Tiles("Son sürüm indirme" to n(last), "Tüm indirme" to n(all))
                     }
-                }
-                if (r.empty) item(key = "bos") {
-                    Txt(
-                        "Bu dönemde sayı yok. Sayılar, kullanıcılar bu sürüme güncelledikçe gelmeye başlar.",
-                        AdtTheme.type.body, color = AdtTheme.colors.muted, modifier = Modifier.padding(horizontal = 20.dp, vertical = 20.dp),
-                    )
                 }
                 shares("Özellikler", "O gün uygulamayı açanların kaçta kaçı kullandı", r.features.map { it.first.label to it.second })
                 shares("Uygulama sürümü", null, r.apps)
@@ -162,7 +165,8 @@ fun UsageScreen() {
                 item(key = "not") {
                     Txt(
                         "Yalnızca 2.9 ve sonrasını kuran, kullanım sayılarını kapatmayan telefonlar sayılır. İnternetsiz kalan telefonun sayısı sonradan eklenir. " +
-                            "İndirme sayıları GitHub'dan gelir; güncellemeler ve denemeler de içindedir.",
+                            "Hata, açılamayan şarkıdır; YT sınırı, YouTube'un ağı geçici olarak kısıtladığı anlardır. " +
+                            "İndirme sayıları GitHub'dan (son 100 sürüm) gelir; güncellemeler ve denemeler de içindedir.",
                         AdtTheme.type.caption, color = AdtTheme.colors.faint, modifier = Modifier.padding(horizontal = 20.dp, vertical = 24.dp),
                     )
                 }

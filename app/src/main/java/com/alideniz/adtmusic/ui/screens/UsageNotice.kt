@@ -82,7 +82,8 @@ fun UsageNotice(visible: Boolean, modifier: Modifier = Modifier) {
 @Composable
 private fun Action(text: String, onClick: () -> Unit) {
     Txt(
-        text.uppercase(java.util.Locale("tr")), AdtTheme.type.label, color = AdtTheme.colors.accent,
+        // Vurgu rengi kapaktan geliyor: koyu zeminde okunmayabilir
+        text.uppercase(java.util.Locale("tr")), AdtTheme.type.label, color = AdtTheme.colors.paper,
         modifier = Modifier.press(label = text, onClick = onClick).padding(horizontal = 12.dp, vertical = 16.dp),
     )
 }

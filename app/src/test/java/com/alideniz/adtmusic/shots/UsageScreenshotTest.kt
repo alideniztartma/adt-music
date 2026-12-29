@@ -83,13 +83,13 @@ class UsageScreenshotTest {
 
     /** Tamam: kart gider, bir daha çıkmaz. Ayar açık kalır. */
     @Test fun cardOk() = shot("u3-kart-tamam") {
-        tap("Tamam"); settle(10)
+        tap("TAMAM"); settle(10)
         assertFalse(there("Kullanım isimsiz sayılıyor")); assertFalse(app.usage.notice.value); assertTrue(app.settings.usageStats.value)
     }
 
     /** Ayarı aç: gizlilik bölümü açılır, düğme kapatır. */
     @Test fun cardToSettings() = shot("u4-ayar") {
-        tap("Ayarı aç"); settle(14)
+        tap("AYARI AÇ"); settle(14)
         assertTrue(there("Kullanım sayılarını gönder"))
         take("u4a-ayar-acik")
         tap("Kullanım sayılarını gönder"); settle(4); assertFalse(app.settings.usageStats.value)
@@ -118,7 +118,7 @@ class UsageScreenshotTest {
 
     /** Sayılar buluta gerçekten toplam olarak yazılıyor. */
     @Test fun countsReachCloud() {
-        shot("u10-kart-gidince") { tap("Tamam") }
+        shot("u10-kart-gidince") { tap("TAMAM") }
         val end = System.currentTimeMillis() + 5_000
         while (!cloud.has("stats/${LocalDate.now()}") && System.currentTimeMillis() < end) { shadowOf(Looper.getMainLooper()).idle(); Thread.sleep(40) }
         assertEquals(1, cloud.count("stats"))
