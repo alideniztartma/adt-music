@@ -1000,20 +1000,24 @@ internal fun TopArtists(title: String, artists: List<String>, modifier: Modifier
     if (artists.isEmpty()) return
     val ui = LocalAppUi.current
     val c = AdtTheme.colors
+    val narrow = androidx.compose.ui.platform.LocalConfiguration.current.let { it.screenWidthDp / it.fontScale < 340f }
     Column(modifier.padding(horizontal = 20.dp)) {
         Txt(title, AdtTheme.type.label, color = c.muted)
         Spacer(Modifier.height(8.dp))
         Row(Modifier.height(androidx.compose.foundation.layout.IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             artists.take(3).forEachIndexed { i, a ->
-                Row(
-                    Modifier.weight(1f).fillMaxHeight().clip(AdtTheme.shape).background(if (i == 0) c.accent else c.surface)
-                        .press(label = a) { ui.navigate(Routes.artist(a, null)) }
-                        .padding(horizontal = 10.dp, vertical = 10.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
+                val tone = if (i == 0) c.onAccent else c.ink
+                val box = Modifier.weight(1f).fillMaxHeight().clip(AdtTheme.shape).background(if (i == 0) c.accent else c.surface)
+                    .press(label = a) { ui.navigate(Routes.artist(a, null)) }
+                    .padding(horizontal = 10.dp, vertical = 10.dp)
+                // Dar ekranda ya da büyük yazıda numara üste çıkar, yoksa sanatçı adı hece hece bölünür
+                if (narrow) Column(box) {
+                    Txt("${i + 1}", AdtTheme.type.headline, color = if (i == 0) c.onAccent else c.accent)
+                    Txt(a, AdtTheme.type.bodyStrong, color = tone, maxLines = 2)
+                } else Row(box, verticalAlignment = Alignment.CenterVertically) {
                     Txt("${i + 1}", AdtTheme.type.headline, color = if (i == 0) c.onAccent else c.accent)
                     Spacer(Modifier.width(8.dp))
-                    Txt(a, AdtTheme.type.bodyStrong, color = if (i == 0) c.onAccent else c.ink, maxLines = 2)
+                    Txt(a, AdtTheme.type.bodyStrong, color = tone, maxLines = 2)
                 }
             }
         }

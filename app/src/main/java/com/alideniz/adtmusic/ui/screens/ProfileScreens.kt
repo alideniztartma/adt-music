@@ -209,7 +209,7 @@ fun ProfileScreen() {
                 Spacer(Modifier.height(26.dp))
                 if (card.favs.isEmpty()) AddFavorites { ui.navigate(Routes.FAVORITES) }
                 else {
-                    SectionTitle("Favori şarkıların", action = "Düzenle", onAction = { ui.navigate(Routes.FAVORITES) })
+                    SectionTitle("Favorilerin", action = "Düzenle", onAction = { ui.navigate(Routes.FAVORITES) })
                     Txt(
                         if (card.showFavs) "Arkadaşların görür ve buradan çalabilir" else "Gizli: yalnızca sen görüyorsun",
                         AdtTheme.type.caption, color = c.muted, modifier = Modifier.padding(horizontal = 20.dp, vertical = 2.dp),
