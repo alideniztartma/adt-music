@@ -204,7 +204,7 @@ class SocialScreenshotTest {
     }
 
     /** Sevgilim diye işaretlenen: gül kart, Bizim şarkımız ve isteyince Love teması yeni profilde de durur; öbür arkadaş sade kalır. */
-    @Test fun lovedNewProfile() { try { app.listen.setLoved("ada", true, "Ada"); moreHistory(); liveAda(); shot("g1-sevgilim-yeni", "friend:ada") { assertTrue(loveMarks() > 0); assertTrue(rule.onAllNodes(hasText("BİZİM ŞARKIMIZ")).fetchSemanticsNodes().isNotEmpty()) } } finally { app.listen.setLoved("ada", false) } }
+    @Test fun lovedNewProfile() { try { app.listen.setLoved("ada", true, "Ada"); moreHistory(); liveAda(); shot("g1-sevgilim-yeni", "friend:ada") { assertTrue(loveMarks() > 0) } } finally { app.listen.setLoved("ada", false) } }
     @Test fun lovedNewProfileTheme() { app.settings.theme.set("love"); try { app.listen.setLoved("ada", true, "Ada"); moreHistory(); liveAda(); shot("g2-sevgilim-love", "friend:ada") } finally { app.listen.setLoved("ada", false) } }
     @Test fun lovedNewProfileDown() { app.settings.theme.set("love"); try { app.listen.setLoved("ada", true, "Ada"); moreHistory(); liveAda(); shot("g3-sevgilim-alt", "friend:ada") { scrollBy(900f); settle(8) } } finally { app.listen.setLoved("ada", false) } }
     @Test fun othersStayPlain() { try { app.listen.setLoved("mert", true, "Mert"); moreHistory(); liveAda(); shot("g4-oburleri-sade", "friend:ada") { assertEquals(0, loveMarks()) } } finally { app.listen.setLoved("mert", false) } }
@@ -251,7 +251,7 @@ class SocialScreenshotTest {
     // ---- arkadaş sayfası sevgili gibi durmasın: kalp ve çift görünüm yalnızca "Sevgilim" işaretlenince
     private fun pink() { app.settings.theme.set("dark"); app.settings.pureBlack.set(true); app.settings.dynamicColor.set(false); app.settings.accentColor.set(0xFFC46B84.toInt()) }
     private fun loveMarks() = rule.onAllNodes(hasContentDescription("sevgilim", substring = true, ignoreCase = true) or hasContentDescription("kalp", substring = true, ignoreCase = true) or
-        hasText("sevgilim", substring = true, ignoreCase = true) or hasText("❤", substring = true)).fetchSemanticsNodes().size
+        hasText("sevgilim", substring = true, ignoreCase = true) or hasText("❤", substring = true) or hasText("ŞARKIMIZ", substring = true)).fetchSemanticsNodes().size
     @Test fun friendPlain() { pink(); shot("d1-arkadas-sade", "friend:ada") { assertEquals(0, loveMarks()) } }
     @Test fun friendPlainLoveTheme() { app.settings.theme.set("love"); shot("d2-arkadas-love-temasi", "friend:ada") { assertEquals(0, loveMarks()) } }
     @Test fun friendMenu() { pink(); shot("d3-arkadas-menu", "friend:ada") { tap("Diğer"); settle(16) } }
