@@ -302,7 +302,7 @@ fun ProfileScreen() {
     val player by app.player.state.collectAsState()
     val listState = rememberLazyListState()
     LaunchedEffect(user!!.uid) {
-        if (app.social.me.value == null) runCatching { app.social.ensureProfile() }
+        runCatching { app.social.ensureProfile() }
         runCatching { app.cards.sync() }
         runCatching { app.cards.refreshLists() }
         runCatching { app.social.updateTopArtists() }
@@ -316,12 +316,24 @@ fun ProfileScreen() {
             item(key = "kart") {
                 ProfileHeader(
                     name, me?.username?.let { "@$it" }, me?.avatar, card.bio, cardTone(card.color), covers = remember(card.favs) { card.favs.mapNotNull { it.thumbnail }.distinct() },
-                    show = card.show, bioHint = "Kendini bir cümleyle anlat", onAvatar = { ui.navigate(Routes.PROFILE_EDIT) },
+                    show = card.show, identity = me?.identity ?: com.alideniz.adtmusic.data.cloud.ProfileIdentity(), bioHint = "Kendini bir cümleyle anlat", onAvatar = { ui.navigate(Routes.PROFILE_EDIT) },
                 )
                 Spacer(Modifier.height(16.dp))
                 Row(Modifier.padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     Btn("Düzenle", { ui.navigate(Routes.PROFILE_EDIT) }, Modifier.weight(1f), icon = AdtIcons.Edit.takeUnless { tightScreen() }, style = BtnStyle.ACCENT)
                     Btn("Paylaş", { me?.let { shareUsername(context, it.username) } }, Modifier.weight(1f), icon = AdtIcons.Share.takeUnless { tightScreen() }, style = BtnStyle.OUTLINE)
+                }
+                if (me?.identity?.let { it.verified || it.title.isNotBlank() } == true) {
+                    Spacer(Modifier.height(8.dp))
+                    Btn("Özel rozetimi kaldır", {
+                        ui.show(SheetSpec.Confirm("Özel rozet kaldırılsın mı?", "Mavi tik ve özel unvan kaldırılır. Yönetici rolün değişmez.", "Kaldır") {
+                            app.appScope.launch {
+                                runCatching { app.social.removeOwnBadge() }
+                                    .onSuccess { app.toast("Özel rozet kaldırıldı") }
+                                    .onFailure { app.toast(cloudMessage(it)) }
+                            }
+                        })
+                    }, Modifier.padding(horizontal = 20.dp).fillMaxWidth(), style = BtnStyle.OUTLINE)
                 }
                 Spacer(Modifier.height(16.dp))
                 val steps = buildList {

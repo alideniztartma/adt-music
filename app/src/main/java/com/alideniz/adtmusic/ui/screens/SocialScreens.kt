@@ -163,6 +163,7 @@ fun FriendsScreen() {
         return
     }
     val myUid = user!!.uid
+    val canManage by produceState(false, myUid, reload) { value = app.social.canManageProfiles() }
 
     val state by produceState<Load<List<FriendRow>>>(Load.Loading, reload, myUid) {
         value = runCatching {
@@ -241,6 +242,7 @@ fun FriendsScreen() {
                                 else -> Btn("Kabul et", { add(p) }, height = 38.dp, style = BtnStyle.ACCENT)
                             }
                         }
+                        if (canManage) AdminProfileControls(p) { searchTry++; reload++ }
                     }
                 }
             }
@@ -354,7 +356,8 @@ private fun PersonRow(p: Profile?, subtitle: String, onClick: (() -> Unit)? = nu
             UserAvatar(p?.display ?: "?", p?.avatar, 46.dp, online = p?.online == true)
             Spacer(Modifier.width(14.dp))
             Column(Modifier.weight(1f)) {
-                Txt(p?.display ?: "Bilinmeyen", AdtTheme.type.title, maxLines = 1)
+                IdentityName(p?.display ?: "Bilinmeyen", p?.identity ?: com.alideniz.adtmusic.data.cloud.ProfileIdentity(), AdtTheme.type.title)
+                p?.identity?.let { IdentityLabels(it) }
                 Txt(subtitle, AdtTheme.type.caption, color = subtitleColor ?: c.muted, maxLines = 1)
             }
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) { trailing() }
@@ -419,6 +422,7 @@ fun FriendScreen(friendUid: String) {
 
     if (user == null) { NeedAccount("Arkadaş", "Önce giriş yap."); return }
     val myUid = user!!.uid
+    val canManage by produceState(false, myUid, reload) { value = app.social.canManageProfiles() }
 
     val state by produceState<Load<FriendPage>>(Load.Loading, friendUid, reload) {
         value = runCatching {
@@ -515,15 +519,18 @@ fun FriendScreen(friendUid: String) {
                             onBadgePlaced = { badgeCenter = it },
                             bio = d.card.bio,
                             tone = cardTone(d.card.color),
+                            identity = d.p?.identity ?: com.alideniz.adtmusic.data.cloud.ProfileIdentity(),
                         )
                         Spacer(Modifier.height(18.dp))
                     } else {
                         ProfileHeader(
                             name, subtitle, d.p?.avatar, d.card.bio, cardTone(d.card.color), online = d.p?.online == true,
+                            identity = d.p?.identity ?: com.alideniz.adtmusic.data.cloud.ProfileIdentity(),
                             show = d.show, covers = remember(d.card.favs) { d.card.favs.mapNotNull { it.thumbnail }.distinct() },
                         )
                         Spacer(Modifier.height(16.dp))
                     }
+                    if (canManage) d.p?.let { AdminProfileControls(it) { reload++ } }
                     // Birlikte dinleme durumu: her adım açıkça yazsın
                     val l = live
                     val inv = invite

@@ -101,6 +101,7 @@ fun FriendHero(
     bio: String = "",
     /** Arkadaşın seçtiği kart rengi; yoksa vurgu rengi. */
     tone: Color? = null,
+    identity: com.alideniz.adtmusic.data.cloud.ProfileIdentity = com.alideniz.adtmusic.data.cloud.ProfileIdentity(),
 ) {
     val c = AdtTheme.colors
     val shape = premiumShape(26.dp)
@@ -152,7 +153,8 @@ fun FriendHero(
                 }
             } else Ringed(104.dp, c.paper) { UserAvatar(name, friendAvatar, 104.dp, online = online) }
             Spacer(Modifier.height(16.dp))
-            Txt(name, AdtTheme.type.headline, color = fg, maxLines = 1)
+            IdentityName(name, identity, AdtTheme.type.headline, color = fg)
+            IdentityLabels(identity, sub)
             if (!subtitle.isNullOrBlank()) Txt(subtitle, AdtTheme.type.caption, color = sub, maxLines = 1)
             if (bio.isNotBlank()) {
                 Spacer(Modifier.height(8.dp))

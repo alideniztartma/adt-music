@@ -97,6 +97,7 @@ internal fun ProfileHeader(
     online: Boolean = false,
     bioHint: String? = null,
     onAvatar: (() -> Unit)? = null,
+    identity: com.alideniz.adtmusic.data.cloud.ProfileIdentity = com.alideniz.adtmusic.data.cloud.ProfileIdentity(),
 ) {
     val c = AdtTheme.colors
     val top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
@@ -108,7 +109,8 @@ internal fun ProfileHeader(
                 contentAlignment = Alignment.Center,
             ) { UserAvatar(name, avatar, 94.dp, online = online) }
             Spacer(Modifier.height(10.dp))
-            Txt(name, AdtTheme.type.display, maxLines = 2)
+            IdentityName(name, identity, AdtTheme.type.display, maxLines = 2)
+            IdentityLabels(identity)
             if (!subtitle.isNullOrBlank()) Txt(subtitle, AdtTheme.type.caption, color = c.muted, maxLines = 1)
             val line = bio.ifBlank { bioHint.orEmpty() }
             if (line.isNotBlank()) {
@@ -117,6 +119,24 @@ internal fun ProfileHeader(
             }
         }
     }
+}
+
+@Composable
+internal fun IdentityName(name: String, identity: com.alideniz.adtmusic.data.cloud.ProfileIdentity,
+                          style: androidx.compose.ui.text.TextStyle, maxLines: Int = 1, color: Color = AdtTheme.colors.ink) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        Txt(name, style, modifier = Modifier.weight(1f, fill = false), color = color, maxLines = maxLines)
+        if (identity.verified || identity.role != null) {
+            Box(Modifier.size(19.dp).clip(CircleShape).background(Color(0xFF1677E8)), contentAlignment = Alignment.Center) {
+                AdtIcon(AdtIcons.Check, "Onaylı profil", tint = Color.White, size = 13.dp)
+            }
+        }
+    }
+}
+@Composable
+internal fun IdentityLabels(identity: com.alideniz.adtmusic.data.cloud.ProfileIdentity, color: Color = AdtTheme.colors.muted) {
+    identity.role?.let { Txt(it, AdtTheme.type.caption, color = color, maxLines = 1) }
+    if (identity.title.isNotBlank()) Txt(identity.title, AdtTheme.type.caption, color = color, maxLines = 2)
 }
 
 @Composable

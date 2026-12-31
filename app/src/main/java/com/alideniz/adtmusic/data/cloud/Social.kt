@@ -26,6 +26,7 @@ data class Profile(
     val lastSeen: Long = 0L, val active: Boolean = false,
     /** Profil vitrini: en çok dinlediği 3 sanatçı (gizlediyse boş) */
     val top: List<String> = emptyList(),
+    val identity: ProfileIdentity = ProfileIdentity(),
 ) {
     val display: String get() = name.ifBlank { "@$username" }
     /** Son 2 dakikada uygulamayı açık tuttuysa çevrimiçi sayılır. Kendi durumunu gizleyen başkasınınkini de göremez. */
@@ -237,6 +238,40 @@ class Social(private val app: AppContainer) {
         const val LIVE_PROTO = 2
     }
 
+    private suspend fun publicIdentityDoc(path: String): FirebaseApi.Doc? = try {
+        api.get(t(), path)
+    } catch (e: kotlinx.coroutines.CancellationException) {
+        throw e
+    } catch (_: Exception) {
+        null // Older rules or offline: show no verification.
+    }
+
+    private suspend fun identityOf(id: String): ProfileIdentity = coroutineScope {
+        val role = async { publicIdentityDoc("admins/$id") }
+        val badge = async { publicIdentityDoc("profileBadges/$id") }
+        ProfileIdentity.fromCloud(role.await()?.fields, badge.await()?.fields)
+    }
+
+    suspend fun canManageProfiles(): Boolean =
+        account.uid?.let { runCatching { api.get(t(), "admins/$it") != null }.getOrDefault(false) } ?: false
+
+    suspend fun setProfileBadge(target: String, verified: Boolean, title: String) {
+        val token = t()
+        if (!canManageProfiles()) error("Yönetici yetkisi gerekiyor.")
+        val clean = ProfileIdentity.cleanTitle(title)
+        if (!verified && clean.isEmpty()) api.delete(token, "profileBadges/$target")
+        else api.set(token, "profileBadges/$target", mapOf("verified" to verified, "title" to clean))
+        profileCache.remove(target)
+        if (target == account.uid) ensureProfile()
+    }
+
+    suspend fun removeOwnBadge() {
+        val id = uid()
+        api.delete(t(), "profileBadges/$id")
+        profileCache.remove(id)
+        ensureProfile()
+    }
+
     private fun FirebaseApi.Doc.toProfile() = Profile(
         id, str("name"), str("username"), str("avatar").ifBlank { null }, long("lastSeen"), fields["active"] == true,
         list("top").filterIsInstance<String>().take(3),
@@ -257,7 +292,7 @@ class Social(private val app: AppContainer) {
     suspend fun ensureProfile(): Profile {
         val uid = uid()
         api.get(t(), "profiles/$uid")?.toProfile()?.let { p ->
-            val fixed = if (p.username.isBlank()) claimFresh(p.name) else p
+            val fixed = if (p.username.isBlank()) claimFresh(p.name) else p.copy(identity = identityOf(uid))
             profileCache[uid] = fixed; setMe(fixed)
             return fixed
         }
@@ -303,7 +338,7 @@ class Social(private val app: AppContainer) {
         } catch (e: FirebaseApi.CloudException) {
             if (e.status == 404 || e.code == "NOT_FOUND") api.set(t(), "profiles/$uid", fields) else throw e
         }
-        return Profile(uid, name, username, avatar, top = _me.value?.top.orEmpty()).also { profileCache[uid] = it; setMe(it) }
+        return Profile(uid, name, username, avatar, top = _me.value?.top.orEmpty(), identity = identityOf(uid)).also { profileCache[uid] = it; setMe(it) }
     }
 
     suspend fun setUsername(raw: String): Profile {
@@ -330,7 +365,7 @@ class Social(private val app: AppContainer) {
 
     suspend fun profile(uid: String, fresh: Boolean = false): Profile? {
         if (!fresh) profileCache[uid]?.let { return it }
-        return api.get(t(), "profiles/$uid")?.toProfile()?.also { profileCache[uid] = it }
+        return api.get(t(), "profiles/$uid")?.toProfile()?.let { it.copy(identity = identityOf(uid)) }?.also { profileCache[uid] = it }
     }
 
     suspend fun findByUsername(raw: String): Profile? {
@@ -351,7 +386,7 @@ class Social(private val app: AppContainer) {
         val uids = runCatching { api.prefixIds(t(), "usernames", u, 10).mapNotNull { it.str("uid") } }
             .getOrElse { listOfNotNull(api.get(t(), "usernames/$u")?.str("uid")) }
             .distinct().filter { it != me }
-        uids.map { async { runCatching { profile(it) }.getOrNull() } }.awaitAll().filterNotNull()
+        uids.map { async { runCatching { profile(it, fresh = true) }.getOrNull() } }.awaitAll().filterNotNull()
     }
 
     /** Hesap silinirken: profil ve kullanıcı adı. */
@@ -363,6 +398,7 @@ class Social(private val app: AppContainer) {
         // Şarkı yorumların
         runCatching { deleteAll("profiles/$uid/songs") }
         p?.username?.takeIf { it.isNotBlank() }?.let { runCatching { api.delete(t(), "usernames/$it") } }
+        runCatching { api.delete(t(), "profileBadges/$uid") }
         runCatching { api.delete(t(), "profiles/$uid") }
         setMe(null)
     }
