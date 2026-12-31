@@ -5,6 +5,32 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{db}/documents {
 
+    function adminAccount() {
+      return request.auth != null && exists(/databases/$(db)/documents/admins/$(request.auth.uid));
+    }
+
+    // Public role metadata only. Never list admin documents or permit client writes.
+    match /admins/{uid} {
+      allow get: if request.auth != null && (request.auth.uid == uid
+        || resource == null
+        || (resource.data.keys().hasOnly(['role', 'ad'])
+          && resource.data.get('role', '') in ['', 'admin', 'owner']
+          && resource.data.get('ad', '') == ''));
+    }
+
+    // Separate from owner-writable profiles; a blue tick grants no permission.
+    match /profileBadges/{uid} {
+      allow get: if request.auth != null && (resource == null
+        || exists(/databases/$(db)/documents/profiles/$(uid)));
+      allow create, update: if adminAccount()
+        && exists(/databases/$(db)/documents/profiles/$(uid))
+        && request.resource.data.keys().hasOnly(['verified', 'title'])
+        && request.resource.data.verified is bool
+        && request.resource.data.title is string
+        && request.resource.data.title.size() <= 32;
+      allow delete: if adminAccount() || (request.auth != null && request.auth.uid == uid);
+    }
+
     // Kişisel kütüphane yedeği: yalnızca sahibi okur ve yazar.
     match /users/{uid}/{rest=**} {
       allow read, write: if request.auth != null && request.auth.uid == uid;

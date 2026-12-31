@@ -44,6 +44,13 @@ Sayılar `stats/{gün}` belgelerinde toplanır ve yalnızca `admins` koleksiyonu
 
 `firestore.rules` yayınlanmadan sayılar sunucuya yazılamaz; telefonlarda 14 gün bekler, kurallar yayınlanınca kendiliğinden gider.
 
+## Profil unvanları ve mavi tik
+
+- Yeni kuralları Firebase Console'da yayınlamadan rozet yönetimi kullanılamaz.
+- `admins/{uid}` belgesi olan hesap "Yönetici" görünür. Uygulama sahibinin mevcut admin belgesine Console'dan `role: "owner"` eklenirse "Uygulama sahibi" yazılır. Başka kişisel alan koymayın; yalnızca boş `ad` ve kamuya açık `role` okunabilir. Admin koleksiyonu listelenemez ve istemciden yazılamaz.
+- Yönetici, Arkadaşlar > Kullanıcı ara veya arkadaş profilinde "Rozet ve unvanı yönet" ile mavi tiki ve 32 karakterlik özel unvanı verir/kaldırır. Unvan herkese görünür; mavi tik yönetim yetkisi vermez. Yönetici yetkisi sadece `admins` belgesinden gelir.
+- Yönetici hesabında Ayarlar → Yönetici → Uygulamanın kullanımı görünür. Kişisel dinleme geçmişi, özel profil ve gizli dinleme erişim kuralları değişmedi; mevcut anonim günlük toplamlar ve gizlilik ayarı korunur.
+
 ## Nasıl çalışıyor?
 
 - **Misafir:** Kütüphane ve geçmiş cihazda (Room + SharedPreferences), dışarı gitmez. İsimsiz kullanım sayıları açıksa yalnızca günlük toplamlar artar.

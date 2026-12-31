@@ -281,6 +281,21 @@ class SocialScreenshotTest {
     @Test fun profile() { fillCard(); shot("b0-profil", "profile") }
     @Test fun profileDark() { app.settings.theme.set("dark"); fillCard(); shot("b0k-profil-koyu", "profile") }
     @Test fun profileEmpty() = shot("b0b-profil-bos", "profile")
+    @Test fun ownerRole() {
+        cloud.put("admins/ben", "role" to "owner")
+        shot("badge-owner", "profile") {
+            assertTrue(rule.onAllNodes(hasText("Uygulama sahibi")).fetchSemanticsNodes().isNotEmpty())
+        }
+    }
+    @Test @Config(sdk = [34], qualifiers = "w320dp-h640dp-xhdpi", fontScale = 1.3f)
+    fun verifiedFriendWithCustomTitle() {
+        cloud.put("profileBadges/ada", "verified" to true, "title" to "Ruh eşim")
+        shot("badge-friend-small", "friend:ada") {
+            assertTrue(rule.onAllNodes(hasText("Ruh eşim")).fetchSemanticsNodes().isNotEmpty())
+            assertTrue(rule.onAllNodes(hasContentDescription("Onaylı profil")).fetchSemanticsNodes().isNotEmpty())
+        }
+    }
+
     @Test fun profileEdit() { fillCard(); shot("b1-profil-duzenle", "profile") { tap("Profili düzenle"); settle(12) } }
     @Test fun profileEditEnd() { fillCard(); shot("b1b-profil-kim-gorur", "profile") { tap("Profili düzenle"); settle(12); rule.onAllNodes(androidx.compose.ui.test.SemanticsMatcher.keyIsDefined(androidx.compose.ui.semantics.SemanticsActions.ScrollBy)).onFirst().performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.ScrollBy) { it(0f, 4000f) }; settle(16) } }
     @Test fun favorites() { fillCard(); shot("b4-favoriler", "profile") { scrollBy(700f); settle(8); rule.onAllNodes(hasText("DÜZENLE") and hasClickAction()).let { n -> n[n.fetchSemanticsNodes().size - 1] }.performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick); settle(12) } }

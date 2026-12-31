@@ -429,6 +429,11 @@ fun SettingsScreen() {
     val player by app.player.state.collectAsState()
     var cacheUsed by remember { mutableLongStateOf(app.media.playerCacheBytes()) }
     var version by remember { mutableIntStateOf(0) }
+    val adminUser by app.account.user.collectAsState()
+    val canManage by androidx.compose.runtime.produceState(false, adminUser?.uid) {
+        value = false
+        if (adminUser != null) value = app.social.canManageProfiles()
+    }
 
     val exportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
         if (uri == null) return@rememberLauncherForActivityResult
@@ -492,6 +497,10 @@ fun SettingsScreen() {
                     if (account != null) "Hesap, yedek ve şifre" else "Profil, arkadaşlar ve yedek için hesap aç",
                     guest = account == null, avatar = me?.avatar,
                 ) { ui.navigate(if (account != null) Routes.account() else Routes.PROFILE) }
+            }
+            if (canManage) Group("Yönetici") {
+                NavRow("Uygulamanın kullanımı", "Anonim kullanım istatistikleri") { ui.navigate(Routes.USAGE) }
+                NavRow("Profil rozetleri", "Mavi tik ve özel unvan yönetimi") { ui.navigate(Routes.FRIENDS) }
             }
             var find by rememberSaveable { mutableStateOf("") }
             com.alideniz.adtmusic.ui.components.TextInput(
@@ -939,7 +948,7 @@ fun SettingsScreen() {
                     AdtTheme.type.caption, color = c.faint, modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
                 )
                 // Sayfa geliştiriciye özel: sayıları sunucu yalnızca onun hesabına verir. Bir kez açan telefonda satır kalır.
-                if (version >= 5 || app.usage.reportOpened) NavRow("Uygulamanın kullanımı", "Yalnızca geliştirici açabilir") { ui.navigate(Routes.USAGE) }
+                if (canManage || version >= 5) NavRow("Uygulamanın kullanımı", "Yalnızca yöneticiler açabilir") { ui.navigate(Routes.USAGE) }
                 if (version >= 5) {
                     Txt("♪ Ali Deniz için yapıldı.", AdtTheme.type.title, color = c.accent, modifier = Modifier.padding(horizontal = 16.dp))
                 }

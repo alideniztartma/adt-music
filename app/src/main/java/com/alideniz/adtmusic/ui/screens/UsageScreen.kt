@@ -86,8 +86,8 @@ fun UsageScreen() {
     var days by rememberSaveable { mutableIntStateOf(7) }
     var metric by rememberSaveable { mutableStateOf(UsageMetric.PEOPLE) }
     var again by remember { mutableIntStateOf(0) }
-    var view by remember { mutableStateOf<UsageView>(UsageView.Loading) }
-    var downloads by remember { mutableStateOf<Pair<Long, Long>?>(null) }
+    var view by remember(user?.uid) { mutableStateOf<UsageView>(UsageView.Loading) }
+    var downloads by remember(user?.uid) { mutableStateOf<Pair<Long, Long>?>(null) }
     val today = remember(again) { LocalDate.now() }
 
     LaunchedEffect(user?.uid, again) {
