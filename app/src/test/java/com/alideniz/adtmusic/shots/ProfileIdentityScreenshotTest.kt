@@ -1,5 +1,6 @@
 package com.alideniz.adtmusic.shots
 
+import android.content.ComponentName
 import android.os.Looper
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
@@ -14,8 +15,11 @@ import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onFirst
 import androidx.test.core.app.ActivityScenario
+import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.alideniz.adtmusic.MainActivity
+import com.alideniz.adtmusic.AdtApp
+import com.alideniz.adtmusic.playback.PlaybackService
 import com.alideniz.adtmusic.data.cloud.ProfileIdentity
 import com.alideniz.adtmusic.ui.screens.ProfileHeader
 import com.alideniz.adtmusic.ui.theme.AdtTheme
@@ -42,6 +46,13 @@ class ProfileIdentityScreenshotTest {
 
     private fun shot(file: String, theme: String, identity: ProfileIdentity, label: String?, name: String) {
         Samples.blockNetwork()
+        // Match existing screenshot harness: don't connect to real playback in a JVM test.
+        val app = ApplicationProvider.getApplicationContext<AdtApp>()
+        app.container.account.onboarded = true
+        shadowOf(app).apply {
+            grantPermissions(android.Manifest.permission.POST_NOTIFICATIONS)
+            declareComponentUnbindable(ComponentName(app, PlaybackService::class.java))
+        }
         rule.mainClock.autoAdvance = false
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
             scenario.onActivity { activity ->
