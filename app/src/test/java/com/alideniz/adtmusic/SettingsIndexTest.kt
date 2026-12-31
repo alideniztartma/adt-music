@@ -17,8 +17,8 @@ class SettingsIndexTest {
         "Pil kısıtlamasını kaldır", "Duran bildirimi gizle", "Kapalıyken de anında", "İlerleme çubuğu", "Sıradaki şarkıyı göster",
         // Dizinde daha açık bir adla duranlar
         "Kapak", "Animasyon",
-        // Yalnızca geliştiriciye görünen satır
-        "Uygulamanın kullanımı",
+        // Yöneticiye özel satırlar; arama yaparken de üstte hep görünür.
+        "Uygulamanın kullanımı", "Profil rozetleri",
     )
 
     @Test fun herAyarAranabilir() {
