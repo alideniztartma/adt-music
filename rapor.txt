@@ -1,0 +1,35 @@
+Performing Streamed Install
+Success
+şema (5,) ['id', 'title', 'artist', 'thumbnail', 'duration', 'artistUrl', 'likedAt', 'playCount', 'lastPlayedAt', 'totalPlayMs', 'addedAt']
+exo tabloları ['android_metadata', 'ExoPlayerVersions', 'ExoPlayerCacheIndex363364bd48d53207', 'ExoPlayerDownloads', 'ExoPlayerCacheIndex56ef2ad83ccb9ba', 'ExoPlayerCacheFileMetadata363364bd48d53207', 'ExoPlayerCacheFileMetadata56ef2ad83ccb9ba'] uid 363364bd48d53207
+klip boyları {}
+ffmpeg 0 
+Performing Streamed Install
+Success
+arama yokken: ÇALIYOR ('3', '6051') -> ('3', '9065') kip ? ses ([], ['muted player piids:'], 'muted player piids:    banned uids:  Audio event log: playback activity as reported throug')
+arama yokken ekrandan durdur (susmalı): SUSUYOR ('2', '17656') -> ('2', '17656') kip ? ses ([], ['muted player piids:'], 'muted player piids:    banned uids:  Audio event log: playback activity as reported throug')
+arama yokken ekrandan başlat (çalmalı): ÇALIYOR ('3', '17656') -> ('3', '20782') kip ? ses ([], ['muted player piids:'], 'muted player piids:    banned uids:  Audio event log: playback activity as reported throug')
+  kulaklık çıktı: _BECOMING_NOISY flg=0x400000 }
+Broadcast completed: result=0
+arama yokken kulaklık çıkınca (susmalı): SUSUYOR ('2', '23909') -> ('2', '23909') kip ? ses ([], ['muted player piids:'], 'muted player piids:    banned uids:  Audio event log: playback activity as reported throug')
+arama yokken yeniden başlat (çalmalı): ÇALIYOR ('3', '23909') -> ('3', '26663') kip ? ses ([], ['muted player piids:'], 'muted player piids:    banned uids:  Audio event log: playback activity as reported throug')
+telefonda: ÇALIYOR ('3', '35412') -> ('3', '38482') kip mode=MODE_RINGTONE ses ([], ['muted player piids: 39'], 'muted player piids: 39    banned uids:  Audio event log: playback activity as reported thr')
+telefonda ekrandan durdur (susmalı): SUSUYOR ('2', '47452') -> ('2', '47452') kip mode=MODE_RINGTONE ses ([], ['muted player piids: 39'], 'muted player piids: 39    banned uids:  Audio event log: playback activity as reported thr')
+telefonda ekrandan başlat (çalmalı): ÇALIYOR ('3', '47452') -> ('3', '50463') kip mode=MODE_RINGTONE ses ([], ['muted player piids: 39'], 'muted player piids: 39    banned uids:  Audio event log: playback activity as reported thr')
+  kulaklık çıktı: _BECOMING_NOISY flg=0x400000 }
+Broadcast completed: result=0
+telefonda kulaklık çıkınca (susmalı): SUSUYOR ('2', '52898') -> ('2', '52898') kip mode=MODE_RINGTONE ses ([], ['muted player piids: 39'], 'muted player piids: 39    banned uids:  Audio event log: playback activity as reported thr')
+telefonda yeniden başlat (çalmalı): ÇALIYOR ('3', '52898') -> ('3', '56006') kip mode=MODE_RINGTONE ses ([], ['muted player piids: 39'], 'muted player piids: 39    banned uids:  Audio event log: playback activity as reported thr')
+telefon bitince (çalmalı): ÇALIYOR ('3', '62193') -> ('3', '62193') kip mode=MODE_RINGTONE ses ([], ['muted player piids:'], 'muted player piids:    banned uids:  Audio event log: playback activity as reported throug')
+uygulama görüşmesinde: ÇALIYOR ('3', '69100') -> ('3', '72195') kip mode=MODE_RINGTONE ses ([], ['muted player piids:'], 'muted player piids:    banned uids:  Audio event log: playback activity as reported throug')
+uygulama görüşmesinde ekrandan durdur (susmalı): SUSUYOR ('2', '77551') -> ('2', '77551') kip mode=MODE_RINGTONE ses ([], ['muted player piids:'], 'muted player piids:    banned uids:  Audio event log: playback activity as reported throug')
+uygulama görüşmesinde ekrandan başlat (çalmalı): ÇALIYOR ('3', '77551') -> ('3', '80597') kip mode=MODE_RINGTONE ses ([], ['muted player piids:'], 'muted player piids:    banned uids:  Audio event log: playback activity as reported throug')
+  kulaklık çıktı: _BECOMING_NOISY flg=0x400000 }
+Broadcast completed: result=0
+uygulama görüşmesinde kulaklık çıkınca (susmalı): SUSUYOR ('2', '82949') -> ('2', '82949') kip mode=MODE_RINGTONE ses ([], ['muted player piids:'], 'muted player piids:    banned uids:  Audio event log: playback activity as reported throug')
+uygulama görüşmesinde yeniden başlat (çalmalı): ÇALIYOR ('3', '82949') -> ('3', '85945') kip mode=MODE_RINGTONE ses ([], ['muted player piids:'], 'muted player piids:    banned uids:  Audio event log: playback activity as reported throug')
+  kulaklık çıktı: _BECOMING_NOISY flg=0x400000 }
+Broadcast completed: result=0
+kulaklık çıkıp görüşme bitince (susmalı): SUSUYOR ('2', '87338') -> ('2', '87338') kip mode=MODE_RINGTONE ses ([], ['muted player piids:'], 'muted player piids:    banned uids:  Audio event log: playback activity as reported throug')
+kulaklık çıkıp durmuşken arama (susmalı): SUSUYOR ('2', '87338') -> ('2', '87338') kip mode=MODE_RINGTONE ses ([], ['muted player piids: 127'], 'muted player piids: 127    banned uids:  Audio event log: playback activity as reported th')
+çökme yok: kulaklık ve ekran düğmeleri
