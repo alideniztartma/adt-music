@@ -921,15 +921,11 @@ private fun SyncedLyrics(song: Song, lyrics: Lyrics, progress: State<Progress>, 
                 .padding(top = linePad, bottom = if (below == null) linePad else 2.dp)
                 .graphicsLayer {
                     scaleX = scale; scaleY = scale; this.alpha = alpha
-                    // Harf harf: yükselen harf ve parıltısı satırın kenarında kesilmesin
-                    if (animation == "letters") compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.ModulateAlpha
+                    // Harfin taşan ucu, yükselişi ve parıltısı satırın kenarında kesilmesin
+                    compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.ModulateAlpha
                     transformOrigin = androidx.compose.ui.graphics.TransformOrigin(if (textAlign == TextAlign.Center) 0.5f else 0f, 0.5f)
                 }
-                .then(when {
-                    blur <= 0.3.dp -> Modifier
-                    animation == "letters" -> Modifier.blur(blur, androidx.compose.ui.draw.BlurredEdgeTreatment.Unbounded)
-                    else -> Modifier.blur(blur)
-                })
+                .then(if (blur <= 0.3.dp) Modifier else Modifier.blur(blur, androidx.compose.ui.draw.BlurredEdgeTreatment.Unbounded))
 
             Column(Modifier.fillMaxWidth()) {
             val pastColor = if (animation == "fill" || animation == "word") c.faint else c.muted

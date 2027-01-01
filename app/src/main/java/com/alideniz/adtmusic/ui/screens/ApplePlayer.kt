@@ -684,7 +684,7 @@ fun LyricLinePreview(song: Song, progress: State<Progress>, onOpen: () -> Unit) 
     Column(
         Modifier
             .fillMaxWidth()
-            .clip(AdtTheme.shape)
+            // Köşe yuvarlatılmaz: satırın ilk harfi tam kenarda başlar, yuvarlak köşe onu keser
             .press(label = "Sözleri aç", onClick = onOpen)
             .padding(vertical = 6.dp),
     ) {
@@ -692,7 +692,8 @@ fun LyricLinePreview(song: Song, progress: State<Progress>, onOpen: () -> Unit) 
             current,
             transitionSpec = {
                 (fadeIn(tween(260)) + androidx.compose.animation.slideInVertically(tween(260)) { it / 2 }) togetherWith
-                    (fadeOut(tween(180)) + androidx.compose.animation.slideOutVertically(tween(180)) { -it / 2 })
+                    (fadeOut(tween(180)) + androidx.compose.animation.slideOutVertically(tween(180)) { -it / 2 }) using
+                    androidx.compose.animation.SizeTransform(clip = false)
             },
             label = "lyPreview",
         ) { line ->
