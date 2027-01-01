@@ -93,6 +93,7 @@ class PlaybackService : MediaLibraryService() {
     private val karaoke = Karaoke()
 
     private lateinit var crossfade: Crossfade
+    private var callAudio: CallAudio? = null
 
     /** Kullanıcının çalmasını istediği an (duraklatılmamış). */
     private val wantsPlay = MutableStateFlow(false)
@@ -157,6 +158,7 @@ class PlaybackService : MediaLibraryService() {
         )
         player.setShuffleOrder(AdtShuffleOrder(IntArray(0)))
         player.addListener(listener)
+        callAudio = CallAudio(this, player, scope, musicAttributes).also { it.start() }
         val tailNormalizer = Normalizer()
         val tailKaraoke = Karaoke()
         crossfade = Crossfade(
@@ -265,6 +267,7 @@ class PlaybackService : MediaLibraryService() {
         c.sleepTimer.detach()
         c.effects.release()
         crossfade.release()
+        callAudio?.release()
         session.release()
         player.removeListener(listener)
         if (live === player) live = null
