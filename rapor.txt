@@ -1,0 +1,37 @@
+Performing Streamed Install
+Success
+şema (5,) ['id', 'title', 'artist', 'thumbnail', 'duration', 'artistUrl', 'likedAt', 'playCount', 'lastPlayedAt', 'totalPlayMs', 'addedAt']
+exo tabloları ['android_metadata', 'ExoPlayerVersions', 'ExoPlayerCacheIndex32995b1b2ecd33f1', 'ExoPlayerDownloads', 'ExoPlayerCacheIndex27e168607cbedcea', 'ExoPlayerCacheFileMetadata32995b1b2ecd33f1', 'ExoPlayerCacheFileMetadata27e168607cbedcea'] uid 32995b1b2ecd33f1
+klip boyları {}
+ffmpeg 0 
+Performing Streamed Install
+Success
+arama yokken: ÇALIYOR ('PLAYING(3)', '6415') -> ('PLAYING(3)', '9459') kip mode = MODE_NORMAL ses (['piid:119 usage=USAGE_MEDIA'], ['muted player piids due to call/ring:', 'muted players (piids) awaiting device connection:'], 'muted player piids due to call/ring:    banned uids:     muted players (piids) awaiting de')
+arama yokken ekrandan durdur (susmalı): SUSUYOR ('PAUSED(2)', '17343') -> ('PAUSED(2)', '17343') kip mode = MODE_NORMAL ses ([], ['muted player piids due to call/ring:', 'muted players (piids) awaiting device connection:'], 'muted player piids due to call/ring:    banned uids:     muted players (piids) awaiting de')
+arama yokken ekrandan başlat (çalmalı): ÇALIYOR ('PLAYING(3)', '17343') -> ('PLAYING(3)', '20485') kip mode = MODE_NORMAL ses (['piid:119 usage=USAGE_MEDIA'], ['muted player piids due to call/ring:', 'muted players (piids) awaiting device connection:'], 'muted player piids due to call/ring:    banned uids:     muted players (piids) awaiting de')
+  kulaklık çıktı: _BECOMING_NOISY flg=0x400000 }
+Broadcast completed: result=0
+arama yokken kulaklık çıkınca (susmalı): SUSUYOR ('PAUSED(2)', '32603') -> ('PAUSED(2)', '32603') kip mode = MODE_NORMAL ses ([], ['muted player piids due to call/ring:', 'muted players (piids) awaiting device connection:'], 'muted player piids due to call/ring:    banned uids:     muted players (piids) awaiting de')
+arama yokken yeniden başlat (çalmalı): ÇALIYOR ('PLAYING(3)', '32603') -> ('PLAYING(3)', '35729') kip mode = MODE_NORMAL ses (['piid:119 usage=USAGE_MEDIA'], ['muted player piids due to call/ring:', 'muted players (piids) awaiting device connection:'], 'muted player piids due to call/ring:    banned uids:     muted players (piids) awaiting de')
+telefonda: ÇALIYOR ('PLAYING(3)', '43196') -> ('PLAYING(3)', '48604') kip mode = MODE_IN_CALL ses (['piid:135 usage=USAGE_UNKNOWN'], ['muted player piids due to call/ring: 119', 'muted players (piids) awaiting device connection:'], 'muted player piids due to call/ring: 119    banned uids:     muted players (piids) awaitin')
+  BULUNAMADI: Duraklat
+telefonda ekrandan durdur (susmalı): ÇALIYOR ('PLAYING(3)', '60377') -> ('PLAYING(3)', '63408') kip mode = MODE_IN_CALL ses (['piid:135 usage=USAGE_UNKNOWN'], ['muted player piids due to call/ring: 119', 'muted players (piids) awaiting device connection:'], 'muted player piids due to call/ring: 119    banned uids:     muted players (piids) awaitin')
+  BULUNAMADI: Çal
+telefonda ekrandan başlat (çalmalı): ÇALIYOR ('PLAYING(3)', '72616') -> ('PLAYING(3)', '72616') kip mode = MODE_IN_CALL ses (['piid:135 usage=USAGE_UNKNOWN'], ['muted player piids due to call/ring: 119', 'muted players (piids) awaiting device connection:'], 'muted player piids due to call/ring: 119    banned uids:     muted players (piids) awaitin')
+  kulaklık çıktı: _BECOMING_NOISY flg=0x400000 }
+Broadcast completed: result=0
+telefonda kulaklık çıkınca (susmalı): SUSUYOR ('PAUSED(2)', '77847') -> ('PAUSED(2)', '77847') kip mode = MODE_IN_CALL ses ([], ['muted player piids due to call/ring: 119', 'muted players (piids) awaiting device connection:'], 'muted player piids due to call/ring: 119    banned uids:     muted players (piids) awaitin')
+telefonda yeniden başlat (çalmalı): ÇALIYOR ('PLAYING(3)', '77847') -> ('PLAYING(3)', '80800') kip mode = MODE_IN_CALL ses (['piid:135 usage=USAGE_UNKNOWN'], ['muted player piids due to call/ring: 119', 'muted players (piids) awaiting device connection:'], 'muted player piids due to call/ring: 119    banned uids:     muted players (piids) awaitin')
+telefon bitince (çalmalı): ÇALIYOR ('PLAYING(3)', '87187') -> ('PLAYING(3)', '87187') kip mode = MODE_NORMAL ses (['piid:151 usage=USAGE_MEDIA'], ['muted player piids due to call/ring:', 'muted players (piids) awaiting device connection:'], 'muted player piids due to call/ring:    banned uids:     muted players (piids) awaiting de')
+uygulama görüşmesinde: ÇALIYOR ('PLAYING(3)', '96790') -> ('PLAYING(3)', '96790') kip mode = MODE_IN_COMMUNICATION ses (['piid:159 usage=USAGE_UNKNOWN'], ['muted player piids due to call/ring:', 'muted players (piids) awaiting device connection:'], 'muted player piids due to call/ring:    banned uids:     muted players (piids) awaiting de')
+uygulama görüşmesinde ekrandan durdur (susmalı): SUSUYOR ('PAUSED(2)', '104348') -> ('PAUSED(2)', '104348') kip mode = MODE_IN_COMMUNICATION ses ([], ['muted player piids due to call/ring:', 'muted players (piids) awaiting device connection:'], 'muted player piids due to call/ring:    banned uids:     muted players (piids) awaiting de')
+uygulama görüşmesinde ekrandan başlat (çalmalı): ÇALIYOR ('PLAYING(3)', '104348') -> ('PLAYING(3)', '107488') kip mode = MODE_IN_COMMUNICATION ses (['piid:159 usage=USAGE_UNKNOWN'], ['muted player piids due to call/ring:', 'muted players (piids) awaiting device connection:'], 'muted player piids due to call/ring:    banned uids:     muted players (piids) awaiting de')
+  kulaklık çıktı: _BECOMING_NOISY flg=0x400000 }
+Broadcast completed: result=0
+uygulama görüşmesinde kulaklık çıkınca (susmalı): SUSUYOR ('PAUSED(2)', '110061') -> ('PAUSED(2)', '110061') kip mode = MODE_IN_COMMUNICATION ses ([], ['muted player piids due to call/ring:', 'muted players (piids) awaiting device connection:'], 'muted player piids due to call/ring:    banned uids:     muted players (piids) awaiting de')
+uygulama görüşmesinde yeniden başlat (çalmalı): ÇALIYOR ('PLAYING(3)', '110061') -> ('PLAYING(3)', '110061') kip mode = MODE_IN_COMMUNICATION ses (['piid:159 usage=USAGE_UNKNOWN'], ['muted player piids due to call/ring:', 'muted players (piids) awaiting device connection:'], 'muted player piids due to call/ring:    banned uids:     muted players (piids) awaiting de')
+  kulaklık çıktı: _BECOMING_NOISY flg=0x400000 }
+Broadcast completed: result=0
+kulaklık çıkıp görüşme bitince (susmalı): SUSUYOR ('PAUSED(2)', '114514') -> ('PAUSED(2)', '114514') kip mode = MODE_NORMAL ses ([], ['muted player piids due to call/ring:', 'muted players (piids) awaiting device connection:'], 'muted player piids due to call/ring:    banned uids:     muted players (piids) awaiting de')
+kulaklık çıkıp durmuşken arama (susmalı): SUSUYOR ('PAUSED(2)', '114514') -> ('PAUSED(2)', '114514') kip mode = MODE_IN_CALL ses ([], ['muted player piids due to call/ring: 175', 'muted players (piids) awaiting device connection:'], 'muted player piids due to call/ring: 175    banned uids:     muted players (piids) awaitin')
+çökme yok: kulaklık ve ekran düğmeleri
