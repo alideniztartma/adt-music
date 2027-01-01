@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.alideniz.adtmusic.core.LongTracksTest" tests="4" skipped="0" failures="0" errors="0" timestamp="2027-01-01T18:32:02.822Z" hostname="runnervmtxfie" time="0.014">
+  <properties/>
+  <testcase name="basiVeSonu" classname="com.alideniz.adtmusic.core.LongTracksTest" time="0.002"/>
+  <testcase name="yaridaKalanHatirlanir" classname="com.alideniz.adtmusic.core.LongTracksTest" time="0.0"/>
+  <testcase name="kisaSarkiBastanBaslar" classname="com.alideniz.adtmusic.core.LongTracksTest" time="0.0"/>
+  <testcase name="bozukKayitVeSinir" classname="com.alideniz.adtmusic.core.LongTracksTest" time="0.012"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

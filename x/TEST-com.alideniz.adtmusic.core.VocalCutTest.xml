@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.alideniz.adtmusic.core.VocalCutTest" tests="5" skipped="0" failures="0" errors="0" timestamp="2027-01-01T18:32:03.701Z" hostname="runnervmtxfie" time="0.078">
+  <properties/>
+  <testcase name="acilirkenCitSesiOlmaz" classname="com.alideniz.adtmusic.core.VocalCutTest" time="0.011"/>
+  <testcase name="tekKanalliKayitSusmaz" classname="com.alideniz.adtmusic.core.VocalCutTest" time="0.027"/>
+  <testcase name="ortadakiVokalSoner" classname="com.alideniz.adtmusic.core.VocalCutTest" time="0.01"/>
+  <testcase name="kapaliykenAynenGecer" classname="com.alideniz.adtmusic.core.VocalCutTest" time="0.002"/>
+  <testcase name="basVeYandakiSazKalir" classname="com.alideniz.adtmusic.core.VocalCutTest" time="0.028"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>
