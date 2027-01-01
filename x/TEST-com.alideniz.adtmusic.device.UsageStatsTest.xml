@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.alideniz.adtmusic.device.UsageStatsTest" tests="15" skipped="0" failures="0" errors="0" timestamp="2027-01-01T18:04:14.005Z" hostname="runnervmtxfie" time="0.675">
+  <properties/>
+  <testcase name="yedektenGeriYuklemeKapaliAyariAcmaz" classname="com.alideniz.adtmusic.device.UsageStatsTest" time="0.034"/>
+  <testcase name="kisaAyrilikYeniAcilisDegil" classname="com.alideniz.adtmusic.device.UsageStatsTest" time="0.044"/>
+  <testcase name="cokmeDiskeYazilirSonraGider" classname="com.alideniz.adtmusic.device.UsageStatsTest" time="0.04"/>
+  <testcase name="sikGonderilmez" classname="com.alideniz.adtmusic.device.UsageStatsTest" time="0.067"/>
+  <testcase name="gizliModdaOzellikSayilmaz" classname="com.alideniz.adtmusic.device.UsageStatsTest" time="0.08"/>
+  <testcase name="eskiGunlerSilinir" classname="com.alideniz.adtmusic.device.UsageStatsTest" time="0.072"/>
+  <testcase name="yalnizAyaraBagliSayilir" classname="com.alideniz.adtmusic.device.UsageStatsTest" time="0.065"/>
+  <testcase name="istekteKimlikYok" classname="com.alideniz.adtmusic.device.UsageStatsTest" time="0.036"/>
+  <testcase name="kapatincaDururVeSilinir" classname="com.alideniz.adtmusic.device.UsageStatsTest" time="0.043"/>
+  <testcase name="sunucuReddedinceSikDenemez" classname="com.alideniz.adtmusic.device.UsageStatsTest" time="0.039"/>
+  <testcase name="baglantiKopuncaTekrarDener" classname="com.alideniz.adtmusic.device.UsageStatsTest" time="0.037"/>
+  <testcase name="anahtarsizDerlemedeHicCalismaz" classname="com.alideniz.adtmusic.device.UsageStatsTest" time="0.024"/>
+  <testcase name="surenIstekKapatincaKesilir" classname="com.alideniz.adtmusic.device.UsageStatsTest" time="0.027"/>
+  <testcase name="internetsizkenBeklerSonraDogruGuneYazilir" classname="com.alideniz.adtmusic.device.UsageStatsTest" time="0.04"/>
+  <testcase name="oncedenKapatanKapaliKalir" classname="com.alideniz.adtmusic.device.UsageStatsTest" time="0.027"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.alideniz.adtmusic.core.LrcTest" tests="13" skipped="0" failures="0" errors="0" timestamp="2027-01-01T18:04:03.198Z" hostname="runnervmtxfie" time="0.012">
+  <properties/>
+  <testcase name="listedeSureOncedirAyniSuredeAdOncedir" classname="com.alideniz.adtmusic.core.LrcTest" time="0.002"/>
+  <testcase name="elleKaydirma" classname="com.alideniz.adtmusic.core.LrcTest" time="0.004"/>
+  <testcase name="calgiAralari" classname="com.alideniz.adtmusic.core.LrcTest" time="0.001"/>
+  <testcase name="temelSatirlar" classname="com.alideniz.adtmusic.core.LrcTest" time="0.0"/>
+  <testcase name="oAnkiSatir" classname="com.alideniz.adtmusic.core.LrcTest" time="0.0"/>
+  <testcase name="kelimeninParcasiAyniAdSayilmaz" classname="com.alideniz.adtmusic.core.LrcTest" time="0.001"/>
+  <testcase name="suresiUymayanSenkronSozKullanilmaz" classname="com.alideniz.adtmusic.core.LrcTest" time="0.001"/>
+  <testcase name="sureFarki" classname="com.alideniz.adtmusic.core.LrcTest" time="0.0"/>
+  <testcase name="satirSuresi" classname="com.alideniz.adtmusic.core.LrcTest" time="0.0"/>
+  <testcase name="kelimeZamanlariSaklanir" classname="com.alideniz.adtmusic.core.LrcTest" time="0.0"/>
+  <testcase name="baslikTemizleme" classname="com.alideniz.adtmusic.core.LrcTest" time="0.0"/>
+  <testcase name="kaydirmaVeKelimeZamanlari" classname="com.alideniz.adtmusic.core.LrcTest" time="0.001"/>
+  <testcase name="birSatirdaCokZaman" classname="com.alideniz.adtmusic.core.LrcTest" time="0.0"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

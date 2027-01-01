@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.alideniz.adtmusic.data.ArtistCatalogTest" tests="3" skipped="0" failures="0" errors="0" timestamp="2027-01-01T18:04:03.856Z" hostname="runnervmtxfie" time="0.069">
+  <properties/>
+  <testcase name="kismiAgHatasiBosKatalogDegildir" classname="com.alideniz.adtmusic.data.ArtistCatalogTest" time="0.061"/>
+  <testcase name="ilgisizSonucKendiEseriOlarakGosterilmez" classname="com.alideniz.adtmusic.data.ArtistCatalogTest" time="0.003"/>
+  <testcase name="sanatcininKendiEserleriVeAvatarSecilir" classname="com.alideniz.adtmusic.data.ArtistCatalogTest" time="0.005"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>
