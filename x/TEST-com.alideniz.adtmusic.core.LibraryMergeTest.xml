@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.alideniz.adtmusic.core.LibraryMergeTest" tests="8" skipped="0" failures="0" errors="0" timestamp="2027-01-01T18:04:04.109Z" hostname="runnervmtxfie" time="0.006">
+  <properties/>
+  <testcase name="ilkEsitlemedeHicbirSeySilinmez" classname="com.alideniz.adtmusic.core.LibraryMergeTest" time="0.004"/>
+  <testcase name="oburCihazdaSilinenBuradaDaSilinir" classname="com.alideniz.adtmusic.core.LibraryMergeTest" time="0.0"/>
+  <testcase name="tekDeger" classname="com.alideniz.adtmusic.core.LibraryMergeTest" time="0.0"/>
+  <testcase name="degisiklikYoksaYazmaGerekmez" classname="com.alideniz.adtmusic.core.LibraryMergeTest" time="0.001"/>
+  <testcase name="listeSarkilari" classname="com.alideniz.adtmusic.core.LibraryMergeTest" time="0.0"/>
+  <testcase name="bozukBulutBelgesiKutuphaneyiSilmez" classname="com.alideniz.adtmusic.core.LibraryMergeTest" time="0.0"/>
+  <testcase name="eskiSurumunEksigiSilmeSayilmaz" classname="com.alideniz.adtmusic.core.LibraryMergeTest" time="0.001"/>
+  <testcase name="begeniKaldirilincaBuluttanGeriGelmez" classname="com.alideniz.adtmusic.core.LibraryMergeTest" time="0.0"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

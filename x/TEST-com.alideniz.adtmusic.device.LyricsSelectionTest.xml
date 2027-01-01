@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.alideniz.adtmusic.device.LyricsSelectionTest" tests="8" skipped="0" failures="0" errors="0" timestamp="2027-01-01T18:04:14.532Z" hostname="runnervmtxfie" time="0.465">
+  <properties/>
+  <testcase name="belirsizSureVeFarkliSurumDuzMetinKullanir" classname="com.alideniz.adtmusic.device.LyricsSelectionTest" time="0.081"/>
+  <testcase name="otomatikAramadaYanlisSarkiyaBakilmazVeDogruSenkronSecilir" classname="com.alideniz.adtmusic.device.LyricsSelectionTest" time="0.043"/>
+  <testcase name="suresiSonradanOgrenilenSarkiyaYenidenBakilir" classname="com.alideniz.adtmusic.device.LyricsSelectionTest" time="0.051"/>
+  <testcase name="uzakTamEslesmeYerineDogrudakiSenkronAranir" classname="com.alideniz.adtmusic.device.LyricsSelectionTest" time="0.046"/>
+  <testcase name="eskiYanlisSozYenilenirElleSecilenKalir" classname="com.alideniz.adtmusic.device.LyricsSelectionTest" time="0.054"/>
+  <testcase name="listedeSuresiUyanUstte" classname="com.alideniz.adtmusic.device.LyricsSelectionTest" time="0.064"/>
+  <testcase name="ayniAddaIkiSozVarsaSuresiUyanSecilir" classname="com.alideniz.adtmusic.device.LyricsSelectionTest" time="0.07"/>
+  <testcase name="baglantiYoksaEskiSozKalir" classname="com.alideniz.adtmusic.device.LyricsSelectionTest" time="0.054"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.alideniz.adtmusic.core.SharedListTest" tests="3" skipped="0" failures="0" errors="0" timestamp="2027-01-01T18:04:04.193Z" hostname="runnervmtxfie" time="0.008">
+  <properties/>
+  <testcase name="mesajinIcindenBulur" classname="com.alideniz.adtmusic.core.SharedListTest" time="0.007"/>
+  <testcase name="gidipGelir" classname="com.alideniz.adtmusic.core.SharedListTest" time="0.0"/>
+  <testcase name="baskaBaglantilaraKarismaz" classname="com.alideniz.adtmusic.core.SharedListTest" time="0.001"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

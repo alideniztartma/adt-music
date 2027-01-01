@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.alideniz.adtmusic.core.UsageDayTest" tests="9" skipped="0" failures="0" errors="0" timestamp="2027-01-01T18:04:04.797Z" hostname="runnervmtxfie" time="0.061">
+  <properties/>
+  <testcase name="ayriKisiSayisiDogru" classname="com.alideniz.adtmusic.core.UsageDayTest" time="0.049"/>
+  <testcase name="ozelliklerKurallardaVar" classname="com.alideniz.adtmusic.core.UsageDayTest" time="0.002"/>
+  <testcase name="gonderirkenEklenenlerKaybolmaz" classname="com.alideniz.adtmusic.core.UsageDayTest" time="0.001"/>
+  <testcase name="ozelliklerSekizerSekizerGider" classname="com.alideniz.adtmusic.core.UsageDayTest" time="0.0"/>
+  <testcase name="sinirUstuParcaParcaGider" classname="com.alideniz.adtmusic.core.UsageDayTest" time="0.0"/>
+  <testcase name="surumAdiAlanAdinaUyar" classname="com.alideniz.adtmusic.core.UsageDayTest" time="0.001"/>
+  <testcase name="raporBelgedenOkunur" classname="com.alideniz.adtmusic.core.UsageDayTest" time="0.006"/>
+  <testcase name="kayitGeriOkunur" classname="com.alideniz.adtmusic.core.UsageDayTest" time="0.001"/>
+  <testcase name="ilkYazmaKisiyiBirKezSayar" classname="com.alideniz.adtmusic.core.UsageDayTest" time="0.0"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>
