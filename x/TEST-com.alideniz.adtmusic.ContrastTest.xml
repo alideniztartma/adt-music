@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.alideniz.adtmusic.ContrastTest" tests="2" skipped="0" failures="0" errors="0" timestamp="2027-01-01T18:31:24.155Z" hostname="runnervmtxfie" time="0.029">
+  <properties/>
+  <testcase name="zatenOkunanRengeDokunmaz" classname="com.alideniz.adtmusic.ContrastTest" time="0.022"/>
+  <testcase name="herKapakRengiOkunur" classname="com.alideniz.adtmusic.ContrastTest" time="0.006"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

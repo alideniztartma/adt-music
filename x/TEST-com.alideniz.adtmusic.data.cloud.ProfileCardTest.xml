@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.alideniz.adtmusic.data.cloud.ProfileCardTest" tests="8" skipped="0" failures="0" errors="0" timestamp="2027-01-01T18:31:25.455Z" hostname="runnervmtxfie" time="0.009">
+  <properties/>
+  <testcase name="gizlenenFavoriArkadasBelgesineHicYazilmaz" classname="com.alideniz.adtmusic.data.cloud.ProfileCardTest" time="0.003"/>
+  <testcase name="haftaninSarkisiYediGunSonraKalkar" classname="com.alideniz.adtmusic.data.cloud.ProfileCardTest" time="0.001"/>
+  <testcase name="telefondaSaklananAynenGeriGelir" classname="com.alideniz.adtmusic.data.cloud.ProfileCardTest" time="0.001"/>
+  <testcase name="baskasininYazdigiAdresKapakOlarakAcilmaz" classname="com.alideniz.adtmusic.data.cloud.ProfileCardTest" time="0.001"/>
+  <testcase name="eskiKartAcilir" classname="com.alideniz.adtmusic.data.cloud.ProfileCardTest" time="0.001"/>
+  <testcase name="bulutaYazilanAynenGeriGelirSiraKorunur" classname="com.alideniz.adtmusic.data.cloud.ProfileCardTest" time="0.0"/>
+  <testcase name="sinirlarUygulanir" classname="com.alideniz.adtmusic.data.cloud.ProfileCardTest" time="0.001"/>
+  <testcase name="rozetAncakAcilincaGider" classname="com.alideniz.adtmusic.data.cloud.ProfileCardTest" time="0.0"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>
