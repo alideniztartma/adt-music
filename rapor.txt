@@ -1,0 +1,93 @@
+Performing Streamed Install
+Success
+şema (5,) ['id', 'title', 'artist', 'thumbnail', 'duration', 'artistUrl', 'likedAt', 'playCount', 'lastPlayedAt', 'totalPlayMs', 'addedAt']
+exo tabloları ['android_metadata', 'ExoPlayerVersions', 'ExoPlayerCacheIndex689490dbe561a4ef', 'ExoPlayerCacheFileMetadata689490dbe561a4ef', 'ExoPlayerDownloads', 'ExoPlayerCacheIndex3d230a59fda483d', 'ExoPlayerCacheFileMetadata3d230a59fda483d'] uid 3d230a59fda483d
+klip boyları {}
+ffmpeg 0 
+Performing Streamed Install
+Success
+======= yeni versionName=2.14.2
+Failed to write while dumping service package: Broken pipe android 9
+başta: ÇALIYOR ('3', '3113') -> ('3', '9252') kip ? ses ([], ['muted player piids:'], 'muted player piids:    banned uids:  Audio event log: playback activity as reported throug')
+gelen arama OK
+TELEFON ÇALARKEN: SUSUYOR ('2', '12478') -> ('2', '12478') kip mode=MODE_RINGTONE ses ([], ['muted player piids: 39'], 'muted player piids: 39    banned uids:  Audio event log: playback activity as reported thr')
+aç OK
+TELEFONDA KONUŞURKEN: ÇALIYOR ('3', '15819') -> ('3', '18824') kip mode=MODE_RINGTONE ses ([], ['muted player piids: 39'], 'muted player piids: 39    banned uids:  Audio event log: playback activity as reported thr')
+['source:android.os.Binder@5e26dfc -- pack: com.android.server.telecom -- client: AudioFocus_For_Phone_Ring_And_Calls -- gain: GAIN_']
+görüşmede elle durdur: ÇALIYOR ('3', '21822') -> ('3', '21822') kip mode=MODE_RINGTONE ses ([], ['muted player piids: 39'], 'muted player piids: 39    banned uids:  Audio event log: playback activity as reported thr')
+GÖRÜŞMEDE ELLE BAŞLAT: ÇALIYOR ('3', '24818') -> ('3', '27819') kip mode=MODE_RINGTONE ses ([], ['muted player piids: 39'], 'muted player piids: 39    banned uids:  Audio event log: playback activity as reported thr')
+görüşmede sonraki: ÇALIYOR ('3', '30814') -> ('3', '33820') kip mode=MODE_RINGTONE ses ([], ['muted player piids: 39'], 'muted player piids: 39    banned uids:  Audio event log: playback activity as reported thr')
+kapat OK
+görüşme bitince: ÇALIYOR ('3', '40112') -> ('3', '43106') kip mode=MODE_RINGTONE ses ([], ['muted player piids:'], 'muted player piids:    banned uids:  Audio event log: playback activity as reported throug')
+['source:android.os.BinderProxy@c309247 -- pack: com.alideniz.adtmusic -- client: android.media.AudioManager@38ae343androidx.media3.']
+çökme yok: yeni telefon
+duruyorken arama geldi (susmalı): ÇALIYOR ('3', '51926') -> ('3', '54929') kip mode=MODE_RINGTONE ses ([], ['muted player piids: 103'], 'muted player piids: 103    banned uids:  Audio event log: playback activity as reported th')
+sonra (susmalı): ÇALIYOR ('3', '58209') -> ('3', '61209') kip mode=MODE_RINGTONE ses ([], ['muted player piids:'], 'muted player piids:    banned uids:  Audio event log: playback activity as reported throug')
+açılmayan aramadan sonra: ÇALIYOR ('3', '68593') -> ('3', '71595') kip mode=MODE_RINGTONE ses ([], ['muted player piids:'], 'muted player piids:    banned uids:  Audio event log: playback activity as reported throug')
+WhatsApp gibi görüşmede: ÇALIYOR ('3', '77858') -> ('3', '80857') kip mode=MODE_RINGTONE ses ([], ['muted player piids:'], 'muted player piids:    banned uids:  Audio event log: playback activity as reported throug')
+['source:android.os.BinderProxy@c365e80 -- pack: com.alideniz.deneme -- client: android.media.AudioManager@278c1c9com.alideniz.denem']
+WhatsApp gibi durdur-başlat: ÇALIYOR ('3', '83859') -> ('3', '86865') kip mode=MODE_RINGTONE ses ([], ['muted player piids:'], 'muted player piids:    banned uids:  Audio event log: playback activity as reported throug')
+WhatsApp gibi bitince: ÇALIYOR ('3', '93194') -> ('3', '96193') kip mode=MODE_RINGTONE ses ([], ['muted player piids:'], 'muted player piids:    banned uids:  Audio event log: playback activity as reported throug')
+önce odağı alan görüşmede: ÇALIYOR ('3', '97817') -> ('3', '104072') kip mode=MODE_RINGTONE ses ([], ['muted player piids:'], 'muted player piids:    banned uids:  Audio event log: playback activity as reported throug')
+['source:android.os.BinderProxy@c588694 -- pack: com.alideniz.deneme -- client: android.media.AudioManager@a2a8c3dcom.alideniz.denem']
+önce odağı alan durdur-başlat: ÇALIYOR ('3', '107074') -> ('3', '110077') kip mode=MODE_RINGTONE ses ([], ['muted player piids:'], 'muted player piids:    banned uids:  Audio event log: playback activity as reported throug')
+önce odağı alan bitince: ÇALIYOR ('3', '114445') -> ('3', '117441') kip mode=MODE_RINGTONE ses ([], ['muted player piids:'], 'muted player piids:    banned uids:  Audio event log: playback activity as reported throug')
+odağı tümden alan görüşmede: ÇALIYOR ('3', '124404') -> ('3', '127397') kip mode=MODE_RINGTONE ses ([], ['muted player piids:'], 'muted player piids:    banned uids:  Audio event log: playback activity as reported throug')
+['source:android.os.BinderProxy@65b611 -- pack: com.alideniz.deneme -- client: android.media.AudioManager@baa3e19com.alideniz.deneme']
+odağı tümden alan durdur-başlat: ÇALIYOR ('3', '133399') -> ('3', '136407') kip mode=MODE_RINGTONE ses ([], ['muted player piids:'], 'muted player piids:    banned uids:  Audio event log: playback activity as reported throug')
+odağı tümden alan bitince: ÇALIYOR ('3', '139671') -> ('3', '142681') kip mode=MODE_RINGTONE ses ([], ['muted player piids:'], 'muted player piids:    banned uids:  Audio event log: playback activity as reported throug')
+önce tümden odak görüşmede: ÇALIYOR ('3', '148839') -> ('3', '151840') kip mode=MODE_RINGTONE ses ([], ['muted player piids:'], 'muted player piids:    banned uids:  Audio event log: playback activity as reported throug')
+['source:android.os.BinderProxy@426c191 -- pack: com.alideniz.deneme -- client: android.media.AudioManager@e4c01dbcom.alideniz.denem']
+önce tümden odak durdur-başlat: ÇALIYOR ('3', '154840') -> ('3', '157842') kip mode=MODE_RINGTONE ses ([], ['muted player piids:'], 'muted player piids:    banned uids:  Audio event log: playback activity as reported throug')
+önce tümden odak bitince: ÇALIYOR ('3', '164106') -> ('3', '167100') kip mode=MODE_RINGTONE ses ([], ['muted player piids:'], 'muted player piids:    banned uids:  Audio event log: playback activity as reported throug')
+bitince odak ['source:android.os.BinderProxy@c3165e2 -- pack: com.alideniz.adtmusic -- client: android.media.AudioManager@38ae343androidx.media3.']
+çökme yok: yeni uygulama görüşmesi
+ön plan servisi: ['isForeground=true foregroundId=1001 foregroundNoti=Notification(channel=adt_playback pri=0']
+KULAKLIK (2.8.2):
+1 dokunuş: SUSUYOR ('1', '170000') -> ('1', '170000') kip mode=MODE_RINGTONE ses ([], ['muted player piids:'], 'muted player piids:    banned uids:  Audio event log: playback activity as reported throug')
+1 dokunuş daha: SUSUYOR ('1', '170000') -> ('1', '170000') kip mode=MODE_RINGTONE ses ([], ['muted player piids:'], 'muted player piids:    banned uids:  Audio event log: playback activity as reported throug')
+ekran kapalı:
+ekran kapalıyken telefonda: SUSUYOR ('1', '170000') -> ('1', '170000') kip mode=MODE_RINGTONE ses ([], ['muted player piids: 311'], 'muted player piids: 311    banned uids:  Audio event log: playback activity as reported th')
+bitince: SUSUYOR ('1', '170000') -> ('1', '170000') kip mode=MODE_IN_CALL ses ([], ['muted player piids:'], 'muted player piids:    banned uids:  Audio event log: playback activity as reported throug')
+çökme yok: ekran kapalı
+Performing Streamed Install
+Success
+======= eski versionName=2.14.1
+Failed to write while dumping service package: Broken pipe android 9
+başta: ÇALIYOR ('3', '3370') -> ('3', '6439') kip mode=MODE_IN_CALL ses ([], ['muted player piids:'], 'muted player piids:    banned uids:  Audio event log: playback activity as reported throug')
+gelen arama OK
+TELEFON ÇALARKEN: SUSUYOR ('2', '12330') -> ('2', '12330') kip mode=MODE_NORMAL ses ([], ['muted player piids: 367'], 'muted player piids: 367    banned uids:  Audio event log: playback activity as reported th')
+aç OK
+TELEFONDA KONUŞURKEN: SUSUYOR ('2', '12330') -> ('2', '12330') kip mode=MODE_RINGTONE ses ([], ['muted player piids: 367'], 'muted player piids: 367    banned uids:  Audio event log: playback activity as reported th')
+['source:android.os.BinderProxy@abb5fbe -- pack: com.alideniz.adtmusic -- client: android.media.AudioManager@7f5df67androidx.media3.', 'source:android.os.Binder@5e26dfc -- pack: com.android.server.telecom -- client: AudioFocus_For_Phone_Ring_And_Calls -- gain: GAIN_']
+görüşmede elle durdur: SUSUYOR ('2', '12330') -> ('2', '12330') kip mode=MODE_RINGTONE ses ([], ['muted player piids: 367'], 'muted player piids: 367    banned uids:  Audio event log: playback activity as reported th')
+GÖRÜŞMEDE ELLE BAŞLAT: SUSUYOR ('2', '12330') -> ('2', '12330') kip mode=MODE_RINGTONE ses ([], ['muted player piids: 367'], 'muted player piids: 367    banned uids:  Audio event log: playback activity as reported th')
+görüşmede sonraki: SUSUYOR ('2', '12330') -> ('2', '12330') kip mode=MODE_RINGTONE ses ([], ['muted player piids: 367'], 'muted player piids: 367    banned uids:  Audio event log: playback activity as reported th')
+kapat OK
+görüşme bitince: ÇALIYOR ('3', '15283') -> ('3', '18292') kip mode=MODE_IN_CALL ses ([], ['muted player piids:'], 'muted player piids:    banned uids:  Audio event log: playback activity as reported throug')
+['source:android.os.BinderProxy@abb5fbe -- pack: com.alideniz.adtmusic -- client: android.media.AudioManager@7f5df67androidx.media3.']
+çökme yok: eski telefon
+duruyorken arama geldi (susmalı): SUSUYOR ('2', '22934') -> ('2', '22934') kip mode=MODE_RINGTONE ses ([], ['muted player piids: 367'], 'muted player piids: 367    banned uids:  Audio event log: playback activity as reported th')
+sonra (susmalı): ÇALIYOR ('3', '25965') -> ('3', '28966') kip mode=MODE_IN_COMMUNICATION ses ([], ['muted player piids:'], 'muted player piids:    banned uids:  Audio event log: playback activity as reported throug')
+açılmayan aramadan sonra: ÇALIYOR ('3', '35436') -> ('3', '38434') kip mode=MODE_IN_COMMUNICATION ses ([], ['muted player piids:'], 'muted player piids:    banned uids:  Audio event log: playback activity as reported throug')
+WhatsApp gibi görüşmede: SUSUYOR ('2', '40162') -> ('2', '40162') kip mode=MODE_NORMAL ses ([], ['muted player piids:'], 'muted player piids:    banned uids:  Audio event log: playback activity as reported throug')
+['source:android.os.BinderProxy@abb5fbe -- pack: com.alideniz.adtmusic -- client: android.media.AudioManager@7f5df67androidx.media3.', 'source:android.os.BinderProxy@1c0a6f2 -- pack: com.alideniz.deneme -- client: android.media.AudioManager@e8b0697com.alideniz.denem']
+WhatsApp gibi durdur-başlat: SUSUYOR ('2', '40162') -> ('2', '40162') kip mode=MODE_NORMAL ses ([], ['muted player piids:'], 'muted player piids:    banned uids:  Audio event log: playback activity as reported throug')
+WhatsApp gibi bitince: ÇALIYOR ('3', '43199') -> ('3', '43199') kip mode=MODE_IN_COMMUNICATION ses ([], ['muted player piids:'], 'muted player piids:    banned uids:  Audio event log: playback activity as reported throug')
+önce odağı alan görüşmede: SUSUYOR ('2', '47546') -> ('2', '47546') kip mode=MODE_NORMAL ses ([], ['muted player piids:'], 'muted player piids:    banned uids:  Audio event log: playback activity as reported throug')
+['source:android.os.BinderProxy@abb5fbe -- pack: com.alideniz.adtmusic -- client: android.media.AudioManager@7f5df67androidx.media3.', 'source:android.os.BinderProxy@69caf74 -- pack: com.alideniz.deneme -- client: android.media.AudioManager@559d669com.alideniz.denem']
+önce odağı alan durdur-başlat: SUSUYOR ('2', '47546') -> ('2', '47546') kip mode=MODE_NORMAL ses ([], ['muted player piids:'], 'muted player piids:    banned uids:  Audio event log: playback activity as reported throug')
+önce odağı alan bitince: ÇALIYOR ('3', '50574') -> ('3', '53576') kip mode=MODE_IN_COMMUNICATION ses ([], ['muted player piids:'], 'muted player piids:    banned uids:  Audio event log: playback activity as reported throug')
+odağı tümden alan görüşmede: SUSUYOR ('2', '55635') -> ('2', '55635') kip mode=MODE_NORMAL ses ([], ['muted player piids:'], 'muted player piids:    banned uids:  Audio event log: playback activity as reported throug')
+['source:android.os.BinderProxy@a05d07e -- pack: com.alideniz.deneme -- client: android.media.AudioManager@9fce505com.alideniz.denem']
+odağı tümden alan durdur-başlat: SUSUYOR ('2', '55635') -> ('2', '55635') kip mode=MODE_NORMAL ses ([], ['muted player piids:'], 'muted player piids:    banned uids:  Audio event log: playback activity as reported throug')
+odağı tümden alan bitince: SUSUYOR ('2', '55635') -> ('2', '55635') kip mode=MODE_RINGTONE ses ([], ['muted player piids:'], 'muted player piids:    banned uids:  Audio event log: playback activity as reported throug')
+önce tümden odak görüşmede: SUSUYOR ('2', '55635') -> ('2', '55635') kip mode=MODE_IN_CALL ses ([], ['muted player piids:'], 'muted player piids:    banned uids:  Audio event log: playback activity as reported throug')
+['source:android.os.BinderProxy@32e3520 -- pack: com.alideniz.deneme -- client: android.media.AudioManager@a3a9167com.alideniz.denem']
+önce tümden odak durdur-başlat: SUSUYOR ('2', '55635') -> ('2', '55635') kip mode=MODE_IN_CALL ses ([], ['muted player piids:'], 'muted player piids:    banned uids:  Audio event log: playback activity as reported throug')
+önce tümden odak bitince: SUSUYOR ('2', '55635') -> ('2', '55635') kip mode=MODE_IN_CALL ses ([], ['muted player piids:'], 'muted player piids:    banned uids:  Audio event log: playback activity as reported throug')
+bitince odak []
+çökme yok: eski uygulama görüşmesi
+ön plan servisi: []
+günlük --------- beginning of main
+
